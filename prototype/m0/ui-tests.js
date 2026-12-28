@@ -685,3 +685,57 @@ test('QA-131 · fasilə istəyində bitən döyüşün yekunu dəyişdirilmir',(
   assert.equal(g.el('summary').hidden,false);
   assert.equal(g.s.events.filter(e=>e.type==='result').length,1);
 });
+
+test('QA-135 · düymədən qabaq tamamlanmış addımlar köhnə idarə ilə hesablanır',()=>{
+  for(const key of ['KeyD','ArrowRight']){
+    const g=host();g.el('go').onclick();
+    const u=g.s.units[0], x=u.x;
+    g.elapse(400);g.press(key);
+    assert.equal(g.s.t,.4);assert.equal(u.x,x);
+    g.elapse(21);g.release(key);g.tick(19);
+    assert.equal(g.s.t,.44);assert.ok(Math.abs(u.x-x-.118)<1e-8);
+  }
+});
+
+test('QA-135 · əmr, Tab və HUD düymələri keçmiş hərəkəti dəyişmir',()=>{
+  function play(method,frame){
+    const g=host();g.el('go').onclick();
+    const jump=ms=>frame?g.tick(ms):g.elapse(ms);
+    g.press('KeyW');jump(180);
+    if(method==='key')g.tap('Tab');else g.el('swap').onclick();
+    g.release('KeyW');jump(220);
+    if(method==='key')g.tap('KeyE');else g.document.querySelectorAll('[data-order]').find(b=>b.dataset.order==='advance').onclick();
+    g.tick(20);
+    return [g.s.selected,g.s.t,Array.from(g.s.units,u=>[u.id,u.x,u.y,u.order])];
+  }
+  for(const method of ['key','click'])assert.deepEqual(play(method,false),play(method,true));
+});
+
+test('QA-135 · gərilmə, siçan düymələri və göstərici itkisi kadrdan asılı deyil',()=>{
+  function play(end,frame){
+    const g=bowInput();
+    const jump=ms=>frame?g.tick(ms):g.elapse(ms);
+    jump(180);g.send('pointerdown',1,0);jump(140);
+    g.send(end,end==='pointermove'?3:0,end==='pointermove'?2:0);
+    const at=[g.bow.draw,g.s.t,g.bow.ammo];
+    g.tick(60);
+    return [...at,g.bow.draw,g.bow.ammo,Array.from(g.s.arrows,a=>[a.x,a.y])];
+  }
+  for(const end of ['pointerup','pointermove','pointercancel','lostpointercapture'])
+    assert.deepEqual(play(end,false),play(end,true),end);
+});
+
+test('QA-135 · hökm çıxan anda gecikmiş idarə nə əmr, nə keçid yaradır',()=>{
+  for(const input of [g=>g.tap('Tab'),g=>g.tap('KeyE'),g=>g.el('swap').onclick(),
+      g=>g.el('field').pointerdown({pointerId:2,button:0,clientX:55,clientY:77})]){
+    const g=host();g.el('go').onclick();g.s.bots=false;
+    Object.assign(g.s.units[1],{x:0,y:9});
+    g.tick(20);g.s.zone.time=29.98;g.elapse(21);
+    input(g);
+    assert.equal(g.s.result?.winner,'A');
+    assert.equal(g.s.selected,'A01');
+    assert.equal(g.s.units[1].order,'hold');
+    assert.equal(g.el('title').textContent,'Qələbə');
+    assert.match(g.el('totals').textContent,/^0 əmr +· +0 keçid/);
+  }
+});

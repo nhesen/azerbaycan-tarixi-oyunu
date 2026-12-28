@@ -172,3 +172,11 @@
 **Sübut.** Yeni sınaqlar əvvəl 3/5, sonra 5/5. Təmiz qovluqda `node check.js` və `node check.js --release` 316/316, 0 buraxılan. Chromium 141-də 12 qrup və taktika yoxlaması keçdi. Açıq yolda 1,34 s piyada, 6,14 s oxçu, 9,52 s süvari irəli əmrlərindən sonra 23-cü saniyədə iki oxçunun da sursatı sıfırdır. Əvvəl 360 s durğunluq vardı. İndi 24,78 s-də B tam itki verir və A qalib gəlir.
 
 **QA-ya qeyd.** Ayrı `qa-bow-path.test.js` bu versiya ilə 0/2-dir. Hər iki sınaq 30-cu saniyədə hələ iki oxçunun da sağ olmasını tələb edir. Eyni faylın müşahidə vaxtını 23 s seçən diaqnostik surətində 2/2 keçir. Rəsmi QA faylına toxunulmayıb. Təklifim ilk dəfə hər ikisinin oxu bitib meydan mübahisəli olanda müşahidəyə başlamaqdır. QA-135 üzrə giriş vaxtı və QA-133/134 üzrə boş atların yanından çıxış hələ açıqdır.
+
+## 29 dekabr · QA-135 · Kadrlar arasındakı idarə
+
+**Baza.** Oyun `f516b84`, inteqrasiya `c2de54a`. `app.js`, `ui-tests.js`, `GAME.md`. Əvvəl 400 ms kadr gəlməyəndə sonrakı 20 ms D basışı 0,118 m əvəzinə 2,478 m yol verirdi. İndi yeni idarə qəbul ediləndə həmin ana qədərki tam addımlar əvvəlki vəziyyətlə tamamlanır. Döyüş bitibsə giriş dayandırılır. Göstəricinin sahibi də yenidən yoxlanır. Kamera ayrıca kadr vaxtından istifadə edir.
+
+**Təkrar yoxlama.** `qa-input-time.test.js` əvvəl 2/7, sonra 7/7. Yeni dörd UI sınağı əvvəl 0/4, sonda 4/4. Müxtəlif DOM nüsxələrindən gələn iki siyahının müqayisəsini eyni mühitdə qurduq. `node check.js` və `node check.js --release` 353/353, 0 buraxılan. Əsas dəstə QA-nın at, toxunma, ötürmə, fasilə hədləri, fasiləöncəsi giriş və düymə vaxtı sınaqları əlavə edilib. `b08e642`-dəki yeni `qa-late-actions.test.js` ayrıca 4/4.
+
+**Brauzer.** İdarə olunan saatla Chromium 141-də eyni girişin gec və normal kadrları əvvəl 2/24, indi 24/24 uyğun gəlir. Fasilə sərhədləri 57/57, ümumi 12 qrup və iki düzülüşün taktika yoxlaması da keçdi. Brauzer xətası qeydə alınmadı. Fiziki klaviaturanın gecikməsi ölçülməyib. Növbəti yoxlama QA-136 üçün ilk maneəyə qədər yol, QA-137 üçün son rəqib versiyası ilə taktika sınağıdır.

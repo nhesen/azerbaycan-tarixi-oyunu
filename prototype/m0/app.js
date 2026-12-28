@@ -22,7 +22,7 @@
   const set=(id,value)=>{if($(id).textContent!==value)$(id).textContent=value;};
   let mode='welcome', group='all', overview=false, flashUntil=0, accumulator=0;
   let previous=null, roundForReset=s.id, lastHud=-1, snap=true, pulse=false;
-  let cameraTarget=null, frozenFrame=false;
+  let cameraTarget=null, frozenFrame=false, previousFrame=null;
   let notes=[], orders=0, swaps=0, learnedRoad=false, learnedShield=false, checkedBend=false, sawElsewhere=false;
   function logNote(note,t=s.t){
     const stamp=clock(Math.floor(t));
@@ -241,10 +241,18 @@
   $('go').onclick=start;
   $('reset').onclick=reset;
   $('pause').onclick=pause;
-  $('swap').onclick=swap;
-  $('map').onclick=toggleMap;
-  groups.forEach(b=>b.onclick=()=>{group=b.dataset.group;updateHud();});
-  commands.forEach(b=>b.onclick=()=>issue(b.dataset.order));
+  // Resolve only complete steps, with the controls that actually preceded
+  // this input. The elapsed time may itself end or pause the battle.
+  function activeAtInput(){
+    if(mode!=='play')return false;
+    const now=globalThis.performance?.now?.();
+    if(Number.isFinite(now))advanceClock(now);
+    return mode==='play';
+  }
+  $('swap').onclick=()=>{if(activeAtInput())swap();};
+  $('map').onclick=()=>{if(activeAtInput())toggleMap();};
+  groups.forEach(b=>b.onclick=()=>{if(activeAtInput()){group=b.dataset.group;updateHud();}});
+  commands.forEach(b=>b.onclick=()=>{if(activeAtInput())issue(b.dataset.order);});
   document.querySelectorAll('button').forEach(b=>b.addEventListener('mousedown',e=>e.preventDefault()));
   const down=(...codes)=>codes.some(k=>keys.has(k));
   addEventListener('keydown',e=>{
@@ -257,14 +265,14 @@
       return;
     }
     if(['Space','Tab','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Enter'].includes(key))e.preventDefault();
-    if(e.repeat)return;
+    if(e.repeat || !activeAtInput())return;
     keys.add(key);
     if(key==='Space')pulse=true;
     if(key==='ShiftLeft' || key==='ShiftRight'){
       shiftPulse=true;
       if(chosen()?.n===5)Battle.cancel(s);
     }
-    if(key==='Escape' || key==='KeyP')pause();
+    if(key==='Escape' || key==='KeyP')panel('pause');
     else if(key==='Tab')swap();
     else if(key==='KeyM')toggleMap();
     else if(key==='KeyQ')issue('hold');
@@ -283,6 +291,7 @@
     Battle.acceptRelease(s,p?Math.atan2(p.y-u.y,p.x-u.x):u.dir);
   }
   addEventListener('keyup',e=>{
+    if(!keys.has(e.code) || !activeAtInput())return;
     if(keys.delete(e.code) && e.code==='Space')releaseBow(false);
     rearm();
   });
@@ -302,23 +311,27 @@
     rearm();
   }
   field.addEventListener('pointerdown',e=>{
-    if(mode!=='play' || mouse.id!==null || e?.pointerId==null || (e.button!==0 && e.button!==2))return;
+    if(mouse.id!==null || e?.pointerId==null || (e.button!==0 && e.button!==2) || !activeAtInput())return;
     field.setPointerCapture(e.pointerId);
     mouse.id=e.pointerId;
     mouse.owner={battle:s.id,id:s.selected};
     pointer(e,e.button===0,e.button===2);
   });
   // Additional mouse buttons change during pointermove, not a second pointerdown.
+  function ownsPointer(e){
+    // Catch-up can transfer control and clear the old pointer.
+    return mouse.id!==null && e?.pointerId===mouse.id && activeAtInput() && e.pointerId===mouse.id;
+  }
   field.addEventListener('pointermove',e=>{
-    if(e.pointerId===mouse.id)pointer(e,!!(e.buttons&1),!!(e.buttons&2));
+    if(ownsPointer(e))pointer(e,!!(e.buttons&1),!!(e.buttons&2));
   });
   field.addEventListener('pointerup',e=>{
-    if(mouse.id===null || e?.pointerId!==mouse.id)return;
+    if(!ownsPointer(e))return;
     pointer(e,false,false);
     mouse.id=mouse.owner=null; // Normal capture loss follows a valid release.
   });
   function losePointer(e){
-    if(mouse.id===null || e?.pointerId!==mouse.id)return;
+    if(!ownsPointer(e))return;
     const owner=mouse.owner;
     clearPointer(); rearm();
     if(!down('Space'))Battle.cancel(s,owner);
@@ -352,12 +365,7 @@
     }
   }
   function pause(){
-    if(mode!=='play')return;
-    // Resolve active time with the controls that were still held. An
-    // intervening final result must never be replaced by the pause panel.
-    const now=globalThis.performance?.now?.();
-    if(Number.isFinite(now))advanceClock(now);
-    if(mode==='play')panel('pause');
+    if(activeAtInput())panel('pause');
   }
   function advanceClock(now){
     const start=previous??now;
@@ -374,10 +382,12 @@
         advance();
       }
     }
-    return dt;
   }
   function frame(now){
-    const dt=advanceClock(now);
+    // Input events advance simulation time, never camera/animation time.
+    const dt=Math.max(0,now-(previousFrame??now))/1000;
+    previousFrame=Math.max(previousFrame??now,now);
+    advanceClock(now);
     // Keep the frame clock current. A frozen board needs just one draw
     // on entry, window resize or context restoration.
     if(frozenFrame){
