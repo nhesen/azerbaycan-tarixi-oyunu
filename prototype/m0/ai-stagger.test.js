@@ -64,3 +64,11 @@ test('Açıq yol · piyada cəbhəsi birgə gözləyir, növbəti əmrdə birgə
   B.step(s,2);
   assert.deepEqual(status(),['advance','advance','advance']);
 });
+
+test('Meydan saatı · dörd saniyəlik həddin hər iki yanında dəqiq ictimai vaxt qərara düşür',()=>{
+  for(const time of [3.9999999999,4,4.0000000001]) {
+    const d=decide({zone:{side:'A',time}});
+    assert.equal(d.zone.time,time);
+    assert.equal(Boolean(d.stagger),time<4);
+  }
+});

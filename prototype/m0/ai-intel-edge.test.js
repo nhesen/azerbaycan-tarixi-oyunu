@@ -83,3 +83,19 @@ test('R04 · zidd müşahidə yeni nömrə ilə qayıtmır, yeni vaxtın müşah
   c.submit({...sight,id:'G6',observed:10,sent:10,received:12});
   assert.equal(c.decide({...entry,t:12}).memory[0].id,'G6');
 });
+
+test('R04 · zidd seriya eyni anda çatmış başqa nömrələri də bağlayır, əvvəlki xəbərə toxunmur',()=>{
+  for(const received of [9,10,11]) {
+    const relay=C.create();
+    for(const m of [sight,{...sight,x:14},{...sight,id:'A0',received},other]) relay.submit(m);
+    const d=relay.decide({...entry,t:11});
+    assert.deepEqual(d.memory.map(r=>r.id),received===9?['A0','G3']:['G3']);
+  }
+});
+
+test('R04 · zidd səs ikinci xəbərçinin nömrəsi ilə geri gəlmir',()=>{
+  const c=C.create(), sound={...sight,kind:'sound',sector:'east'};
+  for(const m of [sound,{...sound,sector:'west'},{...sound,id:'Z2',received:11}]) c.submit(m);
+  assert.deepEqual(c.decide(entry).memory,[]);
+  assert.deepEqual(c.decide({...entry,t:11}).memory,[]);
+});

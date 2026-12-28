@@ -65,7 +65,8 @@
     const contested=!!raw?.contested;
     const side=!contested && ['A','B'].includes(raw?.side)?raw.side:null;
     const time=side && Number.isFinite(raw?.time)?Math.max(0,Math.min(30,raw.time)):0;
-    return {contested,side,time:precision(time)};
+    // Preserve the public clock. Rounding belongs in the HUD, after decisions.
+    return {contested,side,time};
   }
 
   // The report stream can contain multiple couriers and old revisions.
@@ -170,7 +171,7 @@
       // decision before its delivery. Check both the serial and its origin.
       const groups=new Map();
       for (let i=0;i<arriving.length;) {
-        const r=arriving[i++];
+        const start=i, r=arriving[i++];
         let conflict=false;
         while (i<arriving.length && arriving[i].received===r.received && arriving[i].id===r.id) {
           const other=arriving[i++];
@@ -178,7 +179,18 @@
         }
         if (spent.has(r.id)) continue;
         spent.add(r.id);
-        if (conflict || (r.private && input.leader!==r.observer) || t-r.observed>25 ||
+        if (conflict) {
+          // A repeated serial can carry contradictory payloads. Quarantine
+          // each affected origin, including aliases with a fresh serial.
+          // A later collision must not retract an earlier clean delivery.
+          for (let j=start;j<i;j++) {
+            const other=arriving[j], key=origin(other);
+            if (t-other.observed<=25 && !(groups.get(key)?.received<other.received))
+              rejected.set(key,other.observed);
+          }
+          continue;
+        }
+        if ((r.private && input.leader!==r.observer) || t-r.observed>25 ||
             r.observed>(lostAt.get(r.observer)??Infinity)) continue;
         const key=origin(r), first=groups.get(key);
         if (!first) groups.set(key,r);

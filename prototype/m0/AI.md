@@ -84,3 +84,13 @@ Təkrar üçün sətirdəki arqumentləri `node ai-battles.test.js` əmrinə əl
 **Yoxlama.** Təmiz nüsxədə `node check.js` və `node check.js --release` 220/220, buraxılan 0. Buraya iki yeni məzmun testi daxildir. Əvvəlki mətn paketi yeni yoxlamada 0/2 idi. Ayrı qovluqda QA qolunun `qa-history.test.js` faylı ilə `node --test ai-history.test.js qa-history.test.js game-bend.test.js` 12/12. Yeni GD açılışında əvvəl pozulan 112-ci sətir də keçir. Üç ayrı nüsxədə iki tarix faylına aid altı sınaq işə salındı. Yarımçıq JSON, itmiş HCR18187 sətri və sikkə ilinin 1501-ə dəyişməsi müvafiq 6, 4, 3 uğursuzluqla çıxış 1 verdi. Təmiz paket çıxış 0 verdi.
 
 **Təhvil.** Mətnlər oflayn interfeysə qoşulmayıb. Mənbə əlaqəsinin sınağı tarixçinin rəyini əvəz etmir. QA-119-un məcburi sınaq siyahısı PM-ə aiddir. `check.js` daxilində history/ qovluğunu daşıyan inteqrasiya yoxlamasına `ai-history.test.js` və QA-nın `qa-history.test.js` fayllarını məcburi əlavə etmək lazımdır. AI qolunun köhnə yığım aləti history/ qovluğunu buraxılış nüsxəsinə daşımır. Buraxılış nəticələri qeyd edilən inteqrasiya nüsxəsinə aiddir. Növbəti iş R05-də görünən maneədir.
+
+## 07 · QA-126 və QA-130 · Xəbərin təkrarı və dəqiq vaxt
+
+Əsas AI `124f4d27`, inteqrasiya `c2de54af`, QA `c5e2f583`. Fayllar `commander.js`, `ai-intel-edge.test.js`, `ai-stagger.test.js` və bu qeyd.
+
+**QA-126.** B02 eyni anda eyni G1 nömrəsi ilə iki zidd mövqe bildirir. Əvvəl nömrə bloklanırdı, G5 eyni müşahidəni bərpa edirdi. İndi müşahidənin mənşəyi də etibarsız qalır. Ziddiyyətli cütlə bir vaxtda və ya sonra gələn başqa nömrə keçmir. Əvvəldən qəbul olunmuş düzgün xəbər, başqa müşahidəçi və daha yeni müşahidə qorunur. Eyni qayda səs istiqamətinə aiddir. Qüsur süni məlumat girişində təkrarlandı.
+
+**QA-130.** Meydan vaxtını mində bir saniyəyə yuvarlaqlaşdırmaq 3,9996-da erkən irəliləməyə səbəb olurdu. Qərar indi verilən dəqiq vaxtla işləyir. 3,9999999999-da gözləmə, 4-də və 4,0000000001-də irəliləmə yoxlanılıb.
+
+**Dəlil.** QA qolundan `qa-ai-origin.test.js`, `qa-stagger.test.js` ayrıca nüsxəyə əlavə edildi. Bu iki fayl əvvəl 6/9, indi 9/9. `node --test qa-ai-origin.test.js qa-stagger.test.js ai-intel-edge.test.js ai-stagger.test.js` 15/21-dən 21/21-ə keçdi. Bu müvəqqəti nüsxədə `node check.js` və `node check.js --release` hərəsi 304/304, buraxılan 0. QA mənbələri dəyişdirilməyib. Yeni inteqrasiyada QA-119 üçün tələb olunan QA tarix sınağı artıq məcburidir. Növbədə QA-127 üzrə düzülüş cütləri və bağlı keçid yoxlaması var.
