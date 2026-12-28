@@ -39,3 +39,24 @@ JSON oxundu, 9 fərqli açar və istifadə edilmiş 13 mənbənin hamısı cədv
 **Dəlil.** Köhnə kodda yeni 11 əks-sınağın 10-u uğursuz idi. Düzəlişdən sonra `node --test ai-intel.test.js ai-succession.test.js` 11/11. Təmiz inteqrasiyada `node check.js` 143/143, buraxılan 0. Eyni oyun mənbələrinin `839e3d7` təmiz nüsxəsində yerli yığıma `node check.js --release` də 143/143 verdi. HTML repoya göndərilmədi. QA qolundan ayrıca götürülən `node --test qa-ai-boundaries.test.js` 4/5. QA-106 hər iki müstəqil ssenaridə düzəlib. QA-103-də məhz 0,72 saniyədə dost xətti bağlayanda 8/0 əvəzinə 7/1 qalır. Ondan əvvəl bağlı və açıq nəzarətlər düzgün işləyir. Buraxılış qərarı GD-nin battle.js faylındadır.
 
 **Təkrar ölçü.** Eyni 0–4095 girişlərində A 1641, B 2412, vaxt 43. A-dan B-yə 13, B-dən A-ya 4, heç-heçədən B-yə 3 dəyişiklik oldu. Bu düzəlişin qəbul meyarı gizli xəbərin təsirinin itməsi idi. Gec oxçu qarşısında 0/512 problemi qalır. Növbəti addım taktikanı ayrıca sınaq dəstində ölçməkdir.
+
+## 04 · Meydana mərhələli giriş və hərəkətli oyunçu
+
+Əvvəlki sərkərdə `dba027b`, inteqrasiya `6245316e`, QA `40cf706b`. Fayllar `commander.js`, `ai-stagger.test.js`, `ai-battles.test.js` və bu qeyd.
+
+B06 sıradan çıxıbsa və B01-in yanında oxu qalan B05 və azı iki piyada varsa, sərkərdə meydanı yeni tutan rəqibə qarşı piyadaları qısa müddət saxlayır. Şərtlər ictimai nəzarətin ilk 4 saniyəsi, yaşı ən çox 2 saniyə olan iki fərqli hədəf haqqında çatmış vizual məlumat, inam ən azı 0,5 və döyüş vaxtı 350 saniyədən azdır. Süvari sərkərdə və oxçu irəliləyir. Tək hədəf haqqında iki məlumat kifayət etmir. Şərtlərdən biri itəndə növbəti əmrdə adi plan işləyir.
+
+**Seçim.** 512 nümunədə 1, 2, 2,5, 3, 4, 5 və 6 saniyəlik variantları yoxladım. Daha uzun gözləmə oyunçunun açıq xəritədə 10-cu saniyədə oxçu göndərərək qazandığı mövcud sınağı pozurdu. 4 saniyə ilə bir və iki hədəf variantları 4096 girişdə eyni 2738 qələbə verdi. İki hədəfdə əvvəlki qələbələrdən 42-si, tək hədəfdə 46-sı itdi. İki hədəf variantı seçildi.
+
+| Eyni giriş hər iki sərkərdəyə verilib | B əvvəl → sonra | Vaxt bitdi | Əvvəl A, sonra B | Əvvəl B, sonra A |
+|---|---:|---:|---:|---:|
+| Seçim · `--batch 0 4096` | 2412 → 2738 | 43 → 43 | 368 | 42 |
+| Seçim · `--active 12288 768` | 604 → 601 | 8 → 9 | 34 | 35 |
+| Ayrı yoxlama · `--batch 65536 2048` | 1207 → 1387 | 17 → 19 | 204 | 22 |
+| Ayrı yoxlama · `--active 72000 1024` | 745 → 780 | 19 → 23 | 71 | 33 |
+
+Təkrar üçün sətirdəki arqumentləri `node ai-battles.test.js` əmrinə əlavə edin. Köhnə versiya üçün yalnız commander.js faylını əvvəlki versiyaya qaytarın. `--active` ilk 30 saniyədə öz mövqeyinə görə 200 ms addımla hərəkət, blok və zərbə seçən oyunçu ssenarisidir. Dörd dəstdə xəritə, əmr və oyunçu girişləri birləşməsinə görə 7936 fərqli hal var. Bunlar eyni mexanikanın variantlarıdır, insan sınağı keçirilməyib.
+
+**Zəiflik.** Oxçunu gec göndərən rəqibə qarşı 0/512 → 122/512, ayrı yoxlamada 0/256 → 64/256. Bu rəqib hələ də üstün gəlir. Hərəkətli oyunçunun seçim dəstində üç qələbə itirilib. Ayrı yoxlamalarda əvvəlki 2 və 6 qələbə vaxtın bitməsinə çevrilib. Məğlubiyyətləri `--batch 65784 1` və `--active 72027 1`, yaxşılaşmaları 65586 və 72006 ilə müqayisə etmək olar.
+
+**Yoxlama.** Yeni mərhələ sınaqları əvvəl 0/3, indi 3/3. Təmiz inteqrasiya nüsxəsində `node check.js` və yerli yığımla `node check.js --release` 158/158, buraxılan 0. Ayrı QA sınağı yenə 4/5, açıq məsələ QA-103 (GD). Növbədə yolun bağlanması və xəbərin mənşəyi dayanır.

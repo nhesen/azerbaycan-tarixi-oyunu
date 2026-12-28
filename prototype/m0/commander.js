@@ -108,6 +108,20 @@
     return options;
   }
 
+  // When a team has lost its relief rider, briefly stagger the approach.
+  // Require two distinct, fresh visual contacts on the court, not two couriers.
+  // Give the mounted leader and bow a head start. Never park the infantry
+  // if the force is depleted, the bow is empty, or time is running out.
+  function firstWave(input,side,recipients,zone,memory,plan) {
+    if (plan!=='commit' || input.leader!==side+'01' || input.t>=350 ||
+        !zone.side || zone.side===side || zone.time>=4 || input.hasBow!==true ||
+        recipients.includes(side+'06') || !recipients.includes(side+'05') ||
+        recipients.filter(id=>['2','3','4'].includes(id[2])).length<2) return null;
+    const contacts=memory.filter(r=>r.kind==='sight' && input.t-r.observed<=2 && r.confidence>=.5 &&
+      Math.abs(r.x)<=5 && r.y>=5 && r.y<=13);
+    return contacts.length>=2 ? contacts.slice(0,2).map(r=>r.id) : null;
+  }
+
   function create({battle=1,side='B'}={}) {
     if (!['A','B'].includes(side)) throw new RangeError('Invalid side');
     let pending=[], delivered=[], lastTime=-1, lastLeader=null, current=null, decision=0;
@@ -160,10 +174,14 @@
       const choice=choose(assess(side,recipients,zone,memory),current);
       const previous=current;
       current=choice.plan;
-      const orders=recipients.map(id=>({id,
-        cmd:current==='commit' || (current==='split' && id!==side+'05')?'advance':'hold'}));
+      const stagger=firstWave(input,side,recipients,zone,memory,current);
+      const orders=recipients.map(id=>{
+        const advance=current==='commit' ? !stagger || id===side+'05' :
+          current==='split' && id!==side+'05';
+        return {id,cmd:advance?'advance':'hold'};
+      });
       return {battle,side,t,decision:++decision,leader:input.leader,zone,memory,
-        previous,...choice,orders};
+        previous,...choice,orders,stagger};
     }
     return Object.freeze({submit,decide});
   }
@@ -196,7 +214,8 @@
             observed,sent:observed,received:direct?observed:Math.round((observed+2)*1e10)/1e10,private:direct});
         }
       }
-      return relay.decide({battle,t:state.t,leader,roster:own.map(u=>u.id),zone:state.zone});
+      return relay.decide({battle,t:state.t,leader,roster:own.map(u=>u.id),
+        hasBow:own.some(u=>u.id===side+'05' && u.ammo>0),zone:state.zone});
     };
   }
 
