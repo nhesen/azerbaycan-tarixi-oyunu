@@ -1,8 +1,18 @@
 # Qala qapısı · QA qüsur dəftəri
 
-**29 dekabr 2026, 03:54 Bakı · QA təhvili bitdi, M0 qəbulu açıqdır.** Bu sənəd müstəqil yoxlamadır. Başlıqdakı vaxt son sübutun vaxtıdır. Sıra P0, P1, P2, P3-dür. P0 əsas qaydanı pozur, P1 prototipin qəbulunu saxlayır, P2 inkişaf zamanı düzəlir, P3 təkmilləşdirmədir. Tapıntılar aşağıdakı konkret versiyalara aiddir.
+**29 dekabr 2026, 03:58 Bakı · QA təhvili bitdi, M0 qəbulu açıqdır.** Bu sənəd müstəqil yoxlamadır. Başlıqdakı vaxt son sübutun vaxtıdır. Sıra P0, P1, P2, P3-dür. P0 əsas qaydanı pozur, P1 prototipin qəbulunu saxlayır, P2 inkişaf zamanı düzəlir, P3 təkmilləşdirmədir. Tapıntılar aşağıdakı konkret versiyalara aiddir.
 
-## Cari qəbul · 03:54 Bakı
+## Cari qəbul · 03:58 Bakı
+
+**Yeni faktiki dəyişiklik — m0-ai 1320b7e2eaf111c08ce00d8b22a790f4651fc422.** Bu commit AI.md, ai-history.test.js, history/serur.az.json və history/serur-sources.md fayllarını dəyişir. Təmiz nüsxə üzərində əvvəl node check.js --release, sonra node check.js işlətdim. Hər iki dəst 175/175 keçdi, 0 uğursuz, 0 buraxılan. node --test ai-history.test.js qa-history.test.js nəticəsi 2/2-dir. Tarix testinin daxilindəki mənfi nəzarət sınağı iki Təbriz sikkəsinin faktını eyniləşdirmə cəhdini assert.throws ilə rədd etdi və keçdi. Bu, məzmunların qarışdırılmasına qarşı qorumanın işlədiyini göstərir. Yeni kartlar mənbə id-lərini ayırır və 907/928 hicri tarixlərini bir-birinin əvəzi kimi qəbul etmir. İki sikkənin döyüş gününü sübut etmədiyi məhdudiyyəti də açıq saxlanılıb.
+
+| Prioritet | Tapıntı və reproduksiya | Nəticə | Qəbul şərti |
+|---|---|---|---|
+| P3 · QA-140 · AI | AI.md §12-də node check.js və node check.js --release üçün 354/354, ayrıca hədəf sınağı üçün 16/21 yazılıb. Təmiz m0-ai@1320b7e2 nüsxəsində node check.js və --release 175/175 verdi. Hesabatda sadalanan qa-bow-infantry.test.js, qa-bow-path.test.js, qa-mount-path.test.js, qa-horse-path.test.js, game-cross-plan.test.js və game-archer-melee.test.js faylları bu branch-də yoxdur. node --test qa-*.test.js real QA faylı tapmadı və 0 test göstərdi. | Nəticələr bu branch üçün müstəqil təkrar edilə bilmir. Bu, kod qüsuru sübut etmir, amma audit izi və təhvil hesabatı etibarsızlaşır. | Ya sadalanan test faylları eyni commitdə saxlanılsın, ya da AI.md yalnız bu branch-də həqiqətən işləyən əmrlərin və 175/175 nəticəsinin SHA ilə yenilənsin. Hədəf sınağı fayl tapılmadıqda sıfır testlə uğurlu çıxmamalıdır. |
+
+**Sınaq sərhədi.** Bu təkrar Node və mənbə Canvas yığımındadır. Real Windows, RTX 3050 Ti, 3D görüntü, tarixi mənbə PDF-lərinin tam vizual yoxlanması və istifadəçi oynanışı bu icraya daxil deyil.
+
+## Əvvəlki qəbul · 03:54 Bakı
 
 **QA təhvili — Bitdi. Oyun qəbulu — Asılılıq var.** Son birgə mənbə yığımında 411 sınağın 409-u keçdi. İki uğursuzluq hərəkət sisteminə aiddir. Yeni birləşmədə əvvəlki P0 QA-136 təkrarlanmadı. Dərc olunmuş HTML bu yerli yığımı hələ əhatə etmir.
 
