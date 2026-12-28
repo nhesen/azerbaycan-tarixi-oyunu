@@ -32,7 +32,7 @@ function host(w=1280,h=720){
     querySelectorAll(selector){return selector==='button'?buttons:buttons.filter(b=>selector==='[data-group]'?b.dataset.group:b.dataset.order);}
   };
   let next, now=100, current, view;
-  const sandbox={document,innerWidth:w,innerHeight:h,devicePixelRatio:1,
+  const sandbox={document,performance:{now:()=>now},innerWidth:w,innerHeight:h,devicePixelRatio:1,
     requestAnimationFrame:f=>next=f,addEventListener:(k,f)=>listeners.set(k,f)};
   vm.createContext(sandbox);
   vm.runInContext("Math.random=()=>.25",sandbox);
