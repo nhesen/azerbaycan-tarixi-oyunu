@@ -19,7 +19,7 @@ function play(roll,action) {
   };
   let state,view,next,now=100;
   const context=vm.createContext({
-    innerWidth:1280,innerHeight:800,devicePixelRatio:1,
+     performance:{now:()=>now},innerWidth:1280,innerHeight:800,devicePixelRatio:1,
     document:{getElementById:el,querySelectorAll:()=>[],addEventListener(){}},
     addEventListener:(k,f)=>events[k]=f,requestAnimationFrame:f=>next=f,
     Math:Object.assign(Object.create(Math),{random:()=>roll})
