@@ -1,6 +1,6 @@
 # Qala qapısı · QA qüsur dəftəri
 
-**29 dekabr 2026, 03:27 Bakı · oynanılan M0 üçün qəbul açıqdır.** Bu sənəd müstəqil yoxlamadır. Başlıqdakı vaxt son sübutun vaxtıdır. Sıra P0, P1, P2, P3-dür. P0 əsas qaydanı pozur, P1 prototipin qəbulunu saxlayır, P2 inkişaf zamanı düzəlir, P3 təkmilləşdirmədir. Tapıntılar aşağıdakı konkret versiyalara aiddir.
+**29 dekabr 2026, 03:30 Bakı · oynanılan M0 üçün qəbul açıqdır.** Bu sənəd müstəqil yoxlamadır. Başlıqdakı vaxt son sübutun vaxtıdır. Sıra P0, P1, P2, P3-dür. P0 əsas qaydanı pozur, P1 prototipin qəbulunu saxlayır, P2 inkişaf zamanı düzəlir, P3 təkmilləşdirmədir. Tapıntılar aşağıdakı konkret versiyalara aiddir.
 
 | Qol | Sınanmış SHA | Yoxlama |
 |---|---|---|
@@ -10,7 +10,27 @@
 
 İki nüsxədə oyun mənbələri və HTML eynidir. Yoxlama əmri, README və DAVAM fərqlidir. Node v24.24.0. Paket SHA-256 `e6e7a1377c5262559803e807e53c6dc83e10afd4895128e407c04959836f2a8e`. Hər iki nüsxədə aşağıdakı davranışlar təkrarlanıb. UI yoxlamaları HTML-dəki real skriptlər və sadələşdirilmiş DOM ilə aparılıb. Canlı brauzer, Victus, 3D və beş iştirakçı üzrə nəticə yoxdur.
 
-## Cari qəbul · 03:27 Bakı
+## Cari qəbul · 03:30 Bakı
+
+### QA-121 · P0 · Fasilədə keçən vaxt rəqibə qələbə verir
+
+**GD · R01, M0-07b/14 · 31aa40dcc, 3b9165efb, 23ad30b55 və c37ced818 · app.js panel, start, reset, frame · [sınaq](qa-resume.test.js).** Dar döngə, yol variantı, əmr yoxdur. 1910 × 20 ms sonra t=38,20 s, rəqib təxminən 29,91 s nəzarətdədir. Səhifəni gizlət, visibilitychange ilə fasiləni yoxla, 200 ms ərzində kadr gəlməsin. Görünən kimi ilk kadrdan qabaq Davam, sonra 20 ms aktiv vaxt. Gözlənti t=38,22 və döyüş davam edir. Faktiki B 38,2898550725-də qalibdir. Yenidən başlanmış ikinci döyüş 0,02 əvəzinə 0,22 s irəliləyir. 5000 ms fasilədən sonra hər iki əməliyyat oyunu təkrar dayandırır. Fasilədə kadr gələn iki əks hal düzgündür. 6 yoxlamadan 2-si keçir.
+
+Oyna rejiminə keçiddə monoton saatın istinad anını təzələ. Təhvil və fasilə zamanı əvvəlki aktiv vaxtın düzgün qalığını saxla. Altı halın hamısı keçməli, oyunçuya fasilə vaxtı yazılmamalıdır. Hadisə ardıcıllığı sintetikdir, real brauzerdə tezlik ölçülməyib.
+
+### QA-122 · P1 · Yeni AI qəbul edilmiş ikinci taktikanı pozur
+
+**AI + GD + PM · 3b9165efb üzərinə yalnız AI aceb1489f, game-bend.test.js 109–113.** Əvvəl təmiz 192/192. Yeni AI öz əlavə sınaqları ilə 195/196. Ehtiyat düzülüşü və gec əmrdə A yerinə B qalibdir. GD 23ad30b55, WG 48400a29a və eyni AI birlikdə də 206/207, həmin yeganə xəta. Bu nəticə ikinci taktikanın qeyri-mümkün olduğunu göstərmir. Cari inteqrasiya müqaviləsi pozulur. Qəbuldan qabaq iki düzülüşdə fərqli əmrlə iki qələbəni və çarpaz nəticələri təkrar nümayiş etdir, cədvəl dəyişirsə PM ilə səbəbini qeyd et. Uğursuz yoxlamanı silmə.
+
+### QA-123 · P1 · Yeni idarə olunan döyüşçünün ləğvi əvvəlki oxçunun atışını silir
+
+**GD · 23ad30b55 və c37ced818 · app.js pointercancel, battle.js 68–70 · [sınaq](qa-handoff.test.js).** QA-102 əsas halı, QA-116 və QA-117 bu mənbədə keçir. Dar döngə, 20 ms, Tab, Space 15 × 20 ms, burax, Tab. İndi A01 üçün yeni sağ düymə id=4, eyni kadrda pointercancel və ya lostpointercapture, sonra 40 ms. A05-in qəbul edilmiş atışı 8/0 olur. Shift, adi buraxılış, yad id=5 və 20 ms gecikmiş ləğv 7/1 verir. Ləğvi döyüş, idarəçi və göstərici ilə bağla. Öz atıcısının ləğvi 8/0, yeni idarəçinin ləğvi 7/1 qalmalıdır. 5/7, yalnız müvəqqəti düzəlişlə 7/7.
+
+### QA-124 · P2 · Yol müşahidə olunsa da panel yenə müşahidə istəyir
+
+**GD · 31aa40dcc və 3b9165efb · battle.js 148–154.** Ehtiyat düzülüşü, 1280×800, Digit4, E, 33 × 20 ms, Tab. A05 (14,2) və B06 (5,15) görür. intel.seen.B06 vaxtı 0,66-dır. B06 ekranın yuxarısında kadrdan kənardadır. intel.road və bendCheck boş qalır. Panel “Geniş yolu yoxla” deyir. 32 addımda düzgün mənfi xəbər var. Döngənin boş olması və süvarinin başqa yerdə görünməsini ayrı qeyd et. Nöqtə görünməyəndə əlavə məlumat vermə.
+
+## Əvvəlki qəbul · 03:27 Bakı
 
 **Son yoxlanmış inteqrasiya `3b9165efba9d08e3a825b1c69a05fcd964f88edd`.** `node check.js --release` dərc olunmuş 106 024 baytlıq paketdə 192/192 keçdi. Eyni mənbə ilə əlavə QA daxil olmaqla 208/227 keçdi, 19 uğursuz, 0 buraxılan. Burada artıq qəbul edilmiş QA sınaqları bir dəfə sayılır. Təzə WG `de8bb561a` ilə təcrid olunmuş yerli yığımda 209/228, eyni 19 uğursuzluq. Açıq sınaqlar hələ düzəliş gözləyir. Aşağıdakı köhnə nəticələr diaqnostika üçündür.
 
