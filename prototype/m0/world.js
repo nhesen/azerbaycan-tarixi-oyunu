@@ -620,10 +620,10 @@
     if(!zone.contested&&!zone.side)return;
     c.save();
     // Counteract camera foreshortening for text. Size stays useful on M.
-    const k=Math.max(1,Math.min(1.6,22/zoom));
-    c.translate(0,-13-.55*k);
+    const k=Math.max(1,23/zoom);
+    c.translate(0,-13-.68*k);
     c.scale(k,k/Y);
-    const w=zone.contested?.68:1.42;
+    const w=zone.contested?.68:1.84;
     path('#312516',.12,[-w,0,-w+.24,-.41,w-.24,-.41,w,0,w-.24,.41,-w+.24,.41],'#162729');
     path(color[0],.056,[-w,0,-w+.24,-.41,w-.24,-.41,w,0,w-.24,.41,-w+.24,.41,-w,0]);
     if(zone.contested){
@@ -635,9 +635,13 @@
         c.restore();
       }
     }else{
-      star(-.89,0,.21,color[0]);
+      // Only report completed tenths. A contest at 29.96 must still
+      // interrupt the capture without the badge ever showing 30.0.
+      const tenths=Math.min(300,Math.floor(zone.time*10));
+      const label=Math.floor(tenths/10)+','+tenths%10+' / 30';
+      star(-1.33,0,.19,color[0]);
       c.fillStyle='#fff6d5'; c.font='bold 20px sans-serif';c.textAlign='center';c.textBaseline='middle';
-      c.scale(.024,.024);c.fillText(Math.floor(zone.time)+' / 30',7,1);
+      c.scale(.024,.024);c.fillText(label,9,1,103);
     }
     c.restore();
   }
