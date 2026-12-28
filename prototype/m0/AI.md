@@ -60,3 +60,17 @@ Təkrar üçün sətirdəki arqumentləri `node ai-battles.test.js` əmrinə əl
 **Zəiflik.** Oxçunu gec göndərən rəqibə qarşı 0/512 → 122/512, ayrı yoxlamada 0/256 → 64/256. Bu rəqib hələ də üstün gəlir. Hərəkətli oyunçunun seçim dəstində üç qələbə itirilib. Ayrı yoxlamalarda əvvəlki 2 və 6 qələbə vaxtın bitməsinə çevrilib. Məğlubiyyətləri `--batch 65784 1` və `--active 72027 1`, yaxşılaşmaları 65586 və 72006 ilə müqayisə etmək olar.
 
 **Yoxlama.** Yeni mərhələ sınaqları əvvəl 0/3, indi 3/3. Təmiz inteqrasiya nüsxəsində `node check.js` və yerli yığımla `node check.js --release` 158/158, buraxılan 0. Ayrı QA sınağı yenə 4/5, açıq məsələ QA-103 (GD). Növbədə yolun bağlanması və xəbərin mənşəyi dayanır.
+
+## 05 · Zidd xəbərlər, meydanın qatı və iki fərqli açılış
+
+Əsas AI `aceb1489`, inteqrasiya `3b9165ef`, QA `2fb4e02d`. Dəyişənlər `commander.js`, `ai-intel-edge.test.js`, `ai-contact-geometry.test.js` və bu qeyd.
+
+**Xəbərin mənşəyi.** Eyni müşahidəçi, növ, hadisə və an üçün zidd mövqelər eyni anda gəlsə, kiçik nömrənin qalib gəlməsi təsadüfi əmr yaradırdı. Zidd qrup indi yeni adla da keçmir. Müstəqil şahid, ilk çatmış düzgün xəbər və yeni müşahidə qorunur. Əsgərin sıradan çıxdığı ilk məlum andan sonra onun adından yaradılan müşahidə qərara düşmür. Əvvəlki xəbər yolda qala bilir. Bu süni girişləri sınaq üçün xəbər sisteminə verdik.
+
+**Real səhnə.** Üst qatda eyni x və y nöqtəsi, yaxud y=4,9996 rəqibi səhvən meydanda sayılırdı. Görünən təmasın qatı və dəqiq koordinatdan çıxarılan meydan statusu müşahidədə saxlanır. Sonrakı hərəkəti izlənmir. Sərhəd Battle.inZone ilə tutuşdurulur. Dəqiq koordinatlar ekranda göstərilməzdən əvvəl təsnif edilir.
+
+**Yeni asılılıq.** Əvvəlki dəyişiklik yeni GD açılışının `reserve` variantında oyunçunun 1-ci saniyədə piyada, 6-cı saniyədə süvari göndərərək qazana bildiyi yolu bağlayırdı. 10-cu saniyədə meydan yenidən əl dəyişəndə hücumdakı ön sıra dayanırdı. İndi sərkərdənin gördüyü, aşağı qatda meydandan ən çox 2 m uzaqdakı irəliləyən piyadaya görə həmin qrup dayandırılmır. Xəritənin variantı və oyunçunun gələcək əmrləri qərara daxil deyil.
+
+**Sınaq.** İki yeni fayl əvvəldə 1/10, sonradan 10/10. `node --test game-bend.test.js` əvvəl 5/6, indi 6/6. `node --test qa-ai-boundaries.test.js` 5/5. GD-nin daxil edilmiş atış düzəlişi QA-103-ü də bu nüsxədə bağlayır. Təmiz nüsxədə `node check.js` və `node check.js --release` 206/206, buraxılan 0.
+
+**Qiymət.** Yeni döyüş qaydaları ilə `node ai-battles.test.js --batch 81920 1024` əvvəl 695 B qələbəsi, yalnız müşahidə düzəlişi ilə 695, irəliləyən bütün piyadaları gözləmədən azad edəndə 673, görünən ön sıra qaydası ilə 691 verdi. Hər birində vaxt 8 dəfə bitdi. Son variantda dörd əvvəlki qələbə itdi. Oyunun iki fərqli həllini qorumaq bu kiçik itkiyə dəyər. Bu 1024 giriş seçimdə işlənib. Yeni `reserve` düzülüşü bu toplu ölçüyə daxil edilməyib, ayrıca cüt sınaqda yoxlanıb. Növbəti məsələ bağlı keçiddir.
