@@ -32,7 +32,7 @@ function host(w=1280,h=720){
     querySelectorAll(selector){return selector==='button'?buttons:buttons.filter(b=>selector==='[data-group]'?b.dataset.group:b.dataset.order);}
   };
   let next, now=100, current, view;
-  const sandbox={document,innerWidth:w,innerHeight:h,devicePixelRatio:1,
+  const sandbox={document,performance:{now:()=>now},innerWidth:w,innerHeight:h,devicePixelRatio:1,
     requestAnimationFrame:f=>next=f,addEventListener:(k,f)=>listeners.set(k,f)};
   vm.createContext(sandbox);
   vm.runInContext("Math.random=()=>.25",sandbox);
@@ -61,7 +61,12 @@ function schedule(key,ms,count,period){
   for(let i=0;i<count;i++){
     g.tick(ms);
     if((i+1)%period===0){
-      if(key==='pointercancel')g.el('field').pointercancel();
+      if(key==='pointercancel'){
+        const event={pointerId:7,button:2,buttons:2,pointerType:'mouse',clientX:25,clientY:100};
+        const field=g.el('field');
+        field.pointerdown(event);
+        field.pointercancel({...event,button:-1,buttons:0});
+      }
       else g.tap(key);
     }
   }
