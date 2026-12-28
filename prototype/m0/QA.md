@@ -1,6 +1,6 @@
 # Qala qapısı · QA qüsur dəftəri
 
-**29 dekabr 2026, 03:30 Bakı · oynanılan M0 üçün qəbul açıqdır.** Bu sənəd müstəqil yoxlamadır. Başlıqdakı vaxt son sübutun vaxtıdır. Sıra P0, P1, P2, P3-dür. P0 əsas qaydanı pozur, P1 prototipin qəbulunu saxlayır, P2 inkişaf zamanı düzəlir, P3 təkmilləşdirmədir. Tapıntılar aşağıdakı konkret versiyalara aiddir.
+**29 dekabr 2026, 03:33 Bakı · oynanılan M0 üçün qəbul açıqdır.** Bu sənəd müstəqil yoxlamadır. Başlıqdakı vaxt son sübutun vaxtıdır. Sıra P0, P1, P2, P3-dür. P0 əsas qaydanı pozur, P1 prototipin qəbulunu saxlayır, P2 inkişaf zamanı düzəlir, P3 təkmilləşdirmədir. Tapıntılar aşağıdakı konkret versiyalara aiddir.
 
 | Qol | Sınanmış SHA | Yoxlama |
 |---|---|---|
@@ -10,7 +10,34 @@
 
 İki nüsxədə oyun mənbələri və HTML eynidir. Yoxlama əmri, README və DAVAM fərqlidir. Node v24.24.0. Paket SHA-256 `e6e7a1377c5262559803e807e53c6dc83e10afd4895128e407c04959836f2a8e`. Hər iki nüsxədə aşağıdakı davranışlar təkrarlanıb. UI yoxlamaları HTML-dəki real skriptlər və sadələşdirilmiş DOM ilə aparılıb. Canlı brauzer, Victus, 3D və beş iştirakçı üzrə nəticə yoxdur.
 
-## Cari qəbul · 03:30 Bakı
+## Cari qəbul · 03:33 Bakı
+
+**İnteqrasiya 79663723f** · 204/204 əsas yoxlama, 237/257 geniş yoxlama, 0 buraxılan. SHA-256 `b23ca4363c4a95b8c77fbf7e6cf9715f7ed24050f3896b9038774b5fa45e4deb`. Bu hesab divar və məlumat mənbəyi üzrə son 8 sınaqdan əvvəldir. QA-115 üçün tək boş sınaqla 68 qaydanın itirilməsi indi çıxış 1 verir. **QA-121 açıq qalır.**
+
+| İşçi qol, 79663723f bazası | Müstəqil yoxlama |
+|---|---|
+| GD b770fd774 | 220/220 əsas, ayrıca 57/68 QA. QA-101, 102, 104, 107, 108, 110, 114, 116 və 117 üçün müvafiq sınaqlar keçir. QA-109, 112, 118, 121 və 123 hələ təkrarlanır. |
+| WG 03c4cd64e | 206/206 əsas sınaq. Kamera və sayğac üçün aşağıdakı qeydə bax. |
+| AI 52f3dc5f7 | Əsas 218/218. QA-122 üçün geriləmə aradan qalxıb. Ehtiyatda gec əmrlə A qalibdir. Əvvəlki aceb1489f versiyasında B qalib idi. |
+
+**QA-nın öz düzəlişi.** pointercancel üçün hadisəsiz maket yeni interfeysdə TypeError verirdi. Bu, oyun xətası kimi hesablanmır. İndi aktiv id=7 ilə basma və ləğv göndərilir. Sınaq köhnə 3b9165efb-də vaxtın itməsini aşkar edir. c37ced818-də 10/10 giriş sınağı keçdi. Kamera ölçüləri dəyişdiyinə görə QA-118 ilkin sabit kamera üzrə ayrıca izlənir.
+
+### QA-125 · P0 · Ox bərabər təmasda blok və daşı keçib nəticəni dəyişir
+
+**GD · R01a, R06 · 79663723f, c37ced818 · battle.js contacts, resolveTick.** QA-108-dən fərqli olaraq nəticə ilə bitən iki sınaq var. [Ön blok](qa-arrow-tie.test.js) və [daş](qa-wall-tie.test.js) 275d8aa19 və b770fd774-də birlikdə 8/8, köhnə mənbədə 6/8. Düzəliş işçi qolda təsdiqlənib, inteqrasiyada təkrar tələb olunur.
+
+1. 330-da A02=(4,6 m / 9 m), 30 can, A05=(5,4 m / 9 m) şimala blok. B05=(5,19) 359,5-də cənuba atır. Təmas 359,8510373854-də eynidir. Blok üstün olmalı, A 360-da meydanı qazanmalıdır. Əvvəl A02 ölürdü, nəticə heç-heçə idi. 20 və 1 ms addım, tərs sıra, arxa blok və ±5 sm fərq yoxlanır.
+2. B05=(−1,61 m / −2 m) şimala, son A02=(−1,185 m / −0,907263815 m), 30 can. B05 359,8-də atır. Dəqiq Y üçün −1+√(0,435²−0,425²) istifadə et. Daş və bədən əmsallarının 2,22×10⁻¹⁶ fərqi 20 ms-də B qələbəsi, 1 ms-də heç-heçə yaradırdı. Daş üstün olmalıdır. 1 sm əvvəldə bədən, 1 sm arxada daş yoxlanır.
+
+### QA-126 · P2 · Eyni şahidin zidd xəbərini əlavə surət bərpa edir
+
+**AI · yalnız 52f3dc5f7 · commander.js 171–190 · [sınaq](qa-ai-origin.test.js).** B02 t=8-də A02-ni x=1 və 14, y=8-də eyni G1 ilə bildirir. T=10-da çatır. Ayrı B04 şahidinin A03 barədə G3 xəbəri var. Tək zidd cüt çıxarılır. İlk məzmunun G5 surəti 10 və ya 11-də göndərildikdə yaddaşa düşür və B02/B04 əmri dəyişir. G1/G2 nəzarəti düzgündür. 3/5 keçir. Ziddiyyəti mənşə üzrə yaddaş müddətində saxla, başqa şahidi silmə. Həm gec, həm də dərhal təkrarda eyni 5/5 alınmalıdır. Süni məlumat girişidir. Canlı oyunda zidd xəbər istehsalı aşkarlanmayıb. Köhnə, mərhələli hücumu olmayan commander.js ilə bu testi qiymətləndirmə.
+
+### QA-127 · P2 · AI qiymətləndirməsi iki xəritəni ayırmır
+
+**AI · aceb1489f · ai-battles.test.js simulate, AI.md §04.** 7 936 unikal cədvəl var, amma Dar döngənin standart girişi yalnız road verir. Eyni 1024 girişdə 3b9165efb döyüşü ilə 343 nəticə düzülüş dəyişəndə fərqləndi. Köhnə və yeni AI üzrə B qələbələri road 605→696, reserve 653→658. Gec oxçu əmri xəritə variantı deyil. Hesabatda hər iki düzülüşü eyni cədvəllə, ayrıca qələbə və vaxt bitməsi sayları ilə ver. 52f3dc5f7-də məhdudiyyət qeyd olunur. Simulyasiya nəticələri insan qələbə faizi deyil.
+
+## Əvvəlki qəbul · 03:30 Bakı
 
 ### QA-121 · P0 · Fasilədə keçən vaxt rəqibə qələbə verir
 
