@@ -182,3 +182,25 @@ test('R01b · son anda ox və qılınc eyni hökmə düşür, erkən itki zərb�
     final(s,delay,delay<.02?'B':null,delay<.02?'loss':'double');
   }
 });
+
+test('QA-129 · toxunan oxun hökmü istiqamətdən, məsafədən və zaman addımından asılı deyil',()=>{
+  for(const dt of [.02,.005,.001])for(const sign of [1,-1])for(const range of [1.5,3]){
+    for(const delta of [-.001,0,.001]){
+      const s=create({bots:false});
+      const target=Object.assign(byId(s,'A02'),{x:14+sign*range,y:.435+delta,hp:30});
+      Object.assign(byId(s,'B05'),{x:14,y:0,dir:sign>0?0:Math.PI});
+      settle(s,0,{kills:s.units.filter(u=>!['A02','B05'].includes(u.id)).map(u=>u.id)});
+      settle(s,359.7);
+      settle(s,0,{release:'B05'});
+      for(let i=0;i<Math.round(.3/dt);++i)step(s,dt);
+      if(delta>0){
+        assert.equal(target.hp,30);
+        final(s,360,null,'time');
+      }else{
+        const offset=Math.sqrt(Math.max(0,.435**2-target.y**2));
+        assert.equal(target.hp,0);
+        final(s,359.7+(range-offset)/28,'B','loss');
+      }
+    }
+  }
+});

@@ -191,8 +191,12 @@
     const c=x*x+y*y-r*r, len=dx*dx+dy*dy, dot=x*dx+y*dy;
     if (c<=0) return 0;
     const discriminant=dot*dot-len*c;
-    if (discriminant<0 || dot>0 || len<EPS) return Infinity;
-    const t=(-dot-Math.sqrt(discriminant))/len;
+    // At tangency the two terms cancel. Scale the error bound with the
+    // products in this particular sweep; do not widen the physical radius.
+    const roundoff=16*Number.EPSILON*(dot*dot+len*(x*x+y*y+r*r));
+    if (discriminant < -roundoff || dot>0 || len===0) return Infinity;
+    const root=discriminant<=roundoff?0:Math.sqrt(discriminant);
+    const t=(-dot-root)/len;
     return t>=-EPS && t<=1+EPS?clamp(t,0,1):Infinity;
   }
 
@@ -627,8 +631,21 @@
         a.x+=elapsed*a.vx; a.y+=elapsed*a.vy; a.life-=elapsed;
         return a.life>0 && contains(a,[-8,-26,20,30]);
       });
+      const priorMounts=s.horses.length;
       resolveBoundary(s,elapsed,last?{releases}:{},last);
       if (s.result || last) return;
+      if (s.horses.length!==priorMounts) {
+        // A fallen rider creates a solid obstacle at this exact instant.
+        // Revalidate the untravelled part only. Replaying drive() would
+        // advance a cooldown, a draw or an attack twice. Each split requires
+        // another mounted casualty, so the recursion is bounded by four.
+        const remaining=[];
+        for (const {u,endX,endY} of paths) if (live(u)) {
+          remaining.push({u,x:u.x,y:u.y});
+          move(s,u,endX-u.x,endY-u.y);
+        }
+        return resolveTick(s,(1-k)*dt,remaining,swings,releases);
+      }
       // The boundary itself belongs to the court. Drop exiting fighters only
       // after resolving simultaneous arrivals, losses and the verdict there.
       zoneUpdate(s,0,windows.filter(w=>live(w.u) && w.lo<=k+EPS && w.hi>k+EPS).map(w=>w.u));

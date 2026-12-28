@@ -125,3 +125,15 @@
 **Həll.** Döngə müşahidə edilirsə, orada süvari görünməməsi ayrıca qeyd olunur. Həmin anda başqa yerdə görünən süvari üçün `intel.bendCheck.elsewhere` doğru olur və gediş tarixçəsində ayrıca müşahidə yaranır. Yeni məlumat yalnız oxçunun gördüyündən götürülür. 32 addımda yalnız döngə, 33 addımda hər iki xəbər görünür. 80 addımda döngə görünmədiyi üçün yol haqqında yeni xəbər yoxdur.
 
 **Yoxlama.** `node check.js` və `node check.js --release` 302/302, buraxılan 0. Chromium 141-də 32, 33 və 80 addım, xəritə, komandirə qayıdış, yekun qeydləri və beş ölçü yoxlandı. Ekran xaricində görünən əsgərin dəqiq koordinatı paneldə açılmır. Növbəti iş QA-128-də at itkisindən sonrakı yol və QA-129-da toxunan oxdur.
+
+## 29 dekabr · QA-128 və QA-129 · Son anda yaranan maneə və toxunan ox
+
+**Əsas.** `m0-game ddabecc` və `m0-night c2de54a`. Əlavə olaraq `m0-qa c5e2f58` əsasında `qa-horse-boundary`, `qa-tangent` və `qa-handoff` sınaqları tətbiq edildi. Dəyişənlər `battle.js`, `game-contacts.test.js`, `game-horse-contact.test.js` və bu qeyd.
+
+**QA-128.** 359,9951785714-cü saniyədə B06 itiriləndə əvvəlcədən hesablanmış yola görə A05 yeni at maneəsini nəzərə almırdı. 20 ms addımı ilə heç-heçə, 1 ms ilə B qalib idi. Beş yeni sınaqdan üçü uğursuz oldu. İndi at yaranan kimi yalnız addımın qalan hissəsində hərəkəti, meydanın sərhəd keçidlərini və uçuşdakı oxların hədəflərini yenidən hesablayırıq. Dəstə əmri, zərbə və yay gərilməsi ikinci dəfə tətbiq edilmir.
+
+**Əks sınaq.** 20, 5 və 1 ms addımla əvvəl yaranan at girişi kəsir, B qalibdir. Sağ qalan süvari, sərhəddə və ya ondan sonra yaranan at əvvəlki girişi ləğv etmir. Yeni maneədən uzaqlaşmaq və ayrı qatda keçmək mümkündür. Meydandan 3 m kənarda ikinci oxun əvvəlki hədəfə çatmaması və əksinə, dayanan oxçuya çatması ayrı yoxlanıb. Sıra dəyişəndə əlavə itki və hökm yaranmır.
+
+**QA-129.** Radiusların cəmi 0,435 m olduqda tam toxunan oxun nəticəsi addımdan asılı idi. Kvadrat tənliyin yuvarlaqlaşdırma xətası həmin hesabın miqyası ilə məhdudlaşdırıldı. Toxunma hər iki istiqamətdə, 1,5 və 3 m uzaqlıqda, üç addım ölçüsündə təmas sayılır. 1 mm kənar boşluq həmişə saxlanır, 1 mm içəridə həmişə zərər dəyir.
+
+**Nəticə.** Təmiz yığımda `node check.js` və `node check.js --release` 319/319, buraxılan 0. Chromium 141-də şərq yoluna çıxış, kadr gəlməyən fasilə, yeni döyüş və əmr alan qalmayan panel təkrarlandı. Bunlar idarə olunan kadr sınaqlarıdır. Növbəti iş eyni vaxtda əmr, itki və təkrarın bütün sıralarını və iki taktikanın vaxt həssaslığını yoxlamaqdır.
