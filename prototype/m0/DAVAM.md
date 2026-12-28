@@ -92,3 +92,13 @@ Hər təhvildə öz nəticənizi şübhə altına alın. Yanlış ola biləcək 
 | m0-qa | Son qəbul `b9520c92040ff8e968d5aa0ef082e92142434f65` | Daha yeni `d2cb93eaee74e189edba7a8c600eb500b0b94f48` üzrə sınaqlar ayrıca 10/13 oldu. QA-105 və QA-103 üzrə üç uğursuz hal həmin düzəlişlərlə yenidən yoxlanacaq. |
 
 Təmiz nüsxədə `node check.js` və `node check.js --release` 164/164, 0 buraxıldı. HTML 104 105 baytdır. SHA-256 `f7837032b9184208e12938783cea4377c0306e12ad31e16be81b163c74779e6c`. Ayrı Game Developer yığımı üçün verilən Chromium nəticəsini birləşdirilmiş paketə aid etmirik. Windows cihazı, tam 3D və insan müşahidəsi açıq qalır.
+
+## 29 dekabr 2026 · Son oxlar, atış xətti və buraxılış
+
+**m0-game** üzrə `e8ce8bb3337a986dd8efeb0c095848b9433efe5d` və onun ardınca `d89d85c7ae03561c02253da24adbdaa31afd9000` qəbul edildi. Ayrı anlarda dəyən oxların yaratdığı süni heç-heçə düzəldi. Həqiqətən eyni anda itki olduqda hər iki tərəf qalibsiz qalır. Dostun atış xəttinə 0,72 saniyədə girməsi indi hər iki orduda atışı dayandırır. Açıq xəttdə bir ox buraxılır. QA-105 və QA-103 üzrə əks nümunələr də keçdi.
+
+**m0-qa** üzrə `e9d53336ba124ca40538b54ee30ca5437a9b3535` qismən qəbul edildi. QA.md əvvəlki sınaq versiyalarının tapıntılarını saxlayır. `qa-offline.test.js`, `qa-mechanics.test.js` və `qa-ai-boundaries.test.js` birlikdə 15/15 keçdi. Məcburi sınaq siyahısına qəbul olunmuş fayllar əlavə edildi. QA-111 və QA-113 üçün ayrıca CSS importu, defer skripti, şərhdən ibarət tests.js və itmiş tests.js əvvəlki oflayn paketi dəyişmədən çıxış 1 verdi.
+
+**Təmiz sınaq.** Aralıq mərhələdə 176/176, hər iki düzəlişdən sonra 192/192 keçdi. `node check.js --release` nəticəsi də 192/192 oldu, buraxılan yoxdur. HTML 106 024 bayt, SHA-256 `f6039d2d8f949a11db4308a07d2db0a6c03beca7d91c4f742fffe1fc9e937cf1`.
+
+**Qalan risk.** Beş QA faylının birlikdə ayrıca nəticəsi 19/24-dür. Onlardan 15-i yuxarıdakı 192-yə daxildir. Game Developer üçün `qa-first-contact.test.js` və `qa-visual.test.js` düzəlişlərlə birlikdə gözlənilir. Qalxanla eynianlı təmasda siyahı sırasını dəyiş, nəticə eyni qalsın. 29,96-da HUD 29,9 göstərsin. A05 təkdirsə işləməyən əmr düymələri sönsün. 900 ms kadrda məcburi keçid vaxtı azaltmasın, həmin kadrdaca canlı döyüşçü göstərilsin. Qalan giriş nümunələri [QA dəftərindədir](QA.md).

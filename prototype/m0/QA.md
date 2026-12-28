@@ -1,6 +1,6 @@
 # Qala qapısı · QA qüsur dəftəri
 
-**29 dekabr 2026, 03:18 Bakı · oynanılan M0 üçün qəbul açıqdır.** Bu sənəd müstəqil yoxlamadır. Başlıqdakı vaxt son sübutun vaxtıdır. Sıra P0, P1, P2, P3-dür. P0 əsas qaydanı pozur, P1 prototipin qəbulunu saxlayır, P2 inkişaf zamanı düzəlir, P3 təkmilləşdirmədir. Tapıntılar aşağıdakı konkret versiyalara aiddir.
+**29 dekabr 2026, 03:23 Bakı · oynanılan M0 üçün qəbul açıqdır.** Bu sənəd müstəqil yoxlamadır. Başlıqdakı vaxt son sübutun vaxtıdır. Sıra P0, P1, P2, P3-dür. P0 əsas qaydanı pozur, P1 prototipin qəbulunu saxlayır, P2 inkişaf zamanı düzəlir, P3 təkmilləşdirmədir. Tapıntılar aşağıdakı konkret versiyalara aiddir.
 
 | Qol | Sınanmış SHA | Yoxlama |
 |---|---|---|
@@ -25,6 +25,8 @@
 
 Eyni addımda ilk təmas əmsalları itir, hər iki zərbə addım sonuna yazılır. 1 ms diaqnostik müqayisədir. Oyun standart 20 ms-də bu fərqi itirir. Həqiqi təmas anına görə qrupla, yalnız eynianlı zərbələri birgə həll et. İlk tam itkidən sonra gələn zərbə ikinci hökm yaratmasın. Qəbul üçün hər iki istiqamətdə qalib addımdan asılı olmamalıdır. Bütün bir addımı eyni an saymaq ayrıca texniki siyasət olardı və M0-v1-in vaxt sırasına ziddir.
 
+**İkinci, təbii giriş.** İki oxçu (14,−5) və (14,5,56) mövqelərində, hərəsində 30 can, botlar aktivdir. A05 yayı 37 × 20 ms gərir, B05 0,74, A05 0,76-da atır. 0,8-dən sonra yalnız addımı dəyiş. B oxunun təması 1,141786, A oxunun təması 1,158622 s-dir. 20 ms-də hər ikisi 1,16-ya yazılır, 1 ms-də B 1,142-də qalibdir. 35, 36 və 38 addımlıq nəzarətlər müvafiq olaraq A, eynianlı itki və B verir. Bax [qa-mechanics.test.js](qa-mechanics.test.js).
+
 ## P1 · Açıq
 
 ### QA-101 · Tab döyüş saatının vaxtını silir
@@ -37,6 +39,8 @@ Eyni addımda ilk təmas əmsalları itir, hər iki zərbə addım sonuna yazıl
 | 21 × 39 ms, keçidsiz / 20 keçid | Hər ikisi 0,80 s | 0,80 / **0,42 s** |
 
 Təhvil zamanı düymələr təmizlənərkən sabit addımın yığılmış qalığı da sıfırlanır. Təkrarlanan seçim saatı dayandıra bilir. İdarə düymələrinin təmizlənməsini zaman qalığından ayır. Eyni vaxt izində könüllü keçid və məcburi təhvil döyüş və nəzarət vaxtını dəyişməməlidir.
+
+**Məcburi keçid də təsirlənir.** Yoldakı süvari ilə Dar döngə, Q, Tab, W, 240 × 20 ms. A05 itki verəndə bir 900 ms kadrda 4,80-dən 4,90-a çatır. 45 × 20 ms verəndə saat 5,70-dir. E əmrli əks halda A05 sağdır, 5,68 və 5,70 alınır. Oyunçu seçimi dəyişəndə və pointercancel zamanı vaxt saxlanmalıdır. 100 × 16 ms, hər altıncı kadrda Tab 1,60 əvəzinə 1,34 s verir. M xəritəsi ilə 1,60 s alınır.
 
 ### QA-102 · Buraxılmış düymədən sonra eyni kadrda keçid atışı itirir
 
@@ -56,6 +60,14 @@ Nəzarət üçün B03-ün X-i 12,37 olanda bir addım əvvəl bağlanır və 8/0
 
 Hər iki gedişdə B02 üçün yaddaş boş, zona eyni, ballar 68000/63750/62500-dür. B01-in əvvəlki şəxsi müşahidəsindən asılı olaraq varisə `previous=commit` və ya `split` keçir. Saat 8-də B05 bir halda irəliləyir, digərində dayanır. Bu nəticə gizli koordinatın birbaşa oxunmasını göstərmir. Fərq icraya verilməmiş qərarın təsirindən yaranır. Yeni liderdə göndərilməyən şəxsi planı sıfırla, bölüklərin artıq qəbul etdiyi əmri saxla. Qəbul üçün bu cütdə B02-nin planı və B05-in əmri eyni olmalıdır. Gerçək çatmış xəbərli nəzarət nümunəsi ayrıca qalsın.
 
+### QA-108 · Eyni təmasda zərərin taleyini massiv sırası həll edir
+
+**GD · R06 · battle.js 168–175, 439–455.** A01=(14,0) 1-ci saniyədə şimala vurur. B02=(13,55 m / 1,40 m) bloksuz, B03=(14,45 m / 1,40 m) öndən blokdadır, soyuma vaxtı 1. Hər iki təmas əmsalı 0,4658002300582698-dir. Adi sırada B02 94-dən 55-ə düşür. Təkcə siyahını tərsinə çevirəndə B03 bloklayır, hər ikisi 94-də qalır. B02-ni 5 sm önə və ya arxaya alanda sıra nəticəni dəyişmir. Əvvəl həqiqi ilk təmas, bərabərlikdə divar, uyğun blok, bədən, sonra sabit ID təklif olunur. Qəbul üçün hər üç səhnədə sıra neytral olmalı, yalnız eyni vaxtda blok üstünlüyü tətbiq edilməlidir. [Sınaq](qa-first-contact.test.js).
+
+### QA-111 · Təhvil yoxlaması tək HTML-dən kənar asılılığı buraxır
+
+**PM · 839e3d72a · build.js 6–8, ui-tests.js 55–63, check.js.** Təcrid olunmuş nüsxədə style.css məzmununu theme.css-ə köçür, yerinə `@import url("./theme.css");` qoy. Başqa nüsxədə index.html-ə `<script defer src="helper.js"></script>` və köməkçi fayl əlavə et. Yenidən yığ və `node check.js --release` çağır. Hər ikisində 130/130 və çıxış 0, tək ötürülən HTML asılılığı daşımır. Mövcud rəsmi paketdə həmin qüsurun olduğuna dair dəlil yoxdur. Üslub importunu və element atributlarını sıradan asılı olmadan yoxla. Hər iki süni qüsur çıxış 1, düzgün daxili paket çıxış 0 verməlidir.
+
 ## P2 · Açıq
 
 ### QA-104 · P ilə davam əmri işləmir
@@ -65,6 +77,32 @@ Hər iki gedişdə B02 üçün yaddaş boş, zona eyni, ballar 68000/63750/62500
 ### QA-107 · Ekran nəzarət tamamlanmadan 30,0 yazır
 
 **GD + WG · R01 · app.js 190, world.js 346.** Paket UI-də “Dar döngə” və ya “Açıq yol” seçib giriş vermədən 20 ms kadrlarla irəlilə. 1912–1914-cü kadrlarda (38,24–38,28 s) faktiki nəzarət 29,9501449275–29,9901449275-dir. Ekranda “30,0 / 30 s” görünür, yekun hələ yoxdur. B yalnız 38,2898550725-də qalibdir. Bu halda səhv göstəricidədir. Nəzarətin onda birini aşağı kəs, 29,96-da rəqib girişi və normal tamamlama ilə yenidən yoxla.
+
+### QA-109 · Tək qalmış komandirə işləməyən əmr düymələri göstərilir
+
+**GD · M0-16a · app.js 203–206, style.css 67.** A05 tək sağdır, (0,9) nöqtəsində 7 ox, 10 s nəzarət. B sağdır. Digit3-dən sonra Q və E aktivdir. E faktiki rədd olunur, səbəb sətri 950 px və aşağıda gizlənir. A06 sağ qalanda E bir dəfə qəbul edilir. 1 s sonra hər iki halda 11 s və 7 ox qalır. Əmr alan olmadıqda hər iki düymə sönməli, səbəb kiçik ekranda görünməli, mümkün əmrlər açıq qalmalıdır.
+
+### QA-110 · İtki anında iki fərqli oyunçu göstərilir
+
+**GD · app.js 270–283.** QA-101 məcburi təhvilində 4,90–4,92-də A01 seçilib, bildiriş A01-dir, panel A05-in 49/78 və 8 oxunu saxlayır. Seçim itki ilə dəyişəndə həmin kadrda paneli yenilə. Qəbul üçün ilk kadrdan ID, can və sursat canlı seçilmiş döyüşçüyə uyğun olmalıdır.
+
+### QA-112 · Fasilə və yekunda eyni kadr yenidən çəkilir
+
+**GD + WG · app.js 276–307, world.js 672–735.** 1280×720 DPR 1, Node VM və @napi-rs/canvas 0.1.100. Dar döngə, 165 × 20 ms, Esc, bir sabitləşmə, sonra 30 × 20 ms. 30 tam çəkiliş, yalnız bir fərqli RGBA izi. Davamdan 100 ms sonra görüntü dəyişir. B qalib gəldikdən və ölçü yeniləndikdən sonra da 30 eyni çəkiliş var. 839e3d72a-da fasilə/yekun 228/237 ms cəmi, tam iz hesablaması xaric. Hərəkətsiz vəziyyətdə dəyişiklik bayrağı saxla. Qəbul üçün sabitləşmədən sonra 30 çağırışda 0 əlavə çəkiliş, ölçü və rejim dəyişərkən yeni görüntü lazımdır.
+
+### QA-113 · Sınaq faylı boşaldıqda buraxılış uğurlu sayılır
+
+**PM · 839e3d72a · check.js.** Ayrı nüsxədə tests.js-i yalnız şərhlə saxla. 69 sınaq itir, Node boş faylı 1 keçid sayır və 62/62 ilə qəbul edilir. Faylı tam siləndə çıxış 1-dir. Məcburi qruplarda gözlənən sınaq identifikatorlarını yoxla. Boşalmış və itmiş qrup hər ikisi uğursuz olmalıdır.
+
+### QA-114 · Kadrın tam addım həddində vaxt bir addım geri qalır
+
+**GD · app.js 283.** 80 ms bir kadr 0,06 verir, 4 × 20 ms 0,08 verir. 10 × 100 ms nəticəsi 0,98, 50 × 20 ms isə 1,00-dır. Qalıq sonrakı kadrda ödənə bilər. Bu, QA-101-dən ayrıca yuvarlaqlaşdırma problemidir. Tam vaxt vahidlərindən və ya məhdud ədədi dözümlülükdən istifadə et. 19,999 ms erkən addım yaratmamalıdır. 80 və 1000 ms bölünmə üsulundan asılı olmamalıdır.
+
+## Sınaq həssaslığı və ölçü
+
+İki ilkin nüsxənin hər birində dörd yeni QA faylı 22 sınaq, 13 keçid, 9 uğursuzluq verdi. Eyni qüsur bir neçə tərəfdə sınanır. Qəsdən yaradılmış boşluqlar real istifadəçi qüsurlarından ayrılıb. 6 fərqli görünüş və ölçüdə gizli B06-nı hərəkət etdirmək 0 pikseli dəyişdi, A05 görünüşündə 184–17 164 piksel dəyişdi. Görmə süzgəcini müvəqqəti çıxaranda 6 halın hamısı sızmanı müəyyənləşdirdi.
+
+839e3d72a-da Node Battle.step, adaptiv Dar döngə, əmrsiz, 20 ms addım, 2 isinmə və hərəsində 1 915 çağırış olan 3 təkrarda p95 12,349 / 11,217 / 8,412 mikrosaniyə. 11 ardıcıl təkrarda başlanğıc vəziyyət uyğun gəldi. Müvəqqəti köhnə ox, sursat və qərar qalığı üçü də tutuldu. Bu ölçülərdən GPU, FPS və ya bütün yaddaş sızmaları barədə nəticə çıxarılmır.
 
 ## Növbəti yoxlama
 

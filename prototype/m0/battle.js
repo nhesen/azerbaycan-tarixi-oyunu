@@ -168,7 +168,7 @@
     const discriminant=dot*dot-len*c;
     if (discriminant<0 || dot>0 || len<EPS) return Infinity;
     const t=(-dot-Math.sqrt(discriminant))/len;
-    return t>=0 && t<=1?t:Infinity;
+    return t>=-EPS && t<=1+EPS?clamp(t,0,1):Infinity;
   }
 
   function firstHit(s,a,b,owner,pad=0) {
@@ -244,6 +244,10 @@
   // Shared event boundary for live play and deterministic QA fixtures. 'release'
   // denotes an already accepted release intent, never a side-effect of a swap.
   function settle(s,dt=0,frame={}) {
+    resolveBoundary(s,dt,frame,true);
+  }
+
+  function resolveBoundary(s,dt,frame,sample) {
     if (!ready(s) || !Number.isFinite(dt) || dt<0 || (frame.id!=null && frame.id!==s.id)) return;
     const until = Math.min(360-s.t,s.zone.side?30-s.zone.time:Infinity);
     if (dt>until+EPS) {
@@ -265,7 +269,8 @@
     }
     if (frame.cancel) cancel(s);
     zoneUpdate(s,dt,s.units.filter(inZone));
-    observe(s);
+    // Do not disclose a hidden collision time through a fresh sighting.
+    if (sample) observe(s);
     verdict(s);
   }
 
@@ -361,7 +366,7 @@
     // fire decision. A local defensive strike is still possible.
     const guard=bow && u.side==='A' && !advancing && s.scenario!=='classic';
     const threat=nearest(s,u,guard?1.65:bow?19:advancing?6:2.7);
-    let goal=null, attack=false, block=false, aim;
+    let goal=null, attack=false, block=false, bowLine=false, aim;
     if (threat) {
       const d=distance(u,threat);
       aim=Math.atan2(threat.y-u.y,threat.x-u.x);
@@ -370,6 +375,7 @@
       const perceived=s.scenario==='classic'?s:{units:s.units.filter(v=>visible(s,u,v))};
       const clear=firstHit(perceived,u,threat,u.id,.06).target===threat;
       if (bow && d>2 && clear) {
+        bowLine=true;
         attack=u.draw<.72;
       } else if (d<=reach(u) && clear) {
         // Each fighter's cadence is different but repeatable.
@@ -404,7 +410,8 @@
       dx=Math.cos(ang); dy=Math.sin(ang);
       aim=ang;
     }
-    return {dx,dy,aim,attack,block,cancel:bow && !attack && u.draw<.72};
+    // A full draw still needs a visible, unobstructed target at release.
+    return {dx,dy,aim,attack,block,cancel:bow && u.draw>0 && !bowLine};
   }
 
   function drive(s,u,dt,input,player,releases,swings) {
@@ -453,51 +460,85 @@
     event(s,'hit',{t,id:target.id,from:id,amount});
   }
 
-  function combat(s,dt,swings,contactTime) {
-    const hits=new Map();
-    for (const u of swings) {
-      const dx=Math.cos(u.dir)*reach(u), dy=Math.sin(u.dir)*reach(u);
-      const {target}=firstHit(s,u,{x:u.x+dx,y:u.y+dy},u.id,.19);
-      impact(s,hits,u.id,target,u.mounted?39:u.n===5?21:29,dx,dy,contactTime);
-    }
-    s.arrows=s.arrows.filter(a=>{
-      const flight=Math.min(dt,a.life);
-      const next={x:a.x+flight*a.vx,y:a.y+flight*a.vy};
-      const {t,target}=firstHit(s,a,next,a.owner,.045);
-      if (t<=1) {
-        impact(s,hits,a.owner,target,a.damage,a.vx,a.vy,contactTime);
-        return false;
+  // Intersect each arrow with relative motion over the same piece of the
+  // tick. Keep later candidates: the first body may die before this arrow
+  // gets there. A wall at the same instant always stops the arrow first.
+  function contacts(s,dt,paths) {
+    const list=[];
+    for (const a of s.arrows) {
+      const flight=Math.min(dt,a.life), fraction=flight/dt;
+      const end={x:a.x+flight*a.vx,y:a.y+flight*a.vy};
+      const stone=wallHit(a,end);
+      if (stone<=1) list.push({k:stone*fraction,a,target:null});
+      for (const {u,x,y,dx,dy} of paths) {
+        if (u.id===a.owner || u.layer!==(a.layer||0)) continue;
+        const relative={x:end.x-dx*fraction,y:end.y-dy*fraction};
+        const t=bodyHit(a,relative,{x,y},u.r+.045);
+        if (t<stone) list.push({k:t*fraction,a,target:u});
       }
-      a.x=next.x; a.y=next.y; a.life-=dt;
-      return a.life>0 && contains(a,[-8,-26,20,30]);
-    });
-    for (const [u,damage] of hits) {u.hp=Math.max(0,u.hp-damage); u.hit=.18;}
+    }
+    return list.sort((p,q)=>p.k-q.k || p.a.id-q.a.id ||
+      (p.target?.id||'').localeCompare(q.target?.id||''));
   }
 
-  // Split at court crossings to keep a grazing incursion from going unnoticed
-  // between samples. The final instant is reserved for simultaneous casualties.
-  function crossings(s,dt,paths) {
-    const windows=[], cuts=[];
-    for (const [from,u] of paths) {
+  function resolveTick(s,dt,paths,swings,releases) {
+    // Zone crossings, arrow contacts and the final melee share one timeline.
+    // Replaying the path to the contact also places a fallen rider's mount
+    // where the hit occurred instead of at the end of the intended move.
+    const cuts=[1], windows=[];
+    for (const path of paths) {
+      const {u,x,y}=path;
+      path.dx=u.x-x; path.dy=u.y-y;
+      path.endX=u.x; path.endY=u.y;
       if (u.layer) continue;
-      const span=clip(from,u,court);
+      const span=clip(path,u,court);
       if (!span) continue;
-      windows.push({u,lo:span[0],hi:span[1]});
-      if (span[0]>EPS && span[0]<1-EPS) cuts.push(span[0]);
-      if (span[1]<1-EPS) cuts.push(span[1]);
+      const [lo,hi]=span;
+      windows.push({u,lo,hi});
+      if (lo>EPS && lo<1-EPS) cuts.push(lo);
+      if (hi<1-EPS) cuts.push(hi);
     }
-    let f=0;
-    for (const k of [...new Set(cuts)].sort((a,b)=>a-b)) {
-      const occupants=windows.filter(w=>w.lo<=k && w.hi>=k).map(w=>w.u);
-      const elapsed=(k-f)*dt;
-      s.t=time(s.t+elapsed);
-      zoneUpdate(s,elapsed,occupants);
-      verdict(s);
-      if (s.result) return 0;
-      zoneUpdate(s,0,windows.filter(w=>w.lo<=k && w.hi>k).map(w=>w.u));
-      f=k;
+    const queue=contacts(s,dt,paths);
+    for (const {k} of queue) if (k<1-EPS) cuts.push(k);
+    cuts.sort((a,b)=>a-b);
+    const spent=new Set();
+    let prev=0,index=0;
+    for (let i=0;i<cuts.length;i++) {
+      const k=cuts[i];
+      if (i && k<=prev+EPS) continue;
+      const last=k===1;
+      const elapsed=(k-prev)*dt, now=time(s.t+elapsed);
+      for (const {u,x,y,dx,dy,endX,endY} of paths) if (live(u)) {
+        u.x=last?endX:x+k*dx;
+        u.y=last?endY:y+k*dy;
+      }
+      // Batch only truly simultaneous impacts, before any hit points change.
+      const hits=new Map();
+      while (index<queue.length && queue[index].k<=k+EPS) {
+        const {a,target}=queue[index++];
+        if (spent.has(a) || (target && !live(target))) continue;
+        spent.add(a);
+        impact(s,hits,a.owner,target,a.damage,a.vx,a.vy,now);
+      }
+      if (last) for (const u of swings) {
+        if (!live(u)) continue;
+        const dx=Math.cos(u.dir)*reach(u), dy=Math.sin(u.dir)*reach(u);
+        const {target}=firstHit(s,u,{x:u.x+dx,y:u.y+dy},u.id,.19);
+        impact(s,hits,u.id,target,u.mounted?39:u.n===5?21:29,dx,dy,now);
+      }
+      for (const [u,damage] of hits) {u.hp=Math.max(0,u.hp-damage); u.hit=.18;}
+      if (s.arrows.length) s.arrows=s.arrows.filter(a=>{
+        if (spent.has(a)) return false;
+        a.x+=elapsed*a.vx; a.y+=elapsed*a.vy; a.life-=elapsed;
+        return a.life>0 && contains(a,[-8,-26,20,30]);
+      });
+      resolveBoundary(s,elapsed,last?{releases}:{},last);
+      if (s.result || last) return;
+      // The boundary itself belongs to the court. Drop exiting fighters only
+      // after resolving simultaneous arrivals, losses and the verdict there.
+      zoneUpdate(s,0,windows.filter(w=>live(w.u) && w.lo<=k+EPS && w.hi>k+EPS).map(w=>w.u));
+      prev=k;
     }
-    return dt*(1-f);
   }
 
   function directOpponent(s) {
@@ -533,15 +574,12 @@
       s.planStarted=true;
       order(s,'advance','all',s.commanders.B);
     }
-    const alive=s.units.filter(live), paths=alive.map(u=>[{x:u.x,y:u.y},u]);
+    const alive=s.units.filter(live), paths=alive.map(u=>({u,x:u.x,y:u.y}));
     const releases=[], swings=[];
     const intents=alive.map(u=>u.id===s.selected?input:s.bots?bot(s,u):{cancel:true});
     for(let i=0;i<alive.length;i++) drive(s,alive[i],dt,intents[i],alive[i].id===s.selected,releases,swings);
     separate(s,alive); separate(s,alive);
-    const left=crossings(s,dt,paths);
-    if (s.result) return;
-    combat(s,dt,swings,time(s.t+left));
-    settle(s,left,{releases});
+    resolveTick(s,dt,paths,swings,releases);
   }
 
   function step(s,dt,input={}) {
