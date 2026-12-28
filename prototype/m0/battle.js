@@ -471,6 +471,71 @@
     return enemy;
   }
 
+  // Recover only when normal avoidance has failed on the way to the court.
+  // Test candidate lines against stone and observed horses, never unseen units.
+  const stalled=new WeakMap();
+  function escapeRoute(u,goal,horses){
+    const open=(a,b)=>onGround(u,b.x,b.y) && wallHit(a,b,u.r)===Infinity && horses.every(h=>{
+      const r=horseRadius(u,h);
+      if(distance(a,h)<=r+EPS){
+        // From inside a newly fallen mount's clearance, only move outwards.
+        return (a.x-h.x)*(b.x-a.x)+(a.y-h.y)*(b.y-a.y)>=0 && distance(b,h)>r;
+      }
+      return bodyHit(a,b,h,r)===Infinity;
+    });
+    const entry={x:clamp(u.x,court[0]+u.r,court[2]-u.r),
+                 y:clamp(u.y,court[1]+u.r,court[3]-u.r)};
+    // A narrow pocket between mounts can make the assigned post
+    // inaccessible. Keep the nearest legal ground within the court.
+    const ends=[goal,entry];
+    const first=Math.min(...horses.map(h=>bodyHit(u,goal,h,horseRadius(u,h))));
+    const along=first-routeMargin/distance(u,goal);
+    if(along>0 && along<1){
+      const p={x:u.x+along*(goal.x-u.x),y:u.y+along*(goal.y-u.y)};
+      if(contains(p,court))ends.push(p);
+    }
+    ends.sort((a,b)=>distance(a,goal)-distance(b,goal));
+    for(const end of ends){
+      if(open(u,end))return [end];
+      let via=null, best=Infinity;
+      for(let i=0;i<16;i++){
+        const angle=i*Math.PI/8, span=u.r+1.2;
+        const p={x:u.x+span*Math.cos(angle),y:u.y+span*Math.sin(angle)};
+        if(distance(p,end)<best && open(u,p) && open(p,end)){
+          via=p;best=distance(p,end);
+        }
+      }
+      if(via)return [via,end];
+    }
+  }
+
+  function recovery(s,u,goal,threat){
+    if(!goal || threat || u.order!=='advance' || !contains(goal,court) || u.layer || u.hit || u.attack){
+      stalled.delete(u);return;
+    }
+    let m=stalled.get(u);
+    if(m && s.t-m.last>.02+EPS){stalled.delete(u);m=null;}
+    if(m?.path){
+      if(distance(m,u)>.25){m.x=u.x;m.y=u.y;m.t=s.t;}
+      if(s.t-m.t<.3-EPS || (inZone(u) && distance(u,m.path.at(-1))<=.06)){
+        m.last=s.t;
+        if(m.path.length>1 && distance(u,m.path[0])<.07)m.path.shift();
+        return m.path[0];
+      }
+    }
+    if(inZone(u) || !s.horses.some(h=>canSeePoint(u,h) && !inGate(h) && distance(u,h)<u.r+1.8)){
+      stalled.delete(u);return;
+    }
+    if(!m || distance(m,u)>.25){
+      stalled.set(u,{x:u.x,y:u.y,t:s.t,last:s.t});return;
+    }
+    m.last=s.t;
+    if(s.t-m.t<.3-EPS)return;
+    m.t=s.t;
+    m.path=escapeRoute(u,goal,s.horses.filter(h=>canSeePoint(u,h)));
+    return m.path?.[0];
+  }
+
   const reach = u => u.mounted?2.22:1.65;
   function bot(s,u) {
     const bow=u.n===5 && u.ammo>0;
@@ -518,12 +583,14 @@
       }
     }
     let dx=0,dy=0;
-    if (goal && distance(u,goal)>.18) {
-      const point=route(s,u,goal);
+    const detour=recovery(s,u,goal,threat);
+    if(detour)goal=detour;
+    if (goal && distance(u,goal)>(detour ? .06 : .18)) {
+      const point=detour||route(s,u,goal);
       if(!point)return {cancel:bow};
       let ang=Math.atan2(point.y-u.y,point.x-u.x);
       // Slide around a grounded rider's mount instead of pushing through it.
-      for (const h of s.horses) {
+      if(!detour) for (const h of s.horses) {
         if ((h.layer||0)!==u.layer || inGate(h)) continue;
         const span=distance(u,h);
         if (span>u.r+1.6 || (s.scenario!=='classic' && !canSeePoint(u,h))) continue;

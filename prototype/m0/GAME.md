@@ -188,3 +188,11 @@
 **Nəticə.** `qa-horse-path.test.js` əvvəl 2/5, indi 5/5. X=3,85-də maneə 4,99-dadır. A05 ondan əvvəl 359,9857971-də meydana girir və nəticə vaxt üzrə heç-heçədir. X=3,87-də maneə 5,01-dədir və B nəzarətlə qalib gəlir. Bir və iki at, sonrakı ox, tərsinə sıralama, 20/5/1 ms addımlar keçdi. Öz iki yeni sınağım əvvəl 0/2, indi 2/2. Xəttin tam üstündə dayanma, öncədən mövcud at, başqa qat, geriyə çıxış və 15 ms-də ikinci ox da yoxlanıb.
 
 **Qəbul.** Əvvəlki 353 sınağa gec əmrlər, atın yolu, yenilənmiş oxçu sınaqları və iki yeni sınaq daxil edildi. `node check.js` və `node check.js --release` 370/370, 0 buraxılan. Chromium 141-də 12 ümumi qrup keçdi. QA-132 üçün yenilənmiş iki canlı və iki sabit vəziyyət, əks gedişlərlə 6/6. Əvvəlki 30 s ilkin şərti artıq yoxdur. QA-133/134 və son AI ilə QA-137 bu saydan kənarda, ayrıca yoxlanır.
+
+## 29 dekabr · QA-133 və QA-134 · Boş atların yanından çıxış
+
+**Baza.** Oyun `b20f40f`, inteqrasiya `c2de54a`, QA `a5f7d5f`. Fayllar `battle.js`, `game-horse-progress.test.js`, `game-mount-detour.test.js`, `GAME.md`. İrəli əmri olan, təmasda olmayan bot meydandan kənarda gördüyü boş atın yanında 0,30 s ərzində 0,25 m-dən uzağa gedə bilmirsə qanuni çıxış axtarır. Eyni qat, divar, keçid, sürət və atdan məsafə tələbləri saxlanır. Hədəfə birbaşa yol yoxdursa meydanda çatmaq mümkün olan nöqtə və ən çox bir ara nöqtə seçir. Saxla əmri həmin gedişi kəsir.
+
+**Əks sınaq.** 11 yoxlamadan əvvəl 4-ü keçdi. İlk yayınma B06-nı meydanda saxlasa da hədəfə 0,336 m yaxınlaşdırırdı. Maneəyə gedən istiqamətin açıq hissəsini nəzərə alandan sonra irəliləyiş 0,987 m oldu. İki atın sırası çevriləndə də keçir. 11/11, o cümlədən QA-nın üç real gedişi keçdi. ±0,10 m aralığında beş X və beş Y yerdəyişməsi, iki at sırası və 10/20 ms addımlarla piyada 100/100, süvari 100/100 meydana girdi. Bu diaqnostik nümunələrdə sürət həddi aşılmadı.
+
+**Yoxlama.** `node check.js` və `node check.js --release` 386/386, 0 buraxılan. Chromium 141-də idarə olunan vaxtla klassik B04 16,02 s-də, ehtiyat düzülüşündə B06 35,02 s-də meydanda idi. Yeni `fd70f05` komandiri ilə ayrıca sınaqda maneə nümunələri keçir. İki fərqli taktika gözləntisi QA-137 və QA-138 üzrə hələ açıqdır. Bu həll daha çox döngə tələb edən hər maneə düzülüşündə çıxışa zəmanət vermir.
