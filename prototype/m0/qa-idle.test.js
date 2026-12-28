@@ -17,7 +17,7 @@ function host(){
     return nodes.get(id);
   };
   const env=vm.createContext({
-    innerWidth:1280,innerHeight:720,devicePixelRatio:1,
+     performance:{now:()=>now},innerWidth:1280,innerHeight:720,devicePixelRatio:1,
     document:{getElementById:el,querySelectorAll:()=>[],addEventListener(){}},
     addEventListener:(k,f)=>events[k]=f,
     requestAnimationFrame(f){queue.set(++serial,f);return serial;},
