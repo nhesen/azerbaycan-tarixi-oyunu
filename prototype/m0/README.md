@@ -57,3 +57,9 @@ Son iki ssenaridə xəritə yalnız seçilən döyüşçünün görə bildiyi r�
 “Açıq yol” və “Dar döngə”də rəqib sərkərdəsi öz gördüyü vəziyyətə və ona çatan xəbərlərə əsaslanır. Əsgərin müşahidəsi iki oyun saniyəsi sonra sərkərdəyə çatır. Fasilədə vaxt keçmir. Səs xəbərləri yalnız ayrıca süni sınaqlarda var. İlkin “Qala qapısı” əvvəlki sadə rəqibi saxlayır.
 
 [Komanda üzrə iş bölgüsü](TEAM.md) və [inteqrasiya jurnalı](DAVAM.md) hər rolun dəyişikliklərini izləmək üçündür. Bütün sınaqları işə salmaq üçün `node check.js` kifayətdir.
+
+## Buraxılışı yoxlamaq
+
+Yüklənmiş paketi açdıqdan sonra ilk olaraq `node check.js --release` icra et. Bu əmr mənbələri ayrıca müvəqqəti qovluqda yığır. Yaranan HTML ilə paketdəki nüsxəni bayt-bayt müqayisə edir, uyğun nəticənin SHA-256 dəyərini göstərir və sınaqları işə salır. Köhnəlmiş HTML və ya çatışmayan əsas sınaq aşkar edilsə, yoxlama paketə toxunmadan dayanır.
+
+İnkişaf zamanı `node check.js` əvvəlki kimi HTML-i yeniləyir. Bu əmri buraxılışı yoxlamazdan əvvəl işə salsan, köhnə HTML əvəzlənəcək. Yekun nəticədə buraxılan sınaqların sayını ayrıca yoxla.

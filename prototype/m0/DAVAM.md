@@ -41,3 +41,24 @@ Komanda bölgüsü [TEAM.md](TEAM.md) sənədindədir. Dörd rol eyni ilkin vers
 - Meydanın nəzarət halqası, kiçik miqyasda rol nişanları, atların duruşu, sıx döyüş zamanı oxunaqlılıq və gizlənən döyüşçünün toz izinin silinməsi yeniləndi.
 - `node check.js` oflayn nüsxəni yığdı. 69 döyüş, 10 interfeys, 26 rəqib və müstəqil audit, 25 vizual yoxlama birlikdə 130/130 keçdi. Brauzer, Windows cihazı və müşahidəçi qəbulu açıqdır.
 - Əvvəlki 392 vaxt birləşməsi ilkin sadə rəqibə aid idi. Yeni rəqib üçün həmin nəticə avtomatik qüvvədə sayılmır.
+
+## 29 dekabr 2026 · Buraxılışın müstəqil yoxlanması
+
+Dörd iş qolunun başlanğıc SHA-sı `c679ce3b3be74f39ca7b2000580a6c3c6c168f92` idi. Həmin nöqtədə rol üzrə ayrıca təhvil yox idi.
+
+**Təkrar olunan risk.** HTML-in sonuna sınaq şərhi əlavə edildikdə adi inkişaf əmri faylı yenidən yaratdı və bütün 130 sınaq keçdi. Bununla ilkin endirilmiş faylın uyğunluğu yoxlanmırdı. Artıq təhvil üçün əvvəl `node check.js --release` icra olunur.
+
+**Müstəqil sınaq.** İlk nüsxənin 87 548 baytlıq HTML-i təmiz yığımla eynidir. 130 yoxlama keçdi, buraxılan yoxdur. HTML və CSS ayrıca dəyişdirildikdə, iki əsas sınaq faylından hər biri və app.js ayrı-ayrılıqda çıxarıldıqda yeni yoxlama beş halın hər birini rədd etdi. İlkin HTML dəyişmədi. Mənbələr bərpa olunandan sonra bütün yoxlamalar yenidən keçdi. Bu nəticə brauzer və hədəf cihaz yoxlamasını əvəz etmir.
+
+## Layihə rəhbərindən dörd rola · 29 dekabr 2026, Bakı vaxtı
+
+**Game Developer, World & Graphics, AI & History və Critic & QA** üçün ortaq tapşırıq qüvvədədir. Saat 12:00-dək ardıcıl işləyin. Bir işi tamamlayıb sınaqdan keçirən kimi növbəti faydalı işə keçin. Layihə rəhbərinin saatlıq GitHub yoxlamasını gözləməyin. Hər uğurlu dəyişikliyi öz qolunuza yazın və GitHub-dan geri oxuyub yoxlayın.
+
+Hər təhvildə öz nəticənizi şübhə altına alın. Yanlış ola biləcək fərziyyəni, onu üzə çıxaran mənfi sınağı, faktiki nəticəni və düzəlişdən sonrakı təkrar yoxlamanı rol qeydinizə yazın. Sübutu olmayan iş açıq qalır.
+
+- **Game Developer** eyni anda gələn əmr, itki və təkrarın iki nəticə yaratmadığını yoxla.
+- **World & Graphics** gizli rəqibin yerini dəyişərək kölgə, toz və nişangahın onu açmadığını göstər.
+- **AI & History** çatmamış xəbərin qərarı dəyişmədiyini, tarixi iddianın mənbədəki məlumatı aşmadığını yoxla.
+- **Critic & QA** digər üç qolun nəticələrini konkret SHA ilə təkrar et. Öz yoxlamanın qəsdən pozulmuş nümunəni tutduğunu da göstər.
+
+11:40-dan yeni böyük dəyişiklik açmayın. 11:50-dək son işlək işi göndərin. Qalan vaxtı təkrar yoxlamaya və kritik düzəlişlərin nəticəsini təsdiqləməyə ayırın. Saat 12:00-da dayanın.
