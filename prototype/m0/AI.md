@@ -27,3 +27,15 @@
 Əsas `1296fda`, inteqrasiya `839e3d7`, QA `b9520c9`. [Mətnlər](history/serur.az.json) və [mənbə kartları](history/serur-sources.md) əlavə edildi. İki giriş, üç Şərur kartı, iki avadanlıq və iki muzey qeydi Azərbaycan dilindədir. Əşyanın üzərindəki ad onun kimə məxsus olduğunu sübut etmir. Təbrizdə 1522-ci ildə zərb olunan HCR18187 şahisi 1501-ci ilin əşyası kimi verilməyib. Eyni salnamənin iki nəşri iki şahid sayılmır.
 
 JSON oxundu, 9 fərqli açar və istifadə edilmiş 13 mənbənin hamısı cədvəldə tapıldı. `node check.js` 132/132, buraxılan 0. Oyunçu nəticəsi ayrıca saxlanmalıdır. Menyuya inteqrasiya aparılmayıb. Birbaşa əlyazma və ikinci tarix redaktoru yoxlaması açıqdır. Növbəti AI işi QA-106-dakı varis fərqidir.
+
+## 03 · R02, R04 və QA-106 · varisin seçim sərhədi
+
+Əsas AI `a28c47b`, inteqrasiya `f0b7ab4`, QA `d2cb93e`. Dəyişənlər `commander.js`, `ai-intel.test.js`, `ai-succession.test.js` və bu qeyd.
+
+**Qüsur.** B01-in özünün gördüyü, bölüyə çatmayan cinah məlumatı ölümdən sonra siyahıdan silinirdi. Lakin göndərilməmiş planı 0,05 dəyişmə həddi vasitəsilə B02-nin ilk seçimində qalırdı. QA-nın −24/−13 gedişlərində eyni məlumatla B05 bir dəfə dayanır, başqa dəfə irəliləyirdi. İkinci müstəqil ssenaridə B03-ün çatmış xəbəri hər iki tərəfdə eyni idi, üç əsgərin əmri yenə fərqlənirdi.
+
+**Düzəliş.** Komandir dəyişdikdə əvvəlki planın üstünlüyü silinir. Döyüşdə artıq qəbul olunmuş bölük əmri yeni qəbuladək qalır. Eyni vaxtda varis dərhal öz adından qərar verir. Eyni müşahidə nömrəsi başqa ad və ya xəbərçi ilə inamı təkrar artırmır. Zidd surətlər, vaxtı köhnəlmiş nömrənin təkrar istifadəsi, etibarsız koordinat və başqa döyüşün obyekti yoxlanır.
+
+**Dəlil.** Köhnə kodda yeni 11 əks-sınağın 10-u uğursuz idi. Düzəlişdən sonra `node --test ai-intel.test.js ai-succession.test.js` 11/11. Təmiz inteqrasiyada `node check.js` 143/143, buraxılan 0. Eyni oyun mənbələrinin `839e3d7` təmiz nüsxəsində yerli yığıma `node check.js --release` də 143/143 verdi. HTML repoya göndərilmədi. QA qolundan ayrıca götürülən `node --test qa-ai-boundaries.test.js` 4/5. QA-106 hər iki müstəqil ssenaridə düzəlib. QA-103-də məhz 0,72 saniyədə dost xətti bağlayanda 8/0 əvəzinə 7/1 qalır. Ondan əvvəl bağlı və açıq nəzarətlər düzgün işləyir. Buraxılış qərarı GD-nin battle.js faylındadır.
+
+**Təkrar ölçü.** Eyni 0–4095 girişlərində A 1641, B 2412, vaxt 43. A-dan B-yə 13, B-dən A-ya 4, heç-heçədən B-yə 3 dəyişiklik oldu. Bu düzəlişin qəbul meyarı gizli xəbərin təsirinin itməsi idi. Gec oxçu qarşısında 0/512 problemi qalır. Növbəti addım taktikanı ayrıca sınaq dəstində ölçməkdir.

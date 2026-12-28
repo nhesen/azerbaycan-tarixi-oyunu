@@ -41,13 +41,17 @@
     const {observed,sent,received}=raw;
     if (![observed,sent,received].every(Number.isFinite) || observed<0 ||
         observed>sent || sent>received || received>360) return null;
-    if (!Array.isArray(raw.via??[]) || (raw.via??[]).some(id=>!ownId(side,id))) return null;
-    const report={id:raw.id, event:raw.event, observer:raw.observer, via:(raw.via??[]).slice(),
+    if (raw.private!==undefined && typeof raw.private!=='boolean') return null;
+    if (!Array.isArray(raw.via??[]) || (raw.via??[]).length>6) return null;
+    const via=Array.from(raw.via??[]);
+    if (via.some(id=>!ownId(side,id))) return null;
+    const report={id:raw.id, event:raw.event, observer:raw.observer, via,
       kind:raw.kind, observed, sent, received, private:!!raw.private};
     if (raw.kind==='sound' && ['west','centre','east'].includes(raw.sector))
       return {...report,sector:raw.sector};
     if (raw.kind!=='sight' || !Number.isFinite(raw.x) || !Number.isFinite(raw.y)) return null;
-    return {...report,x:precision(raw.x),y:precision(raw.y)};
+    const x=precision(raw.x), y=precision(raw.y);
+    return Number.isFinite(x) && Number.isFinite(y)?{...report,x,y}:null;
   }
 
   function publicZone(raw) {
@@ -106,7 +110,10 @@
 
   function create({battle=1,side='B'}={}) {
     if (!['A','B'].includes(side)) throw new RangeError('Invalid side');
-    let pending=[], delivered=[], lastTime=-1, current=null, decision=0;
+    let pending=[], delivered=[], lastTime=-1, lastLeader=null, current=null, decision=0;
+    // A receipt identifies the original observation, not its courier. Keep only
+    // spent serials after expiry, never the old position or an enemy reference.
+    const spent=new Set();
     function submit(raw) {
       const r=sanitize(raw,battle,side);
       if (!r || r.received<lastTime) return false;
@@ -116,19 +123,36 @@
     function decide(input) {
       if (!input || !Array.isArray(input.roster)) return null;
       const t=input.t;
-      if (input.battle!==battle || !Number.isFinite(t) || t<=lastTime || t<0 || t>360 ||
+      if (input.battle!==battle || !Number.isFinite(t) || t<lastTime || t<0 || t>360 ||
           !ownId(side,input.leader)) return null;
       const roster=[...new Set(input.roster.filter(id=>ownId(side,id)))].sort();
-      if (!roster.includes(input.leader)) return null;
+      if (roster[0]!==input.leader || (lastLeader && input.leader<lastLeader) ||
+          (t===lastTime && input.leader===lastLeader)) return null;
       const recipients=roster.filter(id=>id!==input.leader);
       lastTime=t;
+      // A private plan is not a delivered order. Battle keeps accepted orders.
+      if (lastLeader!==input.leader) current=null;
+      lastLeader=input.leader;
       const arriving=pending.filter(r=>r.received<=t).sort((a,b)=>
-        a.received-b.received || compare(a.id,b.id) || compare(a.via.join(''),b.via.join('')));
+        a.received-b.received || compare(a.id,b.id) || a.sent-b.sent || compare(a.via.join(''),b.via.join('')));
       pending=pending.filter(r=>r.received>t);
       delivered=delivered.filter(r=>t-r.observed<=25 && (!r.private || r.observer===input.leader));
-      for (const r of arriving) {
-        if (r.private && input.leader!==r.observer) continue;
-        if (t-r.observed>25 || delivered.some(o=>o.observer===r.observer && o.id===r.id && o.event===r.event)) continue;
+      // Group simultaneous arrivals only. An in-flight copy cannot affect a
+      // decision before its delivery. Contradictory copies fail closed.
+      for (let i=0;i<arriving.length;) {
+        const r=arriving[i++];
+        let conflict=false;
+        while (i<arriving.length && arriving[i].received===r.received && arriving[i].id===r.id) {
+          const other=arriving[i++];
+          if (other.event!==r.event || other.observer!==r.observer || other.observed!==r.observed ||
+              other.kind!==r.kind || other.private!==r.private || other.x!==r.x ||
+              other.y!==r.y || other.sector!==r.sector) conflict=true;
+        }
+        if (spent.has(r.id)) continue;
+        spent.add(r.id);
+        if (conflict || (r.private && input.leader!==r.observer) || t-r.observed>25) continue;
+        if (delivered.some(o=>o.observer===r.observer && o.observed===r.observed &&
+            o.event===r.event && o.kind===r.kind)) continue;
         delivered.push(r);
       }
       const memory=summarize(delivered,t);
@@ -147,10 +171,11 @@
   // Only this bridge sees Battle's true state. The planner never sees a
   // soldier object, map cameras, a player's input, or an undelivered report.
   function connect(rules,state,side='B') {
-    const battle=state.id;
+    const source=state, battle=state.id;
     const relay=create({battle,side});
     let last=-1, priorLeader=null;
     return function observe(state) {
+      if (state!==source) return null;
       const t=Math.floor(state.t);
       const leader=state.commanders[side];
       if (battle!==state.id || state.paused || state.result || t<last ||
@@ -168,7 +193,7 @@
           const observed=state.t;
           relay.submit({battle,observer:observer.id,kind:'sight',event:target.id,
             id:observer.id+'_'+target.id+'_'+t+(direct?'_own':''),x:target.x,y:target.y,
-            observed,sent:observed,received:Math.round((observed+(direct?0:2))*1e10)/1e10,private:direct});
+            observed,sent:observed,received:direct?observed:Math.round((observed+2)*1e10)/1e10,private:direct});
         }
       }
       return relay.decide({battle,t:state.t,leader,roster:own.map(u=>u.id),zone:state.zone});
