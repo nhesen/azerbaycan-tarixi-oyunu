@@ -1,8 +1,36 @@
 # Qala qapısı · QA qüsur dəftəri
 
-**29 dekabr 2026, 03:49 Bakı · oynanılan M0 üçün qəbul açıqdır.** Bu sənəd müstəqil yoxlamadır. Başlıqdakı vaxt son sübutun vaxtıdır. Sıra P0, P1, P2, P3-dür. P0 əsas qaydanı pozur, P1 prototipin qəbulunu saxlayır, P2 inkişaf zamanı düzəlir, P3 təkmilləşdirmədir. Tapıntılar aşağıdakı konkret versiyalara aiddir.
+**29 dekabr 2026, 03:54 Bakı · QA təhvili bitdi, M0 qəbulu açıqdır.** Bu sənəd müstəqil yoxlamadır. Başlıqdakı vaxt son sübutun vaxtıdır. Sıra P0, P1, P2, P3-dür. P0 əsas qaydanı pozur, P1 prototipin qəbulunu saxlayır, P2 inkişaf zamanı düzəlir, P3 təkmilləşdirmədir. Tapıntılar aşağıdakı konkret versiyalara aiddir.
 
-## Cari qəbul · 03:49 Bakı
+## Cari qəbul · 03:54 Bakı
+
+**QA təhvili — Bitdi. Oyun qəbulu — Asılılıq var.** Son birgə mənbə yığımında 411 sınağın 409-u keçdi. İki uğursuzluq hərəkət sisteminə aiddir. Yeni birləşmədə əvvəlki P0 QA-136 təkrarlanmadı. Dərc olunmuş HTML bu yerli yığımı hələ əhatə etmir.
+
+| Mənbə | Yoxlanmış başlıq |
+|---|---|
+| m0-night | `c2de54af254b814f2236045bf058bf79625bd89b` |
+| m0-game | `b20f40f8097cd864315df9734d817f9f227a0058` |
+| m0-world | `1273b95577001eb07a50261e7d2e62e0321d40ea` |
+| m0-ai | `99e28bcabf88cb92e385d979efe4b98c5ec10ff4` · yalnız AI.md yenilənib. İcra mənbəyi `d891fe2475ccb3e4a0261fe51e410da81649590e` |
+| m0-qa | `a5f7d5f13a4e351c4e49b44e6919a0831e679a61` · bu qeyddən əvvəlki sınaq dəsti |
+
+### Açıq qalan məsələlər
+
+| Prioritet | Təkrar və sübut | Qəbul şərti |
+|---|---|---|
+| P1 · QA-133 · GD | Klassik, piyada 4,24 s, süvari 5,90 s, oxçu 22,56 s irəli. B04 40–50 s-də 500 addımın hamısında sahibsiz atın yanındadır. Rəqib ən azı 23,62 m aralıdır. Yerdəyişmə 0 m. | Döyüşü dayandırmadan maneədən yan keçsin. [Sınaqda](qa-mount-path.test.js) əvvəlcə hərəkət təsdiqlənsin, 500 addımlıq ilişmə aradan qalxsın. |
+| P2 · QA-134 · GD + AI | Dar döngə, ehtiyat. Piyada 3,20, süvari 4,38, oxçu 27,24 s irəli. 34,20–37,20 s-də B06 17,70 m yol, cəmi 0,1764 m yayılma, 135 kəskin dönüş. 150 addımın 134-də at yaxınlıqdadır. | Maneə qarşısında yayınma istiqamətini saxla. Həm əsas, həm 60 ms erkən nəzarət variantı keçsin. Bütün hərəkəti dayandırmaq qəbul edilmir. |
+| P3 · QA-139 · AI + QA | AI.md §11, sətir 167-də örtüşmə üzrə altı ardıcıl addım qeyd olunub. [Sürücü](qa-campaign.test.js) 52, 54, 61-ci sətirlərdə yalnız hər beşinci 20 ms addımı götürür. | Həddi altı ardıcıl 100 ms aralı müşahidə kimi yaz. Birinci və altıncı ölçü arasında 500 ms var. Aradakı bütün addımlarda fasiləsiz örtüşmə nəticəsi çıxarılmamalıdır. |
+
+### Düzəlişlərin müstəqil təkrarı
+
+- **P0 QA-136 bağlandı.** `node --test qa-horse-path.test.js game-horse-contact.test.js` əmrində yalnız battle.js-i 439d63650-yə qaytaranda 7/12, b20f40f80 ilə 12/12. 359,98 s-dən sonra B06 üçün X=3,85 m olduqda meydan xətti maneədən 1 sm əvvəl keçilir. 20/5/1 ms, iki ayrı at itkisi və ikinci ox daxil olmaqla [qalan yol](qa-horse-path.test.js) sınaqları keçir.
+- **P1 QA-137 və P2 QA-138 cari birləşmədə keçir.** GD 439d63650 sabit saxlanıldı. `node --test ai-reserve.test.js game-cross-plan.test.js game-archer-melee.test.js` əmrində əvvəlki AI fd70f0562 ilə 11/14, yeni d891fe247 ilə 14/14. Tab 0,5 və 1 s, piyada 2 s, oxçu 11 s. Süvari 6,50/6,60/6,70-də yol və ehtiyat üzrə A/B, 7,50/7,60/7,70-də B/A verir. `node game-cross-plan.test.js --batch` də keçdi. QA-138 üçün GD sınağı yenə konkret gedişdə iki oxçunun yaşamasına bağlıdır. Müstəqil sabit həndəsə sınaqlarını saxla.
+- **Yığım.** Təmiz yerli birləşmədə əvvəl `node check.js --release` köhnə c2de54af2 HTML-i ilə gözlənildiyi kimi uyğunsuzluğu tutdu. Ayrı mənbə nüsxəsində `node check.js` 346/346. Yenidən yığılan 150 574 baytlıq HTML iki nüsxədə eynidir. SHA-256 `1377acf104f0b703ffcf7b1ab2b1a0f9df7a74b82c84c5dcfb8aeb087b736199`. Tam dəstlə `--release` 409/411, çıxış 1. Ayrı `node --test qa-*.test.js` 127/129. Hər üç dəstdə 0 buraxılan. Saylar üst-üstə düşür, toplanmır.
+- **P3 QA-139 üçün təkrar.** AI.md-dəki sınağı GD `439d63650` və AI `d891fe247` ilə `node qa-campaign.test.js --stress 425984 4096` əmri ilə təkrarladım. Çıxış 0. A 38, B 4 042, heç-heçə 16. 9 338 732 addım, 53 086 əmr, 48 412 keçid, 45 678 serial, 7 918 at itkisi, 4 096 yenidən başlatma. Örtüşmə sayğacı 0-dır. Rəqəmlər hesabatla üst-üstə düşür. Bu seçim paylarından oyun balansı barədə nəticə çıxarılmır.
+- **Ölçmə sərhədi.** Bu təhvil Node və Canvas yoxlamalarına əsaslanır. Canlı Windows, RTX 3050 Ti, 3D performansı və insan müşahidəsi açıqdır.
+
+## Əvvəlki qəbul · 03:49 Bakı
 
 **İnteqrasiya üçün hökm — saxla.** Son birgə işçi yığımında 408 sınağın 402-si keçdi, 6-sı uğursuz oldu, 0 buraxıldı. Altı uğursuz yoxlama dörd ayrı məsələyə aiddir. Aşağıdakı cədvəl cari prioritetdir. Arxiv bölmələrindəki rəqəmlər həmin vaxt sınanmış SHA-lara aiddir.
 
