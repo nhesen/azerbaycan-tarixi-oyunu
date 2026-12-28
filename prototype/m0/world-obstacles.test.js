@@ -149,4 +149,24 @@ if(!Canvas){
       }
     });
   }
+  test('Q1 · A02 yaxınlaşanda atın çarpaz nişanı dəbilqənin altından çıxır',()=>{
+    const s=Battle.create({bots:false}),u=s.units.find(u=>u.id==='A02');
+    s.horses=[{id:'A06',side:'A',x:0,y:0,layer:0,dir:Math.PI/2}];
+    s.selected=u.id;
+    s.units=[u];
+    const gold=(p,i)=>p[i]>=242 && p[i+1]>=160 && p[i+1]<=203 && p[i+2]<95;
+    for(const [scale,overview] of [[32,false],[12.5,false],[8,true]]){
+      const v={scale,overview},r=Math.ceil(1.4*scale);
+      Object.assign(u,{x:0,y:-8});
+      const free=frame(s,v);
+      Object.assign(u,{x:0,y:-1.32});
+      const busy=frame(s,v);
+      let added=0;
+      for(let y=200-r;y<200;y++)for(let x=195-r;x<=195+r;x++){
+        const i=(390*y+x)*4;
+        if(gold(busy,i)&&!gold(free,i))added++;
+      }
+      assert.ok(added>6,'Halqanın açıq hissəsində nişan yoxdur · '+scale);
+    }
+  });
 }

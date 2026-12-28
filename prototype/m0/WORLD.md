@@ -50,3 +50,10 @@
 - Yalnız görünən sağ döyüşçülər nəzərə alınır. Seçilmiş əsgərin, sonra sərkərdələrin yeri ayrılır. Eyni sütunda görünən ən yaxın boş yer seçilir, nişanla dəbilqə arasındakı boşluq da yoxlanır. Aralıq variantda rəqibin canı digər döyüşçüyə daha yaxın görünürdü. Alternativ mövqeyin qiymətini dəyişdim.
 - `node check.js` 195/195, buraxılan 0. Əlavə yerli Chromium 141 ölçmələrində 390×844 və 1280×720, yaxın və xəritə, 4–12 sağ döyüşçü, 244 fərdi can dəyişməsi. İlkin 14 görünməyən haldan 0 qaldı, yeni itki yoxdur. Hədd ən azı 8 pikselə 32 kanallıq fərq və ən böyük kanal fərqi ən azı 48-dir. Bu ayrıca ölçmələr ümumi sınaq sayına daxil deyil.
 - 12 nəfərlik toqquşmada zolağın sahibini izləmək çətin ola bilər. İnsan sınağı açıqdır. Növbəti iş yaxın əsgərin örtdüyü sahibsiz at nişanıdır.
+
+## 08 · Dəbilqənin örtdüyü maneə işarəsi
+
+- Əsas 03c4cd64e41e, təmiz m0-night 79663723f314, QA 732dfd6343d8. `world.js`, `world-obstacles.test.js` və bu qeyd.
+- A06 (0,0), A02 (0,−1,32 m). Yaxınlaşan döyüşçünün dəbilqəsi altında çarpaz görünmürdü. Əvvəl yeni sınaq 32 miqyasında dayandı. İndi halqanın yuvasını seçərkən canlı, görünən döyüşçü, xəritə nişanı, can göstəricisi və artıq yerləşdirilmiş çarpazlar nəzərə alınır. Atın və maneə dairəsinin mərkəzi yerində qalır.
+- 32, 12,5 və 8 miqyasında halqanın boş hissəsinə çarpazın keçdiyi rənglə yoxlandı. 390×844 və 1280×800 yerli Chromium sınağı xətasız, `node check.js` 207/207, 0 buraxıldı. Tam mühasirədə nişan yəhər üzərinə keçə bilər.
+- QA-118 üzrə ayrıca sayğac və sərkərdə nişanının toqquşmasını növbəti dövrdə yoxlayıram.

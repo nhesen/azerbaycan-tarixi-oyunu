@@ -1332,19 +1332,41 @@
   }
   // Ground obstacle only. Local clearance matches canStand before the
   // approaching unit's own radius is added. It is not an extra fighter.
+  const clearance=h=>(Math.abs(h.x)<=1.6 && Math.abs(h.y)<=1) ? .91 : .75;
   function riderless(h,zoom,timer) {
-    const inGate=Math.abs(h.x)<=1.6 && Math.abs(h.y)<=1;
-    const r=inGate?.91:.75, ink='#38281e', amber='#ffbd46';
+    const r=clearance(h), ink='#38281e', amber='#ffbd46';
     c.save(); c.translate(h.x,-h.y);
     const stroke=Math.max(.068,1.65/zoom);
     oval(0,0,r,r,'#d4771b40',ink,stroke*2.2);
     for(let i=0;i<8;i++)arc(0,0,r,i*TAU/8+.07,(i+1)*TAU/8-.07,amber,stroke);
-    c.save();c.scale(.75,.75);
+    c.scale(.75,.75);
     horse(h,.79,palette[h.side]||palette.A,0,true,timer);
     c.restore();
-    // Crossed wooden rails over a small lozenge. No team/health colour.
-    const k=Math.max(.27,5.7/zoom);
-    c.translate(0,r+.06); c.scale(k,k/Y);
+  }
+  // Prefer the original lower rim, then clear flanks. If boxed in,
+  // choose the least overlap with visible figures and reserved labels.
+  function obstacleSign(h,zoom,units,reserved,overview){
+    const r=clearance(h)+.06,k=Math.max(.27,5.7/zoom);
+    const ink='#38281e', amber='#ffbd46';
+    const figures=units.map(u=>{
+      const a=overview?Math.max(5/zoom,u.mounted?.57:.44):u.mounted?.71:.6;
+      const rise=overview?a/Y:u.mounted?1.84:1.31;
+      return {left:u.x-a,right:u.x+a,top:-u.y-rise,bottom:-u.y+(overview?rise:.12)};
+    });
+    let best=Infinity,p;
+    const slots=[[0,1],[-.72,-.7],[.72,-.7],[-1,0],[1,0],[-.71,.71],[.71,.71],[0,-1],[0,0]];
+    for(const [dx,dy] of slots){
+      const x=h.x+dx*r,y=-h.y+dy*r;
+      const left=x-1.16*k,right=x+1.16*k,top=y-.96*k/Y,bottom=y+.96*k/Y;
+      const overlap=(sum,o)=>sum+Math.max(0,Math.min(right,o.right)-Math.max(left,o.left))*
+        Math.max(0,Math.min(bottom,o.bottom)-Math.max(top,o.top));
+      const score=figures.reduce(overlap,0)+4*reserved.reduce(overlap,0);
+      if(score<best){best=score;p={x,y,left,right,top,bottom};}
+      if(!score)break;
+    }
+    reserved.push(p);
+    const size=best>0 && overview?k*.72:k;
+    c.save();c.translate(p.x,p.y);c.scale(size,size/Y);
     path(ink,.23,[-1,0,-.68,-.8,.68,-.8,1,0,.68,.8,-.68,.8],amber);
     line(ink,.32,-.39,-.39,.39,.39);
     line(ink,.32,-.39,.39,.39,-.39);
@@ -1425,6 +1447,9 @@
       if(overview)marker(u,s,v.scale);
       else actor(u,s,timer,sizes.get(u),motion.get(u));
     }
+    const strips=overview?[]:healthLayout(sorted,s,v.scale,sizes);
+    const reserved=strips.slice();
+    for(const h of s.horses)obstacleSign(h,v.scale,sorted,reserved,overview);
     c.save();
     // Keep arrow trails and guidance inside the battlefield at shaft height.
     c.beginPath();c.rect(-8,-30-.78,28,56);c.clip();
@@ -1440,7 +1465,7 @@
       poly('#15212a',.12,0,-.16,-.084,-.16,.084);c.restore();
     }
     c.restore();
-    if(!overview)for(const strip of healthLayout(sorted,s,v.scale,sizes))health(strip);
+    for(const strip of strips)health(strip);
     c.restore();
   }
   globalThis.World=Object.freeze({draw,project,unproject});
