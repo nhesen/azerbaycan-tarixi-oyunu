@@ -1,6 +1,6 @@
 # Qala qapısı · QA qüsur dəftəri
 
-**29 dekabr 2026, 03:37 Bakı · oynanılan M0 üçün qəbul açıqdır.** Bu sənəd müstəqil yoxlamadır. Başlıqdakı vaxt son sübutun vaxtıdır. Sıra P0, P1, P2, P3-dür. P0 əsas qaydanı pozur, P1 prototipin qəbulunu saxlayır, P2 inkişaf zamanı düzəlir, P3 təkmilləşdirmədir. Tapıntılar aşağıdakı konkret versiyalara aiddir.
+**29 dekabr 2026, 03:40 Bakı · oynanılan M0 üçün qəbul açıqdır.** Bu sənəd müstəqil yoxlamadır. Başlıqdakı vaxt son sübutun vaxtıdır. Sıra P0, P1, P2, P3-dür. P0 əsas qaydanı pozur, P1 prototipin qəbulunu saxlayır, P2 inkişaf zamanı düzəlir, P3 təkmilləşdirmədir. Tapıntılar aşağıdakı konkret versiyalara aiddir.
 
 | Qol | Sınanmış SHA | Yoxlama |
 |---|---|---|
@@ -10,7 +10,21 @@
 
 İki nüsxədə oyun mənbələri və HTML eynidir. Yoxlama əmri, README və DAVAM fərqlidir. Node v24.24.0. Paket SHA-256 `e6e7a1377c5262559803e807e53c6dc83e10afd4895128e407c04959836f2a8e`. Hər iki nüsxədə aşağıdakı davranışlar təkrarlanıb. UI yoxlamaları HTML-dəki real skriptlər və sadələşdirilmiş DOM ilə aparılıb. Canlı brauzer, Victus, 3D və beş iştirakçı üzrə nəticə yoxdur.
 
-## Cari qəbul · 03:37 Bakı
+## Cari qəbul · 03:40 Bakı
+
+### QA-133 · P1 · Piyada atın arxasında ilişir və sərkərdə olduqdan sonra da çıxa bilmir
+
+**GD + AI · c2de54af2 və 6e5e87d49 · battle.js canStand, bot · [sınaq](qa-mount-path.test.js).** Klassik, 12 döyüşçü, 20 ms. 4,24 s piyada, 5,90 s süvari, 22,56 s oxçu irəli. B04 14,4-dən 360-a qədər yerindədir. 32,32-də sərkərdə olur. 36,16-dan yalnız A01 və B04 sağdır, meydan boşdur. 40–50 s müddətində yerini 0 m dəyişir, ən yaxın rəqib 23,62 m aralıdır. B06-nın boş atına məsafə təqribən 1,027 m, tələb olunan 1,14 m. Yalnız həmin atı diaqnostik nüsxədə çıxarmaqla B04 0,12 saniyədə 0,4 m-dən çox irəliləyir. A06-nın atını götürəndə qüsur qalır. 60 ms erkən əmrlər də qüsuru təkrarlayır. Maneədən uzaqlaşdıran yan addım və yolun təkrar hesabı lazımdır. Qəbul üçün öncə botun hərəkət etdiyini təsdiqlə, sonra təhlükə və döyüş olmayan 500 addım boyunca ilişmə qalmasın. Atı silmək düzəliş deyil.
+
+### QA-134 · P2 · Süvari üç saniyədə 135 dəfə istiqamət dəyişir
+
+**GD + AI · eyni versiyalar və sınaq.** Dar döngə, ehtiyat. 3,20-də piyada, 4,38-də süvari, 27,24-də oxçu irəli. 34,20–37,20 s ərzində B06 17,70 m qət edir, başlanğıcdan ən çox 0,176 m uzaqlaşır. 150 addımın 135-də istiqamət 90°-dən çox dəyişir. Ən yaxın rəqib 17,04 m aralıdır. 60 ms erkən əmrlər titrəməni aradan qaldırır. Yayınma tərəfini bir neçə addım saxla və irəliləyiş olmayanda yenidən yol qur. Eyni 150 addımda 15 m-dən çox yol, 0,4 m-dən az uzaqlaşma və 75-dən çox dönüş birgə təkrarlanmamalıdır.
+
+**Sınaq düzəlişi.** Bot əvvəldən dayandırılanda ilkin sınaq gözlənilən səhnəyə çatmadan keçirdi. İndi ilkin mövqedən azı 1 m uzaqlaşma da yoxlanır. Hər üç hal tam dayanma nümunəsini tutur. Ayrı D3 küncündə 103 məsafə × 3 düzülüşdə irəli əmri ilə 309/309 maneəni keçdi. Gözlə əmri ilə 309/309 yerində qaldı. Ümumi divar qüsuru demək üçün əsas yoxdur.
+
+**Son işçi sınaq.** c2de54af2 üstündə ddabecc9e, 874a097cf, eed1a4ebd birlikdə əsas 309/309, ayrıca 104 QA sınağında 92 keçdi, 12 uğursuz, 0 buraxılan. İki dəstdə ortaq sınaqlar var. QA-123, 124, 126 və 130 üçün düzəlişlər bu birləşmədə təsdiqləndi. QA-131 [əlavə canlı ssenaridə](qa-prepause.test.js) də təkrarlanır. Fasilədən əvvəlki kadr gəlməyən 16 ms və fasilədən sonrakı 4 ms bir addım olmalıdır, faktiki 0-dır.
+
+## Əvvəlki qəbul · 03:37 Bakı
 
 **Qəbul hələ açıqdır.** `c2de54af254b814f2236045bf058bf79625bd89b` təmiz paketində 290/290. HTML 137 361 bayt, SHA-256 `a4387cfd604a1fc764b54e9e072c4fbedbabd156ceed2323e0071f8ecc422750`. Geniş yoxlama 306/313, ayrıca iki yeni fayl 4/8. Heç bir buraxılma yoxdur. Fərqli nəticə verən ciddi risklər aşağıdadır.
 

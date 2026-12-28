@@ -8,6 +8,8 @@ function replay({scenario,commands,start,id,duration}){
  const s=B.create({scenario,bendVariant:'reserve',adaptive:scenario!=='classic'});
  const u=s.units.find(v=>v.id===id);
  assert.equal(s.units.length,12);
+ if(scenario==='bend')assert.equal(s.bendVariant,'reserve');
+ const origin={x:u.x,y:u.y};let approach=0;
  let anchor,dist=Infinity,steps=0,path=0,spread=0,flips=0,prior,contacts=0;
  const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
  for(let i=0;i<start+duration&&!s.result;i++){
@@ -15,7 +17,7 @@ function replay({scenario,commands,start,id,duration}){
    if(i===start)anchor={x:u.x,y:u.y};
    const from={x:u.x,y:u.y};
    B.step(s,.02);
-   if(!anchor)continue;
+   if(!anchor){approach=Math.max(approach,distance(origin,u));continue;}
    if(!u.hp||u.order!=='advance'||B.inZone(u)||u.block||u.attack||u.hit||s.result)break;
    const enemies=s.units.filter(v=>v.hp&&v.side!==u.side);
    const nearest=Math.min(...enemies.map(v=>distance(u,v)));
@@ -28,6 +30,7 @@ function replay({scenario,commands,start,id,duration}){
    steps++;
    path+=distance(from,u);spread=Math.max(spread,distance(u,anchor));
  }
+ assert.ok(approach>1,'Bot əvvəldən hərəkət etmədi');
  return {steps,contacts,dist,path,spread,flips};
 }
 const classic={scenario:'classic',commands:[[212,'foot'],[295,'horse'],[1128,'archer']],start:2000,id:'B04',duration:500};
