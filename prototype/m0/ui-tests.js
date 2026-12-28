@@ -31,15 +31,15 @@ function host(random=()=>.25){
     createElement:target, getElementById:el,addEventListener(k,f){listeners.set(k,f);},
     querySelectorAll(selector){return selector==='button'?buttons:buttons.filter(b=>selector==='[data-group]'?b.dataset.group:b.dataset.order);}
   };
-  let next, now=100, current, view;
+  let next, now=100, current, view, draws=0;
   const sandbox={document,innerWidth:1280,innerHeight:800,devicePixelRatio:1,
-    Math:Object.assign(Object.create(Math),{random}),
+    Math:Object.assign(Object.create(Math),{random}),performance:{now:()=>now},
     requestAnimationFrame:f=>next=f,addEventListener:(k,f)=>listeners.set(k,f)};
   vm.createContext(sandbox);
   for(const [i,source] of scripts.entries()){
     if(i===scripts.length-1){
       const {draw,...projection}=sandbox.World;
-      sandbox.World={...projection,draw:(c,s,v)=>{current=s;view=v;draw(c,s,v);}};
+      sandbox.World={...projection,draw:(c,s,v)=>{draws++;current=s;view=v;draw(c,s,v);}};
     }
     vm.runInContext(source,sandbox);
   }
@@ -53,7 +53,7 @@ function host(random=()=>.25){
     sandbox.innerWidth=w; sandbox.innerHeight=h;
     event('resize'); tick(0);
   };
-  return {el,tick,press,release,tap,event,resize,get s(){return current;},view,project:sandbox.World.project,document};
+  return {el,tick,press,release,tap,event,resize,elapse:ms=>{now+=ms;},get draws(){return draws;},get s(){return current;},view,project:sandbox.World.project,document};
 }
 test('Tək fayl · dörd skript və üslub paketdədir',()=>{
   assert.equal(scripts.length,4);
@@ -519,4 +519,68 @@ test('QA-117 · hər iki istiqamətdə atış buraxılışdan sonrakı hərəkə
     assert.equal(bow.ammo,7);
     assert.ok(Math.abs(Math.abs(s.arrows[0].vx)-21.2)<1e-8);
   }
+});
+
+test('QA-121 · kadr gəlməyən fasilədə nəzarət artmır, aktiv müddətin qalığı saxlanır',()=>{
+  for(const restart of [false,true])for(const ms of [200,5000]){
+    const g=host();
+    g.el('go').onclick();
+    g.s.bots=false;
+    Object.assign(g.s.units[1],{x:0,y:9});
+    g.tick(36);
+    g.s.zone.time=29.94;
+    g.document.hidden=true;g.event('visibilitychange');
+    g.elapse(ms);
+    g.document.hidden=false;g.event('visibilitychange');
+    assert.equal(g.s.paused,true);
+    g.el(restart?'reset':'go').onclick();
+    g.tick(24);
+    assert.equal(g.s.result,null);
+    assert.equal(g.s.paused,false);
+    assert.equal(g.s.t,restart?.02:.06);
+    assert.equal(g.s.zone.time,restart?0:29.98);
+  }
+});
+
+test('QA-112 · fasilədə, yekunda, ölçü və Canvas bərpasında yalnız lazım olan kadr çəkilir',()=>{
+  for(const end of [false,true]){
+    const g=host();
+    g.el('go').onclick();g.tick(100);
+    if(end){
+      for(const u of g.s.units)if(u.side==='B')u.hp=0;
+      g.tick(20);
+      assert.equal(g.s.result.winner,'A');
+    }else g.tap('Escape');
+    g.tick();
+    const start=g.draws;
+    for(let i=0;i<30;i++)g.tick();
+    assert.equal(g.draws,start);
+    g.resize(1024,768);g.tick();
+    assert.equal(g.draws,start+1);
+    g.el('field').contextrestored();g.tick();g.tick();
+    assert.equal(g.draws,start+2);
+    g.el('go').onclick();g.tick(100);
+    assert.equal(g.draws,start+3);
+    assert.equal(g.s.paused,false);
+  }
+});
+
+test('QA-109 · əmr alan itəndə düymələr sönür, başqa dəstə seçəndə açılır',()=>{
+  const g=host(),buttons=g.document.querySelectorAll('[data-order]');
+  g.resize(640,480);
+  g.el('go').onclick();g.tap('Digit3');
+  assert.ok(buttons.every(b=>!b.disabled));
+  g.s.units.find(u=>u.id==='A06').hp=0;
+  g.tick(100);g.tap('Digit3');
+  assert.ok(buttons.every(b=>b.disabled));
+  assert.equal(g.el('orderReason').hidden,false);
+  assert.match(g.el('orderReason').textContent,/Dəstədə/);
+  g.tap('Digit2');
+  assert.ok(buttons.every(b=>!b.disabled));assert.ok(g.el('orderReason').hidden);
+  for(const u of g.s.units)if(u.side==='A' && u.id!=='A05')u.hp=0;
+  g.tick();
+  assert.ok(buttons.every(b=>b.disabled));
+  assert.equal(g.el('orderReason').textContent,'Əmr alan qalmayıb');
+  g.tap('Escape');g.el('reset').onclick();
+  assert.ok(buttons.every(b=>!b.disabled));assert.ok(g.el('orderReason').hidden);
 });

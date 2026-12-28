@@ -35,7 +35,11 @@
 <div id="groups">
 <button data-group="all"><kbd>1</kbd> Hamı</button><button data-group="foot"><kbd>2</kbd> Piyada</button><button data-group="horse"><kbd>3</kbd> Süvari</button><button data-group="archer"><kbd>4</kbd> Oxçu</button>
 </div>
-<div class="commands"><button data-order="hold"><kbd>Q</kbd> Mövqeyi saxla</button><button data-order="advance"><kbd>E</kbd> İrəlilə</button></div>
+<div class="commands">
+  <button data-order="hold" aria-label="Mövqeyi saxla" aria-describedby="orderReason"><kbd>Q</kbd><span> Mövqeyi saxla</span></button>
+  <span id="orderReason" role="status" hidden></span>
+  <button data-order="advance" aria-label="İrəlilə" aria-describedby="orderReason"><kbd>E</kbd><span> İrəlilə</span></button>
+</div>
 </section>
 <section class="swapBox"><button id="swap"><kbd>Tab</kbd><span id="target">Oxçuya keç</span></button><small id="tip">Boşluq · Zərbə　 Shift · Blok</small></section>
 </div>

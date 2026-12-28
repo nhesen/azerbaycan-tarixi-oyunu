@@ -21,8 +21,8 @@
   const clock = sec=>[Math.floor(sec/60),sec%60].map(n=>('0'+n).slice(-2)).join(':');
   const set=(id,value)=>{if($(id).textContent!==value)$(id).textContent=value;};
   let mode='welcome', group='all', overview=false, flashUntil=0, accumulator=0;
-  let previous=null, roundForReset=s.id, lastHud=-1, snap=true, pulse=false;
-  let cameraTarget=null;
+  let previous=0, roundForReset=s.id, lastHud=-1, snap=true, pulse=false;
+  let cameraTarget=null, frozenFrame=false;
   let notes=[], orders=0, swaps=0, learnedRoad=false, learnedShield=false, checkedBend=false;
   function logNote(note,t=s.t){
     const stamp=clock(Math.floor(t));
@@ -57,6 +57,7 @@
   }
   const fixed=.02;
   function fit(){
+    frozenFrame=false;
     const dpr=Math.min(devicePixelRatio||1,2);
     view.w=innerWidth; view.h=innerHeight;
     field.width=Math.round(view.w*dpr); field.height=Math.round(view.h*dpr);
@@ -97,6 +98,7 @@
     group='all';overview=false;panel('welcome');pick(scenario);
   }
   function panel(next){
+    frozenFrame=false;
     if(next==='play' && mode==='welcome')beginLog();
     mode=next;
     s.paused=mode!=='play';
@@ -117,9 +119,9 @@
       set('foot','6-ya 6   ·   Yerli rəqib   ·   6 dəqiqə');
     }
     if(mode==='play'){
-      // The browser can suspend animation frames while the tab is hidden.
-      // Start the next active interval here and keep the partial simulation step.
-      previous=globalThis.performance?.now() ?? previous;
+      // Hidden tabs may receive no animation frames throughout a pause.
+      // Never charge time before resume to either side of the battle.
+      previous=Math.max(previous,globalThis.performance?.now?.()??previous);
       document.activeElement?.blur();
       if(!s.t)flash('1–4 ilə dəstə seç. E ilə irəli göndər.');
       lastHud=-1;
@@ -218,7 +220,13 @@
     for(const b of groups)b.classList.toggle('active',b.dataset.group===group);
     const receivers=s.units.filter(x=>x.hp>0 && x.side==='A' && x.id!==s.commanders.A &&
       (group==='all'||(group==='foot' && x.n>=2 && x.n<=4)||(group==='horse' && x.n===6)||(group==='archer'&&x.n===5)));
-    for(const b of commands)b.classList.toggle('active',receivers.length>0 && receivers.every(x=>x.order===b.dataset.order));
+    const empty=receivers.length===0;
+    for(const b of commands){
+      b.disabled=empty;
+      b.classList.toggle('active',!empty && receivers.every(x=>x.order===b.dataset.order));
+    }
+    $('orderReason').hidden=!empty;
+    set('orderReason',!empty?'':count('A')===1?'Əmr alan qalmayıb':'Dəstədə əmr alan yoxdur');
     if(count('A')===1)set('tip','Başqa döyüşçü qalmayıb');
     if(s.t>=flashUntil)$('notice').style.opacity=0;
   }
@@ -324,7 +332,7 @@
     };
     mouseAim=mouse.left||pointerPulse;
     pulse=pointerPulse=rightPulse=shiftPulse=false;
-    const before=s.commanders.A;
+    const before=s.commanders.A, allies=count('A');
     Battle.step(s,fixed,input);
     observe();
     if(before!==s.commanders.A && s.commanders.A)logNote('Yeni komandir · '+s.commanders.A);
@@ -332,14 +340,18 @@
     else {
       if(u.id!==s.selected){clear();snap=true;flash('İdarə komandirə keçdi · '+s.commanders.A);}
       if(before!==s.commanders.A)flash('Yeni komandir · '+s.commanders.A);
-      if(u.id!==s.selected || before!==s.commanders.A || s.t-lastHud>=.08) updateHud();
+      if(u.id!==s.selected || before!==s.commanders.A || allies!==count('A') || s.t-lastHud>=.08) updateHud();
     }
   }
   function frame(now){
-    // A frame already queued for delivery may predate the resume click.
-    if(previous!==null)now=Math.max(previous,now);
-    const dt=previous===null?0:(now-previous)/1000;
-    previous=now;
+    const dt=previous?Math.max(0,(now-previous)/1000):0;
+    previous=Math.max(previous,now);
+    // Keep the frame clock current. A frozen board needs just one draw
+    // on entry, window resize or context restoration.
+    if(frozenFrame){
+      requestAnimationFrame(frame);
+      return;
+    }
     if(mode==='play'){
       // A stalled browser must not silently skip the player's input window.
       if(dt>1)panel('pause');
@@ -382,10 +394,12 @@
     view.x+=(x-view.x)*ease; view.y+=(y-view.y)*ease; view.scale+=(scale-view.scale)*ease;
     view.overview=overview;
     World.draw(ctx,s,view);
+    frozenFrame=mode==='pause'||mode==='end';
     requestAnimationFrame(frame);
   }
   fit();
   addEventListener('resize',fit);
+  field.addEventListener('contextrestored',fit);
   panel('welcome');
   pick('classic');
   requestAnimationFrame(frame);

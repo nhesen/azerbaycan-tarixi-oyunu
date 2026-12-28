@@ -83,3 +83,15 @@
 **Əlavə qüsur.** QA-nın göstəricisiz ləğv nümunəsində hadisə verilməyəndə istisna yaranırdı. Aktiv göstərici olmayan ləğv indi vaxt və atışa toxunmur. `23ad30b` ilə verilən sağ düymə və buraxılış düzəlişləri QA-116/117 üçün hər iki düzülüşdə 8/8 keçdi. Hər iki istiqamət üçün sonrakı siçan hərəkətinin buraxılmış oxu çevirmədiyi də yoxlandı.
 
 **Nəticə.** Təmiz qovluqda `node check.js` və `node check.js --release` 239/239, 0 buraxılan. Chromium 141 ilə 12 yoxlama qrupu, o cümlədən 13 ölçüdə hərəsində üç baxış, cənub kənarı, həqiqi fokus itkisi və yenidən başlatma keçdi. Ölçülən örtülmə, səhifə, sorğu və konsol xətası olmadı. Ayrı taktiki sınaqda iki planın çarpaz nəticəsi saxlandı. Bu, mobil toxunma idarəsi və ya cihaz məhsuldarlığı üçün qəbul deyil. Növbəti iş QA-109 və QA-112-dir.
+
+## 29 dekabr · QA-121, QA-112, QA-109 · Fasilə, yekun və əmr alanlar
+
+**Əsas.** `m0-game b770fd7`, `m0-night 7966372`. Dəyişənlər `app.js`, `index.html`, `style.css`, `ui-tests.js` və bu qeyd. Əlavə audit üçün `qa-first-contact`, `qa-idle`, `qa-inputs`, `qa-pointer`, `qa-resume` və `qa-visual` sınaqları işə salındı.
+
+**P0.** Fasilədə kadr gəlmədikdə 200 ms rəqibə vaxtından qabaq qələbə verirdi, 5000 ms isə ikinci fasilə yaradırdı. QA-121 əvvəl 2/6, sonra 6/6 keçdi. Başlanğıc, davam və təkrarda vaxtın istinad anı monoton saatdan yenilənir. Əvvəlki aktiv vaxtın 20 ms-dən kiçik qalığı davamda saxlanır, təkrarda sıfırlanır.
+
+**Panel və görüntü.** Əmr alan yoxdursa hər iki düymə sönür və səbəb onların arasında görünür. Dəstə dəyişəndə əmr qəbul edə bilən döyüşçü varsa düymələr açılır. Fasilə və yekun panelinin arxasında 30 sabit kadrda əvvəl 30 dəfə, indi 0 dəfə əlavə çəkiliş var. Ölçü, Canvas bərpası, davam və təkrar yeni kadr yaradır. Bunlar çəkiliş saylarıdır.
+
+**Yoxlama.** Təmiz qovluqda `node check.js` və `node check.js --release` 258/258, buraxılan 0. Chromium 141-də 640×480 ölçüdə xəbərdarlıq görünür. İdarə olunan saatla 38,20 s-də kadr gəlməyən 200 və 5000 ms fasilədən sonra 20 ms oyun vaxtı əlavə etdik. Davamda 38,22 s, yeni döyüşdə 0,02 s alındı, heç birində qələbə və təkrar fasilə olmadı. 12 brauzer qrupu və iki taktikanın gedişləri də keçdi. Bu sınaqlar fiziki cihazın yuxu rejimini ölçmür.
+
+**Növbəti iş.** Q1 bağlananda piyadaların ilişməsi, QA-123-də yeni döyüşçünün göstərici ləğvi, QA-124-də yol müşahidəsi. QA-122 üçün təsdiqlənmiş taktika sınağı saxlanılıb.

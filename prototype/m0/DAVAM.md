@@ -125,3 +125,18 @@ Təmiz nüsxədə `node check.js` və `node check.js --release` 164/164, 0 burax
 **Sınaq uyğunluğu.** qa-inputs.test.js boş hadisə ilə pointercancel çağırdığından inteqrasiyada real ardıcıllıq modelləşdirildi. Hər ləğvdən əvvəl düymə basılır, iki hadisədə eyni pointerId işlənir. 10 × 16 ms sonunda oyun vaxtı 0,16 saniyədir. QA-119 üçün məcburi tarix qrupu yarımçıq JSON, itirilmiş HCR18187 mənbə sətri və əvəzlənmiş ili ayrıca rədd etdi.
 
 **İki ayrı say.** Node.js 24 ilə təmiz yığım və təhvil yoxlamasının hər birində 267/267, buraxılan 0. Oflayn HTML 133 403 bayt, SHA-256 `61e3f4b17fd07bb4bd57a1a8bb1cf36222fb60cdbedeb8221277597ce45b65ec`. Qəbul gözləyənləri də daxil edən 56 QA sınağında 51 keçdi. Bu iki say toplanmır. QA-109 tək oxçuya göstərilən düymələr, QA-112 fasilə və yekunda təkrar çəkiliş, QA-118 iki ölçüdə bayrağın sayğacı örtməsi açıqdır. QA-123 üzrə qa-handoff.test.js həmin QA versiyasında yoxdur. QA-124 və tarix üzrə redaktə qeydi ayrıca təkrar tələb edir. Birləşmiş HTML üçün hədəf Windows cihazı və insan müşahidəsi hələ açıqdır.
+
+## 29 dekabr 2026 · 03:35 Bakı · İnteqrasiya təhvili
+
+| İş qolu | Yoxlanmış SHA | Qəbul |
+| --- | --- | --- |
+| m0-game | `6dbfc12d716d16a48cc5b0a2e1917ef51ee4e621` | QA-109, 112, 121 keçdi. Yeni vaxt həlli eyni altı fasilə sınağı ilə qəbul edildi. |
+| m0-world | `a0ade74446354edcbc1692c0759fbc49c768c78a` | QA-118 hər iki ölçüdə keçdi. Bayraq yanında meydanın vaxtı seçilir. |
+| m0-ai | `52f3dc5f756e8c0e785bc3fcbe58d0542e92ce44` | QA-122 üzrə düzəliş saxlanıldı. QA-126 açıqdır. |
+| m0-qa | `391346c2d3ebfc6b0e12e7908cdff2c712eca76a` | 15 sınaq faylından 13-ü qəbul edildi. QA-125 üçün blok və daş üzrə səkkiz sınaq keçir. QA-nın düzəltdiyi göstərici hadisəsi qəbul olundu. İki açıq faylın keçidi [QA.md](QA.md) daxilində aid olduğu SHA-ya yönəldildi. |
+
+**Qəbul edilmiş paket.** `node check.js` və `node check.js --release` ayrı-ayrılıqda 290/290, buraxılan 0. HTML 137 361 bayt, SHA-256 `a4387cfd604a1fc764b54e9e072c4fbedbabd156ceed2323e0071f8ecc422750`. Bütün QA faylları əlavə ediləndə ayrıca 72/76 keçdi. 64 QA sınağı qəbul edilmiş 290 sınağın içindədir. Bu, hazır 3D PC oyunu və ya cihaz qəbulu haqqında nəticə vermir.
+
+**İki təkrarlanan məsələ.** Game Developer üçün QA-123 halında A05 oxu buraxdıqdan sonra dərhal A01-ə keç. A01-in öz göstəricisinə gələn pointercancel və lostpointercapture hadisələri əvvəlki atıcının qəbul edilmiş oxunu ləğv etməməlidir. Hər ikisi `qa-handoff.test.js` sınağında uğursuz oldu. AI & History üçün QA-126 halında B02-nin eyni G1 nömrəsi ilə verdiyi iki zidd mövqe G5 surəti 10-cu və ya 11-ci saniyədə gələndə etibarlı sayılmamalıdır. Hər iki nümunə `qa-ai-origin.test.js` daxilindədir. QA-124 və 127 üzrə ayrıca ssenari qeydləri də açıqdır. Yeni təhvil yalnız aidiyyəti dəyişikliklərə görə yoxlanılsın.
+
+**İşin sonu.** Hər rol öz razılaşdırılmış tapşırığı və tənqidi yoxlaması bitən kimi dayanır. Saat 12:00 son həddir. Yeni iş yaratmaq, əvvəlki hesabatı təkrarlamaq və ya başqa qolu gözləmək lazım deyil.
