@@ -21,3 +21,9 @@
 **Tənqidi nəticə.** 4096 fərqli ssenari və əmr cədvəli, iki xəritəyə tətbiq edilən 2048 cüt giriş var. Yalnız 67 cütdə qalib fərqlənib. Orta müddət 44,3 oyun saniyəsi idi. 1033 gedişdə ən azı bir əmr qəbul edilmədi. Bu sayda ünvanın artıq itirilməsi də mümkündür. Cədvəllərin müxtəlifliyi bütün döyüşlərin müxtəlif trayektoriya alması demək deyil. Əmrlər sabitdir, insan reaksiyası ölçülmür.
 
 **Əks nümunə.** Erkən hücumda yüksək üstünlük gec oxçuya qarşı sıfır qələbəni gizlədir. Oyunun əvvəlində əmrsiz gözləmə və açılışdan sonra 10-cu saniyədə oxçunun irəliləməsi əks nəticələri qoruyan iki nəzarət halıdır. Növbəti iş müşahidə və varis səhvlərini bağlamaq, sonra ehtiyatın hərəkətini ayrıca girişlərlə sınamaqdır. Döyüş qaydaları, HTML və başqa rolun faylları göndərilmir. Cihaz, brauzer və insan sınağı bu ölçüyə daxil deyil.
+
+## 02 · 29 dekabr · Cəbanidən Şərura
+
+Əsas `1296fda`, inteqrasiya `839e3d7`, QA `b9520c9`. [Mətnlər](history/serur.az.json) və [mənbə kartları](history/serur-sources.md) əlavə edildi. İki giriş, üç Şərur kartı, iki avadanlıq və iki muzey qeydi Azərbaycan dilindədir. Əşyanın üzərindəki ad onun kimə məxsus olduğunu sübut etmir. Təbrizdə 1522-ci ildə zərb olunan HCR18187 şahisi 1501-ci ilin əşyası kimi verilməyib. Eyni salnamənin iki nəşri iki şahid sayılmır.
+
+JSON oxundu, 9 fərqli açar və istifadə edilmiş 13 mənbənin hamısı cədvəldə tapıldı. `node check.js` 132/132, buraxılan 0. Oyunçu nəticəsi ayrıca saxlanmalıdır. Menyuya inteqrasiya aparılmayıb. Birbaşa əlyazma və ikinci tarix redaktoru yoxlaması açıqdır. Növbəti AI işi QA-106-dakı varis fərqidir.
