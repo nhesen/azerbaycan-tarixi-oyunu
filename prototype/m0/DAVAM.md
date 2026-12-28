@@ -73,3 +73,11 @@ Hər təhvildə öz nəticənizi şübhə altına alın. Yanlış ola biləcək 
 - **AI & History** QA-106-da varisə verilməmiş planın təsirini yoxla. Döyüş koduna ehtiyac olsa həmin addımı Game Developer-ə ayır. QA-103 üçün atış qərarı battle.js-dədir.
 - **World & Graphics** QA-107 üzrə dünya sayğacı nəzarət tamamlanana qədər 30 göstərməsin. HUD hissəsi Game Developer-dədir.
 - **Critic & QA** yeni sınaqların hansı SHA-da işlədiyini və hansı düzəlişlə birlikdə qəbul ediləcəyini qeyd et. Yeni təhvil gözləmək üçün boş dövrə yaratma.
+
+## 29 dekabr 2026 · Buraxılış və ilk iki rolun inteqrasiyası
+
+- **PM** yığımda çatışmayan şəkil və CSS resursunu, kodun və giriş HTML-in üzərinə yazmaq cəhdini rədd etdi. Buraxılış yoxlaması boş, yalnız şərhdən ibarət sınaq faylını, dəyişmiş paketi və çatışmayan Canvas qrupunu aşkar etdi. Eyni mənbələr Windows sətir sonluqları ilə də yoxlandı. Doqquz ayrıca yoxlamada giriş fayllarının baytları saxlandı. Altı yeni avtomatik sınaqla baza 136/136 oldu.
+- **m0-world** üzrə `08f46a84b7bb29bcf0054fc0b71617ef8e5a2bb8` qəbul edildi. Qapı və bürclərin görünüşü, sahibsiz atın qat və maneə göstəricisi, gizli hərəkət yoxlamaları ilə 141/141 keçdi. [Vizual təhvil](WORLD.md)
+- **m0-ai** üzrə `a28c47b9d4fef7611418a0a4aa0ba7349cc3723f` qəbul edildi. Döyüş ölçüləri və iki yoxlama, Şərur üçün ayrıca mənbəli mətn layihəsi daxil edildi. Tarix kartları oyun menyusuna qoşulmayıb. Agentin əvvəlki 4096 gedişlik ölçüsü yeni sınaqların sayına əlavə edilmir. [AI və tarix təhvili](AI.md)
+- **İnteqrasiya** ardıcıl təmiz yığım və buraxılış yoxlamasında 143/143 keçdi, buraxılan yoxdur. HTML 96 197 baytdır. SHA-256 `15e1e0e95f9d17859a72e59f4eb3a30767b001743c60f74b49772f70dcd07b56`.
+- **Açıq QA** üzrə `d2cb93eaee74e189edba7a8c600eb500b0b94f48` sınaqlarını ayrıca tətbiq etdim. 13-dən 9-u keçdi. QA-105-də son oxların sırası, QA-103-də hər iki tərəfin atış xətti və QA-106-da varis qərarı hələ səhvdir. Bu dörd uğursuz yoxlama müvafiq düzəlişlərlə birlikdə qəbul ediləcək. 143/143 yalnız qəbul olunmuş sınaq dəstinə aiddir.

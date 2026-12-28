@@ -1047,25 +1047,7 @@ h1{font:normal clamp(46px,5.6vw,92px)/1.13 Georgia,'Times New Roman',serif;lette
         poly('#5e351c72',u+.7,top,u+1.15,top+.4,u+1.15,top+1,u,top+.6);
         rect(u,top-.06,.7,.74,'#987045');rect(u,top-.43,.7,.59,'#f1d3a2');
         rect(u,top-.43,.7,.08,'#fff1c7');
-        if(i%2)rect(u+.18,top+h+.63,.13,.59,'#47311e');
-      }
-    }
-    function tower(x,y,r,z) {
-      const v=y-.75*z;
-      glow(x+.7*r,y+.5*r,r*2,r*1.5,'#3823149e');
-      const stone=gradient(x-r,v,x+r,v,'#caa275','#ba8e5e','#9c7046','#684929');
-      oval(x,y,r,r,stone);
-      rect(x-r,v,r*2,y-v,stone);
-      for(let k=.18;k<y-v-.1;k+=.4){
-        c.beginPath();c.arc(x,v+k,r,0,Math.PI);c.strokeStyle='#5d3a265e';c.lineWidth=.045;c.stroke();
-      }
-      for(const u of [-.7,0,.7])rect(x+u*r-.09,v+r*(1.45-.5*u*u),.18,.72,'#36271a');
-      oval(x,v+.17,r+.09,r+.09,'#87613f');
-      oval(x,v,r+.08,r+.08,'#dcc397','#fff0c1',.08);
-      oval(x,v,r-.33,r-.33,'#a78556');
-      for(let i=0;i<10;i++){
-        c.save();c.translate(x,y-.75*z);c.rotate(i*TAU/10);
-        rect(-.25,-r-.03,.5,.45,'#fff0c3');c.restore();
+        if(i%2&&z<4)rect(u+.18,top+h+.63,.13,.59,'#47311e');
       }
     }
     function roof(x,y,w,h) {
@@ -1119,13 +1101,196 @@ h1{font:normal clamp(46px,5.6vw,92px)/1.13 Georgia,'Times New Roman',serif;lette
     // Dark passage remains visible under the lintel, with a sunlight strip at the exit.
     rect(-1.6,-1.83,3.2,3,gradient(0,-1.8,0,1.2,'#26170cb8','#281a0f69','#130f0800'));
     wall(-1.6,-3.55,3.2,2,1.1,true);
-    tower(-2.78,.06,1.17,5.25);tower(2.78,.06,1.17,5.25);
-    wall(-3,5,2.25,1,1.85,false);
-    for(const x of [-2.78,2.78]){
-      poly('#185a5c',x-.38,-2.93,x+.38,-2.93,x+.38,-.82,x,-.51,x-.38,-.82);
-      line('#f2cb7c',.06,x-.3,-2.86,x-.3,-.89,x,-.63,x+.3,-.89,x+.3,-2.86);
-      star(x,-1.62,.26,'#ffde88');
+    // Hand-cut limestone. Course seams turn with the cylindrical towers.
+    // Use local noise so additions here cannot reseed the rest of the map.
+    function portal(){
+      let grain=7188;
+      const noise=()=>((grain=Math.imul(grain,1664525)+1013904223>>>0)/4294967296);
+      const ashlar=['#bf9967','#edc189','#d6b585','#c9a571','#dfbd8a','#e4c292','#c6a077'];
+      const stone=()=>ashlar[Math.floor(noise()*ashlar.length)];
+      function slit(x,y,h){
+        // Recessed opening, bevel, lintel and bottom ledge.
+        poly('#755136',x-.155,y+h,x-.15,y,x,y-.105,x+.15,y,x+.15,y+h);
+        poly('#302521',x-.104,y+h-.03,x-.1,y+.02,x,y-.054,x+.1,y+.02,x+.1,y+h-.03);
+        poly('#a28053',x+.06,y+.02,x+.15,y,x+.15,y+h,x+.05,y+h);
+        line('#ffe2a2',.041,x-.147,y+h,x+.15,y+h,x+.15,y);
+        rect(x-.12,y+h,.3,.11,'#432f235e');
+      }
+      function coping(x,u,y,depth){
+        const w=u-x;
+        rect(x,y,w,depth,'#62442d');
+        rect(x+.023,y,w-.046,depth-.04,gradient(x,y,x,y+depth,'#b08658','#997046'));
+        rect(x,y-.49,w,.51,stone());
+        rect(x,y-.5,w,.46,'#fff4c551');
+        rect(x,y-.49,w,.075,'#fff5c6');
+        rect(x+.04,y+.025,w*.8,.039,'#efc087');
+        rect(x,y-.49,.052,.53,'#fff2bd99');
+        rect(u-.09,y+.03,.09,depth-.08,'#4c38262d');
+      }
+      // The narrow arrow loops on each wing sit under an overhanging
+      // limestone cornice. Keep all decoration within the actual wall.
+      for(const x of [-8,3.86]){
+        const w=4.14;
+        rect(x,-2.36,w,3.35,gradient(x,-2.36,x,1,'#e9c68600','#fff2bf18','#311e2239'));
+        for(let i=0;i<8;i++){
+          const u=x+.13+i*.51;
+          poly('#33221f61',u,-2.16,u+.2,-2.16,u+.45,-1.85,u+.22,-1.85);
+          rect(u,-2.22,.22,.22,'#885f36');rect(u,-2.22,.22,.082,'#ddb780');
+        }
+        rect(x,.49,w,.095,'#ffdd9c47');
+        rect(x,.585,w,.051,'#4f362b77');
+        for(let i=0;i<160;i++){
+          const u=x+noise()*w,v=-2.24+noise()*3;
+          rect(u,v,.022+noise()*.108,.019+noise()*.022,i%2?'#ffdb8136':'#48301d26');
+        }
+      }
+      for(const x of [-6.475,-4.333,7.01,4.87])slit(x,-1.92,.91);
+      // A pointed entry arch with two spring centres. Its dark aperture
+      // is entirely between x=±1.6. It does not change either sight wall.
+      const span=1.6,offset=.39,r=span+offset,spring=-.23;
+      const halfAngle=Math.acos(offset/r);
+      function springPoint(a,rho){
+        return [-offset+Math.cos(a)*rho,spring-Math.sin(a)*rho];
+      }
+      c.save();
+      // Build the recessed spandrels and the walls around the arch in
+      // one plane; leave the threshold unobstructed for moving units.
+      c.beginPath();c.rect(-2.24,-2.7,4.48,2.5);
+      c.moveTo(-span,spring);
+      for(let i=0;i<=18;i++){
+        const [x,y]=springPoint(i*halfAngle/18,r);c.lineTo(-x,y);
+      }
+      for(let i=18;i>=0;i--)c.lineTo(...springPoint(i*halfAngle/18,r));
+      c.closePath();c.clip('evenodd');
+      rect(-2.2,-2.7,4.4,2.5,'#665038');
+      for(let j=0;j<7;j++){
+        for(let i=-3;i<3;i++){
+          const x=i*.78-(j%2?0:.39),y=j*.37-2.68;
+          rect(x,y,.759,.346,stone());
+          rect(x,y,.759,.036,'#f9e3b5a6');
+        }
+      }
+      rect(-2.2,-2.7,4.4,2.5,gradient(-1.6,0,1.6,0,'#251c18b7','#3a292351','#6e52304f'));
+      c.restore();
+      // Deep cast ledge and a coursed stone moulding on both returns.
+      rect(-1.98,-2.78,3.96,.44,gradient(0,-2.78,0,-2.34,'#21171794','#3a262300'));
+      rect(-1.93,-2.92,3.86,.18,'#997348');
+      rect(-1.93,-2.94,3.86,.083,'#f8dd9d');
+      c.save();
+      c.beginPath();c.moveTo(-span,1.17);c.lineTo(-span,spring);
+      for(let i=0;i<=18;i++){
+        const [x,y]=springPoint(i*halfAngle/18,r);c.lineTo(-x,y);
+      }
+      for(let i=18;i>=0;i--)c.lineTo(...springPoint(i*halfAngle/18,r));
+      c.lineTo(span,1.17);c.closePath();c.clip();
+      rect(-span,-2.5,3.2,3.7,gradient(0,-2.25,0,1.2,'#201e20','#23222499','#47322346','#47322300'));
+      for(const side of [-1,1]){
+        c.save();c.scale(side,1);
+        rect(.64,-2.4,.96,3.6,gradient(.64,0,1.6,0,'#211c1a00','#211c1a58','#201817a0'));
+        // Masonry reveals run into the tunnel.
+        for(let j=0;j<5;j++){
+          const v=1.15-j*.33;
+          line('#241e1944',.041,1.58,v,.96,v-1.12);
+        }
+        c.restore();
+      }
+      c.restore();
+      for(const side of [-1,1]){
+        c.save();c.scale(side,1);
+        // The spring course sits against the adjacent tower.
+        for(let j=0;j<8;j++){
+          const a=j*halfAngle/8,b=(j+1)*halfAngle/8;
+          const p=springPoint(a,r),q=springPoint(b,r);
+          const t=springPoint(a,r+.38),u=springPoint(b,r+.38);
+          path('#61452e',.034,[...p,...t,...u,...q,...p],stone());
+          line(side>0?'#8b613c':'#ffe5aa',.071,...p,...q);
+          line('#fff0bb',.041,...t,...u);
+          line('#46301e90',.046,p[0],p[1]+.076,q[0],q[1]+.076);
+        }
+        c.restore();
+      }
+      // Limestone keystone, no historical insignia.
+      poly('#65482c',-.37,-2.75,.37,-2.75,.21,-2.11,0,-1.94,-.21,-2.11);
+      poly('#f1cd8e',-.31,-2.74,.31,-2.74,.17,-2.17,0,-2.04,-.17,-2.17);
+      line('#fff0c3',.057,-.33,-2.73,.33,-2.73);
+      star(0,-2.42,.183,'#795332');star(0,-2.42,.096,'#ffebae');
+      // Segmented, cylindrical limestone towers. One shaded side.
+      for(const x of [-2.78,2.78]){
+        c.save();c.translate(x,0);
+        const rad=1.164, base=.06, top=-3.50;
+        glow(.52,.33,2.17,1.64,'#2a2018c8');
+        const n=10,step=(base-top)/n;
+        for(let row=0;row<n;row++){
+          const cy=top+step*row, a0=-(row%2)*.22;
+          for(let a=a0;a<Math.PI;a+=.48){
+            const a1=Math.max(0,a),a2=Math.min(a+.48,Math.PI);
+            const x1=Math.cos(a1)*rad,x2=Math.cos(a2)*rad;
+            const y1=cy+Math.sin(a1)*rad,y2=cy+Math.sin(a2)*rad;
+            path('#886640',.029,[x1,y1,x2,y2,x2,y2+step,x1,y1+step,x1,y1],stone());
+            line('#fff3bb6b',.046,x1,y1+.022,x2,y2+.022);
+          }
+        }
+        c.beginPath();c.arc(0,top,rad,0,Math.PI);c.arc(0,base,rad,Math.PI,0,true);
+        c.closePath();c.clip();
+        rect(-rad,top,2*rad,base-top+rad,gradient(-rad,0,rad,0,
+          '#fff2cd63','#ffe6b528','#63371836','#392b24ac','#2c2521c2'));
+        rect(-rad,top,2*rad,base-top+rad,gradient(0,top,0,base+rad,
+          '#2a201bca','#35282009','#66412600','#3c2b2299'));
+        for(const shift of [.61,3.08]){
+          for(const [dy,width,color] of [[.16,.15,'#2419145c'],[0,.13,'#936940'],[-.047,.051,'#f3cc90']])
+            arc(0,top+shift+dy,rad,0,Math.PI,color,width);
+        }
+        for(const u of [-.78,.78])slit(u,-1.79,.68);
+        c.restore();
+
+        // Crenellations cast small shadows across the paved tower top.
+        c.save();c.translate(x,top);
+        oval(0,.27,1.22,1.22,'#513827');
+        oval(0,.18,1.22,1.22,'#bb9568');
+        oval(0,.04,1.22,1.22,'#ecd3a2','#755536',.038);
+        oval(0,0,.92,.92,gradient(-1,-1,.5,1,'#301f19','#76563c','#e4bd7b'));
+        for(let i=0;i<10;i++){
+          const a=i*TAU/10;
+          c.save();c.rotate(a);
+          line('#745638',.036,0,.89,0,1.24);
+          c.restore();
+        }
+        for(let j=0;j<9;j++){
+          const a=Math.PI+j*TAU/9-Math.PI/18;
+          const u=Math.cos(a)*1.04,v=Math.sin(a)*1.04;
+          if(v<0)poly('#281b165e',u-.23,v,u+.24,v,u+.68,v+.37,u+.14,v+.42);
+        }
+        for(const j of [7,6,8,5,0,4,1,3,2]){
+          const a=j*TAU/9-Math.PI/18;
+          const u=Math.cos(a)*1.04,v=Math.sin(a)*1.04;
+          coping(u-.213,u+.213,v+.07,.32);
+        }
+        c.restore();
+
+        // Woven silk panels with an angular carpet border, eight point
+        // rosette and small tassels. Plain motif shared by both sides.
+        c.save();c.translate(x,-2.01);
+        const tip=1.99;
+        poly('#36231f87',-.37,.1,.57,.12,.56,1.7,.11,tip+.16,-.34,1.7);
+        poly(gradient(-.44,0,.44,0,'#123b43','#1d6972','#15424b','#237379','#13373f'),
+          -.44,0,.44,0,.44,1.58,0,tip,-.44,1.58);
+        line('#d8b46c',.053,-.382,.035,-.382,1.55,0,tip-.07,.382,1.55,.382,.035);
+        for(const u of [-.285,.285])for(let j=0;j<9;j++){
+          const v=.21+j*.151;
+          poly('#ecc98b',u-.04,v,u,v-.059,u+.04,v,u,v+.059);
+        }
+        for(const v of [.32,1.41])star(0,v,.113,'#ffda84');
+        star(0,.88,.295,'#ffdc92');star(0,.88,.19,'#914e2b');star(0,.88,.098,'#ffe5a8');
+        line('#2f1c17',.112,-.55,-.025,.55,-.025);
+        line('#f4cd8b',.047,-.55,-.056,.55,-.056);
+        for(const u of [-.54,.54])oval(u,-.024,.071,.071,'#f0c884');
+        line('#ffd789',.038,0,tip-.07,0,tip+.12);
+        poly('#e6b979',-.06,tip+.21,0,tip+.063,.06,tip+.21);
+        c.restore();
+      }
     }
+    portal();
+    wall(-3,5,2.25,1,1.85,false);
     // Rubble, edge plants and low arcades stay outside the passable lanes.
     for(const x of [-8.6,20.7]){
       for(let y=-29;y<25;y+=2+rnd()*2){
@@ -1539,6 +1704,26 @@ h1{font:normal clamp(46px,5.6vw,92px)/1.13 Georgia,'Times New Roman',serif;lette
     }
     c.restore();
   }
+  // Ground obstacle only. Local clearance matches canStand before the
+  // approaching unit's own radius is added. It is not an extra fighter.
+  function riderless(h,zoom,timer) {
+    const inGate=Math.abs(h.x)<=1.6 && Math.abs(h.y)<=1;
+    const r=inGate?.91:.75, ink='#38281e', amber='#ffbd46';
+    c.save(); c.translate(h.x,-h.y);
+    const stroke=Math.max(.068,1.65/zoom);
+    oval(0,0,r,r,'#d4771b40',ink,stroke*2.2);
+    for(let i=0;i<8;i++)arc(0,0,r,i*TAU/8+.07,(i+1)*TAU/8-.07,amber,stroke);
+    c.save();c.scale(.75,.75);
+    horse(h,.79,palette[h.side]||palette.A,0,true,timer);
+    c.restore();
+    // Crossed wooden rails over a small lozenge. No team/health colour.
+    const k=Math.max(.27,5.7/zoom);
+    c.translate(0,r+.06); c.scale(k,k/Y);
+    path(ink,.23,[-1,0,-.68,-.8,.68,-.8,1,0,.68,.8,-.68,.8],amber);
+    line(ink,.32,-.39,-.39,.39,.39);
+    line(ink,.32,-.39,.39,.39,-.39);
+    c.restore();
+  }
   function cutaway(s) {
     let gate=0,short=0;
     for(const u of s.units.concat(s.horses)){
@@ -1571,7 +1756,9 @@ h1{font:normal clamp(46px,5.6vw,92px)/1.13 Georgia,'Times New Roman',serif;lette
     if(!city)city=bake();
     c=ctx;
     const tactical=state.scenario==='open'||state.scenario==='bend';
-    const s=tactical?observed(state):state;
+    const layer=state.units.find(u=>u.id===state.selected)?.layer??0;
+    const s=tactical?observed(state):{...state,
+      horses:state.horses.filter(h=>(h.layer??0)===layer)};
     const viewer=s.units.find(u=>u.id===s.selected);
     const polyline=tactical?visibilityPolygon(viewer):null;
     const timer=v.time??state.t;
@@ -1604,8 +1791,7 @@ h1{font:normal clamp(46px,5.6vw,92px)/1.13 Georgia,'Times New Roman',serif;lette
     }
     for(const h of s.horses) {
       footprint(h,.75);
-      c.save();c.translate(h.x,-h.y);c.scale(.75,.75);
-      horse(h,.79,palette[h.side]||palette.A,0,true);c.restore();
+      riderless(h,v.scale,timer);
     }
     const ordered=sorted.filter(u=>u!==viewer);
     if(viewer?.hp>0)ordered.push(viewer);
