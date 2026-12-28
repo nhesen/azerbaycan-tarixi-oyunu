@@ -752,14 +752,54 @@
     }
     c.restore();
   }
-  function badge(zone,color,zoom){
+  // Slide the public clock along the north rim. Never displace a map unit
+  // or consult hidden actors when choosing which part of the rim is clear.
+  function clockPosition(s,zoom,overview,k,w){
+    const dx=(w+.12)*k,dy=.54*k/Y;
+    const boxes=[];
+    for(const u of s.units.concat(s.horses)){
+      if(u.hp<=0)continue;
+      const radius=Math.max(7/zoom,u.mounted?.78:.58);
+      const half=overview?radius:Math.max(.93,radius);
+      const rise=overview?radius/Y:u.mounted?3.3:2.55;
+      const drop=overview?radius/Y:u.mounted?1.9:1;
+      boxes.push({left:u.x-half,right:u.x+half,top:-u.y-rise,bottom:-u.y+drop});
+    }
+    // Test the central position and both edges of every occupied span.
+    // A second tier keeps the label near the flag in a packed approach.
+    let best=Infinity,point;
+    for(let row=0;row<=2;row++){
+      const y=-13-.68*k-row*2*dy;
+      const spans=boxes.filter(p=>y+dy>p.top&&y-dy<p.bottom);
+      const slots=[0];
+      for(const r of spans)slots.push(r.right+dx,r.left-dx);
+      for(const x of slots){
+        if(Math.abs(x)>Math.max(5,dx+.85*k))continue;
+        let cost=Math.abs(x)+row*(dx+1.8);
+        for(const p of spans){
+          const overlap=Math.min(x+dx,p.right)-Math.max(x-dx,p.left);
+          if(overlap>1e-6)cost+=90+overlap*10;
+        }
+        if(cost<best){best=cost;point={x,y};}
+        if(cost===0)return point;
+      }
+    }
+    return point;
+  }
+  function badge(s,color,zoom,overview){
+    const zone=s.zone;
     if(!zone.contested&&!zone.side)return;
     c.save();
     // Counteract camera foreshortening for text. Size stays useful on M.
     const k=Math.max(1,23/zoom);
-    c.translate(0,-13-.68*k);
-    c.scale(k,k/Y);
     const w=zone.contested?.68:1.84;
+    const {x,y}=clockPosition(s,zoom,overview,k,w);
+    if(y< -13-.69*k){
+      const anchor=Math.max(-5,Math.min(5,x));
+      line('#372c24',.17*k,x,y,anchor,-13);
+      line(color[0],.074*k,x,y,anchor,-13);
+    }
+    c.translate(x,y);c.scale(k,k/Y);
     path('#312516',.12,[-w,0,-w+.24,-.41,w-.24,-.41,w,0,w-.24,.41,-w+.24,.41],'#162729');
     path(color[0],.056,[-w,0,-w+.24,-.41,w-.24,-.41,w,0,w-.24,.41,-w+.24,.41,-w,0]);
     if(zone.contested){
@@ -781,7 +821,7 @@
     }
     c.restore();
   }
-  function control(s,t,zoom) {
+  function control(s,t,zoom,overview) {
     const zone=s.zone;
     const color=zone.contested?['#f5b74b','#98511d']:zone.side?palette[zone.side]:['#ffe2a1','#835e37'];
     rect(-5,-13,10,8,color[0]+(zone.side?'30':'19'));
@@ -806,7 +846,7 @@
     }
     glow(.22,-8.88,.88,.43,'#39240699');
     banner(0,-9,2.55,color,t);
-    badge(zone,color,zoom);
+    badge(s,color,zoom,overview);
   }
   // Retain motion only across two consecutive, visible simulation samples.
   // A stationary fighter, a hidden track or a restart cannot produce dust.
@@ -1419,7 +1459,8 @@
     c.drawImage(city,-36,-56,84,112);
     cutaway(s);
     if(tactical)shade(polyline,v.scale);
-    control(s,timer,v.scale);
+    const overview=v.overview??(v.scale<=17);
+    control(s,timer,v.scale,overview);
     for(const [side,sign] of [['A',1],['B',-1]]){
       const y=sign>0?21:-23;
       for(const x of [-6.9,18.8]){
@@ -1428,7 +1469,6 @@
       }
     }
     const sorted=s.units.filter(u=>u.hp>0).sort((a,b)=>b.y-a.y);
-    const overview=v.overview??(v.scale<=17);
     const motion=gait(state,sorted);
     const sizes=new Map();
     for(const u of sorted){

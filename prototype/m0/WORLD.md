@@ -57,3 +57,11 @@
 - A06 (0,0), A02 (0,−1,32 m). Yaxınlaşan döyüşçünün dəbilqəsi altında çarpaz görünmürdü. Əvvəl yeni sınaq 32 miqyasında dayandı. İndi halqanın yuvasını seçərkən canlı, görünən döyüşçü, xəritə nişanı, can göstəricisi və artıq yerləşdirilmiş çarpazlar nəzərə alınır. Atın və maneə dairəsinin mərkəzi yerində qalır.
 - 32, 12,5 və 8 miqyasında halqanın boş hissəsinə çarpazın keçdiyi rənglə yoxlandı. 390×844 və 1280×800 yerli Chromium sınağı xətasız, `node check.js` 207/207, 0 buraxıldı. Tam mühasirədə nişan yəhər üzərinə keçə bilər.
 - QA-118 üzrə ayrıca sayğac və sərkərdə nişanının toqquşmasını növbəti dövrdə yoxlayıram.
+
+## 09 · QA-118 · Sərkərdənin yanındakı sayğac
+
+- Əsas 538484a9f7d6, təmiz m0-night 79663723f314, QA 732dfd6343d8. `world.js`, `world-obstacles.test.js`, `WORLD.md`.
+- B01 (−0,6 m, 14 m) və (−0,4 m, 13,8 m) olanda xəritədə 28,0 ilə 29,0 arasında görünən fərq 0 idi. QA-nın `qa-map-clock.test.js` faylını ayrıca təmiz nüsxədə işlətdim. Əvvəl iki sınaq da uğursuz oldu.
+- İndi nişanlar yerində qalır. Vaxt lövhəsi meydanın şimal kənarında yalnız görünən maneələrin yanına sürüşür. Dörd əsgər bütün kənarı tutanda lövhə birləşdirici xətlə yuxarı keçir. Yeni sınaq saniyədən əlavə rütbə işarəsinin də göründüyünü yoxlayır.
+- `node check.js` 208/208, 0 buraxıldı. `node --test qa-map-clock.test.js` ayrıca 2/2 keçdi. Eyni kəsikdə 1280×720 və 1920×1080 üçün 46 və 46 piksel dəyişdi. 390×844 və 330×465 əlavə kadrlarda 45 və 45. Hər ikisində həm rəqəmlər, həm sərkərdə ulduzu görünür.
+- Risk çox sıx cərgələrdə lövhə üçün tam boş mövqenin qalmamasıdır. QA agentinin müstəqil təkrarı və kamera yenilənəndən sonra yenidən baxış lazımdır. Növbəti iş oxun ilk təmasıdır.
