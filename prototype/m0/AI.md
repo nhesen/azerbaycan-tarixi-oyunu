@@ -167,3 +167,11 @@ AI `d891fe24`, GD `439d6365`, QA `a5f7d5f1`, inteqrasiya `c2de54af`. Yalnız bu 
 Saat, əvvəlki döyüşün ID-si, meydanın tutulması, itki və varis, ox uçotu, yekun hökm və sıfırlama qaydalarından heç biri bu girişlərdə pozulmadı. Altı ardıcıl addımda 0,10 m-dən çox gövdə örtüşməsi qeydə alınmadı. Oyunçu təsadüfi, çox vaxt zidd əmrlər verir. Klassik rejim də var. B qələbələrinin çoxluğu rəqibin insanlara qarşı balansını göstərmir.
 
 **Ayrı hədəfli yoxlama.** `node --test qa-bow-infantry.test.js qa-bow-path.test.js qa-mount-path.test.js qa-horse-path.test.js game-cross-plan.test.js game-archer-melee.test.js` 16/21. Nəticəyə QA-137 və QA-138 sınaqları daxildir və hər ikisi keçir. Qalan beş uğursuz sınaq üç problemə aiddir. QA-136-da üç hərəkət sərhədi, QA-133-də piyada və QA-134-də süvari. Təsadüfi girişlərin bu halları tutmaması onların düzəldiyini göstərmir.
+
+## 12 · Şərur · Sikkələr və tarixi coğrafiya
+
+Əsas AI `99e28bca`, inteqrasiya `c2de54af`, GD `439d6365`, QA `a5f7d5f1`. Fayllar `history/serur.az.json`, `history/serur-sources.md`, `ai-history.test.js` və bu qeyd.
+
+Üçüncü redaktədə 11 kart, 24 mənbə açarı var. MATM907, NF 55579, hicri 907 ilə HCR18187, hicri 928 ayrı gümüş şahilərdir. Sikkə döyüşün miladi gününü təsdiqləmir. Müəllifin yazılı mənbəyə əsaslanan tarixləndirməsi ayrıca göstərilir. Rəsmi muzey kataloqu və nəşrin mətn nüsxəsi oxundu, muzey PDF-inin görüntüsü açılmadı. HG221 Şərur adının coğrafi sərhədi üçün, BAR66 at və süvari zirehləri arasındakı müqayisə üçün əlavə edildi. Həsən Rumlunun Seddon nəşrindəki səhifə fərqi açıq saxlanılıb.
+
+İki məzmun testi əvvəlki paketlə 0/2, yenisi ilə 2/2. `node --test ai-history.test.js qa-history.test.js` 6/6. İki sikkənin təsvirini eyniləşdirən sınaq nüsxəsi rədd olunur. Son inteqrasiyaya həmin GD və QA-nın iki oxçu, iki məlumat sınaq faylını əlavə etdikdə `node check.js` və `node check.js --release` 354/354, buraxılan 0. Sonrakı GD dəyişiklikləri ilə bütün QA paketinin nəticəsi ayrıca ölçülür.

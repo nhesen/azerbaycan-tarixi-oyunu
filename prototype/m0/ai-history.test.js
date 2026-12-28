@@ -35,14 +35,19 @@ function review(p,md) {
   };
   const cebani=verify('cebani-1500','A16');
   assert.match(cebani.fact,/1500.*1538/);
-  const court=verify('serur-1501-vadi','NK17','TDV1','TDV2','W6');
+  const court=verify('serur-1501-vadi','NK17','TDV1','TDV2','W6','HG221','MATM907');
   assert.equal(court.year,1501);
   assert.match(court.limit,/1501.*1502/);
   assert.notEqual(sources.get('TDV1').href,sources.get('TDV2').href);
   verify('serur-1501-qizilbas','GR115','NM30');
-  verify('serur-1501-agqoyunlu','PS97','D05');
+  verify('serur-1501-agqoyunlu','PS97','D05','BAR66');
   verify('muzey-yaqub-debilqe','MET211','A26');
   const coin=verify('muzey-tebriz-sahi','HCR18187');
+  const early=verify('muzey-tebriz-907','MATM907','W6');
+  assert.match(early.fact,/\b907\b.*\b1501\b.*\b1502\b/);
+  assert.doesNotMatch(early.fact,/\b(928|1522)\b/);
+  assert.ok(!coin.sources.includes('MATM907') && !early.sources.includes('HCR18187'));
+  assert.equal(sources.get('MATM907').pathname,'/az/book/33');
   assert.match(coin.fact,/\b928\b.*\b1522\b/);
   assert.doesNotMatch(coin.fact,/\b1501\b/);
   assert.equal(sources.get('HCR18187').pathname,'/coin/hcr18187');
@@ -66,4 +71,8 @@ test('Tarix · əşyanın keçidini dəyişmək, alternativ ili silmək və qəl
   const played=episode();
   played.cards[1].playerResult='B';
   assert.throws(()=>review(played,md),assert.AssertionError);
+  const mixed=episode();
+  mixed.museum.find(c=>c.id==='muzey-tebriz-907').fact=
+    mixed.museum.find(c=>c.id==='muzey-tebriz-sahi').fact;
+  assert.throws(()=>review(mixed,md),assert.AssertionError);
 });

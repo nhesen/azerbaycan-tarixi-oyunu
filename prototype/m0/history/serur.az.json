@@ -1,6 +1,6 @@
 {
   "id": "serur-1501",
-  "version": 2,
+  "version": 3,
   "locale": "az",
   "title": "Cəbanidən Şərura",
   "status": "Redaksiya layihəsi",
@@ -43,7 +43,7 @@
       "fiction": "Atlı oxçunun baxışına keç. Sərkərdənin görə bilmədiyi cinahdan nə görünür?",
       "limit": "Oyun üçün 1501-ci ili seçmişik. Bəzi nəşrlər döyüşü 1502-ci ilin yazına aid edir. Qoşunların dəqiq sayı və düzülüşü məlum deyil. Atlı oxçu bədii obrazdır.",
       "evidence": "Hadisə",
-      "sources": ["B02", "B03", "B04", "JAOS827", "NK17", "TDV1", "TDV2", "W6"]
+      "sources": ["B02", "B03", "B04", "JAOS827", "NK17", "TDV1", "TDV2", "W6", "HG221", "MATM907"]
     },
     {
       "id": "serur-1501-netice",
@@ -85,7 +85,7 @@
       "fiction": "Bu səhnədə bir süvariyə lövhəli zireh və nizə verilir. Dəbilqənin forması üçün XV əsrin sonundan bir nümunə seçilir.",
       "limit": "Otluqbeli ilə Şərurun heyətləri fərqlidir. Muzey nümunələrinin Əlvənd Mirzəyə və ya onun əsgərlərinə məxsusluğu təsdiqlənməyib.",
       "evidence": "Dövr üzrə müqayisə",
-      "sources": ["A25", "A26", "D05", "D06", "PS97"]
+      "sources": ["A25", "A26", "D05", "D06", "PS97", "BAR66"]
     }
   ],
   "museum": [
@@ -96,6 +96,14 @@
       "limit": "Yazı dəbilqəni kimin taxdığını və onun Şərur döyüşünə aparılıb-aparılmadığını göstərmir.",
       "evidence": "Muzey qeydi",
       "sources": ["MET211", "A26"]
+    },
+    {
+      "id": "muzey-tebriz-907",
+      "title": "Bir sikkə, iki mümkün il",
+      "fact": "Numizmat Əli Rəcəbli I İsmayılın adına Təbrizdə kəsilmiş gümüş şahini hicri 907-ci ilə aid edir. Bu hicri il miladi 1501 və 1502-ci illərin bir hissəsini əhatə edir.",
+      "limit": "Sikkənin tarixi Şərur döyüşünün gününü göstərmir. Müəllif döyüşü yazılı mənbələrə əsasən 1502-ci ilin yazına aid edir.",
+      "evidence": "Numizmatik nəşr",
+      "sources": ["MATM907", "W6"]
     },
     {
       "id": "muzey-tebriz-sahi",
