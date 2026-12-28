@@ -9,3 +9,10 @@
 - world.js eyni qatı seçir. Görünən boş at üçün 0.91 m dar, 0.75 m adi yol maneəsi kəsik halqa və çarpaz nişanla çəkilir. Bu rəqəmlərə hərəkətçinin öz radiusu daxil deyil. İlkin xəbərdarlıq zolağı əvəzinə kiçik çarpaz seçildi. Can, komandanlıq və meydan payı əlavə edilmir.
 - world-obstacles.test.js əvvəl 2/5, sonra 5/5. Dar döngədə gizli B06, at və oxun yerini dəyişəndə eyni vaxtlı iki görünüşdə fərq 0 pikseldir. A05-ə keçəndə görünən atı çıxarmaq görüntünü dəyişir. Qayıdışda ilkin təsvir bərpa edilir. Əlavə sınaqlar döyüş məlumatının dəyişməməsini yoxlayır.
 - Təmiz inteqrasiya nüsxəsində node check.js 135/135, buraxılan 0. Eyni bucaqda yaxın və xəritə görüntüləri müqayisə edildi. Qalan risk sıxlıqda nişanın örtülməsidir. Növbəti iş qapı görünüşü və kiçik ekranda üst-üstə düşən əsgərlərdir.
+
+## 02 · Bakıdan ilhamlanan tək giriş
+
+- Əsas 797c161839b7, inteqrasiya 839e3d72a438. world.js daxilində yalnız əvvəlcədən çəkilən şəhər qatı dəyişdi. Oyun məntiqi, 3.20 m boşluq, plan, tərəflər və görünmə həndəsəsi saxlanır.
+- Əvvəl düz tir və boş dairəvi bürclər görünürdü. Daş tağ, künclərdə hörgü, işıqlı əhəngdaşı kənarları, mazğallar, dişlər, dərin keçid kölgəsi və səkkizguşəli toxuma motivləri əlavə edildi. İlk görüntüdə bürc meydan xəttinə çıxırdı. Hündürlük azaldıldı, tağın açıq qalan küncü dolduruldu.
+- Qapı, Dar döngə, xəritə və at maneəsinin sabit kameralı şəkilləri tutuşduruldu. Təmiz qovluqda node check.js 135/135, 0 buraxıldı. Tarixi rekonstruksiya iddiası yoxdur. Qalan risk divar şəffaflaşanda həddindən artıq memarlıq detalının itirilməsidir.
+- QA b9520c92040f yoxlanılıb. QA-107 üzrə xəritənin vaxt göstəricisi və HUD ayrıca izlənəcək.
