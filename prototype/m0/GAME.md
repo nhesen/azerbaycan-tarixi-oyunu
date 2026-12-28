@@ -204,3 +204,21 @@
 **Düzəliş.** Canlı ssenari üç əmri, real hərəkəti, tək hökmü və uyğun təmas yarandığı müddətdə durğunluğu yoxlayır. Ayrı sabit sınaq 6,64 m aralı, hərəsi 22 canla qalan iki sursatsız oxçunun aydın atış xəttini, məsafəni qısaltmasını və zərbə endirməsini tələb edir. Məhsulun qaydaları dəyişməyib.
 
 **Sınaq.** Hər iki rəqibdə öz sınaqlarımla QA-nın oxçu və piyada sınaqları birlikdə 13/13. `fd70f05` ilə müvəqqəti nüsxədə yaxınlaşmanı söndürəndə 6 sınaqdan 2-si, o cümlədən yeni sabit nümunə qırıldı. Təmiz inteqrasiya nüsxəsində `node check.js` və `node check.js --release` 387/387, 0 buraxılan. Yeni rəqib üçün çarpaz vaxt cütü QA-137-də ayrıca qalır.
+
+## 29 dekabr · Birgə qəbul · QA-133, QA-134, QA-137 və QA-138
+
+**Sınanmış mənbələr.** `m0-night c2de54a` üzərinə `m0-game 9789243`, `m0-ai 99e28bc` (icra mənbəyi `d891fe2`), `m0-world 1273b95` və `m0-qa 223f886` (sınaqlar `a5f7d5f`) götürülüb. QA-nın 03:54 təhvilində hərəkət üçün yoxladığı GD mənbəyi `b20f40f` idi. Hərəkət düzəlişi daha sonrakı `fe260d0` commitindədir. Bu qeyddə yalnız `GAME.md` dəyişir.
+
+| Yoxlama | Nəticə |
+|---|---|
+| Yeni birgə mənbədə `node check.js` və `node check.js --release` | Hər ikisi 420/420, 0 buraxılan |
+| QA-nın üç gedişi, piyada və süvari əks sınaqları, maneə sərhədi | 23/23, ümumi saya daxildir |
+| QA-133, 4,24 / 5,90 / 22,56 | B04 ilk dəfə 15,48 s-də meydana girir. Hər üç əmri 60 ms erkən və gec verəndə 15,42 və 15,54 s. |
+| QA-134, 3,20 / 4,38 / 27,24 | B06 34,58 s-də meydana girir. 34,20-dən 37,20-yə qədər istiqamətin 90°-dən çox dəyişməsi 135-dən 15-ə düşüb. 60 ms erkən əks hal da keçir. |
+| Chromium 141, idarə olunan saat | 12 qrup, hər iki Dar döngə strategiyası, B04 və B06 meydanda. Konsol və səhifə xətası yoxdur. |
+| QA-137, `node game-cross-plan.test.js --dense` | Piyada 2,00 s, oxçu 11,00 s. Süvari 6,60 s olanda A/B, 7,60 s olanda B/A. Üç vaxtın hər biri ±100 ms, 20 ms addımla, 5 324 gedişin hamısı uyğun gəldi. |
+| QA-138 | Canlı döyüş və sabit 6,64 m həndəsəsi keçir. |
+
+**Qərar.** `fd70f05` rəqibi ilə birlikdə 418/419 idi. Yalnız vaxt cütü qırılırdı. Alternativ taktika seyrək nümunədə keçsə də 20 ms aralı addımların hamısında keçmədi. Yeni rəqib komandiri ilə ilkin gözləntilər qorunub, taktika sınağında qalib dəyişdirilməyib.
+
+**İnteqrasiya.** Yerli birgə HTML 153 229 baytdır, SHA-256 `5a08a52143761540a20f8e22df886217aae913f37ed9a37a7570b4f3267c8310`. Bu yoxlama dərc edilmiş paketə aid deyil. Yığımı inteqrasiya qoluna layihə rəhbəri daxil edir. QA-139 AI hesabatındakı ölçmə intervalına aiddir. Windows, HP Victus, beş oyunçu və tam 3D sınaqları ayrıca qalır.
