@@ -147,3 +147,20 @@
 **Düzəliş.** Ekran düyməsi, P, Esc, fokus itkisi və səhifənin gizlənməsi fəal vaxtı əvvəlki düymələrlə hesablayır. Nəticə yaranıbsa fasilə onu əvəz etmir. Gec gələn kadr saatı geri çəkmir. Uzun donma üçün əvvəlki bir saniyə həddi saxlanılıb.
 
 **Sınaq.** 19, 20 və 21 ms, on təkrar, yubanmış kadr və yenidən başlatma ilə QA-131 6/6, QA-121 6/6 keçdi. Yeni idarə sınağında 21 ms sağa, fasilə, sonra 19 ms sola hərəkət döyüşçünü başlanğıc nöqtəsinə qaytardı. Son anda qazanılmış nəticə bir dəfə göstərildi. Təmiz qovluqda `node check.js` və `node check.js --release` 327/327, 0 buraxılan. Vaxt nümunələri idarə olunan saatla yoxlanıb. Növbəti iş eyni andakı əmrlərin və taktikanın təkrarlana bilməsidir.
+
+## 29 dekabr · Əmr, itki, təkrar və taktika həssaslığı
+
+**Əsas.** `m0-game 334b809`, `m0-night c2de54a` və əvvəlki dörd əlavə QA faylı. Yeni fayllar `game-command-race.test.js`, `game-cross-plan.test.js` və yenilənən bu qeyd.
+
+**Hadisələrin sırası.** Hər iki düzülüşdə eyni döyüş ID-si ilə əmr, itki və təkrarın altı sırası A, B və ikiqat itki üçün sınaqdan keçirildi. Köhnə döyüşdə ən çox bir hökm qaldı. Yeni döyüşə nə gecikmiş əmr, nə qəbul edilmiş atış, nə də keçmiş hökm keçdi. 01 və 02 itiriləndə 03 əvvəl qəbul olunmuş əmri dəyişə bildi. Müvəqqəti nüsxədə döyüş nömrəsinin əmr yoxlamasını siləndə hər iki düzülüş sınağı qırıldı.
+
+**QA-122.** Əvvəlki iki taktika və səkkiz oxlu gedişlər saxlanılıb. Əlavə cütdə Tab 0,5 və 1,0 s, piyada 2,0 s, oxçu 11,0 s irəli gedir. Tək dəyişən süvari əmridir.
+
+| Süvari irəli | Yolda | Ehtiyatda |
+|---|---|---|
+| 6,60 s | A | B |
+| 7,60 s | B | A |
+
+`node game-cross-plan.test.js --dense` ilə hər üç əmrin vaxtı öz mərkəzindən −0,10…+0,10 s aralığında 20 ms addımlarla ayrıca dəyişdirildi. 11 × 11 × 11 × 2 plan × 2 düzülüş olmaqla 5 324 simulyasiyada həmin çarpaz nəticə alındı. Bu, bir parametrli sınaqdır. Ölçü `d80cdd1` döyüş qaydaları və `c2de54a` rəqibinə aiddir. İlkin 6,50 s namizədi aralıq vaxtların hamısında bu nəticəni vermirdi. İnsan oyunçunun uğur ehtimalı ölçülməyib.
+
+**Yoxlama.** `node check.js` və `node check.js --release` 331/331, 0 buraxılan. Chromium 141-də 12 brauzer qrupu, taktika gedişləri, ayrıca fasilə sərhədi keçdi. İdarə olunan vaxtla fasilə sınaqlarında əvvəl 36/57, sonra 57/57 keçdi. Gizlənmə süni hadisə ilə, Esc, düymə və fokus itkisi brauzer hadisələri ilə yaradılıb. Növbəti iş QA-132–134 üzrə durğunluq və at ətrafında hərəkətdir.
