@@ -12,7 +12,7 @@
     open:{title:'Açıq yol',hint:'Sərkərdənin mövqeyindən geniş yolu yoxla. Yalnız gördüyün rəqiblər xəritədə görünəcək.'},
     bend:{title:'Dar döngə',hint:'Süvarinin yeri dəyişə bilər. Tab ilə oxçuya keç, sağdakı döngəni yoxla və əmr ver.'}
   };
-  const keys = new Set(), mouse = {left:false,right:false,x:0,y:0};
+  const keys = new Set(), mouse = {id:null,left:false,right:false,x:0,y:0};
   let s = Battle.create();
   const view={w:0,h:0,x:0,y:0,scale:1,time:0};
   const unit = id => s.units.find(u=>u.id===id);
@@ -68,9 +68,14 @@
     $('notice').style.opacity=1;
     flashUntil=s.t+1.8;
   }
+  let mouseAim=false, pointerPulse=false, rightPulse=false, shiftPulse=false, bowCancelled=false;
+  function clearPointer(){
+    mouse.id=null;
+    mouse.left=mouse.right=mouseAim=pointerPulse=rightPulse=false;
+  }
   function clear(){
-    keys.clear(); mouse.left=mouse.right=mouseAim=pulse=pointerPulse=false;
-    Battle.cancel(s); accumulator=0;
+    keys.clear(); clearPointer(); pulse=shiftPulse=bowCancelled=false;
+    accumulator=0;
   }
   function pick(id){
     if(mode!=='welcome' || !scenarios[id])return;
@@ -95,6 +100,7 @@
     if(next==='play' && mode==='welcome')beginLog();
     mode=next;
     s.paused=mode!=='play';
+    Battle.cancel(s);
     clear();
     $('cover').hidden=mode==='play';
     $('summary').hidden=mode!=='end';
@@ -237,6 +243,10 @@
     if(e.repeat)return;
     keys.add(key);
     if(key==='Space')pulse=true;
+    if(key==='ShiftLeft' || key==='ShiftRight'){
+      shiftPulse=true;
+      if(chosen()?.n===5)Battle.cancel(s);
+    }
     if(key==='Escape' || key==='KeyP')panel('pause');
     else if(key==='Tab')swap();
     else if(key==='KeyM')toggleMap();
@@ -244,30 +254,73 @@
     else if(key==='KeyE')issue('advance');
     else if(/^Digit[1-4]$/.test(key)){group=groups[Number(key.at(-1))-1].dataset.group;updateHud();}
   });
-  addEventListener('keyup',e=>keys.delete(e.code));
+  function rearm(){
+    if(!mouse.left && !down('Space'))bowCancelled=false;
+  }
+  function releaseBow(byPointer){
+    if(mode!=='play' || mouse.left || down('Space') || mouse.right || rightPulse ||
+       shiftPulse || down('ShiftLeft','ShiftRight'))return;
+    const u=chosen();
+    if(!u?.draw)return;
+    const p=byPointer?World.unproject(mouse.x,mouse.y,view):null;
+    Battle.acceptRelease(s,p?Math.atan2(p.y-u.y,p.x-u.x):u.dir);
+  }
+  addEventListener('keyup',e=>{
+    if(keys.delete(e.code) && e.code==='Space')releaseBow(false);
+    rearm();
+  });
   addEventListener('blur',()=>{if(mode==='play')panel('pause');});
   document.addEventListener('visibilitychange',()=>{if(document.hidden && mode==='play')panel('pause');});
   field.oncontextmenu=e=>e.preventDefault();
-  function pointer(e){mouse.x=e.clientX; mouse.y=e.clientY;}
+  function pointer(e,left,right){
+    const released=mouse.left && !left;
+    mouse.x=e.clientX; mouse.y=e.clientY;
+    if(left && !mouse.left)pointerPulse=true;
+    if(right && !mouse.right){
+      rightPulse=true;
+      if(chosen()?.n===5)Battle.cancel(s);
+    }
+    mouse.left=left;mouse.right=right;
+    if(released)releaseBow(true);
+    rearm();
+  }
   field.addEventListener('pointerdown',e=>{
-    if(mode!=='play')return;
-    pointer(e); field.setPointerCapture(e.pointerId);
-    if(e.button===0)mouse.left=pulse=pointerPulse=true;
-    if(e.button===2)mouse.right=true;
+    if(mode!=='play' || mouse.id!==null || (e.button!==0 && e.button!==2))return;
+    field.setPointerCapture(e.pointerId);
+    mouse.id=e.pointerId;
+    pointer(e,e.button===0,e.button===2);
   });
-  field.addEventListener('pointermove',pointer);
-  field.addEventListener('pointerup',e=>{pointer(e);mouse.left=!!(e.buttons&1);mouse.right=!!(e.buttons&2);});
-  field.addEventListener('pointercancel',clear);
+  // Additional mouse buttons change during pointermove, not a second pointerdown.
+  field.addEventListener('pointermove',e=>{
+    if(e.pointerId===mouse.id)pointer(e,!!(e.buttons&1),!!(e.buttons&2));
+  });
+  field.addEventListener('pointerup',e=>{
+    if(e.pointerId!==mouse.id)return;
+    pointer(e,false,false);
+    mouse.id=null; // The normal lostpointercapture after release must preserve the shot.
+  });
+  function losePointer(e){
+    if(e.pointerId!==mouse.id)return;
+    clearPointer(); rearm();
+    if(!down('Space'))Battle.cancel(s);
+  }
+  field.addEventListener('pointercancel',losePointer);
+  field.addEventListener('lostpointercapture',losePointer);
   function advance(){
     const u=chosen(), aiming=mouse.left||mouse.right||pointerPulse||u.draw>0 && !down('Space') && mouseAim;
+    const block=mouse.right||rightPulse||shiftPulse||down('ShiftLeft','ShiftRight');
+    const held=mouse.left||down('Space');
+    // After lowering the bow, wait until the held attack controls are released.
+    if(block && held && u.n===5 && u.ammo)bowCancelled=true;
     const p=World.unproject(mouse.x,mouse.y,view);
     const input={
       dx:Number(down('KeyD','ArrowRight'))-Number(down('KeyA','ArrowLeft')),
       dy:Number(down('KeyW','ArrowUp'))-Number(down('KeyS','ArrowDown')),
-      attack:mouse.left || down('Space') || pulse, block:mouse.right || down('ShiftLeft','ShiftRight'),
+      attack:!bowCancelled && (held || pulse || pointerPulse), block,
       aim:aiming?Math.atan2(p.y-u.y,p.x-u.x):undefined
     };
-    mouseAim=mouse.left||pointerPulse; pulse=pointerPulse=false;
+    mouseAim=mouse.left||pointerPulse;
+    pulse=pointerPulse=rightPulse=shiftPulse=false;
     const before=s.commanders.A;
     Battle.step(s,fixed,input);
     observe();
@@ -279,7 +332,6 @@
       if(s.t-lastHud>=.08) updateHud();
     }
   }
-  let mouseAim=false, pointerPulse=false;
   function frame(now){
     const dt=previous?Math.max(0,(now-previous)/1000):0;
     previous=now;

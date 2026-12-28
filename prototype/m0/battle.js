@@ -40,13 +40,13 @@
         const maxHp = [140,94,94,94,78,112][i];
         units.push({id:side+'0'+n,side,n,x,y,mounted,r:mounted ? .61 : .39,
           hp:maxHp,maxHp,dir:side==='A'?Math.PI/2:-Math.PI/2,layer:0,
-          order:'hold',ammo:n===5?8:0,draw:0,block:false,attack:0,hit:0,cool:0});
+          order:'hold',ammo:n===5?8:0,draw:0,charge:0,block:false,attack:0,hit:0,cool:0});
       });
     }
     const s={id:1,t:0,paused:false,bots,scenario,bendVariant,units,adaptive:!!adaptive,
       decisions:[],
       intel:{road:null,bendCheck:null,shield:null,seen:{}},selected:'A01',commanders:{A:'A01',B:'B01'},
-      zone:{side:null,time:0,contested:false},arrows:[],horses:[],owner:'B',result:null,
+      zone:{side:null,time:0,contested:false},arrows:[],horses:[],owner:'B',result:null,pendingRelease:null,
       events:[],serial:0,ownershipChanges:0,planStarted:false};
     observe(s);
     return s;
@@ -60,9 +60,26 @@
     return true;
   }
 
-  function cancel(s) {
+  function lowerBow(s) {
     const u = unit(s,s.selected);
     if (u) { u.draw=0; u.block=false; }
+  }
+
+  function cancel(s) {
+    lowerBow(s);
+    s.pendingRelease=null;
+  }
+
+  // A button release belongs to this draw, even across a control handoff.
+  // It remains a request until combat and succession have been resolved.
+  function acceptRelease(s,aim) {
+    const u=unit(s,s.selected);
+    if (!ready(s) || s.pendingRelease || !live(u) || u.n!==5 ||
+        u.block || !u.ammo || u.cool>EPS || u.draw<=EPS) return false;
+    s.pendingRelease={battle:s.id,id:u.id,charge:u.charge,power:u.draw,
+      aim:Number.isFinite(aim)?aim:u.dir,accepted:s.t};
+    u.draw=0;
+    return true;
   }
 
   function swap(s) {
@@ -70,9 +87,9 @@
     const side = s.selected[0];
     const next = s.selected===side+'05'?s.commanders[side]:side+'05';
     if (next===s.selected || !live(unit(s,next))) return false;
-    cancel(s);
+    lowerBow(s);
     s.selected=next;
-    cancel(s);
+    lowerBow(s);
     event(s,'swap',{id:next});
     observe(s);
     return true;
@@ -184,14 +201,14 @@
   const arrowLife = 1.45;
   const arrowSpeed = power => 18 + 10*clamp(power,0,1);
   const arrowRange = power => arrowSpeed(power)*arrowLife;
-  function shoot(s,u,power) {
+  function shoot(s,u,{power,charge,accepted}) {
     if (!live(u) || u.n!==5 || !u.ammo || u.cool>EPS || walls.some(w=>contains(u,w))) return;
     const speed=arrowSpeed(power);
     u.ammo--; u.cool=.86; u.attack=.22; u.draw=0;
     const arrow={id:++s.serial,owner:u.id,x:u.x,y:u.y,layer:u.layer,vx:Math.cos(u.dir)*speed,
       vy:Math.sin(u.dir)*speed,damage:34+Math.round(30*power),life:arrowLife};
     s.arrows.push(arrow);
-    event(s,'arrow',{id:u.id,serial:arrow.id,ammo:u.ammo});
+    event(s,'arrow',{id:u.id,serial:arrow.id,ammo:u.ammo,charge:charge??u.charge,accepted:accepted??s.t});
   }
 
   function succession(s) {
@@ -265,7 +282,7 @@
     if (frame.swap && !forced) swap(s);
     const releases=frame.releases || (frame.release?[{id:frame.release,power:1}]:[]);
     for (const shot of releases) {
-      if (!frame.cancel) shoot(s,unit(s,shot.id),shot.power);
+      if (!frame.cancel) shoot(s,unit(s,shot.id),shot);
     }
     if (frame.cancel) cancel(s);
     zoneUpdate(s,dt,s.units.filter(inZone));
@@ -430,7 +447,10 @@
     const bow=u.n===5 && u.ammo>0;
     if (u.block || input.cancel) u.draw=0;
     else if (bow && (!input.attack || u.draw || player || !nearest(s,u,2))) {
-      if (input.attack && u.cool<=EPS) u.draw=Math.min(1,u.draw+dt);
+      if (input.attack && u.cool<=EPS) {
+        if (!u.draw) u.charge++;
+        u.draw=Math.min(1,u.draw+dt);
+      }
       if (!input.attack && u.draw>0) {
         releases.push({id:u.id,power:u.draw});
         u.draw=0;
@@ -575,8 +595,18 @@
       order(s,'advance','all',s.commanders.B);
     }
     const alive=s.units.filter(live), paths=alive.map(u=>({u,x:u.x,y:u.y}));
-    const releases=[], swings=[];
-    const intents=alive.map(u=>u.id===s.selected?input:s.bots?bot(s,u):{cancel:true});
+    const pending=s.pendingRelease;
+    s.pendingRelease=null;
+    const accepted=pending && pending.battle===s.id && pending.charge===unit(s,pending.id)?.charge &&
+      !input.cancel && !(pending.id===s.selected && input.block) ? pending : null;
+    const releases=accepted?[accepted]:[], swings=[];
+    const intents=alive.map(u=>{
+      if (u.id===accepted?.id) {
+        const move=u.id===s.selected?input:{};
+        return {dx:move.dx,dy:move.dy,aim:accepted.aim};
+      }
+      return u.id===s.selected?input:s.bots?bot(s,u):{cancel:true};
+    });
     for(let i=0;i<alive.length;i++) drive(s,alive[i],dt,intents[i],alive[i].id===s.selected,releases,swings);
     separate(s,alive); separate(s,alive);
     resolveTick(s,dt,paths,swings,releases);
@@ -592,6 +622,6 @@
     }
   }
 
-  globalThis.Battle={create,step,settle,order,swap,cancel,restart,inZone,firstHit,arrowRange,
+  globalThis.Battle={create,step,settle,order,swap,cancel,acceptRelease,restart,inZone,firstHit,arrowRange,
     visible,sight,visiblePoint,sightRadius,sightWalls,wallHit};
 })();

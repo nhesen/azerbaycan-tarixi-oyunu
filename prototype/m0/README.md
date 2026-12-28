@@ -67,3 +67,5 @@ Yüklənmiş paketi açdıqdan sonra ilk olaraq `node check.js --release` icra e
 İnkişaf zamanı `node check.js` əvvəlki kimi HTML-i yeniləyir. Bu əmri buraxılışı yoxlamazdan əvvəl işə salsan, köhnə HTML əvəzlənəcək. Yekun təsdiq üçün Node.js 24 və piksel sınaqlarını işlədən `@napi-rs/canvas` lazımdır. Kitabxana çatışmayanda adi inkişaf yoxlaması həmin qrupu buraxır. `--release` boş, qeydə alınmamış və ya buraxılmış sınaq olduqda uğursuz bitir. `node build.js başqa_ad.html` ayrıca nüsxə yaradır. Çıxışa `index.html` və mənbə kodu verilə bilməz.
 
 Yığım HTML və CSS-də statik fayl istinadlarını yoxlayır. Şəkil və dekorasiya üçün daxili SVG və ya `data:` istifadə et. JavaScript-in icra zamanı davranışı üçün ayrıca brauzer sınağı lazımdır.
+
+Buraxılış üçün M0-01–16 üzrə qəbul olunmuş sınaq kodları və hər kod üzrə fərqli uğurlu nümunələrin minimum sayı da yoxlanılır. Sınağı başqa fayla ayıranda onun başlığındakı kodu saxla. Bu yoxlama sınağın daxilindəki iddiaların düzgünlüyünü avtomatik sübut etmir.

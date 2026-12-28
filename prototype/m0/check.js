@@ -46,6 +46,7 @@ function check(dir, release) {
     const results = fs.readFileSync(path.join(dir,'results.ndjson'),'utf8')
       .split('\n').filter(Boolean).map(line=>JSON.parse(line));
     verifySuites(files,results);
+    verifyRules(results.filter(([kind])=>kind==='@rule').map(([,name])=>name));
     return;
   }
   run(dir,['--test',...files]);
@@ -60,6 +61,25 @@ function verifySuites(files,results) {
     if (counts.passed!==counts.tests)
       throw Error('Natamam yoxlama · '+name+' · '+counts.passed+'/'+counts.tests);
   }
+}
+
+// Minimum number of distinct, successful named cases in each accepted M0 group.
+// Test files can be split and new checks added without updating the baseline.
+const minima = {
+  '01':1, '02':3, '03':3, '04':3, '05':3, '06':2, '06b':1, '07':1, '07d':1,
+  '08':1, '09':1, '09e':1, '10':3, '11a':1, '11b':1, '11c':1, '12a':1,
+  '12b':1, '12c':1, '12d':1, '12e':1, '13':1, '13a':1, '14':2, '15':3, '16':2
+};
+
+function verifyRules(names, expected=minima) {
+  const counts = new Map();
+  for (const name of new Set(names)) {
+    const id = /^M0-(\d{2}[a-z]?)\b/.exec(name)?.[1];
+    if (id) counts.set(id,(counts.get(id)||0)+1);
+  }
+  const missing = Object.keys(expected).filter(id=>(counts.get(id)||0)<expected[id]);
+  if (missing.length)
+    throw Error('Çatışmayan M0 sınaqları · '+missing.sort().map(id=>'M0-'+id).join(', '));
 }
 
 function releaseCheck() {
@@ -83,7 +103,7 @@ function releaseCheck() {
   }
 }
 
-module.exports = {verifySuites};
+module.exports = {verifySuites,verifyRules};
 if (require.main===module) try {
   if (process.argv.length===2) check(__dirname,false);
   else if (process.argv.length===3 && process.argv[2]==='--release') releaseCheck();

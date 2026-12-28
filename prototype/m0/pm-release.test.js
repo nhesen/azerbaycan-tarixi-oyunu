@@ -5,7 +5,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const {checkOffline,writeHTML,build} = require('./build.js');
-const {verifySuites} = require('./check.js');
+const {verifySuites,verifyRules} = require('./check.js');
 
 function temp(t) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(),'qala-pm-'));
@@ -62,4 +62,13 @@ test('Təhvil · boş faylı və buraxılmış sınaqları tam qəbul etmir',()=
   verifySuites(one,[['tests.js',passed]]);
   assert.throws(()=>verifySuites(one,[]),/tapılmadı/);
   assert.throws(()=>verifySuites(one,[['tests.js',{tests:2,passed:1,skipped:1}]]),/Natamam/);
+});
+
+test('QA-115 · əlavə sınaq itmiş qaydanı və ya təkrarlanan adı əvəz etmir',()=>{
+  const cases=['M0-02 · 329','M0-02 · 330','M0-02 · 331','M0-07d · keçid'];
+  const expected={'02':3,'07d':1};
+  verifyRules([...cases,'M0-02 · yeni'],expected);
+  assert.throws(()=>verifyRules(cases.slice(0,3),expected),/M0-07d/);
+  assert.throws(()=>verifyRules([cases[1],...cases.slice(1)],expected),/M0-02/);
+  assert.throws(()=>verifyRules(['placeholder']),/M0-01/);
 });

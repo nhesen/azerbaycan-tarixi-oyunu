@@ -1,6 +1,6 @@
 # Qala qapısı · QA qüsur dəftəri
 
-**29 dekabr 2026, 03:23 Bakı · oynanılan M0 üçün qəbul açıqdır.** Bu sənəd müstəqil yoxlamadır. Başlıqdakı vaxt son sübutun vaxtıdır. Sıra P0, P1, P2, P3-dür. P0 əsas qaydanı pozur, P1 prototipin qəbulunu saxlayır, P2 inkişaf zamanı düzəlir, P3 təkmilləşdirmədir. Tapıntılar aşağıdakı konkret versiyalara aiddir.
+**29 dekabr 2026, 03:25 Bakı · oynanılan M0 üçün qəbul açıqdır.** Bu sənəd müstəqil yoxlamadır. Başlıqdakı vaxt son sübutun vaxtıdır. Sıra P0, P1, P2, P3-dür. P0 əsas qaydanı pozur, P1 prototipin qəbulunu saxlayır, P2 inkişaf zamanı düzəlir, P3 təkmilləşdirmədir. Tapıntılar aşağıdakı konkret versiyalara aiddir.
 
 | Qol | Sınanmış SHA | Yoxlama |
 |---|---|---|
@@ -10,7 +10,27 @@
 
 İki nüsxədə oyun mənbələri və HTML eynidir. Yoxlama əmri, README və DAVAM fərqlidir. Node v24.24.0. Paket SHA-256 `e6e7a1377c5262559803e807e53c6dc83e10afd4895128e407c04959836f2a8e`. Hər iki nüsxədə aşağıdakı davranışlar təkrarlanıb. UI yoxlamaları HTML-dəki real skriptlər və sadələşdirilmiş DOM ilə aparılıb. Canlı brauzer, Victus, 3D və beş iştirakçı üzrə nəticə yoxdur.
 
-## P0 · Açıq
+## Son təkrar yoxlama · 03:25
+
+Aşağıdakı ilkin təsvirlər hadisə tarixçəsidir. Bu cədvəl cari statusu göstərir. [Girişlər](https://github.com/nhesen/azerbaycan-tarixi-oyunu/blob/2fb4e02d05897c9c205491d892b199c299b369b9/prototype/m0/qa-inputs.test.js), [AI](qa-ai-boundaries.test.js), [təmas](https://github.com/nhesen/azerbaycan-tarixi-oyunu/blob/2fb4e02d05897c9c205491d892b199c299b369b9/prototype/m0/qa-first-contact.test.js), [mexanika](qa-mechanics.test.js), [göstəricilər](https://github.com/nhesen/azerbaycan-tarixi-oyunu/blob/2fb4e02d05897c9c205491d892b199c299b369b9/prototype/m0/qa-visual.test.js), [oflayn paket](qa-offline.test.js) və [sabit kadr](https://github.com/nhesen/azerbaycan-tarixi-oyunu/blob/2fb4e02d05897c9c205491d892b199c299b369b9/prototype/m0/qa-idle.test.js) yerli qovluqda `node --test qa-*.test.js` ilə sınaqdan keçirilib. İşçi qolların HTML-i inteqrasiya üçün yerində yenidən yığılıb, GitHub-a yığım göndərilməyib.
+
+| Mərhələ | Yoxlama və nəticə |
+|---|---|
+| f0b7ab4af üzərində ayrılıqda GD 02feeb096, WG 68e93308a, AI dba027bc6 | Müvafiq 138/138, 135/135, 143/143. Üçü birlikdə 156/156. Əlavə 22 QA sınağı GD və WG-də 13, AI və birləşmədə 14 keçid verdi. |
+| m0-night `31aa40dccf10ca8d7f2fd9b538f5815c10f2e152` | Təmiz `node check.js --release` 164/164. HTML 104 105 bayt, SHA-256 `f7837032b9184208e12938783cea4377c0306e12ad31e16be81b163c74779e6c`. 36 əlavə QA sınağında 20 keçdi, 16 qırmızıdır. Bütöv yoxlama 184/200, 0 buraxılan. |
+| QA-106 · təsdiqlənib | dba027bc6 və 31aa40dcc-də gizli müşahidə fərqli olsa da varisin əmri eynidir. Köhnə nümunə eyni sınaqda qırmızıdır. |
+| QA-107 · qismən | WG abe87d76e və 31aa40dcc-nin world.js faylları eynidir. Xəritə nişanı 29,96-da 29,9 verir. Əvvəlki xəritə yalnız tam saniyə göstərirdi. Erkən 30,0 problemi app.js panelindədir və hələ təkrarlanır. |
+| QA-111 · təsdiqlənib | 31aa40dcc-də xarici CSS və defer skriptli iki ayrı nüsxə hər ikisi çıxış 1 verdi. Təmiz paket çıxış 0. |
+| QA-113 · ilkin hal təsdiqlənib | 31aa40dcc-də tests.js yalnız şərhdən ibarət olanda yekun çıxış 1-dir. Yeni qismən itki riski QA-115-dədir. |
+| QA-101, 102, 103, 104, 105, 108, 109, 110, 112, 114 | 31aa40dcc-də təkrarlandı. QA-104-də README izahı ikimənalıdır. Sınaq P ilə davamı gözləyir, PM bu davranışı və ya yalnız Esc təlimatını seçə bilər. |
+
+### QA-115 · P2 · Məcburi ssenarilərin qismən yoxa çıxması aşkarlanmır
+
+**PM · 31aa40dcc · check.js verifySuites.** Təmiz 164 sınaqlı nüsxədə tests.js faylının 69 qeydiyyatını bir boş, amma düzgün qeydiyyatdan keçən sınaqla əvəz et. 96/96, çıxış 0. 68 sınaq səssiz itdi. Qrupda ən azı bir sınağın olması tamlıq vermir. Əsas qayda ID-lərinin siyahısını məcburi et. Gözlənti hər hansı əsas qayda yoxa çıxarsa çıxış 1, say artımı və qanuni bölünmə halında ID-lər qalırsa çıxış 0.
+
+**Əks nümunələr.** 60 Hz vaxt izi, 4 saniyə, 16 Tab keçidi nəticəni 3,84-ə saldı. Eyni M keçidləri ilə 4,00 alındı. 120 Hz-də girişsiz 3,98, saniyədə bir Tab ilə 3,92 alındı. 80,001 ms-də 0,08, 80 ms-də 0,06 alındı. 1000,001 ms-də fasilə işlədi. Bunlar idarə olunan vaxt nişanlarıdır. 390×400, 1280×720, 1920×1080-də xəritə və yaxın kamerada 02feeb096 + 68e93308a ilə iki açılışda A01 görünüşü eyni, A05 görünüşü 92–8585 piksel fərqli idi. Gizli süvari, at və oxun yeri A01 üçün görünüşü dəyişmədi. Süzgəci çıxarmaq hər görünüşdə aşkarlandı.
+
+## İlkin hadisələr · P0
 
 ### QA-105 · Müxtəlif anlarda dəyən son iki ox süni heç-heçə yaradır
 
@@ -27,7 +47,7 @@ Eyni addımda ilk təmas əmsalları itir, hər iki zərbə addım sonuna yazıl
 
 **İkinci, təbii giriş.** İki oxçu (14,−5) və (14,5,56) mövqelərində, hərəsində 30 can, botlar aktivdir. A05 yayı 37 × 20 ms gərir, B05 0,74, A05 0,76-da atır. 0,8-dən sonra yalnız addımı dəyiş. B oxunun təması 1,141786, A oxunun təması 1,158622 s-dir. 20 ms-də hər ikisi 1,16-ya yazılır, 1 ms-də B 1,142-də qalibdir. 35, 36 və 38 addımlıq nəzarətlər müvafiq olaraq A, eynianlı itki və B verir. Bax [qa-mechanics.test.js](qa-mechanics.test.js).
 
-## P1 · Açıq
+## İlkin hadisələr · P1
 
 ### QA-101 · Tab döyüş saatının vaxtını silir
 
@@ -62,13 +82,13 @@ Hər iki gedişdə B02 üçün yaddaş boş, zona eyni, ballar 68000/63750/62500
 
 ### QA-108 · Eyni təmasda zərərin taleyini massiv sırası həll edir
 
-**GD · R06 · battle.js 168–175, 439–455.** A01=(14,0) 1-ci saniyədə şimala vurur. B02=(13,55 m / 1,40 m) bloksuz, B03=(14,45 m / 1,40 m) öndən blokdadır, soyuma vaxtı 1. Hər iki təmas əmsalı 0,4658002300582698-dir. Adi sırada B02 94-dən 55-ə düşür. Təkcə siyahını tərsinə çevirəndə B03 bloklayır, hər ikisi 94-də qalır. B02-ni 5 sm önə və ya arxaya alanda sıra nəticəni dəyişmir. Əvvəl həqiqi ilk təmas, bərabərlikdə divar, uyğun blok, bədən, sonra sabit ID təklif olunur. Qəbul üçün hər üç səhnədə sıra neytral olmalı, yalnız eyni vaxtda blok üstünlüyü tətbiq edilməlidir. [Sınaq](qa-first-contact.test.js).
+**GD · R06 · battle.js 168–175, 439–455.** A01=(14,0) 1-ci saniyədə şimala vurur. B02=(13,55 m / 1,40 m) bloksuz, B03=(14,45 m / 1,40 m) öndən blokdadır, soyuma vaxtı 1. Hər iki təmas əmsalı 0,4658002300582698-dir. Adi sırada B02 94-dən 55-ə düşür. Təkcə siyahını tərsinə çevirəndə B03 bloklayır, hər ikisi 94-də qalır. B02-ni 5 sm önə və ya arxaya alanda sıra nəticəni dəyişmir. Əvvəl həqiqi ilk təmas, bərabərlikdə divar, uyğun blok, bədən, sonra sabit ID təklif olunur. Qəbul üçün hər üç səhnədə sıra neytral olmalı, yalnız eyni vaxtda blok üstünlüyü tətbiq edilməlidir. [Sınaq](https://github.com/nhesen/azerbaycan-tarixi-oyunu/blob/2fb4e02d05897c9c205491d892b199c299b369b9/prototype/m0/qa-first-contact.test.js).
 
 ### QA-111 · Təhvil yoxlaması tək HTML-dən kənar asılılığı buraxır
 
 **PM · 839e3d72a · build.js 6–8, ui-tests.js 55–63, check.js.** Təcrid olunmuş nüsxədə style.css məzmununu theme.css-ə köçür, yerinə `@import url("./theme.css");` qoy. Başqa nüsxədə index.html-ə `<script defer src="helper.js"></script>` və köməkçi fayl əlavə et. Yenidən yığ və `node check.js --release` çağır. Hər ikisində 130/130 və çıxış 0, tək ötürülən HTML asılılığı daşımır. Mövcud rəsmi paketdə həmin qüsurun olduğuna dair dəlil yoxdur. Üslub importunu və element atributlarını sıradan asılı olmadan yoxla. Hər iki süni qüsur çıxış 1, düzgün daxili paket çıxış 0 verməlidir.
 
-## P2 · Açıq
+## İlkin hadisələr · P2
 
 ### QA-104 · P ilə davam əmri işləmir
 

@@ -41,3 +41,15 @@
 **Əvvəl və sonra.** 0,72 s gərmənin sonunda hədəf görünüşdən çıxdıqda və ya dost qabağa keçdikdə bot yenə ox atırdı. Üç yeni sınaq əvvəlcə uğursuz oldu. Bot indi buraxma qərarını verəndə özünün gördüyü ilk təması nəzərə alır. A05 və B05 üçün dostun X mövqeyi 12,37 və 12,42 olduqda 8 ox qalır, 12,50 olduqda bir ox çıxır və 7 qalır. Hədəf ayrı qata keçəndə atış ləğv edilir. Atıldıqdan sonra yola çıxan maneə oxu fiziki olaraq dayandıra bilər.
 
 **Yoxlama.** Təmiz qovluqda `node check.js` və `node check.js --release` 177/177, buraxılan 0. Əlavə `m0-qa e9d5333` dəstində `node --test qa-*.test.js` 19/24 oldu. Bütün 13 mexanika və rəqib yoxlaması, o cümlədən AI qolunun QA-106 düzəlişi keçdi. Qalan beş hal eynianlı təmas, vaxt, göstərici, düymə və məcburi keçidə aiddir. Növbəti addım giriş və vaxt itkisidir.
+
+## 29 dekabr · QA-102 · Buraxılış, keçid və ləğv
+
+**Əsas.** `m0-game d89d85c` və `m0-night 31aa40d`. Dəyişənlər `battle.js`, `app.js`, `ui-tests.js` və bu qeyd.
+
+**Təkrar.** On əlavə sınaqdan səkkizi düzəlişdən əvvəl uğursuz oldu. Klaviatura və siçanla buraxılışdan sonra həmin kadrda Tab atışı itirirdi. Sol düymə basılı ikən sağ düymə dəyişikliyi yalnız `pointermove` ilə gələ bilirdi. İkinci göstərici, qəfil tutma itkisi və çox qısa blok da səhv nəticə verirdi.
+
+**Davranış.** `Battle.acceptRelease(s, aim)` canlı oxçunun gərdiyi yay üçün döyüş nömrəsini, atıcını, gərmə nömrəsini, gücü və istiqaməti bir dəfə saxlayır, qəbul zamanı `true` qaytarır. Tab yalnız gərilməni dayandırır. Atış itkini və ləğvi nəzərə alandan sonra icra edilir. Sağ düymə və ya Shift yayı endirir. Yenidən gərmək üçün hücum düymələrini buraxmaq lazımdır. Normal siçan buraxılışından sonra gələn tutma itkisi qəbul olunmuş atışı silmir.
+
+**Yoxlama.** Təmiz qovluqda `node check.js` və `node check.js --release` 187/187, buraxılan 0. Chromium 141-də buraxılış və Tab arasında 0 və 20 ms olanda hər iki halda 7 ox qaldı, 1 ox uçdu. Basılı halda keçid, blok, fasilə və eyni addımda atıcının itkisi 8/0, gec itki 7/1 verdi. Komandir itiriləndə A02 səlahiyyəti aldı, A05-in bir oxu uçdu. Sol və sağ düymələr birlikdə, qəfil tutma itkisi və ondan sonrakı adi klik ayrıca sınandı. Səhifə xətası olmadı.
+
+**Qalan iş.** Girişin təmizlənməsi zamanı itən saat qalığı, panelin gec yenilənməsi və taymerin yuvarlaqlaşdırılması ayrıca düzəliş tələb edir.
