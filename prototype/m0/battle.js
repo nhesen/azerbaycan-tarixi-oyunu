@@ -435,10 +435,10 @@
     }
   }
 
-  function nearest(s,u,range) {
+  function nearest(s,u,range,eligible=null) {
     let enemy=null;
     for (const v of s.units) {
-      if (!live(v) || u.side===v.side || u.layer!==v.layer) continue;
+      if (!live(v) || u.side===v.side || u.layer!==v.layer || (eligible && !eligible(v))) continue;
       const d=distance(u,v);
       if (d>range || !visible(s,u,v)) continue;
       enemy=v; range=d;
@@ -459,7 +459,11 @@
     // In the tactical exercises the held A05 waits for the player's
     // fire decision. A local defensive strike is still possible.
     const guard=bow && u.side==='A' && !advancing && s.scenario!=='classic';
-    const threat=nearest(s,u,guard?1.65:bow?19:advancing?6:2.7);
+    let threat=nearest(s,u,guard?1.65:bow?19:advancing?6:2.7);
+    // Empty quivers leave the two archers' assigned posts farther apart
+    // than melee detection. Only close on a visible rival inside the court.
+    if (!threat && u.n===5 && !bow && advancing && u.order==='advance' && s.zone.contested && inZone(u))
+      threat=nearest(s,u,sightRadius,inZone);
     let goal=null, attack=false, block=false, bowLine=false, aim;
     if (threat) {
       const d=distance(u,threat);

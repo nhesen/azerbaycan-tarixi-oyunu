@@ -164,3 +164,11 @@
 `node game-cross-plan.test.js --dense` ilə hər üç əmrin vaxtı öz mərkəzindən −0,10…+0,10 s aralığında 20 ms addımlarla ayrıca dəyişdirildi. 11 × 11 × 11 × 2 plan × 2 düzülüş olmaqla 5 324 simulyasiyada həmin çarpaz nəticə alındı. Bu, bir parametrli sınaqdır. Ölçü `d80cdd1` döyüş qaydaları və `c2de54a` rəqibinə aiddir. İlkin 6,50 s namizədi aralıq vaxtların hamısında bu nəticəni vermirdi. İnsan oyunçunun uğur ehtimalı ölçülməyib.
 
 **Yoxlama.** `node check.js` və `node check.js --release` 331/331, 0 buraxılan. Chromium 141-də 12 brauzer qrupu, taktika gedişləri, ayrıca fasilə sərhədi keçdi. İdarə olunan vaxtla fasilə sınaqlarında əvvəl 36/57, sonra 57/57 keçdi. Gizlənmə süni hadisə ilə, Esc, düymə və fokus itkisi brauzer hadisələri ilə yaradılıb. Növbəti iş QA-132–134 üzrə durğunluq və at ətrafında hərəkətdir.
+
+## 29 dekabr · QA-132 · Ox bitəndən sonra yaxın döyüş
+
+**Baza və dəyişiklik.** Oyun `61a11c8`, inteqrasiya `c2de54a`, QA `972326a`. `battle.js`, `game-archer-melee.test.js`, `GAME.md`. Oxsuz iki oxçunun təyin olunmuş nöqtələri yaxın döyüş üçün hədəf axtarış məsafəsindən aralı idi. İndi yalnız irəli əmrli, meydanda olan və oxu bitmiş bot mübahisəli meydanın daxilində gördüyü rəqibə yaxınlaşır. Saxla əmri, seçilmiş oyunçu, başqa qat və meydandan kənardakı rəqib üçün bu qayda işləmir.
+
+**Sübut.** Yeni sınaqlar əvvəl 3/5, sonra 5/5. Təmiz qovluqda `node check.js` və `node check.js --release` 316/316, 0 buraxılan. Chromium 141-də 12 qrup və taktika yoxlaması keçdi. Açıq yolda 1,34 s piyada, 6,14 s oxçu, 9,52 s süvari irəli əmrlərindən sonra 23-cü saniyədə iki oxçunun da sursatı sıfırdır. Əvvəl 360 s durğunluq vardı. İndi 24,78 s-də B tam itki verir və A qalib gəlir.
+
+**QA-ya qeyd.** Ayrı `qa-bow-path.test.js` bu versiya ilə 0/2-dir. Hər iki sınaq 30-cu saniyədə hələ iki oxçunun da sağ olmasını tələb edir. Eyni faylın müşahidə vaxtını 23 s seçən diaqnostik surətində 2/2 keçir. Rəsmi QA faylına toxunulmayıb. Təklifim ilk dəfə hər ikisinin oxu bitib meydan mübahisəli olanda müşahidəyə başlamaqdır. QA-135 üzrə giriş vaxtı və QA-133/134 üzrə boş atların yanından çıxış hələ açıqdır.
