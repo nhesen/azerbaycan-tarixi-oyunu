@@ -1,6 +1,6 @@
 # Qala qapısı · QA qüsur dəftəri
 
-**29 dekabr 2026, 03:25 Bakı · oynanılan M0 üçün qəbul açıqdır.** Bu sənəd müstəqil yoxlamadır. Başlıqdakı vaxt son sübutun vaxtıdır. Sıra P0, P1, P2, P3-dür. P0 əsas qaydanı pozur, P1 prototipin qəbulunu saxlayır, P2 inkişaf zamanı düzəlir, P3 təkmilləşdirmədir. Tapıntılar aşağıdakı konkret versiyalara aiddir.
+**29 dekabr 2026, 03:27 Bakı · oynanılan M0 üçün qəbul açıqdır.** Bu sənəd müstəqil yoxlamadır. Başlıqdakı vaxt son sübutun vaxtıdır. Sıra P0, P1, P2, P3-dür. P0 əsas qaydanı pozur, P1 prototipin qəbulunu saxlayır, P2 inkişaf zamanı düzəlir, P3 təkmilləşdirmədir. Tapıntılar aşağıdakı konkret versiyalara aiddir.
 
 | Qol | Sınanmış SHA | Yoxlama |
 |---|---|---|
@@ -10,9 +10,40 @@
 
 İki nüsxədə oyun mənbələri və HTML eynidir. Yoxlama əmri, README və DAVAM fərqlidir. Node v24.24.0. Paket SHA-256 `e6e7a1377c5262559803e807e53c6dc83e10afd4895128e407c04959836f2a8e`. Hər iki nüsxədə aşağıdakı davranışlar təkrarlanıb. UI yoxlamaları HTML-dəki real skriptlər və sadələşdirilmiş DOM ilə aparılıb. Canlı brauzer, Victus, 3D və beş iştirakçı üzrə nəticə yoxdur.
 
-## Son təkrar yoxlama · 03:25
+## Cari qəbul · 03:27 Bakı
 
-Aşağıdakı ilkin təsvirlər hadisə tarixçəsidir. Bu cədvəl cari statusu göstərir. [Girişlər](qa-inputs.test.js), [AI](qa-ai-boundaries.test.js), [təmas](qa-first-contact.test.js), [mexanika](qa-mechanics.test.js), [göstəricilər](qa-visual.test.js), [oflayn paket](qa-offline.test.js) və [sabit kadr](qa-idle.test.js) yerli qovluqda `node --test qa-*.test.js` ilə sınaqdan keçirilib. İşçi qolların HTML-i inteqrasiya üçün yerində yenidən yığılıb, GitHub-a yığım göndərilməyib.
+**Son yoxlanmış inteqrasiya `3b9165efba9d08e3a825b1c69a05fcd964f88edd`.** `node check.js --release` dərc olunmuş 106 024 baytlıq paketdə 192/192 keçdi. Eyni mənbə ilə əlavə QA daxil olmaqla 208/227 keçdi, 19 uğursuz, 0 buraxılan. Burada artıq qəbul edilmiş QA sınaqları bir dəfə sayılır. Təzə WG `de8bb561a` ilə təcrid olunmuş yerli yığımda 209/228, eyni 19 uğursuzluq. Açıq sınaqlar hələ düzəliş gözləyir. Aşağıdakı köhnə nəticələr diaqnostika üçündür.
+
+| Prioritet | Cari hökm |
+|---|---|
+| P0 | QA-105 **təsdiqlənib**. GD e8ce8bb33 və 3b9165efb-də 35/36/37/38 gərmə, siyahının tərsi və iki vaxt addımı gözlənən qalibi verir. |
+| P1 | QA-103 **təsdiqlənib**. GD d89d85c7a ilə eyni battle.js olan 3b9165efb-də A və B üçün dost yolu bağlayanda 8/0, açıq olanda 7/1. QA-106 və QA-111 üzrə nəzarətlər yaşıl qalır. **Açıq** QA-101, 102, 108, 116, 117. |
+| P2 | QA-113 ilkin halı düzəlib. QA-104, 107 (panel), 109, 110, 112, 114, 115, 118, 119 açıqdır. QA-115 və 119 təhvil prosesinə aiddir. |
+| P3 | QA-120 redaksiya qeydi. |
+
+### QA-116 · P1 · Sağ düymə gərilmiş yayı dayandırmır
+
+**GD · 31aa40dcc və 3b9165efb · app.js 251–270 · [sınaq](qa-pointer.test.js).** Dar döngənin hər iki düzülüşündə başla, 20 ms, Tab, 20 ms. A05 sağa nişan alır. Sol düymə basılır (buttons=1), 15 × 20 ms sonra sağ düymə də basılır (pointermove, buttons=3). Bir addım sonra sol buraxılır (buttons=2), bir addımdan sonra sağ buraxılır. Gərmə 0,30-dan 0,32-yə çıxır, blok işləmir, 7 ox və 1 atış. Shift nəzarətində gərmə 0, blok aktiv, 8/0. [W3C Pointer Events §4.2.4](https://www.w3.org/TR/pointerevents3/#the-pointermove-event) eyni göstəricinin əlavə düymələrinin dəyişməsini pointermove ilə də ötürür. Aktiv göstəricidə düymə maskasını izlə, buraxılış və ləğv zamanı sıfırla. Hər iki düzülüşdə Shift və sağ düymə eyni 8/0 nəticəsi verməlidir.
+
+### QA-117 · P1 · Buraxıldıqdan sonra ox əks istiqamətə çevrilir
+
+**GD · eyni iki versiya və fayl.** Eyni səhnədə 16 × 20 ms sol düymə, sağa burax, növbəti yeniləmədən əvvəl düyməsiz sola apar. Faktiki vx=−21,2, gözlənən +21,2 m/s. Hərəkət 20 ms sonraya qalanda +21,2 alınır. Buraxılışda oyunçu, nişan və gərmə dövrünü saxla. Sonrakı hərəkət artıq buraxılmış oxu çevirməməlidir. Sol istiqamət üçün də güzgü sınağı əlavə edilməlidir. QA-116/117-də süni DOM və real paket skripti istifadə olunub. İki düzəlişi təqlid edən ayrıca nüsxələr 6/8 və 6/8, birlikdə 8/8 verdi. Hamı üçün atışı söndürən nümunə dörd, Shift-i pozan nümunə iki yoxlamada tutuldu.
+
+### QA-118 · P2 · Komandir nişanı xəritə sayğacını örtür
+
+**WG · abe87d76e, 31aa40dcc, 3b9165efb, de8bb561a · world.js, meydan və marker sırası · [sınaq](qa-map-clock.test.js).** A02=(0,9), botlar bağlıdır. B01 meydandan kənarda, 1280×720 üçün (−0,6 m / 14 m), 1920×1080 üçün (−0,4 m / 13,8 m). Xəritədə 28,0 və 29,0 göstəriciləri sahəsində 0 fərqli piksel. B01-in X-i 4 olduqda 31aa40dcc-də 47 və 45 piksel dəyişir. Məntiq işləyir. Toqquşma zamanı nişanı və ya sayğacı yana sürüşdür, ikisinin də oxunmasını saxla. Piksel dəyişikliyi zəruri ilkin siqnaldır, oxunaqlılıq ayrıca baxış tələb edir.
+
+### QA-119 · P2 · Tarix məlumatının pozulması təhvili dayandırmır
+
+**AI & History + PM · 31aa40dcc · check.js 69–77, history/ · [sınaq](qa-history.test.js).** Doqquz kart və 13 mənbə açarından ibarət təmiz nüsxədə yeni 4 sınaq keçdi. Ayrı-ayrı yarımçıq JSON, HCR18187 üçün itmiş istinad, 1522 yerinə 1501 olan sikkə nümunəsində əvvəl 164/164 qəbul edildi. Yeni yoxlama ilə müvafiq 4, 3 və 1 uğursuzluq qeydə alındı. [Ashmolean 18187](https://hcr.ashmus.ox.ac.uk/coin/hcr18187) Təbriz şahisini 928 hicri, 1522 miladi kimi tarixləndirir. Təmiz tarix mətnində yanlış sikkə ili yoxdur. Sınağı history/ olan inteqrasiyada məcburi et. Bütün üç qəza çıxış 1, təmiz paket 0 verməlidir.
+
+### QA-120 · P3 · Zireh mənbəyinin siyasi tarixi üçün ikinci qeyd lazımdır
+
+**AI & History · dba027bc6 və 31aa40dcc · history/serur-sources.md 41.** [A26, s. 99, qeyd 9](https://resources.metmuseum.org/resources/metpublications/pdf/Two_Aspects_of_Islamic_Arms_and_Armor_The_Metropolitan_Museum_Journal_v_18_1983.pdf#page=3) Fərrux Yasarın ölümündə hakimiyyətin bitdiyini də bildirir. [Bosworth, Šervānšahs](https://www.iranicaonline.org/articles/servansahs/) asılı hakimiyyətin 1538-ə qədər davamını göstərir. Kartın siyasi faktında qəti səhv aşkar edilmədi. Dəftərdə il ziddiyyətinin yanına hakimiyyət fərqini də yaz, A26-nı avadanlıq üzrə saxla. Qəbul üçün oxucu 1500-cü il döyüşü ilə 1538-ci il inzibati dəyişikliyini ayıra bilməlidir.
+
+## Əvvəlki təkrar yoxlama · 03:25
+
+Aşağıdakı ilkin təsvirlər hadisə tarixçəsidir. Bu cədvəl 31aa40dcc versiyasını göstərir. [Girişlər](qa-inputs.test.js), [AI](qa-ai-boundaries.test.js), [təmas](qa-first-contact.test.js), [mexanika](qa-mechanics.test.js), [göstəricilər](qa-visual.test.js), [oflayn paket](qa-offline.test.js) və [sabit kadr](qa-idle.test.js) yerli qovluqda `node --test qa-*.test.js` ilə sınaqdan keçirilib. İşçi qolların HTML-i inteqrasiya üçün yerində yenidən yığılıb, GitHub-a yığım göndərilməyib.
 
 | Mərhələ | Yoxlama və nəticə |
 |---|---|
