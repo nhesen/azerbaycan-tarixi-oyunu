@@ -196,3 +196,11 @@
 **Əks sınaq.** 11 yoxlamadan əvvəl 4-ü keçdi. İlk yayınma B06-nı meydanda saxlasa da hədəfə 0,336 m yaxınlaşdırırdı. Maneəyə gedən istiqamətin açıq hissəsini nəzərə alandan sonra irəliləyiş 0,987 m oldu. İki atın sırası çevriləndə də keçir. 11/11, o cümlədən QA-nın üç real gedişi keçdi. ±0,10 m aralığında beş X və beş Y yerdəyişməsi, iki at sırası və 10/20 ms addımlarla piyada 100/100, süvari 100/100 meydana girdi. Bu diaqnostik nümunələrdə sürət həddi aşılmadı.
 
 **Yoxlama.** `node check.js` və `node check.js --release` 386/386, 0 buraxılan. Chromium 141-də idarə olunan vaxtla klassik B04 16,02 s-də, ehtiyat düzülüşündə B06 35,02 s-də meydanda idi. Yeni `fd70f05` komandiri ilə ayrıca sınaqda maneə nümunələri keçir. İki fərqli taktika gözləntisi QA-137 və QA-138 üzrə hələ açıqdır. Bu həll daha çox döngə tələb edən hər maneə düzülüşündə çıxışa zəmanət vermir.
+
+## 29 dekabr · QA-138 · Sursat sınağını taktika dəyişikliyindən ayırmaq
+
+**Baza.** Oyun `fe260d0`, inteqrasiya `c2de54a`, QA `a5f7d5f`, əlavə rəqib `fd70f05`. Dəyişənlər `game-archer-melee.test.js` və `GAME.md`. Son rəqib versiyasında 81924 gedişində A05 oxlarını bitirmədən itirilə bilir. Köhnə sınaq iki sağ və sursatsız oxçu axtardığı üçün 4/5-də dayanırdı.
+
+**Düzəliş.** Canlı ssenari üç əmri, real hərəkəti, tək hökmü və uyğun təmas yarandığı müddətdə durğunluğu yoxlayır. Ayrı sabit sınaq 6,64 m aralı, hərəsi 22 canla qalan iki sursatsız oxçunun aydın atış xəttini, məsafəni qısaltmasını və zərbə endirməsini tələb edir. Məhsulun qaydaları dəyişməyib.
+
+**Sınaq.** Hər iki rəqibdə öz sınaqlarımla QA-nın oxçu və piyada sınaqları birlikdə 13/13. `fd70f05` ilə müvəqqəti nüsxədə yaxınlaşmanı söndürəndə 6 sınaqdan 2-si, o cümlədən yeni sabit nümunə qırıldı. Təmiz inteqrasiya nüsxəsində `node check.js` və `node check.js --release` 387/387, 0 buraxılan. Yeni rəqib üçün çarpaz vaxt cütü QA-137-də ayrıca qalır.

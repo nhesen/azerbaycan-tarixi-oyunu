@@ -61,17 +61,42 @@ test('QA-132 · gizli, başqa qatdakı və meydan xaricindəki rəqib yeni həd�
   assert.deepEqual(trace({x:-7.4,y:10.4}),ref);
 });
 
-test('QA-132 · Açıq yolda üç əmr iki oxçunu sona qədər hərəkətsiz saxlamır',()=>{
+// A change of tactics may eliminate one archer before their quivers empty.
+// Exercise the exact deadlock independently of that emergent outcome.
+test('QA-138 · hər iki oxçunun sursatı bitəndə 6,64 m məsafə qısalır',()=>{
+  const {s,archer:a,foe}=court(), b=unit(s,foe+'05');
+  Object.assign(unit(s,foe+'02'),{x:10,y:29});
+  Object.assign(a,{x:-3,y:5.68,hp:22});
+  Object.assign(b,{x:-3,y:12.32,hp:22,ammo:0,order:'hold'});
+  B.settle(s,0);
+  assert.ok(s.zone.contested && B.visible(s,a,b));
+  assert.equal(B.firstHit(s,a,b,a.id,.19).target,b);
+  const start=gap(a,b);
+  B.step(s,.4);
+  assert.ok(gap(a,b)<start-.5);
+  assert.equal(b.y,12.32);
+  assert.equal(s.arrows.length,0);
+  B.step(s,4);
+  assert.ok(a.hp+b.hp<44);
+});
+
+test('QA-132/138 · Açıq yolda üç əmrlə həqiqi gedişdə durğunluq olmur',()=>{
   const s=B.create({scenario:'open',adaptive:true});
-  for(const [at,group] of [[1.34,'foot'],[6.14,'archer'],[9.52,'horse']]){
-    B.step(s,at-s.t);assert.ok(B.order(s,'advance',group));
+  const a=unit(s,'A05'),b=unit(s,'B05'), origin={x:a.x,y:a.y};
+  const commands=new Map([[67,'foot'],[307,'archer'],[476,'horse']]);
+  let orders=0, travel=0, watching;
+  for(let i=0;i<18000 && !s.result;i++){
+    if(commands.has(i)){assert.ok(B.order(s,'advance',commands.get(i)));orders++;}
+    B.step(s,.02);
+    travel=Math.max(travel,gap(origin,a));
+    if(!s.zone.contested || !B.inZone(a) || !B.inZone(b) || a.ammo || b.ammo ||
+       a.order!=='advance' || !B.visible(s,a,b) || B.firstHit(s,a,b,a.id,.19).target!==b){
+      watching=null;continue;
+    }
+    const d=gap(a,b), hp=a.hp+b.hp;
+    if(!watching || hp<watching.hp || d<watching.d-.5)watching={t:s.t,hp,d};
+    assert.ok(s.t-watching.t<10,'10 saniyə ərzində nə yaxınlaşma, nə zərbə oldu');
   }
-  const a=unit(s,'A05'),b=unit(s,'B05');
-  while(s.t<30 && !s.result && !(s.zone.contested && !a.ammo && !b.ammo))B.step(s,.02);
-  assert.ok(a.hp>0 && b.hp>0 && !a.ammo && !b.ammo && s.zone.contested);
-  assert.equal(a.order,'advance');assert.ok(B.visible(s,a,b));
-  B.step(s,1); // Let each archer finish travelling to their usual post.
-  const hp=a.hp+b.hp,dist=gap(a,b);
-  B.step(s,10);
-  assert.ok(s.result || !s.zone.contested || hp>a.hp+b.hp || gap(a,b)<dist-.5);
+  assert.equal(orders,3);assert.ok(travel>1);
+  assert.ok(s.result);assert.equal(s.events.filter(e=>e.type==='result').length,1);
 });
