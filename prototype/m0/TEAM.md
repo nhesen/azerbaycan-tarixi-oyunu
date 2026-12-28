@@ -2,6 +2,12 @@
 
 İlk təhvilin məqsədi yerli rəqibə qarşı iki fərqli taktiki qərarı olan sabit, oynanıla bilən döyüşdür. İşçi qovluq `prototype/m0/`-dır. [Təsdiqlənən qərarlar](../../docs/decisions/M0.md), [QA hökmü və sınaqlar](../../docs/qa/M0_QA_Decision_v1.md), [işlətmə qaydası](README.md) və [son inteqrasiya nəticəsi](DAVAM.md) ortaq istinadlardır.
 
+## İşi nə vaxt bitirməli
+
+**Layihə sahibinin son göstərişi, 29 dekabr 2026.** Bakı vaxtı ilə 12:00 son həddir. Öz rolunun razılaşdırılmış işini yekunlaşdır, nəticəni tənqidi sına, düzəlişləri öz qoluna göndər və GitHub-dan geri oxu. Təhvil qeydində nəticəni, qalan riski və vəziyyəti **Bitdi** kimi göstərib dərhal dayan. İşi daha tez bitirmisənsə saatı gözləmə. Vaxt doldurmaq üçün yeni tapşırıq, əlavə agent, təkrar yoxlama və ya boş commit yaratma. Bu qayda əvvəlki fasiləsiz iş göstərişini yeniləyir.
+
+Başqa roldan və ya real cihazdan asılı olan məsələni təkrar addımları və məsul rolla açıq saxla. Hazırda görə biləcəyin iş qalmayıbsa **Asılılıq var** yazıb dayan. Eyni versiyanı təkrar sorğulama. Yeni təhvilə yalnız mövcud problemə aid dəyişiklik və ya konkret yeni göstəriş olduqda qayıt. Saatlıq yoxlamanı layihə rəhbəri aparır.
+
 ## Məsuliyyət
 
 | Rol | GitHub qolu | Özünün dəyişdirdiyi fayllar | Təhvil qeydi |

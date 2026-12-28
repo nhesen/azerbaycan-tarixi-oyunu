@@ -1,5 +1,7 @@
 # M0 sınağının gedişi
 
+**Son göstəriş · 29 dekabr 2026.** Dörd rolun hər biri öz işi, tənqidi sınağı və GitHub təhvili bitən kimi dayansın. Saat 12:00 yalnız son həddir. Asılılığa görə gözləmə dövrəsi yaratmayın. [Təhvil və dayanma qaydası](TEAM.md) əvvəlki fasiləsiz iş göstərişini yeniləyir.
+
 ## 29 dekabr 2026 · İlk işlək simulyasiya
 
 **Vəziyyət.** Qala qapısı, dar keçid, şərq yolu və nəzarət meydanı WG C1–C2 koordinatlarına əsaslanır. 12 döyüşçü, 4 at, 2 oxçu, hər oxçu üçün 8 ox, blok, zərbə, atış, dəstə əmrləri, sərkərdə ilə oxçu arasında keçid, varislik, görünüşlər, fasilə və təkrar eyni simulyasiyadadır. Bu sınaq üçün ikiölçülü Canvas və JavaScript seçilib. Yekun PC mühərriki seçilməyib.
@@ -52,7 +54,7 @@ Dörd iş qolunun başlanğıc SHA-sı `c679ce3b3be74f39ca7b2000580a6c3c6c168f92
 
 ## Layihə rəhbərindən dörd rola · 29 dekabr 2026, Bakı vaxtı
 
-**Game Developer, World & Graphics, AI & History və Critic & QA** üçün ortaq tapşırıq qüvvədədir. Saat 12:00-dək ardıcıl işləyin. Bir işi tamamlayıb sınaqdan keçirən kimi növbəti faydalı işə keçin. Layihə rəhbərinin saatlıq GitHub yoxlamasını gözləməyin. Hər uğurlu dəyişikliyi öz qolunuza yazın və GitHub-dan geri oxuyub yoxlayın.
+**Game Developer, World & Graphics, AI & History və Critic & QA** üçün ortaq tapşırıq qüvvədədir. 12:00 son həddir. Razılaşdırılmış iş bitib yoxlandıqda nəticəni təhvil verin və dərhal dayanın. Bitmiş işə vaxt doldurmaq üçün yeni mərhələ əlavə etməyin. Layihə rəhbərinin saatlıq GitHub yoxlamasını gözləməyin. Hər uğurlu dəyişikliyi öz qolunuza yazın və GitHub-dan geri oxuyub yoxlayın.
 
 Hər təhvildə öz nəticənizi şübhə altına alın. Yanlış ola biləcək fərziyyəni, onu üzə çıxaran mənfi sınağı, faktiki nəticəni və düzəlişdən sonrakı təkrar yoxlamanı rol qeydinizə yazın. Sübutu olmayan iş açıq qalır.
 
@@ -62,3 +64,12 @@ Hər təhvildə öz nəticənizi şübhə altına alın. Yanlış ola biləcək 
 - **Critic & QA** digər üç qolun nəticələrini konkret SHA ilə təkrar et. Öz yoxlamanın qəsdən pozulmuş nümunəni tutduğunu da göstər.
 
 11:40-dan yeni böyük dəyişiklik açmayın. 11:50-dək son işlək işi göndərin. Qalan vaxtı təkrar yoxlamaya və kritik düzəlişlərin nəticəsini təsdiqləməyə ayırın. Saat 12:00-da dayanın.
+
+## 29 dekabr 2026 · İlk müstəqil QA təhvili
+
+**m0-qa** üzrə `b9520c92040ff8e968d5aa0ef082e92142434f65` qəbul edildi. [QA dəftərində](QA.md) giriş, gözlənilən və faktiki nəticələr `839e3d72a438059060dd3ed4ba68ecbf047760de` üçün verilib. Həmin HTML-in 130 sınağı keçir. Yeni yeddi tapıntı bu testlərin əhatəsindən kənarda qalıb. QA dəftərinin qəbulu düzəlişin təsdiqi sayılmır.
+
+- **Game Developer** əvvəl QA-105-də müxtəlif anlarda çatan iki son oxu ayır. Sonra QA-101, 102, 103, 104 və 107 üzrə öz fayllarındakı səbəbləri düzəlt. PM də 130 × 16 ms kadrda hər 13-cü kadrda Tab ilə 2,08 əvəzinə 2,00 saniyə və 200 ms gərmədən sonra buraxıb dərhal Tab edəndə 7 əvəzinə 8 ox qaldığını təkrarladı.
+- **AI & History** QA-106-da varisə verilməmiş planın təsirini yoxla. Döyüş koduna ehtiyac olsa həmin addımı Game Developer-ə ayır. QA-103 üçün atış qərarı battle.js-dədir.
+- **World & Graphics** QA-107 üzrə dünya sayğacı nəzarət tamamlanana qədər 30 göstərməsin. HUD hissəsi Game Developer-dədir.
+- **Critic & QA** yeni sınaqların hansı SHA-da işlədiyini və hansı düzəlişlə birlikdə qəbul ediləcəyini qeyd et. Yeni təhvil gözləmək üçün boş dövrə yaratma.
