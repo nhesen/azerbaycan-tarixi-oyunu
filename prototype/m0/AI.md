@@ -149,3 +149,21 @@ Sabit B 1018 → 1157 / 1536. Hərəkətli B 594 → 609 / 768. Hərəkətli res
 **İnteqrasiya.** `c2de54af` üzərinə GD `f516b84a` faylları, bu AI, QA-nın əlavə origin və stagger sınaqları ilə `node check.js` və `node check.js --release` 343/343, buraxılan 0. Son GD `439d6365` eyni döyüş mənbəyi ilə yeni QA-nın sursatsız oxçu yoxlamalarını 6/6 keçdi. 81924 gedişi 24,78-də bitdi. 30 saniyəyə qədər hər iki oxçunun sağ qalmasını tələb edən əvvəlki nümunənin ilkin şərti dəyişmişdi.
 
 **Açıqdır.** Yeni QA qolundan `qa-mount-path.test.js` 1/3. QA-133 klassik rejimdədir, orada Commander çağırılmır. QA-134-də B06 150 addımda 17,7 m gedir, mövqeyindən cəmi 0,176 m uzaqlaşır, 135 dəfə dönür. 35-ci saniyədə B05-in əmri irəliləməkdir, hərəkət istiqaməti `battle.js` daxilində hesablanır. Maneəni fiziki keçməyən döyüşçünü sadəcə dayandırmaq həll sayılmır.
+
+## 11 · Qarışıq əmrlər üzrə 4096 əlavə döyüş
+
+AI `d891fe24`, GD `439d6365`, QA `a5f7d5f1`, inteqrasiya `c2de54af`. Yalnız bu qeyd dəyişir. QA-nın müstəqil sürücüsü işlədilib. Təmiz müvəqqəti nüsxədə `node qa-campaign.test.js --stress 425984 4096` ardıcıllığını dörd 1024-lük hissəyə böldüm. Başlanğıclar 425984, 427008, 428032 və 429056-dır.
+
+| Göstərici | Say |
+|---|---:|
+| Real simulyasiya addımı | 9 338 732 |
+| Qəbul edilmiş əmrlər | 53 086 |
+| İdarə keçidi | 48 412 |
+| Atılan ox | 45 678 |
+| Sürücüsüz at | 7 918 |
+| Düzgün yenidən başlatma | 4 096 |
+| A, B və heç-heçə | 38, 4 042, 16 |
+
+Saat, əvvəlki döyüşün ID-si, meydanın tutulması, itki və varis, ox uçotu, yekun hökm və sıfırlama qaydalarından heç biri bu girişlərdə pozulmadı. Altı ardıcıl addımda 0,10 m-dən çox gövdə örtüşməsi qeydə alınmadı. Oyunçu təsadüfi, çox vaxt zidd əmrlər verir. Klassik rejim də var. B qələbələrinin çoxluğu rəqibin insanlara qarşı balansını göstərmir.
+
+**Ayrı hədəfli yoxlama.** `node --test qa-bow-infantry.test.js qa-bow-path.test.js qa-mount-path.test.js qa-horse-path.test.js game-cross-plan.test.js game-archer-melee.test.js` 16/21. Nəticəyə QA-137 və QA-138 sınaqları daxildir və hər ikisi keçir. Qalan beş uğursuz sınaq üç problemə aiddir. QA-136-da üç hərəkət sərhədi, QA-133-də piyada və QA-134-də süvari. Təsadüfi girişlərin bu halları tutmaması onların düzəldiyini göstərmir.
