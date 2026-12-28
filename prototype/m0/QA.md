@@ -1,6 +1,6 @@
 # Qala qapısı · QA qüsur dəftəri
 
-**29 dekabr 2026, 03:17 Bakı · oynanılan M0 üçün qəbul açıqdır.** Bu sənəd müstəqil yoxlamadır. Başlıqdakı vaxt son sübutun vaxtıdır. Sıra P0, P1, P2, P3-dür. P0 əsas qaydanı pozur, P1 prototipin qəbulunu saxlayır, P2 inkişaf zamanı düzəlir, P3 təkmilləşdirmədir. Tapıntılar aşağıdakı konkret versiyalara aiddir.
+**29 dekabr 2026, 03:18 Bakı · oynanılan M0 üçün qəbul açıqdır.** Bu sənəd müstəqil yoxlamadır. Başlıqdakı vaxt son sübutun vaxtıdır. Sıra P0, P1, P2, P3-dür. P0 əsas qaydanı pozur, P1 prototipin qəbulunu saxlayır, P2 inkişaf zamanı düzəlir, P3 təkmilləşdirmədir. Tapıntılar aşağıdakı konkret versiyalara aiddir.
 
 | Qol | Sınanmış SHA | Yoxlama |
 |---|---|---|
@@ -9,6 +9,21 @@
 | m0-qa | `c679ce3b3be74f39ca7b2000580a6c3c6c168f92` | QA qeydlərindən əvvəlki baza. |
 
 İki nüsxədə oyun mənbələri və HTML eynidir. Yoxlama əmri, README və DAVAM fərqlidir. Node v24.24.0. Paket SHA-256 `e6e7a1377c5262559803e807e53c6dc83e10afd4895128e407c04959836f2a8e`. Hər iki nüsxədə aşağıdakı davranışlar təkrarlanıb. UI yoxlamaları HTML-dəki real skriptlər və sadələşdirilmiş DOM ilə aparılıb. Canlı brauzer, Victus, 3D və beş iştirakçı üzrə nəticə yoxdur.
+
+## P0 · Açıq
+
+### QA-105 · Müxtəlif anlarda dəyən son iki ox süni heç-heçə yaradır
+
+**GD · R01b, R06 · battle.js 450–468, 537–545.** Son iki oxçu A05=(14,−5), B05=(14,5), hərəsində 30 can. Digər insanları itki kimi çıxar, botları bağla. Hər biri digərinə yönəlib. Eyni anda A05 1,00 və B05 0,98 güclə ox buraxsın. Səthədək məsafə 10−0,39−0,045=9,565 m-dir. Təmaslar 9,565/28≈0,341607 və 9,565/27,8≈0,344065 saniyələrindədir. Bunlar ayrı anlardır.
+
+| Güc A / B | 20 ms addımda faktiki | 1 ms addımda faktiki | M0-v1 gözləntisi |
+|---|---|---|---|
+| 1 / 0,98 | 0,36-da ikiqat itki | 0,342-də A | A |
+| 0,98 / 1 | 0,36-da ikiqat itki | 0,342-də B | B |
+| 1 / 1 | İkiqat itki | İkiqat itki | Qalibsiz |
+| 1 / 0,4 | A | A | A |
+
+Eyni addımda ilk təmas əmsalları itir, hər iki zərbə addım sonuna yazılır. 1 ms diaqnostik müqayisədir. Oyun standart 20 ms-də bu fərqi itirir. Həqiqi təmas anına görə qrupla, yalnız eynianlı zərbələri birgə həll et. İlk tam itkidən sonra gələn zərbə ikinci hökm yaratmasın. Qəbul üçün hər iki istiqamətdə qalib addımdan asılı olmamalıdır. Bütün bir addımı eyni an saymaq ayrıca texniki siyasət olardı və M0-v1-in vaxt sırasına ziddir.
 
 ## P1 · Açıq
 
@@ -35,11 +50,21 @@ Buraxılış niyyətini atıcı və gərmə dövrü ilə saxla. Giriş növbəsi
 
 Nəzarət üçün B03-ün X-i 12,37 olanda bir addım əvvəl bağlanır və 8/0 alınır. X=12,50 olanda niyyət anında xətt açıqdır və 7/1 alınır. Gərmə həddinə çatdıqda da ilk təması yenidən yoxla. Hər iki orduda 0,72-dəki maneə 8/0 verməlidir.
 
+### QA-106 · Yeni komandirə göndərilməmiş planın təsiri keçir
+
+**AI + GD · R02, R04 · commander.js 109,128–140, battle.js 510–520.** Adaptiv bend. Hər iki gedişdə başlanğıc (2×n, A üçün −24, B üçün 29), sonra B01=(14,5), A01=(−5,5), A06=(14,−24) və ya (14,−13). Meydanı yenilə, A01-i 1,02 s sola apar, B01-i sıradan çıxar. İlk 8 saniyə ərzində B01 tərəfindən heç bir əmr verilməyib.
+
+Hər iki gedişdə B02 üçün yaddaş boş, zona eyni, ballar 68000/63750/62500-dür. B01-in əvvəlki şəxsi müşahidəsindən asılı olaraq varisə `previous=commit` və ya `split` keçir. Saat 8-də B05 bir halda irəliləyir, digərində dayanır. Bu nəticə gizli koordinatın birbaşa oxunmasını göstərmir. Fərq icraya verilməmiş qərarın təsirindən yaranır. Yeni liderdə göndərilməyən şəxsi planı sıfırla, bölüklərin artıq qəbul etdiyi əmri saxla. Qəbul üçün bu cütdə B02-nin planı və B05-in əmri eyni olmalıdır. Gerçək çatmış xəbərli nəzarət nümunəsi ayrıca qalsın.
+
 ## P2 · Açıq
 
 ### QA-104 · P ilə davam əmri işləmir
 
 **GD · README, idarəetmə cədvəli · app.js 220–234.** Oyuna başla, 100 ms, P, 500 ms, P, 100 ms. İkinci P-dən sonra hələ fasilədir. Eyni gedişdə Esc → Esc davam edir. Ekrandakı təlimat və README ilə düymə davranışını eyniləşdir. Təkrar keydown fasiləni özbaşına açmamalıdır.
+
+### QA-107 · Ekran nəzarət tamamlanmadan 30,0 yazır
+
+**GD + WG · R01 · app.js 190, world.js 346.** Paket UI-də “Dar döngə” və ya “Açıq yol” seçib giriş vermədən 20 ms kadrlarla irəlilə. 1912–1914-cü kadrlarda (38,24–38,28 s) faktiki nəzarət 29,9501449275–29,9901449275-dir. Ekranda “30,0 / 30 s” görünür, yekun hələ yoxdur. B yalnız 38,2898550725-də qalibdir. Bu halda səhv göstəricidədir. Nəzarətin onda birini aşağı kəs, 29,96-da rəqib girişi və normal tamamlama ilə yenidən yoxla.
 
 ## Növbəti yoxlama
 
