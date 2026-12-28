@@ -36,7 +36,7 @@ function host(){
     requestAnimationFrame:f=>next=f,addEventListener:(k,f)=>listeners.set(k,f)};
   vm.createContext(sandbox);
   for(const [i,source] of scripts.entries()){
-    if(i===2){
+    if(i===scripts.length-1){
       const {draw,...projection}=sandbox.World;
       sandbox.World={...projection,draw:(c,s,v)=>{current=s;view=v;draw(c,s,v);}};
     }
@@ -48,13 +48,13 @@ function host(){
   const release=code=>event('keyup',{code});
   const tap=code=>{press(code);release(code);};
   tick();
-  return {el,tick,press,release,tap,event,s:current,view,project:sandbox.World.project,document};
+  return {el,tick,press,release,tap,event,get s(){return current;},view,project:sandbox.World.project,document};
 }
-test('Tək fayl · hər üç skript və üslub paketdədir',()=>{
-  assert.equal(scripts.length,3);
+test('Tək fayl · dörd skript və üslub paketdədir',()=>{
+  assert.equal(scripts.length,4);
   assert.ok(bundle.includes('<style>'));
   assert.doesNotMatch(bundle,/<script src=|<link rel="stylesheet"|https?:\/\/(?!www.w3.org)/);
-  for(const [i,name] of ['battle.js','world.js','app.js'].entries()){
+  for(const [i,name] of ['commander.js','battle.js','world.js','app.js'].entries()){
     assert.equal(scripts[i].trim(),fs.readFileSync(path.join(__dirname,name),'utf8').trim());
   }
 });
@@ -103,8 +103,10 @@ test('Vaxt davam edir, yekun dondurulur, yeni döyüş açılır',()=>{
 
 for(const scenario of ['open','bend']){
   test('Baxış · '+scenario+' · xəritə əlavə məlumat açmır, oxçu komandirə xəbər gətirir',()=>{
-    const {el,tick,tap,s,view,project}=host();
+    const game=host();
+    const {el,tick,tap,view,project}=game;
     el(scenario).onclick();tick(200);
+    const s=game.s;
     assert.equal(s.scenario,scenario);
     assert.equal(s.t,0);assert.equal(s.paused,true);
     assert.equal(el(scenario)['aria-pressed'],'true');
@@ -138,15 +140,16 @@ for(const scenario of ['open','bend']){
     tap('Escape');el('home').onclick();tick(200);
     assert.equal(el('scenarios').hidden,false);
     el('classic').onclick();el('go').onclick();tick();
-    assert.equal(s.scenario,'classic');
+    assert.equal(game.s.scenario,'classic');
     assert.equal(el('observations').hidden,true);
     assert.equal(el('enemy').textContent,'6');
   });
 }
 
 test('Gizli rəqibin itkisi görünən rəqib sayını və müşahidə qeydini dəyişmir',()=>{
-  const {el,tick,s}=host();
+  const game=host();const {el,tick}=game;
   el('bend').onclick();el('go').onclick();tick(100);
+  const s=game.s;
   const hud=()=>['enemy','enemyTitle','road','clue','status','hold'].map(id=>el(id).textContent);
   const before=hud();
   s.units.find(u=>u.id==='B06').hp=0;
@@ -155,19 +158,19 @@ test('Gizli rəqibin itkisi görünən rəqib sayını və müşahidə qeydini d
 });
 
 test('Döyüş seçimi · menyuda sərf olunan vaxt qarşılaşmadan çıxılmır',()=>{
-  const {el,tick,s}=host();
+  const game=host();const {el,tick}=game;
   for(const id of ['open','bend','classic','bend']){
-    el(id).onclick();tick(2500);
+    el(id).onclick();tick(2500);const s=game.s;
     assert.equal(s.id,1);assert.equal(s.t,0);
     assert.equal(s.selected,'A01');assert.equal(s.units[4].ammo,8);
   }
   el('go').onclick();tick(100);assert.equal(el('clock').textContent,'06:00');
-  assert.equal(s.intel.road,null);
+  assert.equal(game.s.intel.road,null);
 });
 
 test('Yekun · yalnız görülən məlumatı və verilmiş əmri saxla, təkrarda sil',()=>{
-  const {el,tick,tap,s}=host();
-  el('bend').onclick();el('go').onclick();
+  const game=host();const {el,tick,tap}=game;
+  el('bend').onclick();el('go').onclick();tick();const s=game.s;
   tap('Tab');tap('Tab');tap('Digit3');tap('KeyE');
   for(let i=0;i<100 && !s.result;i++)tick(500);
   assert.equal(el('summary').hidden,false);
@@ -179,4 +182,19 @@ test('Yekun · yalnız görülən məlumatı və verilmiş əmri saxla, təkrard
   for(let i=0;i<100 && !s.result;i++)tick(500);
   assert.doesNotMatch(el('timeline').textContent,/A05 süvarini yolda gördü/);
   assert.match(el('totals').textContent,/0 əmr.*0 keçid.*0 ox/);
+});
+
+test('Ssenarilər · müşahidə ilə işləyən rəqib təkrarda keçmiş qərarı daşımır',()=>{
+  const game=host(),{el,tick,tap}=game;
+  el('open').onclick();el('go').onclick();tick(250);
+  const s=game.s;
+  assert.equal(s.adaptive,true);
+  assert.ok(s.decisions.length>0);
+  assert.ok(s.decisions.every(d=>d.battle===s.id));
+  tap('Escape');el('reset').onclick();tick(200);
+  assert.equal(game.s.id,2);
+  assert.ok(game.s.decisions.length>0 && game.s.decisions.every(d=>d.battle===2));
+  tap('Escape');el('home').onclick();
+  el('classic').onclick();el('go').onclick();tick(200);
+  assert.equal(game.s.adaptive,false);assert.equal(game.s.decisions.length,0);
 });

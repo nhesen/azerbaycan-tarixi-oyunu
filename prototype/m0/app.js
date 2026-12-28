@@ -13,7 +13,8 @@
     bend:{title:'Dar döngə',hint:'Divar sərkərdənin qarşısını kəsir. Tab ilə oxçuya keç, gördüklərinə əsasən əmri dəyiş.'}
   };
   const keys = new Set(), mouse = {left:false,right:false,x:0,y:0};
-  const s = Battle.create(), view={w:0,h:0,x:0,y:0,scale:1,time:0};
+  let s = Battle.create();
+  const view={w:0,h:0,x:0,y:0,scale:1,time:0};
   const unit = id => s.units.find(u=>u.id===id);
   const chosen = () => unit(s.selected);
   const count = side=>s.units.filter(u=>u.side===side && u.hp>0).length;
@@ -69,10 +70,9 @@
   }
   function pick(id){
     if(mode!=='welcome' || !scenarios[id])return;
-    const fresh=Battle.create({scenario:id});
+    const fresh=Battle.create({scenario:id,adaptive:id!=='classic'});
     const battleId=s.id;
-    for(const key of Object.keys(s)) delete s[key];
-    Object.assign(s,fresh,{id:battleId,paused:true});
+    s=Object.assign(fresh,{id:battleId,paused:true});
     for(const option of Object.keys(scenarios)){
       $(option).classList.toggle('active',option===id);
       $(option).setAttribute('aria-pressed',String(option===id));
@@ -118,7 +118,7 @@
       set('title','Fasilə');
       set('brief','1–4 ilə dəstəni seç. M ilə xəritəyə bax. Siçanın sol düyməsi ilə nişan alıb hücum et.');
       $('go').innerHTML='Davam et <span>→</span>';
-      set('foot','Esc ilə döyüşə qayıt');
+      set('foot',s.adaptive?'Əsgərin xəbəri rəqib sərkərdəsinə 2 saniyəyə çatır.':'Esc ilə döyüşə qayıt');
     }else if(mode==='end'){
       const {winner,reason}=s.result;
       review();
@@ -302,6 +302,7 @@
     const ease=snap||cameraTarget!==s.selected?1:1-Math.exp(-dt*9);
     cameraTarget=s.selected; snap=false;
     view.x+=(x-view.x)*ease; view.y+=(y-view.y)*ease; view.scale+=(scale-view.scale)*ease;
+    view.overview=overview;
     World.draw(ctx,s,view);
     requestAnimationFrame(frame);
   }

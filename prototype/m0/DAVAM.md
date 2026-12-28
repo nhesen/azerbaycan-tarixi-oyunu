@@ -32,3 +32,12 @@
 **Açıq məqam.** Eyni əmrlərlə nəticələrin bərabərliyi göstərir ki, oyunçu rəqibin yerini əvvəlcədən öyrənibsə baxışın faydası itə bilər. Sonrakı cütdə ilk görünüşü eyni saxla, ikinci gedişdə süvari başqa mövqedə olsun. Süvarinin görünməməsini yolun təhlükəsiz olduğuna sübut sayma. Növbəti işlər yerli AI üçün xəbərin gecikməsi və eyni ilkin müşahidənin təkrar sayılmaması, dəyişən vəziyyətlər, brauzer və cihaz yoxlamasıdır.
 
 **Əlavə mənfi sınaq.** Üst qatda itirilən sürücünün atı aşağıda görünür, hərəkətə mane olur və botu yolundan döndərirdi. At artıq sürücünün qatında qalır. Görünüş, təmas və yayınma ayrı yoxlanır. 96 təkrarlanan təsadüfi qarşılaşma vahid avtomatik sınaq daxilində icra edilir. Ümumi say 96 testdir, təkrarları əlavə test kimi toplamaq olmaz.
+
+## 29 dekabr 2026 · Paralel iş üçün birləşdirilmiş başlanğıc
+
+Komanda bölgüsü [TEAM.md](TEAM.md) sənədindədir. Dörd rol eyni ilkin versiyadan ayrılır. Hər qoldan son qəbul edilmiş dəyişiklik ayrıca qeyd olunacaq.
+
+- İki taktiki ssenaridə yerli sərkərdəyə əsgərdən gələn xəbər iki oyun saniyəsi gecikir. Köhnə əmrin yenisini silməsi, varis qərarının gecikməsi və 0,28 + 2 saniyə həddi ayrıca sınaqdan keçirildi. Səs yalnız süni girişlə yoxlanıb.
+- Meydanın nəzarət halqası, kiçik miqyasda rol nişanları, atların duruşu, sıx döyüş zamanı oxunaqlılıq və gizlənən döyüşçünün toz izinin silinməsi yeniləndi.
+- `node check.js` oflayn nüsxəni yığdı. 69 döyüş, 10 interfeys, 26 rəqib və müstəqil audit, 25 vizual yoxlama birlikdə 130/130 keçdi. Brauzer, Windows cihazı və müşahidəçi qəbulu açıqdır.
+- Əvvəlki 392 vaxt birləşməsi ilkin sadə rəqibə aid idi. Yeni rəqib üçün həmin nəticə avtomatik qüvvədə sayılmır.

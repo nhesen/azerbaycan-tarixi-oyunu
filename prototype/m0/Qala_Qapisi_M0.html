@@ -158,10 +158,194 @@ h1{font:normal clamp(46px,5.6vw,92px)/1.13 Georgia,'Times New Roman',serif;lette
 </section>
 </div>
 <script>
+// R04. A scouting messenger may know when a report will arrive. The decision
+// function sees only deliveries, current allied capabilities and public status.
+(() => {
+  'use strict';
+  const plans = ['hold', 'split', 'commit'];
+  const weights = [45, 30, 15, 10];
+  const compare = (a,b) => a < b ? -1 : a > b ? 1 : 0;
+  const precision = v => Math.round(v * 1000) / 1000;
+  const ownId = (side,id) => typeof id==='string' && id[0]===side && /^([AB])0[1-6]$/.test(id);
+  const token = v => typeof v==='string' && /^[a-zA-Z0-9_-]{1,40}$/.test(v);
+
+  // Input proportions are in thousandths to avoid floating-point ties.
+  // Excluded strategies appear in the audit trail but cannot be selected.
+  function choose(options,current=null) {
+    const ranking=[];
+    const blocked=[];
+    for (const plan of plans) {
+      const metrics=options?.[plan];
+      if (!Array.isArray(metrics) || metrics.length!==4 ||
+          [0,1,2,3].some(i=>!Number.isInteger(metrics[i]) || metrics[i]<0 || metrics[i]>1000)) {
+        blocked.push(plan);
+        continue;
+      }
+      const score=metrics.reduce((sum,x,i)=>sum+x*weights[i],0);
+      ranking.push({plan,metrics:metrics.slice(),score});
+    }
+    ranking.sort((a,b)=>b.score-a.score || plans.indexOf(a.plan)-plans.indexOf(b.plan));
+    if (!ranking.length) return {plan:null,reason:'unavailable',ranking,blocked,margin:null};
+    const previous=ranking.find(r=>r.plan===current);
+    const margin=previous?ranking[0].score-previous.score:null;
+    const keep=previous && margin<=5000;
+    const plan=keep?current:ranking[0].plan;
+    const reason=keep?'threshold':previous?'advantage':current?'invalidated':'first';
+    return {plan,reason,ranking,blocked,margin};
+  }
+
+  // Exact inputs remain private to the simulator. A bell or impact carries
+  // a coarse bearing, never an exact location, fighter name, or object pointer.
+  function sanitize(raw,battle,side) {
+    if (!raw || raw.battle!==battle || !ownId(side,raw.observer) || !token(raw.event) || !token(raw.id)) return null;
+    const {observed,sent,received}=raw;
+    if (![observed,sent,received].every(Number.isFinite) || observed<0 ||
+        observed>sent || sent>received || received>360) return null;
+    if (!Array.isArray(raw.via??[]) || (raw.via??[]).some(id=>!ownId(side,id))) return null;
+    const report={id:raw.id, event:raw.event, observer:raw.observer, via:(raw.via??[]).slice(),
+      kind:raw.kind, observed, sent, received, private:!!raw.private};
+    if (raw.kind==='sound' && ['west','centre','east'].includes(raw.sector))
+      return {...report,sector:raw.sector};
+    if (raw.kind!=='sight' || !Number.isFinite(raw.x) || !Number.isFinite(raw.y)) return null;
+    return {...report,x:precision(raw.x),y:precision(raw.y)};
+  }
+
+  function publicZone(raw) {
+    const contested=!!raw?.contested;
+    const side=!contested && ['A','B'].includes(raw?.side)?raw.side:null;
+    const time=side && Number.isFinite(raw?.time)?Math.max(0,Math.min(30,raw.time)):0;
+    return {contested,side,time:precision(time)};
+  }
+
+  // The report stream can contain multiple couriers and old revisions.
+  // One event contributes once. A second observer, unlike a second courier,
+  // may corroborate it. The latest observation, not latest arrival, sets x,y.
+  function summarize(delivered,t) {
+    const events=new Map();
+    for (const r of delivered) {
+      const key=r.kind+'/'+r.event;
+      let entry=events.get(key);
+      if (!entry) {
+        entry={latest:r,witnesses:new Set(),reports:[]};
+        events.set(key,entry);
+      }
+      entry.witnesses.add(r.observer);
+      entry.reports.push(r);
+      if (r.observed>entry.latest.observed ||
+          (r.observed===entry.latest.observed && r.id<entry.latest.id)) entry.latest=r;
+    }
+    return [...events.values()].map(({latest,witnesses,reports})=>{
+      const age=precision(t-latest.observed);
+      const base=latest.kind==='sight' ? .75 : .30;
+      // Independent witnesses are distinct from reports confirming the
+      // current position. Old, conflicting messages cannot revive a threat.
+      const confirmed=new Set(reports.filter(r=>latest.observed-r.observed<=2 &&
+        (r.kind==='sight'?Math.hypot(latest.x-r.x,latest.y-r.y)<=2:r.sector===latest.sector))
+        .map(r=>r.observer));
+      const confidence=precision(Math.max(0,Math.min(1,base+(confirmed.size-1)*.1)-age*.04));
+      return {...latest,via:latest.via.slice(),age,confidence,witnesses:witnesses.size,
+        corroborating:confirmed.size};
+    }).sort((a,b)=>compare(a.kind,b.kind)||compare(a.event,b.event));
+  }
+
+  // Neutral estimates stand in for missing information. These are working
+  // game parameters, not observed likelihoods. The plan threshold is strict.
+  function assess(side,roster,zone,memory) {
+    const enemyOnCourt=!!zone.side && zone.side!==side;
+    const defending=zone.side===side && !zone.contested;
+    const road=memory.some(r=>r.kind==='sight' && r.x>=8 && r.confidence>=.5);
+    const both=road && memory.some(r=>r.kind==='sight' && r.x<8 && r.confidence>=.5);
+    const options={};
+    if (!roster.length) return options;
+    options.hold=[defending?1000:enemyOnCourt?150:500,road?300:500,1000,1000];
+    if (roster.length>1 && roster.includes(side+'06'))
+      options.split=[defending?900:800,both?1000:road?850:500,800,500];
+    options.commit=[enemyOnCourt?1000:defending?200:850,enemyOnCourt?950:road?400:500,700,0];
+    return options;
+  }
+
+  function create({battle=1,side='B'}={}) {
+    if (!['A','B'].includes(side)) throw new RangeError('Invalid side');
+    let pending=[], delivered=[], lastTime=-1, current=null, decision=0;
+    function submit(raw) {
+      const r=sanitize(raw,battle,side);
+      if (!r || r.received<lastTime) return false;
+      pending.push(r);
+      return true;
+    }
+    function decide(input) {
+      if (!input || !Array.isArray(input.roster)) return null;
+      const t=input.t;
+      if (input.battle!==battle || !Number.isFinite(t) || t<=lastTime || t<0 || t>360 ||
+          !ownId(side,input.leader)) return null;
+      const roster=[...new Set(input.roster.filter(id=>ownId(side,id)))].sort();
+      if (!roster.includes(input.leader)) return null;
+      const recipients=roster.filter(id=>id!==input.leader);
+      lastTime=t;
+      const arriving=pending.filter(r=>r.received<=t).sort((a,b)=>
+        a.received-b.received || compare(a.id,b.id) || compare(a.via.join(''),b.via.join('')));
+      pending=pending.filter(r=>r.received>t);
+      delivered=delivered.filter(r=>t-r.observed<=25 && (!r.private || r.observer===input.leader));
+      for (const r of arriving) {
+        if (r.private && input.leader!==r.observer) continue;
+        if (t-r.observed>25 || delivered.some(o=>o.observer===r.observer && o.id===r.id && o.event===r.event)) continue;
+        delivered.push(r);
+      }
+      const memory=summarize(delivered,t);
+      const zone=publicZone(input.zone);
+      const choice=choose(assess(side,recipients,zone,memory),current);
+      const previous=current;
+      current=choice.plan;
+      const orders=recipients.map(id=>({id,
+        cmd:current==='commit' || (current==='split' && id!==side+'05')?'advance':'hold'}));
+      return {battle,side,t,decision:++decision,leader:input.leader,zone,memory,
+        previous,...choice,orders};
+    }
+    return Object.freeze({submit,decide});
+  }
+
+  // Only this bridge sees Battle's true state. The planner never sees a
+  // soldier object, map cameras, a player's input, or an undelivered report.
+  function connect(rules,state,side='B') {
+    const battle=state.id;
+    const relay=create({battle,side});
+    let last=-1, priorLeader=null;
+    return function observe(state) {
+      const t=Math.floor(state.t);
+      const leader=state.commanders[side];
+      if (battle!==state.id || state.paused || state.result || t<last ||
+          (t===last && priorLeader===leader)) return null;
+      const own=state.units.filter(u=>u.side===side && u.hp>0);
+      if (!leader || !own.length) return null;
+      const handoff=t===last;
+      last=t;
+      priorLeader=leader;
+      for (const observer of own) {
+        if (handoff && observer.id!==leader) continue;
+        for (const target of state.units) {
+          if (target.side===side || !rules.visible(state,observer,target)) continue;
+          const direct=observer.id===leader;
+          const observed=state.t;
+          relay.submit({battle,observer:observer.id,kind:'sight',event:target.id,
+            id:observer.id+'_'+target.id+'_'+t+(direct?'_own':''),x:target.x,y:target.y,
+            observed,sent:observed,received:Math.round((observed+(direct?0:2))*1e10)/1e10,private:direct});
+        }
+      }
+      return relay.decide({battle,t:state.t,leader,roster:own.map(u=>u.id),zone:state.zone});
+    };
+  }
+
+  globalThis.Commander=Object.freeze({create,choose,connect});
+})();
+
+</script>
+<script>
 // "Qala qapısı". Metres, seconds, +y north. No clock, DOM or rendering dependency.
 (() => {
   "use strict";
   const EPS = 1e-8;
+  // The relay and in-flight messages live outside the player and bot views.
+  const dispatchers = new WeakMap();
   const walls = [[-8,-1,-1.6,1], [1.6,-1,8,1], [-3,-6,-.75,-5]];
   const sightWalls = Object.freeze(walls.map(w=>Object.freeze(w)));
   const sightRadius = 22;
@@ -183,7 +367,7 @@ h1{font:normal clamp(46px,5.6vw,92px)/1.13 Georgia,'Times New Roman',serif;lette
 
   // C3 variants share the same formation. Only the player's commander
   // moves between the two perspectives. Both roads and the plaza stay fixed.
-  function create({bots=true,scenario='classic'}={}) {
+  function create({bots=true,scenario='classic',adaptive=false}={}) {
     if (scenario!=='open' && scenario!=='bend') scenario='classic';
     const formationA=scenario==='classic'?startA:[
       scenario==='bend'?[-5.8,-3]:[8.8,-8],[-4,-3],[0,-4],[4,-3],[-.15,-8.6],[14,-9]
@@ -199,7 +383,8 @@ h1{font:normal clamp(46px,5.6vw,92px)/1.13 Georgia,'Times New Roman',serif;lette
           order:'hold',ammo:n===5?8:0,draw:0,block:false,attack:0,hit:0,cool:0});
       });
     }
-    const s={id:1,t:0,paused:false,bots,scenario,units,
+    const s={id:1,t:0,paused:false,bots,scenario,units,adaptive:!!adaptive,
+      decisions:[],
       intel:{road:null,shield:null,seen:{}},selected:'A01',commanders:{A:'A01',B:'B01'},
       zone:{side:null,time:0,contested:false},arrows:[],horses:[],owner:'B',result:null,
       events:[],serial:0,ownershipChanges:0,planStarted:false};
@@ -210,7 +395,7 @@ h1{font:normal clamp(46px,5.6vw,92px)/1.13 Georgia,'Times New Roman',serif;lette
   // A restart always uses the original scenario, not the territory from a past battle.
   function restart(s,expectedId) {
     if (expectedId!==s.id) return false;
-    Object.assign(s,create({bots:s.bots,scenario:s.scenario}),{id:expectedId+1});
+    Object.assign(s,create({bots:s.bots,scenario:s.scenario,adaptive:s.adaptive}),{id:expectedId+1});
     return true;
   }
 
@@ -501,7 +686,13 @@ h1{font:normal clamp(46px,5.6vw,92px)/1.13 Georgia,'Times New Roman',serif;lette
   const reach = u => u.mounted?2.22:1.65;
   function bot(s,u) {
     const bow=u.n===5 && u.ammo>0;
-    const advancing=u.order==='advance' || (u.id===s.commanders.B && s.planStarted);
+    const leader=u.id===s.commanders.B;
+    const directive=leader && s.adaptive ? dispatchers.get(s)?.active : null;
+    // A successor follows their own last accepted order until their first
+    // directive. The former leader's private plan never drives the successor.
+    const advancing=directive && directive.leader===u.id
+      ? directive.plan!=='hold'
+      : u.order==='advance' || (leader && s.planStarted && !s.adaptive);
     // In the tactical exercises the held A05 waits for the player's
     // fire decision. A local defensive strike is still possible.
     const guard=bow && u.side==='A' && !advancing && s.scenario!=='classic';
@@ -645,8 +836,36 @@ h1{font:normal clamp(46px,5.6vw,92px)/1.13 Georgia,'Times New Roman',serif;lette
     return dt*(1-f);
   }
 
+  function directOpponent(s) {
+    let dispatcher=dispatchers.get(s);
+    if (!dispatcher || dispatcher.id!==s.id) {
+      dispatcher={id:s.id, observe:Commander.connect(globalThis.Battle,s,'B')};
+      dispatchers.set(s,dispatcher);
+    }
+    const decision=dispatcher.observe(s);
+    if (decision) {
+      dispatcher.next=decision;
+      // Keep the review log entirely separate from decision inputs.
+      s.decisions.push(JSON.parse(JSON.stringify(decision)));
+      if (s.decisions.length>12) s.decisions.shift();
+    }
+    if (!s.planStarted && s.t<(s.scenario==='classic'?2.2:8)) return;
+    const plan=dispatcher.next;
+    if (!plan || s.commanders.B!==plan.leader) return;
+    dispatcher.active=plan;
+    dispatcher.next=null;
+    s.planStarted=true;
+    for (const {id,cmd} of plan.orders) {
+      const u=unit(s,id);
+      if (!live(u) || u.order===cmd) continue;
+      const group=u.n===6?'horse':u.n===5?'archer':'foot';
+      order(s,cmd,group,plan.leader,plan.battle);
+    }
+  }
+
   function tick(s,dt,input) {
-    if (s.bots && !s.planStarted && s.t>=(s.scenario==='classic'?2.2:8)) {
+    if (s.bots && s.adaptive) directOpponent(s);
+    else if (s.bots && !s.planStarted && s.t>=(s.scenario==='classic'?2.2:8)) {
       s.planStarted=true;
       order(s,'advance','all',s.commanders.B);
     }
@@ -777,6 +996,13 @@ h1{font:normal clamp(46px,5.6vw,92px)/1.13 Georgia,'Times New Roman',serif;lette
         const k=x+i*.12;
         line('#76411415',.19,k,24,k+.34,14,k,5,k,-6,k-.3,-12,k,-28);
       }
+    }
+    // Worn hoof prints follow the broad road. They are part of the
+    // scenery and are never generated from any soldier's route.
+    for(let i=0;i<42;i++){
+      const x=13.8+.32*Math.sin(i*.4)+(i%2?.24:-.24), y=19-i*.94;
+      arc(x,y,.115,Math.PI*.83,Math.PI*2.16,'#71482754',.045);
+      arc(x,y+.055,.115,Math.PI*.83,Math.PI*2.16,'#fff4c35c',.029);
     }
     for(let i=0;i<34000;i++){
       const x=-12+rnd()*35,y=-34+rnd()*64,size=.023+rnd()**4*.105;
@@ -966,33 +1192,123 @@ h1{font:normal clamp(46px,5.6vw,92px)/1.13 Georgia,'Times New Roman',serif;lette
     star(.53,v+.31,.24,'#ffe9a9');
     c.restore();
   }
-  function control(s,t) {
+  function arc(x,y,r,start,end,color,w){
+    c.beginPath();c.arc(x,y,r,start,end);
+    c.strokeStyle=color;c.lineWidth=w;c.stroke();
+  }
+  // The public 10 x 8 m zone stays fixed. Its border is a short row of
+  // woven diamonds. In a standoff the two colours alternate, with a
+  // crossed-swords symbol that is legible even in a monochrome view.
+  function braid(zone,color,zoom) {
+    const both=zone.contested;
+    c.save();c.translate(0,-9);
+    c.lineWidth=Math.max(.19,2/zoom);c.strokeStyle=both?'#5e4020':color[1];
+    c.strokeRect(-5,-4,10,8);
+    c.lineWidth=Math.max(.09,1/zoom);c.strokeStyle=both?'#feca64':color[0];
+    c.strokeRect(-5,-4,10,8);
+    if(zone.side||both){
+      for(let edge=0;edge<4;edge++){
+        const n=edge%2?8:10,y=edge%2?-4.77:-3.77;
+        for(let i=1;i<n;i++){
+          const x=i-n/2;
+          const thread=both?palette[(i+edge)%2?'A':'B']:color;
+          path(thread[1],.052,[x-.43,y,x,y+.17,x+.43,y,x,y-.17],thread[0]);
+          if(zoom>20)poly('#ffefb8',x-.14,y,x,y+.079,x+.14,y,x,y-.079);
+        }
+        c.rotate(Math.PI/2);
+      }
+    }
+    c.restore();
+  }
+  function badge(zone,color,zoom){
+    if(!zone.contested&&!zone.side)return;
+    c.save();
+    // Counteract camera foreshortening for text. Size stays useful on M.
+    const k=Math.max(1,Math.min(1.6,22/zoom));
+    c.translate(0,-13-.55*k);
+    c.scale(k,k/Y);
+    const w=zone.contested?.68:1.42;
+    path('#312516',.12,[-w,0,-w+.24,-.41,w-.24,-.41,w,0,w-.24,.41,-w+.24,.41],'#162729');
+    path(color[0],.056,[-w,0,-w+.24,-.41,w-.24,-.41,w,0,w-.24,.41,-w+.24,.41,-w,0]);
+    if(zone.contested){
+      for(const side of [-1,1]){
+        c.save();c.scale(side,1);
+        line('#ffdc86',.09,-.27,.27,-.14,.14);
+        line('#ffdc86',.052,-.24,.05,-.04,.25);
+        poly('#fff0cb',-.16,.10,.21,-.26,.31,-.29,.27,-.18,-.09,.17);
+        c.restore();
+      }
+    }else{
+      star(-.89,0,.21,color[0]);
+      c.fillStyle='#fff6d5'; c.font='bold 20px sans-serif';c.textAlign='center';c.textBaseline='middle';
+      c.scale(.024,.024);c.fillText(Math.floor(zone.time)+' / 30',7,1);
+    }
+    c.restore();
+  }
+  function control(s,t,zoom) {
     const zone=s.zone;
     const color=zone.contested?['#f5b74b','#98511d']:zone.side?palette[zone.side]:['#ffe2a1','#835e37'];
-    rect(-5,-13,10,8,color[0]+'24');
-    c.strokeStyle=color[0]; c.lineWidth=.07;c.strokeRect(-5,-13,10,8);
+    rect(-5,-13,10,8,color[0]+(zone.side?'30':'19'));
+    braid(zone,color,zoom);
     for(const x of [-5,5])for(const y of [-13,-5]){
       line(color[1],.26,x*.86,y,x,y,x,y+(y===-13?.7:-.7));
       line(color[0],.16,x*.86,y,x,y,x,y+(y===-13?.7:-.7));
       star(x,y,.18,'#fff5d3');
     }
-    if(zone.time>0){
-      c.beginPath(); c.arc(0,-9,2.92,-Math.PI/2,TAU*Math.min(zone.time/30,1)-Math.PI/2);
-      c.strokeStyle=color[0]; c.lineWidth=.22;c.stroke();
+    if(zone.side){
+      const r=3.27,start=-Math.PI/2;
+      const end=start+TAU*Math.min(zone.time/30,1);
+      const w=Math.max(.165,1.85/zoom);
+      oval(0,-9,r,r,null,'#2d291ece',w+.094);
+      oval(0,-9,r,r,null,'#ffefb466',w);
+      if(zone.time>0)arc(0,-9,r,start,end,color[0],w);
+      for(let i=0;i<6;i++){
+        const a=start+TAU*i/6;
+        oval(r*Math.cos(a),-9+r*Math.sin(a),.074,.074,'#fff5d0');
+      }
+      oval(r*Math.cos(end),-9+r*Math.sin(end),w,w,'#fff9d2',color[1],.052);
     }
     glow(.22,-8.88,.88,.43,'#39240699');
     banner(0,-9,2.55,color,t);
+    badge(zone,color,zoom);
   }
-  // All mounted units retain their gait and facing through the camera transition.
-  const motion=new WeakMap();
-  function stride(u) {
-    let last=motion.get(u);
-    if(!last){last={x:u.x,y:u.y,d:0};motion.set(u,last);}
-    last.d+=Math.hypot(last.x-u.x,last.y-u.y);
-    last.x=u.x;last.y=u.y;
-    return Math.sin(last.d*(u.mounted?3.6:5.8));
+  // Retain motion only across two consecutive, visible simulation samples.
+  // A stationary fighter, a hidden track or a restart cannot produce dust.
+  const history=new WeakMap();
+  function gait(state,visible){
+    const previous=history.get(state),now=new Map();
+    for(const u of visible){
+      const last=previous?.get(u),dt=state.t-last?.time;
+      if(dt===0 && last.x===u.x && last.y===u.y){now.set(u,last);continue;}
+      const dx=u.x-last?.x,dy=u.y-last?.y,d=Math.hypot(dx,dy);
+      const moving=dt>0 && dt<=.25 && d>dt*.12 && d<dt*8;
+      const distance=moving?last.distance+d:0;
+      const walk=Math.sin(distance*(u.mounted?3.6:5.8));
+      now.set(u,{x:u.x,y:u.y,time:state.t,distance,walk,
+        angle:moving?Math.atan2(-dy,dx):0});
+    }
+    history.set(state,now);
+    return now;
   }
-  function horse(u,z,cloth,walk) {
+  function footprint(u,k,g) {
+    const mounted=u.mounted??true;
+    c.save();c.translate(u.x,-u.y);c.scale(k,k);
+    if(g?.distance){
+      c.save();c.rotate(g.angle);
+      for(let i=0;i<(mounted?6:3);i++){
+        const age=(g.distance*.8+i/6)%1;
+        c.globalAlpha=(1-age)*.56;
+        const x=-(mounted?.78:.34)-age*.84;
+        oval(x,(i%2?1:-1)*(.16+.24*age),.13+age*.14,.11+age*.08,'#f7d99b');
+      }
+      c.restore();
+    }
+    c.translate(.17,.13);c.rotate(-u.dir);
+    oval(.13,.08,mounted?1.43:.6,mounted?.64:.51,'#37251038');
+    oval(0,0,mounted?1.12:.47,mounted?.51:.38,'#28190d5a');
+    c.restore();
+  }
+  function horse(u,z,cloth,walk,loose=false) {
     const light=u.n===1 || u.id?.endsWith('1');
     const saddle=light?'#ad8656':'#733d24',skin=light?'#f0e1bc':'#985531';
     const edge='#37251c',mane=light?'#654434':'#301e1c';
@@ -1008,6 +1324,11 @@ h1{font:normal clamp(46px,5.6vw,92px)/1.13 Georgia,'Times New Roman',serif;lette
     oval(.36,0,.66,.49,skin,edge,.068);
     oval(-.31,0,.50,.53,cloth[1],edge,.062);
     line('#ecc276',.062,-.54,-.44,-.77,0,-.54,.44);
+    if(loose){
+      oval(-.23,0,.34,.38,'#533322','#d3a365',.05);
+      line('#bc8850',.065,-.48,-.13,-.23,0,-.48,.13);
+      c.translate(.51,0);c.rotate(.37);c.translate(-.51,0);
+    }
     oval(.78,0,.61,.32,skin,edge,.07);
     line(mane,.2,.25,0,1.24,.025);
     line(saddle,.044,.86,-.31,.82,-.08,1.17,.14);
@@ -1023,19 +1344,16 @@ h1{font:normal clamp(46px,5.6vw,92px)/1.13 Georgia,'Times New Roman',serif;lette
     for(const b of [-1,1])oval(1.28,b*.19,.059,.043,edge);
     c.restore();
   }
-  function actor(u,s,t) {
+  function actor(u,s,t,k,walk) {
     if(u.hp<=0)return;
     const cloth=palette[u.side],active=s.selected===u.id;
     const rider=u.mounted??(u.n===1||u.n===6);
     const captain=s.commanders[u.side]===u.id;
-    const archer=u.n===5,walk=stride(u),spin=u.dir||0;
+    const archer=u.n===5,spin=u.dir||0;
     const swing=Math.max(0,Math.min(1,(u.attack||0)/.24));
     const z=(rider?1.27:.75)+.038*walk;
     const radius=rider?1.42:.63,ink='#241b1c';
-    c.save(); c.translate(u.x,-u.y);
-    c.save();c.translate(.15,.12);c.rotate(-spin);
-    oval(0,0,rider?1.18:.54,rider?.57:.51,'#34200c62');
-    c.restore();
+    c.save(); c.translate(u.x,-u.y);c.scale(k,k);
     if(active){
       const pulse=Math.sin(t*4)*.042;
       oval(0,0,radius+pulse,radius+pulse,'#45ece72d','#07333fd7',.16);
@@ -1103,12 +1421,14 @@ h1{font:normal clamp(46px,5.6vw,92px)/1.13 Georgia,'Times New Roman',serif;lette
     c.restore();
   }
   // Health comes last, so that a nearer horse or sword cannot hide it.
-  function health(u,s,zoom) {
+  function health(u,s,zoom,scale) {
     const captain=s.commanders[u.side]===u.id, active=s.selected===u.id;
     const rider=u.mounted??(u.n===1||u.n===6);
     const cloth=palette[u.side];
-    c.save();c.translate(u.x,-u.y-(rider?2.9:2.02));
-    const bar=Math.max(captain?1.22:.84,10/zoom),h=Math.max(.14,2.7/zoom);
+    const lower=u.side==='A';
+    const offset=lower?(rider?1.42:.58):-(rider?2.9:2.02);
+    c.save();c.translate(u.x,-u.y+offset*scale);
+    const bar=Math.max((captain?1.22:.84)*scale,8/zoom),h=Math.max(.12,2.4/zoom);
     const border=Math.max(.04,.95/zoom);
     if(active) {
       rect(-bar/2-2*border,-2*border,bar+4*border,h+4*border,'#effff8');
@@ -1120,6 +1440,19 @@ h1{font:normal clamp(46px,5.6vw,92px)/1.13 Georgia,'Times New Roman',serif;lette
       line('#442914',k*.63,-k,-k*1.5,0,-k*.7,k,-k*1.5);
       line('#ffe28c',k*.39,-k,-k*1.5,0,-k*.7,k,-k*1.5);
     }
+    c.restore();
+  }
+  function marker(u,s,zoom) {
+    const active=u.id===s.selected,captain=s.commanders[u.side]===u.id;
+    const color=palette[u.side],r=Math.max(4.5/zoom,u.mounted?.51:.39);
+    c.save();c.translate(u.x,-u.y);c.scale(r,r/Y);
+    if(active)oval(0,0,1.35,1.35,null,'#faffea',.28);
+    oval(0,0,1,1,color[1],'#1a1d1b',.25);
+    arc(0,0,.86,-Math.PI/2,TAU*(u.hp/u.maxHp)-Math.PI/2,color[0],.25);
+    if(captain)star(0,0,.71,'#fff0aa');
+    else if(u.n===5)line('#fff8dc',.21,-.41,.32,0,-.37,.41,.32);
+    else if(u.mounted)poly('#ffe0a4',-.53,0,0,-.56,.53,0,0,.56);
+    else oval(0,0,.32,.32,'#fffae0');
     c.restore();
   }
   // Only this projection is passed to the tactical drawing functions. An
@@ -1251,7 +1584,7 @@ h1{font:normal clamp(46px,5.6vw,92px)/1.13 Georgia,'Times New Roman',serif;lette
     c.drawImage(city,-36,-56,84,112);
     cutaway(s);
     if(tactical)shade(polyline,v.scale);
-    control(s,timer);
+    control(s,timer,v.scale);
     for(const [side,sign] of [['A',1],['B',-1]]){
       const y=sign>0?21:-23;
       for(const x of [-6.9,18.8]){
@@ -1259,12 +1592,27 @@ h1{font:normal clamp(46px,5.6vw,92px)/1.13 Georgia,'Times New Roman',serif;lette
         banner(x,y,3.1,palette[side],timer);
       }
     }
-    for(const h of s.horses) {
-      c.save();c.translate(h.x,-h.y);horse(h,1.21,palette[h.side]||palette.A,0);c.restore();
-    }
     const sorted=s.units.filter(u=>u.hp>0).sort((a,b)=>b.y-a.y);
-    for(const u of sorted)if(u!==viewer)actor(u,s,timer);
-    if(viewer)actor(viewer,s,timer);
+    const overview=v.overview??(v.scale<=17);
+    const motion=gait(state,sorted);
+    const sizes=new Map();
+    for(const u of sorted){
+      const closest=sorted.reduce((min,p)=>p===u?min:Math.min(min,Math.hypot(u.x-p.x,u.y-p.y)),3);
+      const k=Math.min(1,(u.mounted?.52:.59)+.15*closest);
+      sizes.set(u,k);
+      if(!overview)footprint(u,k,motion.get(u));
+    }
+    for(const h of s.horses) {
+      footprint(h,.75);
+      c.save();c.translate(h.x,-h.y);c.scale(.75,.75);
+      horse(h,.79,palette[h.side]||palette.A,0,true);c.restore();
+    }
+    const ordered=sorted.filter(u=>u!==viewer);
+    if(viewer?.hp>0)ordered.push(viewer);
+    for(const u of ordered){
+      if(overview)marker(u,s,v.scale);
+      else actor(u,s,timer,sizes.get(u),motion.get(u).walk);
+    }
     c.save();
     // Keep arrow trails and guidance inside the battlefield at shaft height.
     c.beginPath();c.rect(-8,-30-.78,28,56);c.clip();
@@ -1280,8 +1628,7 @@ h1{font:normal clamp(46px,5.6vw,92px)/1.13 Georgia,'Times New Roman',serif;lette
       poly('#15212a',.12,0,-.16,-.084,-.16,.084);c.restore();
     }
     c.restore();
-    for(const u of sorted)if(u!==viewer)health(u,s,v.scale);
-    if(viewer && viewer.hp>0)health(viewer,s,v.scale);
+    if(!overview)for(const u of ordered)health(u,s,v.scale,sizes.get(u));
     c.restore();
   }
   globalThis.World=Object.freeze({draw,project,unproject});
@@ -1304,7 +1651,8 @@ h1{font:normal clamp(46px,5.6vw,92px)/1.13 Georgia,'Times New Roman',serif;lette
     bend:{title:'Dar döngə',hint:'Divar sərkərdənin qarşısını kəsir. Tab ilə oxçuya keç, gördüklərinə əsasən əmri dəyiş.'}
   };
   const keys = new Set(), mouse = {left:false,right:false,x:0,y:0};
-  const s = Battle.create(), view={w:0,h:0,x:0,y:0,scale:1,time:0};
+  let s = Battle.create();
+  const view={w:0,h:0,x:0,y:0,scale:1,time:0};
   const unit = id => s.units.find(u=>u.id===id);
   const chosen = () => unit(s.selected);
   const count = side=>s.units.filter(u=>u.side===side && u.hp>0).length;
@@ -1360,10 +1708,9 @@ h1{font:normal clamp(46px,5.6vw,92px)/1.13 Georgia,'Times New Roman',serif;lette
   }
   function pick(id){
     if(mode!=='welcome' || !scenarios[id])return;
-    const fresh=Battle.create({scenario:id});
+    const fresh=Battle.create({scenario:id,adaptive:id!=='classic'});
     const battleId=s.id;
-    for(const key of Object.keys(s)) delete s[key];
-    Object.assign(s,fresh,{id:battleId,paused:true});
+    s=Object.assign(fresh,{id:battleId,paused:true});
     for(const option of Object.keys(scenarios)){
       $(option).classList.toggle('active',option===id);
       $(option).setAttribute('aria-pressed',String(option===id));
@@ -1409,7 +1756,7 @@ h1{font:normal clamp(46px,5.6vw,92px)/1.13 Georgia,'Times New Roman',serif;lette
       set('title','Fasilə');
       set('brief','1–4 ilə dəstəni seç. M ilə xəritəyə bax. Siçanın sol düyməsi ilə nişan alıb hücum et.');
       $('go').innerHTML='Davam et <span>→</span>';
-      set('foot','Esc ilə döyüşə qayıt');
+      set('foot',s.adaptive?'Əsgərin xəbəri rəqib sərkərdəsinə 2 saniyəyə çatır.':'Esc ilə döyüşə qayıt');
     }else if(mode==='end'){
       const {winner,reason}=s.result;
       review();
@@ -1593,6 +1940,7 @@ h1{font:normal clamp(46px,5.6vw,92px)/1.13 Georgia,'Times New Roman',serif;lette
     const ease=snap||cameraTarget!==s.selected?1:1-Math.exp(-dt*9);
     cameraTarget=s.selected; snap=false;
     view.x+=(x-view.x)*ease; view.y+=(y-view.y)*ease; view.scale+=(scale-view.scale)*ease;
+    view.overview=overview;
     World.draw(ctx,s,view);
     requestAnimationFrame(frame);
   }

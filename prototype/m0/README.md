@@ -27,8 +27,7 @@ Rəqib meydana girəndə və ya meydan boşalanda sayğac sıfırlanır. 330-cu 
 Node.js ilə bu qovluqda işə sal.
 
 ```sh
-node build.js
-node --test tests.js ui-tests.js
+node check.js
 ```
 
 - `battle.js` sabit addımlı simulyasiyanı, əmrləri, yerli rəqibi və yekunu hesablayır.
@@ -52,3 +51,9 @@ Başlanğıc ekranında üç seçim var. Esc ilə fasilə verib ssenarilərə qa
 Son iki ssenaridə xəritə yalnız seçilən döyüşçünün görə bildiyi rəqibləri göstərir. “Görünən rəqib” həmin andakı saydır. Meydanın vəziyyəti və saat açıqdır. Müşahidənin yanındakı vaxt hadisənin son görünmə anıdır. Komandirə qayıdanda gizli rəqibin sonrakı mövqeyi yenilənmir. Döyüşün sonunda son hadisələri, əmr və keçid sayını, sərf edilən oxları görəcəksən.
 
 `node --test render-tests.js` ilə ayrıca görüntü sınaqlarını işə salmaq olar. Mühitdə `@napi-rs/canvas` yoxdursa, bu qrup açıq şəkildə buraxılır. Oynamaq üçün həmin paket tələb edilmir.
+
+## Rəqib və yoxlamalar
+
+“Açıq yol” və “Dar döngə”də rəqib sərkərdəsi öz gördüyü vəziyyətə və ona çatan xəbərlərə əsaslanır. Əsgərin müşahidəsi iki oyun saniyəsi sonra sərkərdəyə çatır. Fasilədə vaxt keçmir. Səs xəbərləri yalnız ayrıca süni sınaqlarda var. İlkin “Qala qapısı” əvvəlki sadə rəqibi saxlayır.
+
+[Komanda üzrə iş bölgüsü](TEAM.md) və [inteqrasiya jurnalı](DAVAM.md) hər rolun dəyişikliklərini izləmək üçündür. Bütün sınaqları işə salmaq üçün `node check.js` kifayətdir.

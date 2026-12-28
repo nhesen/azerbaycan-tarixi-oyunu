@@ -40,7 +40,65 @@ if(!canvas){
     assert.fail(changed+' piksel dəyişib');
   }
 
+  test('Açıq xəritədə rol nişanları görünür, görünüşün dəyişməsi oyuna toxunmur',()=>{
+    const state=Battle.create({scenario:'open'});
+    const view={x:4,y:-3,scale:27};
+    const full=pixels(state,{...view,overview:false});
+    assert.ok(!full.equals(pixels(state,{...view,overview:true})));
+    equal(full,pixels(state,{...view,overview:false}));
+  });
+  test('İz yalnız görünən hərəkətdən doğur və dayananda itir',()=>{
+    const state=Battle.create({bots:false});
+    const view={x:0,y:-17,scale:40,overview:false};
+    pixels(state,view);
+    state.t=.08;
+    unit(state,'A01').x+=.46;
+    const running=pixels(state,view);
+    equal(running,pixels(state,view));
+    const idle=pixels(structuredClone(state),view);
+    assert.ok(!idle.equals(running));
+    state.t+=.02;
+    equal(idle,pixels(state,view));
+  });
+  test('Gizlənən düşmənin tozu qalmır və geri görünəndə itən yol çəkilmir',()=>{
+    const s=Battle.create({scenario:'open'});
+    const v={x:6,y:1,scale:26,overview:false};
+    pixels(s,v);
+    s.t=.08;unit(s,'B06').x+=.36;
+    pixels(s,v);
+    s.t=.16;unit(s,'B06').layer=1;
+    equal(pixels(s,v),pixels(structuredClone(s),v));
+    s.t=.24;unit(s,'B06').x+=.24;unit(s,'B06').layer=0;
+    equal(pixels(s,v),pixels(structuredClone(s),v));
+  });
+
   for(const [name,view] of views){
+    test(name+' · Nəzarət halı, tərəf və tərəqqi ayrıca görünür',()=>{
+      const state=Battle.create();
+      const v={...view,x:0,y:9};
+      const empty=pixels(state,v);
+      state.zone={side:'A',time:2,contested:false};
+      const early=pixels(state,v);
+      state.zone.time=20;
+      const late=pixels(state,v);
+      state.zone.side='B';
+      const other=pixels(state,v);
+      state.zone={side:null,time:0,contested:true};
+      const contested=pixels(state,v);
+      const variants=[empty,early,late,other,contested];
+      for(let i=0;i<variants.length;i++)for(let j=0;j<i;j++)
+        assert.ok(!variants[i].equals(variants[j]));
+    });
+    test(name+' · Görünən sahibsiz at yerində qalır və nişan qazanmır',()=>{
+      const state=Battle.create({scenario:'open'});
+      const before=pixels(state,view);
+      const h={id:'B06',x:12,y:-2,dir:.55,side:'B'};
+      state.horses.push(h);
+      const after=pixels(state,view);
+      assert.ok(!before.equals(after));
+      state.t+=.08;h.hp=45;
+      equal(after,pixels(state,view));
+    });
     test(name+' · Dünya və ekran koordinatları geri çevrilir',()=>{
       const v={w:width,h:height,...view};
       for(let i=0;i<50;i++){

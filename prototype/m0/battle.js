@@ -2,6 +2,8 @@
 (() => {
   "use strict";
   const EPS = 1e-8;
+  // The relay and in-flight messages live outside the player and bot views.
+  const dispatchers = new WeakMap();
   const walls = [[-8,-1,-1.6,1], [1.6,-1,8,1], [-3,-6,-.75,-5]];
   const sightWalls = Object.freeze(walls.map(w=>Object.freeze(w)));
   const sightRadius = 22;
@@ -23,7 +25,7 @@
 
   // C3 variants share the same formation. Only the player's commander
   // moves between the two perspectives. Both roads and the plaza stay fixed.
-  function create({bots=true,scenario='classic'}={}) {
+  function create({bots=true,scenario='classic',adaptive=false}={}) {
     if (scenario!=='open' && scenario!=='bend') scenario='classic';
     const formationA=scenario==='classic'?startA:[
       scenario==='bend'?[-5.8,-3]:[8.8,-8],[-4,-3],[0,-4],[4,-3],[-.15,-8.6],[14,-9]
@@ -39,7 +41,8 @@
           order:'hold',ammo:n===5?8:0,draw:0,block:false,attack:0,hit:0,cool:0});
       });
     }
-    const s={id:1,t:0,paused:false,bots,scenario,units,
+    const s={id:1,t:0,paused:false,bots,scenario,units,adaptive:!!adaptive,
+      decisions:[],
       intel:{road:null,shield:null,seen:{}},selected:'A01',commanders:{A:'A01',B:'B01'},
       zone:{side:null,time:0,contested:false},arrows:[],horses:[],owner:'B',result:null,
       events:[],serial:0,ownershipChanges:0,planStarted:false};
@@ -50,7 +53,7 @@
   // A restart always uses the original scenario, not the territory from a past battle.
   function restart(s,expectedId) {
     if (expectedId!==s.id) return false;
-    Object.assign(s,create({bots:s.bots,scenario:s.scenario}),{id:expectedId+1});
+    Object.assign(s,create({bots:s.bots,scenario:s.scenario,adaptive:s.adaptive}),{id:expectedId+1});
     return true;
   }
 
@@ -341,7 +344,13 @@
   const reach = u => u.mounted?2.22:1.65;
   function bot(s,u) {
     const bow=u.n===5 && u.ammo>0;
-    const advancing=u.order==='advance' || (u.id===s.commanders.B && s.planStarted);
+    const leader=u.id===s.commanders.B;
+    const directive=leader && s.adaptive ? dispatchers.get(s)?.active : null;
+    // A successor follows their own last accepted order until their first
+    // directive. The former leader's private plan never drives the successor.
+    const advancing=directive && directive.leader===u.id
+      ? directive.plan!=='hold'
+      : u.order==='advance' || (leader && s.planStarted && !s.adaptive);
     // In the tactical exercises the held A05 waits for the player's
     // fire decision. A local defensive strike is still possible.
     const guard=bow && u.side==='A' && !advancing && s.scenario!=='classic';
@@ -485,8 +494,36 @@
     return dt*(1-f);
   }
 
+  function directOpponent(s) {
+    let dispatcher=dispatchers.get(s);
+    if (!dispatcher || dispatcher.id!==s.id) {
+      dispatcher={id:s.id, observe:Commander.connect(globalThis.Battle,s,'B')};
+      dispatchers.set(s,dispatcher);
+    }
+    const decision=dispatcher.observe(s);
+    if (decision) {
+      dispatcher.next=decision;
+      // Keep the review log entirely separate from decision inputs.
+      s.decisions.push(JSON.parse(JSON.stringify(decision)));
+      if (s.decisions.length>12) s.decisions.shift();
+    }
+    if (!s.planStarted && s.t<(s.scenario==='classic'?2.2:8)) return;
+    const plan=dispatcher.next;
+    if (!plan || s.commanders.B!==plan.leader) return;
+    dispatcher.active=plan;
+    dispatcher.next=null;
+    s.planStarted=true;
+    for (const {id,cmd} of plan.orders) {
+      const u=unit(s,id);
+      if (!live(u) || u.order===cmd) continue;
+      const group=u.n===6?'horse':u.n===5?'archer':'foot';
+      order(s,cmd,group,plan.leader,plan.battle);
+    }
+  }
+
   function tick(s,dt,input) {
-    if (s.bots && !s.planStarted && s.t>=(s.scenario==='classic'?2.2:8)) {
+    if (s.bots && s.adaptive) directOpponent(s);
+    else if (s.bots && !s.planStarted && s.t>=(s.scenario==='classic'?2.2:8)) {
       s.planStarted=true;
       order(s,'advance','all',s.commanders.B);
     }
