@@ -107,3 +107,11 @@
 **Yoxlama.** Təmiz yığım və buraxılışda `node check.js`, `node check.js --release` 275/275, buraxılan 0. `m0-qa 391346c` üzrə dörd əlavə faylın 16/16 sınağı, o cümlədən QA-125 daş və ön blok sərhədləri keçdi. Chromium 141-də yol düzülüşündə D ilə 1,16 s, W ilə 0,50 s, A01 itkisi, Tab və 2/E gedişində A03 və A04 şərqdən keçdi, 8 ox qaldı. Səhifə xətası yox idi.
 
 **Sərhəd.** Bu sınaq şərq yolu da tutulanda və ya bir neçə at keçidi tam bağlayanda çatmağa təminat vermir. Alternativ yol tapmaq qələbə zəmanəti vermir. Növbəti iş QA-123 və QA-124-dür.
+
+## 29 dekabr · QA-123 · Göstəricinin yeni sahibi
+
+**Əsas.** `m0-game 25c09b8` və `m0-night 6e5e87d`. Dəyişənlər `app.js`, `battle.js`, `ui-tests.js` və bu qeyd.
+
+**Qüsur və düzəliş.** A05 yayı buraxır, dərhal Tab basılır, yeni komandir sağ düyməni basır və tutma itir. Ləğv əvvəlki oxçunun atışını da silirdi. Göstərici indi basıldığı döyüşü və döyüşçünü saxlayır. `Battle.cancel(s,{battle:s.id,id:s.selected})` yalnız həmin sahibin niyyətini ləğv edir. Parametrsiz `Battle.cancel(s)` fasilədə bütün niyyətləri təmizləyir. Yad və çatışmayan göstərici nömrəsi nəzərə alınmır.
+
+**Sınaq.** `qa-handoff.test.js` əvvəl 5/7, sonra 7/7 keçdi. Siçan sınaqları ilə 15/15. Təmiz nüsxədə oyun və əlavə yeddi QA faylı ilə `node check.js` və `node check.js --release` 300/300, buraxılan 0. Chromium 141-də göstəricinin həqiqi tutması buraxılanda A01 və varis A02 üçün A05-in 7 oxu qaldı və 1 ox uçdu. A05 özü ləğv edəndə 8 ox qaldı, atış olmadı. Səhifə xətası yoxdur. Fiziki toxunma cihazı sınağı açıqdır. Növbəti iş son anda yaranan maneə və müşahidə qeydidir.

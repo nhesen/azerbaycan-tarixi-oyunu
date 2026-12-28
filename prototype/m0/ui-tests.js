@@ -584,3 +584,34 @@ test('QA-109 · əmr alan itəndə düymələr sönür, başqa dəstə seçənd�
   g.tap('Escape');g.el('reset').onclick();
   assert.ok(buttons.every(b=>!b.disabled));assert.ok(g.el('orderReason').hidden);
 });
+
+test('QA-123 · komandirin itən göstəricisi əvvəlki oxçunun qəbul edilmiş atışını silmir',()=>{
+  for(const end of ['pointercancel','lostpointercapture']){
+    for(const leader of ['A01','A02']){
+      const {s,bow,press,release,send,tap,tick}=bowInput();
+      if(leader==='A02'){s.units[0].hp=0;tick(20);}
+      press('Space');tick(300);release('Space');tap('Tab');
+      assert.equal(s.selected,leader);
+      send('pointerdown',2,2);send(end,0,-1);
+      tick(40);
+      assert.equal(bow.ammo,7);assert.equal(s.arrows.length,1);
+      assert.equal(s.arrows[0].owner,'A05');
+      assert.equal(s.units.find(u=>u.id===leader).block,false);
+    }
+  }
+});
+
+test('QA-123 · göstərici sahibi, yad və çatışmayan ID fərqləndirilir',()=>{
+  for(const end of ['pointercancel','lostpointercapture']){
+    const {el,s,bow,send,tick}=bowInput();
+    el('field').pointerdown({button:0,buttons:1});
+    send('pointerdown',1,0,4);tick(140);
+    el('field')[end]();el('field')[end]({});send(end,0,-1,5);tick(60);
+    assert.ok(bow.draw>.14);
+    send(end,0,-1,4);tick(60);
+    assert.equal(bow.draw,0);assert.equal(bow.ammo,8);assert.equal(s.arrows.length,0);
+    send('pointerdown',1,0,8);tick(120);send(end,0,-1,4);
+    send('pointerup',0,0,8);tick(40);
+    assert.equal(bow.ammo,7);assert.equal(s.arrows.length,1);
+  }
+});

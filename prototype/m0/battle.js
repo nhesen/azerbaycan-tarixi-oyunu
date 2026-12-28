@@ -65,9 +65,12 @@
     if (u) { u.draw=0; u.block=false; }
   }
 
-  function cancel(s) {
+  function cancel(s,source=null) {
+    if (source && (source.battle!==s.id || source.id!==s.selected)) return;
     lowerBow(s);
-    s.pendingRelease=null;
+    // Pause cancels all input. A pointer loss belongs to its own fighter.
+    const shot=s.pendingRelease;
+    if (!source || (shot?.battle===source.battle && shot.id===source.id)) s.pendingRelease=null;
   }
 
   // A button release belongs to this draw, even across a control handoff.

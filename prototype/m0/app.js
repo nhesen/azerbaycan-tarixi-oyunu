@@ -12,7 +12,7 @@
     open:{title:'Açıq yol',hint:'Sərkərdənin mövqeyindən geniş yolu yoxla. Yalnız gördüyün rəqiblər xəritədə görünəcək.'},
     bend:{title:'Dar döngə',hint:'Süvarinin yeri dəyişə bilər. Tab ilə oxçuya keç, sağdakı döngəni yoxla və əmr ver.'}
   };
-  const keys = new Set(), mouse = {id:null,left:false,right:false,x:0,y:0};
+  const keys = new Set(), mouse = {id:null,owner:null,left:false,right:false,x:0,y:0};
   let s = Battle.create();
   const view={w:0,h:0,x:0,y:0,scale:1,time:0};
   const unit = id => s.units.find(u=>u.id===id);
@@ -71,7 +71,7 @@
   }
   let mouseAim=false, pointerPulse=false, rightPulse=false, shiftPulse=false, bowCancelled=false;
   function clearPointer(){
-    mouse.id=null;
+    mouse.id=mouse.owner=null;
     mouse.left=mouse.right=mouseAim=pointerPulse=rightPulse=false;
   }
   function clear(){
@@ -296,9 +296,10 @@
     rearm();
   }
   field.addEventListener('pointerdown',e=>{
-    if(mode!=='play' || mouse.id!==null || (e.button!==0 && e.button!==2))return;
+    if(mode!=='play' || mouse.id!==null || e?.pointerId==null || (e.button!==0 && e.button!==2))return;
     field.setPointerCapture(e.pointerId);
     mouse.id=e.pointerId;
+    mouse.owner={battle:s.id,id:s.selected};
     pointer(e,e.button===0,e.button===2);
   });
   // Additional mouse buttons change during pointermove, not a second pointerdown.
@@ -308,12 +309,13 @@
   field.addEventListener('pointerup',e=>{
     if(mouse.id===null || e?.pointerId!==mouse.id)return;
     pointer(e,false,false);
-    mouse.id=null; // The normal lostpointercapture after release must preserve the shot.
+    mouse.id=mouse.owner=null; // Normal capture loss follows a valid release.
   });
   function losePointer(e){
     if(mouse.id===null || e?.pointerId!==mouse.id)return;
+    const owner=mouse.owner;
     clearPointer(); rearm();
-    if(!down('Space'))Battle.cancel(s);
+    if(!down('Space'))Battle.cancel(s,owner);
   }
   field.addEventListener('pointercancel',losePointer);
   field.addEventListener('lostpointercapture',losePointer);
