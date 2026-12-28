@@ -63,3 +63,13 @@
 **Düzəliş.** Toplanmış vaxt yalnız yeni döyüşdə sıfırlanır. 20 ms həddində üzən nöqtə xətası üçün 0,0000000001 s dözümlülük var. 19,999 ms addım yaratmır. 80 ms və 4 × 20 ms eyni nəticəni verir. 130 × 16 ms-də hər 13-cü kadrda Tab ilə 2,08 s alınır. Məcburi keçiddə 900 ms və 45 × 20 ms eyni 5,70 s nəticəsini verir, panel dərhal A01-ə keçir. P və Esc fasiləni açıb bağlayır. Nəzarət vaxtı aşağıya doğru onda birə kəsilir. 29,96 s-də 29,9 görünür, rəqib daxil olarsa vaxt sıfırlanır.
 
 **Yoxlama.** Təmiz qovluqda `node check.js` və `node check.js --release` 207/207, buraxılan 0. Əlavə `qa-visual.test.js` dəstinin 5/6 sınağı keçdi, qalanı QA-109-dur. Chromium 141-də oxun buraxılması üçün doqquz nümunə və iki düzülüşün klaviatura gedişləri təkrarlandı, səhifə xətası olmadı. Növbəti iş bərabər təmasda sıra asılılığı və əmr panelidir.
+
+## 29 dekabr · QA-108 · Eyni nöqtədə qalxan və bədən
+
+**Əsas.** `m0-game c37ced8` və `m0-night 3b9165e`. Dəyişənlər `battle.js`, `game-tie.test.js` və bu qeyd. `m0-qa e9d5333` qolunun `qa-first-contact.test.js` faylı sınağa ayrıca əlavə edildi.
+
+**Əks nümunə.** Eyni məsafədə olan B02 və B03 üçün sıranı çevirmək qılıncla zərəri sıfırdan 39-a dəyişirdi. Divar küncündə yuvarlaqlaşdırma xətası bədəni daşdan qabağa keçirirdi. Yeni səkkiz sınağın hamısı əvvəlcə səhvi tapdı. QA-nın üç nümunəsində yalnız eynianlı təmas uğursuz idi.
+
+**Qayda.** Həqiqi birinci təmas qalır. Bərabər olduqda əvvəl daş, sonra silahı qarşılayan ön blok, sonra bədən, eyni üstünlükdə sabit döyüşçü ID-si seçilir. Arxadan vurulan qalxan adi bədən kimi davranır. Nişangah, qılınc və uçan ox eyni üstünlüyü işlədir. Bu sıralama QA-nın təklifinə əsaslanan işçi qərardır.
+
+**Yoxlama.** ±5 sm, eyni məsafə, ön və arxa blok, divar küncü, hər iki siyahı sırası ilə ayrıca 11/11 keçdi. Təmiz qovluqda həmin QA faylı daxil olmaqla `node check.js` və `node check.js --release` 218/218, 0 buraxılan. Növbəti iş ekranın idarəetmə zolaqları, əmr alan qalmadıqda panel və fasilədə təkrar çəkilişdir.

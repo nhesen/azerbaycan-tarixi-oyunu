@@ -188,12 +188,27 @@
     return t>=-EPS && t<=1+EPS?clamp(t,0,1):Infinity;
   }
 
+  function guards(u,vx,vy) {
+    return u.block && Math.cos(u.dir)*vx+Math.sin(u.dir)*vy<-.32*Math.hypot(vx,vy);
+  }
+
+  // Called only for equal contact distances. Stone, then a shield facing
+  // the incoming weapon, then stable fighter ID. Rear guards are bodies.
+  function winsTie(candidate,current,vx,vy) {
+    if (!current) return false;
+    if (!candidate) return true;
+    const shield=guards(candidate,vx,vy), other=guards(current,vx,vy);
+    return shield!==other ? shield : candidate.id<current.id;
+  }
+
   function firstHit(s,a,b,owner,pad=0) {
     let t=wallHit(a,b), target=null;
     for (const u of s.units) {
       if (!live(u) || u.id===owner || (a.layer||0)!==u.layer) continue;
       const f=bodyHit(a,b,u,u.r+pad);
-      if (f<t) {t=f; target=u;}
+      if (f<t-EPS || (Math.abs(f-t)<=EPS && winsTie(u,target,b.x-a.x,b.y-a.y))) {
+        t=f; target=u;
+      }
     }
     return {t,target};
   }
@@ -471,8 +486,7 @@
   // and stone interrupt a strike even when no damage is registered.
   function impact(s,hits,id,target,amount,vx,vy,t) {
     if (!target || target.side===id[0]) return;
-    const dot=Math.cos(target.dir)*vx+Math.sin(target.dir)*vy;
-    if (target.block && dot<-.32*Math.hypot(vx,vy)) {
+    if (guards(target,vx,vy)) {
       event(s,'block',{t,id:target.id,from:id});
       return;
     }
@@ -494,11 +508,10 @@
         if (u.id===a.owner || u.layer!==(a.layer||0)) continue;
         const relative={x:end.x-dx*fraction,y:end.y-dy*fraction};
         const t=bodyHit(a,relative,{x,y},u.r+.045);
-        if (t<stone) list.push({k:t*fraction,a,target:u});
+        if (t<stone-EPS) list.push({k:t*fraction,a,target:u});
       }
     }
-    return list.sort((p,q)=>p.k-q.k || p.a.id-q.a.id ||
-      (p.target?.id||'').localeCompare(q.target?.id||''));
+    return list.sort((p,q)=>p.k-q.k || p.a.id-q.a.id);
   }
 
   function resolveTick(s,dt,paths,swings,releases) {
@@ -533,10 +546,13 @@
         u.y=last?endY:y+k*dy;
       }
       // Batch only truly simultaneous impacts, before any hit points change.
-      const hits=new Map();
+      const hits=new Map(), stops=new Map();
       while (index<queue.length && queue[index].k<=k+EPS) {
         const {a,target}=queue[index++];
         if (spent.has(a) || (target && !live(target))) continue;
+        if (!stops.has(a) || winsTie(target,stops.get(a),a.vx,a.vy)) stops.set(a,target);
+      }
+      for (const [a,target] of stops) {
         spent.add(a);
         impact(s,hits,a.owner,target,a.damage,a.vx,a.vy,now);
       }
