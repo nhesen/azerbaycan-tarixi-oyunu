@@ -1,6 +1,6 @@
 # Qala qapısı · QA qüsur dəftəri
 
-**29 dekabr 2026, 03:34 Bakı · oynanılan M0 üçün qəbul açıqdır.** Bu sənəd müstəqil yoxlamadır. Başlıqdakı vaxt son sübutun vaxtıdır. Sıra P0, P1, P2, P3-dür. P0 əsas qaydanı pozur, P1 prototipin qəbulunu saxlayır, P2 inkişaf zamanı düzəlir, P3 təkmilləşdirmədir. Tapıntılar aşağıdakı konkret versiyalara aiddir.
+**29 dekabr 2026, 03:37 Bakı · oynanılan M0 üçün qəbul açıqdır.** Bu sənəd müstəqil yoxlamadır. Başlıqdakı vaxt son sübutun vaxtıdır. Sıra P0, P1, P2, P3-dür. P0 əsas qaydanı pozur, P1 prototipin qəbulunu saxlayır, P2 inkişaf zamanı düzəlir, P3 təkmilləşdirmədir. Tapıntılar aşağıdakı konkret versiyalara aiddir.
 
 | Qol | Sınanmış SHA | Yoxlama |
 |---|---|---|
@@ -10,7 +10,31 @@
 
 İki nüsxədə oyun mənbələri və HTML eynidir. Yoxlama əmri, README və DAVAM fərqlidir. Node v24.24.0. Paket SHA-256 `e6e7a1377c5262559803e807e53c6dc83e10afd4895128e407c04959836f2a8e`. Hər iki nüsxədə aşağıdakı davranışlar təkrarlanıb. UI yoxlamaları HTML-dəki real skriptlər və sadələşdirilmiş DOM ilə aparılıb. Canlı brauzer, Victus, 3D və beş iştirakçı üzrə nəticə yoxdur.
 
-## Cari qəbul · 03:34 Bakı
+## Cari qəbul · 03:37 Bakı
+
+**Qəbul hələ açıqdır.** `c2de54af254b814f2236045bf058bf79625bd89b` təmiz paketində 290/290. HTML 137 361 bayt, SHA-256 `a4387cfd604a1fc764b54e9e072c4fbedbabd156ceed2323e0071f8ecc422750`. Geniş yoxlama 306/313, ayrıca iki yeni fayl 4/8. Heç bir buraxılma yoxdur. Fərqli nəticə verən ciddi risklər aşağıdadır.
+
+| Prioritet | Qüsurlar və qərar |
+|---|---|
+| P0 | QA-128 sahibsiz at və QA-131 fasilədən əvvəlki vaxt qalibi dəyişir. |
+| P1 | QA-129 toxunan ox. QA-123 inteqrasiyada açıq idi, GD 23e2a7eea ilə 7/7 keçir. |
+| P2 | QA-126 şahid surəti, QA-127 ölçmə əhatəsi, QA-132 sursatsız oxçular. QA-124 ddabecc9e ilə düzəlib, inteqrasiya gözlənir. |
+| P3 | QA-130 qərarın vaxt dəqiqliyi. QA-120 mənbə qeydi AI 124f4d27c-də düzəlib. |
+| Təsdiq | Əvvəlki düzəlişlərə əlavə olaraq QA-109, 112, 118 bu paketdə keçir. QA-121 fasilədə keçən vaxt üçündür, QA-131 isə fasiləyə qədərki fəal vaxtı ölçür. |
+
+### QA-131 · P0 · Son kadrdan fasiləyə qədərki aktiv vaxt silinir
+
+**GD + PM · 6e5e87d49, c2de54af2 · app.js 100–106, 124, 237, 261, 283–284, 346–365 · [sınaq](qa-pause-boundary.test.js).** Klassik, botlar bağlı. 330-da B02=(0,9), A05=(5,02 m / 9 m), A05 seçilir. Meydan yenilənir, 29,98 s keçir. İlk 15 ms kadrdan sonra 6 ms fəal vaxt, gizlət, 500 ms gözlə, Davam, sola 20 ms. 6 ms-in sonunda kadr çatdırılsa 360-da B qalibdir. Çatdırılmasa həmin vaxt itir, A05 X=4,951 nöqtəsinə keçir, heç-heçə yaranır. Eyni fərq 5 ms-də var. 4 ms-də hər iki halda heç-heçə düzgündür. Gizlətmə, Esc, fokus itkisi və ekran düyməsi sınaqdan keçib.
+
+Fasilə girişinə qədərki vaxtı əvvəlki əmrlə hesabla. Hökm yaranıbsa onu fasilə paneli ilə əvəz etmə. 10 × (16 ms kadr + 5 ms aktiv kadrarası vaxt) indi 0,16 s verir, 0,20 s və 0,01 s qalıq olmalıdır. 3/6 keçir. İzolyasiya edilmiş nümunədə 6/6. Qalıq silmə, təkrarda qalıq daşıma, fasiləni sayma və hökmü gizlətmə süni qüsurları tutulub. QA-121 və QA-131 eyni versiyada birlikdə keçməlidir.
+
+### QA-132 · P2 · İrəli əmri alan sursatsız oxçu 330 saniyə tərpənmir
+
+**GD + AI · c2de54af2 · battle.js bot · [sınaq](qa-bow-path.test.js).** Açıq yol, adaptiv rəqib, normal 12 nəfər, heç bir mövqe dəyişmir. 1,34-də piyada, 6,14-də oxçu, 9,52-də süvari irəli. 30-cu saniyədən 360-a qədər iki oxçu 6,6432 m aralı, hərəsində 22 can və 0 ox, bir-birini görürlər, xətt açıqdır. A05 irəli əmrinə baxmayaraq heç tərpənmir. Təkrar irəli, yalnız Tab və diaqnostika üçün atları çıxarma dəyişiklik vermir. Tab, 0,24 s W və Tab ilə A 31,92-də qalib gəlir. Vaxt hökmü düzgün işləyir, taktiki durğunluq oyunu ləngidir. Sursatsız, irəli əmrli oxçuya mübahisəli meydanda görünən hədəfə yaxınlaşma ver. Təklif olunan qəbul 10 s-də ən azı 0,5 m yaxınlaşma, zərər, mübahisənin və ya döyüşün bitməsidir. Yeni balans meyarıdır.
+
+**İşçi qollar.** c2de54af2 ilə GD 23e2a7eea 297/297. Üstəlik WG d55ed8cc1 və AI 124f4d27c ilə yerli yığım 303/303. Yeni tarix dəftəri 1500 və 1538-i ayırır, A26-nı avadanlığa məhdudlaşdırır. GD ddabecc9e ayrıca 299/299. 32-ci addımda döngə, 33-də kənardakı süvari barədə əlavə məlumat var. Həmin məlumat Tab-dan sonra qalır.
+
+## Əvvəlki qəbul · 03:34 Bakı
 
 **m0-night 6e5e87d49f9f3603e0fc1586396f9bd34a56a4eb** · Təmiz buraxılış 267/267. Əlavə QA sınaqları, yerli monoton saat və aktiv sağ düymə ləğvi ilə 293/304, 11 uğursuz, buraxılan 0. HTML 133 403 bayt, SHA-256 `61e3f4b17fd07bb4bd57a1a8bb1cf36222fb60cdbedeb8221277597ce45b65ec`. Yeni at ssenarisi ayrıca təkrarlandı, bu saya daxil deyil. QA-121 indi 6/6, QA-125 8/8, QA-122 ikinci taktika ilə keçir. Bu halları inteqrasiyada bağlayıram. QA-123, 126, 109, 112, 118 hələ təkrarlanır.
 
