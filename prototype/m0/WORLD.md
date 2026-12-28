@@ -65,3 +65,11 @@
 - İndi nişanlar yerində qalır. Vaxt lövhəsi meydanın şimal kənarında yalnız görünən maneələrin yanına sürüşür. Dörd əsgər bütün kənarı tutanda lövhə birləşdirici xətlə yuxarı keçir. Yeni sınaq saniyədən əlavə rütbə işarəsinin də göründüyünü yoxlayır.
 - `node check.js` 208/208, 0 buraxıldı. `node --test qa-map-clock.test.js` ayrıca 2/2 keçdi. Eyni kəsikdə 1280×720 və 1920×1080 üçün 46 və 46 piksel dəyişdi. 390×844 və 330×465 əlavə kadrlarda 45 və 45. Hər ikisində həm rəqəmlər, həm sərkərdə ulduzu görünür.
 - Risk çox sıx cərgələrdə lövhə üçün tam boş mövqenin qalmamasıdır. QA agentinin müstəqil təkrarı və kamera yenilənəndən sonra yenidən baxış lazımdır. Növbəti iş oxun ilk təmasıdır.
+
+## 10 · Oxun ilk təması və hərəkətdə ucu
+
+- Əsas a0ade7444635, təmiz m0-night 6e5e87d49f9f, QA 6a7cc9e49ed1. `world.js`, `world-aim.test.js` və bu qeyd.
+- Əvvəl dost piyada və daş eyni çarpazla göstərilirdi. Kiçik ekranda ştrixlər bitişirdi. Oxun ucu mövqeyini 0,12 m keçirdi. Yeni dörd piksel sınağı əvvəl 0/4, sonra 4/4 oldu.
+- Açıq müşahidə xətti oxbaşı ilə bitir. İlk təmasda dost üçün qalxan, düşmən üçün romb, daş üçün çarpazlı kvadrat çıxır. İşarə yan tərəfdədir, nöqtə faktiki kəsişmədədir. Bu, hazırkı baxışın proqnozudur. Gizli rəqib hesaba qatılmır. Uçuşda uc, lələk izi və mil indiki mövqeyə və sürətə uyğundur.
+- `node check.js` 273/273, buraxılan 0. Chromium 141-də yenilənmiş kamera ilə 1280×800 və 390×844, Tab, Space, xəritə. İlkin yerli sürücü yalnız kadr vaxtını idarə edirdi. Fasilə düzəlişindən sonra səhifənin monoton saatını da onunla sinxronlaşdırdım. Hər iki ölçüdə A05-in 8 oxundan 7-si qaldı, səhifə və konsol xətası olmadı.
+- Qalan risk yan nişanın sıx sırada qonşu döyüşçü ilə kəsişməsidir. Növbəti baxış xəritədə tam can halqası və dar keçiddə divarın şəffaflığıdır.

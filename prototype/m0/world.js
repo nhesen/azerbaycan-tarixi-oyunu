@@ -1349,25 +1349,79 @@
     const range=u.draw ? rules.arrowRange(u.draw) : 6;
     const len=tactical?Math.min(range,rules.sightRadius):range;
     const dx=Math.cos(u.dir)*len,dy=Math.sin(u.dir)*len;
+    // s is the observed projection in tactical modes. An empty line means
+    // no *observed* obstruction, never proof of safety outside that view.
     const {t,target}=rules.firstHit(s,u,{x:u.x+dx,y:u.y+dy},u.id,.045);
-    const blocked=t<=1 && (!target || u.side===target.side);
-    const color=blocked?'#ffe488':target?'#ff7759':'#e3fff8';
-    const x=u.x+dx*Math.min(1,t),y=-u.y-dy*Math.min(1,t)-.78;
-    const w=Math.max(.06,1.55/zoom);
-    c.save();
-    c.setLineDash([.28,.22]);
-    line('#1c222ecc',w*2.4,u.x,-u.y-.78,x,y);
-    line(color,w,u.x,-u.y-.78,x,y);
-    c.setLineDash([]);
-    if(t<=1){
-      const r=Math.max(.29,5.5/zoom);
-      oval(x,y,r,r,'#172129bb',color,w);
-      if(blocked){
-        const q=r*.49;
-        line(color,w,x-q,y-q,x+q,y+q);
-        line(color,w,x-q,y+q,x+q,y-q);
-      }else oval(x,y,r*.27,r*.27,color);
+    const hit=t<=1,ally=hit && target?.side===u.side;
+    const tone=!hit?'#e3fff8':!target?'#ffbe55':ally?'#ffe484':'#ff7759';
+    const x=dx*Math.min(t,1)*zoom,y=-dy*Math.min(t,1)*zoom*Y;
+    const d=Math.hypot(x,y),r=Math.max(5.7,.267*zoom);
+    const ahead=Math.atan2(y,x);
+
+    // Draw in screen pixels. Rounded metre-long caps used to close every
+    // other gap on the small map and vertically compress the contact marks.
+    c.save();c.translate(u.x,-u.y-.78);c.scale(1/zoom,1/(zoom*Y));
+    const ink='#172129';
+    const start=Math.min(Math.max(5,.79*zoom),d*.32);
+    const end=d-(hit?.32*r:r)-1;
+    if(end>start){
+      const dash=Math.max(4.8,.25*zoom),gap=Math.max(3.1,.14*zoom);
+      const w=Math.max(1.42,.053*zoom);
+      c.save();c.rotate(ahead);
+      c.lineCap='butt';c.setLineDash([dash,gap]);
+      line(ink,w+1.9,start,0,end,0);
+      line(tone,w,start,0,end,0);
+      c.restore();
     }
+    c.translate(x,y);
+    if(hit){
+      // Mark the exact impact. Set the glyph beside the ray to keep
+      // health bars, the target and very short paths unobscured.
+      const nx=Math.cos(ahead),ny=Math.sin(ahead);
+      const gx=u.x+x/zoom,gy=u.y-y/(zoom*Y);
+      let side=2.38*r;
+      if(gx-ny*side/zoom < -7.5 || gx-ny*side/zoom > 19.5 ||
+          gy-nx*side/(zoom*Y) < -25.5 || gy-nx*side/(zoom*Y) > 29.5)side=-side;
+      const mx=-ny*side-nx*.55*r,my=nx*side-ny*.55*r;
+      line(ink,.48*r,mx,my,0,0);
+      line(tone,.205*r,mx,my,0,0);
+      oval(0,0,.25*r,.25*r,'#fffbeb',ink,.14*r);
+      c.translate(mx,my);
+    }
+    c.scale(r,r);
+    if(!hit){
+      // Open chevron. Its point is the guide limit, not a hit prediction.
+      c.rotate(ahead);
+      line(ink,.61,-.82,-.68,0,0,-.82,.68);
+      line(tone,.28,-.82,-.68,0,0,-.82,.68);
+    }else{
+      const shape=!target?[-.85,-.85,.85,-.85,.85,.85,-.85,.85]:
+        ally?[-.93,-.84,.93,-.84,.80,.31,0,1.05,-.80,.31]:
+        [0,-1.12,1.12,0,0,1.12,-1.12,0];
+      path(ink,.55,shape,ink);
+      path(tone,.22,shape,ink);
+      if(!target){
+        line('#fff6d5',.26,-.39,-.39,.39,.39);
+        line('#fff6d5',.26,-.39,.39,.39,-.39);
+      }else if(ally)line('#ffeb98',.35,-.45,-.08,.45,-.08);
+      else oval(0,0,.32,.32,'#fff8e4');
+    }
+    c.restore();
+  }
+  // The arrowhead terminates at the live projectile position. This uses
+  // only its visible velocity and remains under the existing sight clip.
+  function flyingArrow(a,zoom) {
+    const angle=Math.atan2(-a.vy*Y,a.vx);
+    const k=Math.max(1,zoom*.055);
+    const foreshortening=Math.hypot(a.vx,a.vy*Y)/(Math.hypot(a.vx,a.vy)||1);
+    const length=Math.max(13,zoom*.89*foreshortening);
+    c.save();c.translate(a.x,-a.y-.78);c.scale(1/zoom,1/(zoom*Y));c.rotate(angle);
+    line('#fff1b0a6',1.4*k,-1.61*length,0,-.8*length,0);
+    line('#271b17',2.7*k,-length,0,-2.7*k,0);
+    line('#fff4c8',1.25*k,-length,0,-2.7*k,0);
+    c.scale(k,k);
+    poly('#1a2126',0,0,-5.4,-2.69,-4.45,0,-5.4,2.69);
+    poly('#ffdd86',-.89,0,-4.29,-1.18,-3.8,0);
     c.restore();
   }
   // Ground obstacle only. Local clearance matches canStand before the
@@ -1497,13 +1551,7 @@
     if(tactical){
       c.beginPath();contour(polyline,-.78);c.clip();
     }
-    for(const a of s.arrows) {
-      c.save();c.translate(a.x,-a.y-.78);
-      c.rotate(-Math.atan2(a.vy,a.vx));
-      line('#513925',.081,-.89,0,0,0);
-      line('#fff8c8',.034,-1.8,0,-.58,0);
-      poly('#15212a',.12,0,-.16,-.084,-.16,.084);c.restore();
-    }
+    for(const a of s.arrows)flyingArrow(a,v.scale);
     c.restore();
     for(const strip of strips)health(strip);
     c.restore();
