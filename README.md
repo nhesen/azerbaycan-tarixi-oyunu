@@ -2,7 +2,9 @@
 
 Azərbaycan tarixindən ilham alan PC oyunu layihəsi. Oyunçu eyni döyüşdə həm sərkərdə kimi orduya əmr verə, həm də öz ordusundakı bir əsgərin idarəsini götürə biləcək.
 
-**Mərhələ** — konsepsiya. İlk oynanılan versiya hələ hazırlanmayıb. Reponun adı işçi addır.
+**Hazırkı mərhələ** — ilk 6-ya 6 döyüşün qaydaları və sınaq planı hazırlanıb. Oynanılan versiya hələ yoxdur. Reponun adı işçi addır.
+
+[Layihə sənədləri](docs/README.md) · [Təsdiqlənmiş oyun qaydaları](docs/decisions/M0.md) · [İlk döyüşün ssenariləri](docs/game-design/M0_Game_Developer_v1.md)
 
 ## Oyun ideyası
 
@@ -15,7 +17,7 @@ Azərbaycan tarixindən ilham alan PC oyunu layihəsi. Oyunçu eyni döyüşdə 
 
 “Qala qapısı” müasir Bakıda iki orta əsr ordusunun qarşılaşdığı bədii ssenaridir. Sınaqda oyunçu sərkərdədən oxçuya keçəndə bölüklərin son əmri yerinə yetirməyə davam edib-etmədiyi yoxlanacaq.
 
-İlk səhnə və oyun mühərriki hələ seçilməyib.
+M0 üçün iki yol, bir meydan, 12 döyüşçü və 4 at nəzərdə tutulur. Mühərrik seçimi və cihazda performans sınaqları hələ açıqdır.
 
 ## İş bölgüsü
 
