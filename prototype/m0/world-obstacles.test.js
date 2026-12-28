@@ -223,4 +223,25 @@ if(!Canvas){
     const early=ring(1),late=ring(29.92),done=ring(30);
     assert.ok(early<late&&done>late*.95,'Meydan · '+[early,late,done]);
   });
+  test('Qala · sağ cinahdan keçən piyada soldakı bürcü və tağı soldurmur',()=>{
+    const s=Battle.create({bots:false});
+    const a=s.units.find(u=>u.id==='A03');
+    const v={x:0,y:1.9,scale:20,overview:false};
+    const blank=frame(s,v);
+    Object.assign(a,{x:8.5,y:1.65});
+    const side=frame(s,v);
+    assert.ok(!side.equals(blank),'Sağ cinahdakı piyada görünmədi');
+    function masonry(data){
+      const rows=[];
+      for(let y=134;y<247;y++){
+        rows.push(data.subarray((y*390+42)*4,(y*390+303)*4));
+      }
+      return Buffer.concat(rows);
+    }
+    assert.ok(masonry(side).equals(masonry(blank)),'Kənar hərəkət bütün qapını sildi');
+    Object.assign(a,{x:0,y:2});
+    assert.ok(!masonry(frame(s,v)).equals(masonry(blank)),'Keçid görünmədi');
+    Object.assign(a,{x:8.5,y:1.65});
+    assert.ok(side.equals(frame(s,v)),'Keçiddə əvvəlki kadrın izi qaldı');
+  });
 }

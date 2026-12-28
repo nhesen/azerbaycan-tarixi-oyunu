@@ -14,7 +14,7 @@
   }
 
   // Painting helpers. World-space y runs down on this drawing surface.
-  let c, city, gateFloor, shortFloor;
+  let c, city, gateFloor, shortFloor, cutawayMask;
   function rect(x,y,w,h,color) {
     c.fillStyle=color; c.fillRect(x,y,w,h);
   }
@@ -1470,30 +1470,46 @@
     c.restore();
   }
   function cutaway(s) {
-    let gate=0,short=0;
-    for(const u of s.units.concat(s.horses)){
-      if(u.hp<=0)continue;
-      gate=Math.max(gate,Math.min(1,(u.y+2.6)*.85,(5.65-u.y)*.36,9.4-Math.abs(u.x)));
-      short=Math.max(short,Math.min(1,u.y+6.5,-u.y-1.8,2.4-Math.abs(u.x+1.875)));
+    // One reusable half-resolution mask. Only the observed bodies passed
+    // by draw() can reveal ground through the projected masonry.
+    const p=P/2,q=p*Y,bodies=s.units.filter(u=>u.hp>0).concat(s.horses);
+    if(!cutawayMask){
+      const tile=document.createElement('canvas');
+      tile.width=16*p;tile.height=Math.ceil(6.4*q);
+      cutawayMask=tile.getContext('2d');
+      cutawayMask.scale(p,q);
     }
-    function floorPlan(x,y,w,h){
-      rect(x,y,w,h,'#4f3827bc');
-      c.strokeStyle='#f6daa7';c.lineWidth=.077;c.strokeRect(x,y,w,h);
-      for(let u=x+.21;u<x+w-.35;u+=.55)
-        line('#e9c59063',.038,u,y+h-.1,u+.26,y+.1);
+    const mask=cutawayMask;
+    function reveal(floor,x,y,w,h,back){
+      let active=false;
+      for(const u of bodies){
+        const dx=u.x-x,dy=-u.y-y;
+        const alpha=Math.min(1,dx+.35,w-dx+.35,dy+.4,u.y-back+.5);
+        if(alpha<=0)continue;
+        if(!active){mask.clearRect(0,0,16,6.5);active=true;}
+        const v=dy-.49,r=u.mounted?2.18:1.99;
+        const g=mask.createRadialGradient(dx,v,.94,dx,v,r);
+        g.addColorStop(0,'#000');g.addColorStop(1,'#0000');
+        mask.fillStyle=g;mask.globalAlpha=alpha;
+        mask.fillRect(dx-r,v-r,2*r,2*r);
+      }
+      if(!active)return;
+      mask.globalAlpha=1;mask.globalCompositeOperation='source-in';
+      mask.drawImage(floor,0,0,w,h);
+      mask.globalCompositeOperation='source-over';
+      c.globalAlpha=.92;
+      c.drawImage(mask.canvas,0,0,w*p,h*q,x,y,w,h);
+      c.globalAlpha=1;
     }
     c.save();
-    if(gate>0){
-      c.globalAlpha=.68*gate;
-      c.drawImage(gateFloor,-8,-5.4,16,6.4);
-      c.globalAlpha=gate;
-      floorPlan(-8,-1,6.4,2);floorPlan(1.6,-1,6.4,2);
-    }
-    if(short>0){
-      c.globalAlpha=.68*short;
-      c.drawImage(shortFloor,-3,3.5,2.25,2.5);
-      c.globalAlpha=short;
-      floorPlan(-3,5,2.25,1);
+    reveal(gateFloor,-8,-5.4,16,6.4,1);
+    reveal(shortFloor,-3,3.5,2.25,2.5,-5);
+    // Highlight only nearby parts of the actual collision edges.
+    for(const u of bodies)for(const [l,b,r,t] of Battle.sightWalls){
+      if(u.x<l-2.1||u.x>r+2.1||u.y<b-2.1||u.y>t+2.1)continue;
+      const edge=c.createRadialGradient(u.x,-u.y,.8,u.x,-u.y,2.1);
+      edge.addColorStop(0,'#ffe6ab');edge.addColorStop(1,'#ffe6ab00');
+      c.strokeStyle=edge;c.lineWidth=.09;c.strokeRect(l,-t,r-l,t-b);
     }
     c.restore();
   }

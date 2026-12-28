@@ -80,3 +80,12 @@
 - Yerli `@napi-rs/canvas` mühitində −π/2-dən 3π/2-yə tam çevrə boş çıxırdı. Ayrı 22×22 kadrda 0, eyni radiuslu 0-dan 2π-yə çevrədə 76 görünən piksel vardı. 7, 47 və 94 can səviyyələrində rəngli hissə üçün 20, 98 və 0 piksel çıxırdı. Bu qüsur Chromium-da təkrarlanmadı.
 - Yalnız tam çevrəyə standart başlanğıc bucağı verildi. Can, meydanın son halqası və 30 saniyəlik nəticə müqayisə edildi. Kiçik və yarımçıq qövslərin başlanğıcı olduğu kimi qalır.
 - `node check.js` 295/295, 0 buraxıldı. Yerli Chromium 141, iki ölçüdə 7 ox qaldı və səhv qeydə alınmadı. Qalan vizual məsələ bir döyüşçü divara yaxınlaşanda bütün tağın solmasıdır.
+
+## 12 · Sağ cinah, tağ və yekun təhvil
+
+- Əsas 874a097cf6b7, təmiz m0-night c2de54af254b, QA cc695b6498ec. `world.js`, `world-obstacles.test.js` və bu qeyd. **Vəziyyət — Bitdi.**
+- A03 (8,5 m, 1,65 m) ilə sağdan keçəndə bütün qala düzbucaqlı sahədə solurdu. Yeni sınaq köhnə variantda uğursuz oldu. İndi 256×82 piksellik təkrar istifadə olunan maska yalnız müşahidə edilən döyüşçünün və ya atın ətrafındakı divarı yumşaq açır. Fiziki sərhədlər `Battle.sightWalls` əsasında işıqlanır. İlkin maskada tağın arxasındakı əsgər damda dayanırmış kimi görünürdü. Keçiddə döşəməni bir qədər aydınlaşdırdım.
+- Sağ cinah, içəri giriş, qısa divar, tək piyada, boş at, sıx döyüş, qayıdış və gizli hərəkət müqayisə edildi. Eyni kamera ilə ilkin c679ce3b və son variantın kadrları ayrıca saxlanıldı.
+- Təmiz müvəqqəti qovluqda Node 24 ilə `node check.js` 296/296 və `node check.js --release` 296/296. Buraxılan 0. Bunlar bir dəstin iki yoxlamasıdır. Yerli yığımın HTML ölçüsü 140 786 bayt, SHA-256 `7862758723908374d34c8128d7e319f60a0a9fa0a5616f4f6d4c98197ba12799`. Chromium 141-də 390×844 və 1280×800, Dar döngə, oxçuya keçid, yayı gərib buraxma və xəritə, 7 ox qaldı. Konsol və səhifə xətası olmadı.
+- PM üçün son qəbuldan a0ade744 sonra vizual qat, `world-aim.test.js` və `world-obstacles.test.js` yenilənib. Buraxılış HTML-i rəhbərin inteqrasiyasında hazırlanır. Son qəbul edilmiş oyunun qaydaları və digər rol faylları saxlanılıb. Alış 0 AZN, Meshy 0 kredit.
+- Qalan risklər izdihamda işarənin hansı əsgərə aid olduğunu izləmək, dar ekranda oxun yanındakı işarənin başqa əsgərlə kəsişməsi və fiziki cihazdakı sürətdir. Bu nəticə Windows/RTX 3050 Ti, beş nəfərlik istifadəçi sınağı və ya tam 3D qəbulu vermir.
