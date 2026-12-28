@@ -23,7 +23,7 @@
   let mode='welcome', group='all', overview=false, flashUntil=0, accumulator=0;
   let previous=0, roundForReset=s.id, lastHud=-1, snap=true, pulse=false;
   let cameraTarget=null, frozenFrame=false;
-  let notes=[], orders=0, swaps=0, learnedRoad=false, learnedShield=false, checkedBend=false;
+  let notes=[], orders=0, swaps=0, learnedRoad=false, learnedShield=false, checkedBend=false, sawElsewhere=false;
   function logNote(note,t=s.t){
     const stamp=clock(Math.floor(t));
     if(notes.length>0 && notes.at(-1).note===note && notes.at(-1).stamp===stamp)return;
@@ -36,6 +36,10 @@
       checkedBend=true;
       logNote('Oxçu döngədə süvari görmədi',bendCheck.t);
     }
+    if(bendCheck?.elsewhere && !sawElsewhere){
+      sawElsewhere=true;
+      logNote('Oxçu süvarini başqa yerdə gördü',bendCheck.t);
+    }
     if(road && !learnedRoad){
       learnedRoad=true;
       logNote(road.viewer+' süvarini yolda gördü',road.t);
@@ -46,7 +50,7 @@
     }
   }
   function beginLog(){
-    notes=[]; orders=swaps=0; learnedRoad=learnedShield=checkedBend=false;
+    notes=[]; orders=swaps=0; learnedRoad=learnedShield=checkedBend=sawElsewhere=false;
     logNote(scenarios[s.scenario].title+' · Başlanğıc');
     observe();
   }
@@ -195,10 +199,11 @@
       const {road,shield,bendCheck}=s.intel;
       const stamp=e=>clock(Math.floor(e.t));
       const checked=bendCheck && (!road || bendCheck.t>road.t);
-      set('road',checked?stamp(bendCheck)+' · Döngədə süvari görünmədi':
+      const elsewhere=bendCheck?.elsewhere?'. Başqa yerdə göründü.':'';
+      set('road',checked?stamp(bendCheck)+' · Döngədə süvari görünmədi'+elsewhere:
         road?stamp(road)+' · Yolda süvari göründü':'Geniş yolu yoxla');
       set('clue',shield?stamp(shield)+' · '+shield.id+' atış xəttini kəsdi':
-        !road && u.id!== 'A05'?'Tab ilə oxçunun mövqeyindən bax.':
+        checked?'M ilə xəritəyə bax.':!road && u.id!== 'A05'?'Tab ilə oxçunun mövqeyindən bax.':
         road?'3 ilə süvarini seç. Q ilə saxla, E ilə irəli göndər.':'Qapı və sağ yolu müşahidə et.');
     }else {
       set('enemyTitle','Rəqib'); set('enemy',String(count('B')));

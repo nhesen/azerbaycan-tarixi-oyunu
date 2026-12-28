@@ -615,3 +615,39 @@ test('QA-123 · göstərici sahibi, yad və çatışmayan ID fərqləndirilir',(
     assert.equal(bow.ammo,7);assert.equal(s.arrows.length,1);
   }
 });
+test('QA-124 · 32 və 33 addımda döngə ilə başqa yerdəki süvari ayrı müşahidələrdir',()=>{
+  for(const n of [32,33]){
+    const g=host(()=>.75);
+    g.el('bend').onclick();g.el('go').onclick();
+    g.tap('Digit4');g.tap('KeyE');
+    for(let i=0;i<n;i++)g.tick(20);
+    g.tap('Tab');g.tick(0);
+    const {intel}=g.s, road=()=>g.el('road').textContent;
+    assert.equal(intel.road,null);
+    assert.equal(intel.seen.B06?.t,n===33 ? .66 : undefined);
+    assert.equal(intel.bendCheck?.t,g.s.t);
+    assert.match(road(),/Döngədə süvari görünmədi/);
+    assert.equal(road().includes('Başqa yerdə göründü'),n===33);
+    assert.match(g.el('clue').textContent,/A03/);
+    const note=road();
+    g.tap('KeyM');g.tick(0);
+    assert.equal(road(),note);
+    g.tap('Tab');g.tick(100);
+    assert.equal(road(),note);
+    g.tap('Escape');g.el('reset').onclick();g.tick(0);
+    assert.equal(road(),'Geniş yolu yoxla');
+  }
+});
+test('QA-124 · döngə görünmürsə başqa yerdə görünən süvari yolu açmır',()=>{
+  const g=host(()=>.75);
+  g.el('bend').onclick();g.el('go').onclick();
+  g.tap('Digit4');g.tap('KeyE');g.tick(800);g.tick(800);
+  g.tap('Tab');g.tick(0);
+  assert.equal(g.s.intel.seen.B06.viewer,'A05');
+  assert.equal(g.s.intel.seen.B06.t,1.6);
+  assert.equal(g.s.intel.bendCheck,null);
+  assert.equal(g.s.intel.road,null);
+  assert.equal(g.el('road').textContent,'Geniş yolu yoxla');
+  g.tap('KeyM');g.tick(0);
+  assert.equal(g.el('road').textContent,'Geniş yolu yoxla');
+});

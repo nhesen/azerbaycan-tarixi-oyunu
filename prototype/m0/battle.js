@@ -164,14 +164,19 @@
     const from=unit(s,s.selected);
     if (!live(from) || from.side!=='A') return;
     const sensed=sight(s);
-    // Only the checked bend, never a claim about the entire road.
-    if (s.scenario==='bend' && from.n===5 && canSeePoint(from,{x:14,y:2}) && !sensed.has('B06'))
+    // Check only the rider in the current observer's sight. A rider seen
+    // off the road can coexist with a negative observation of the bend.
+    const rider=sensed.has('B06')?unit(s,'B06'):null;
+    const onRoad=rider && contains(rider,[8,-22,20,23]);
+    if (s.scenario==='bend' && from.n===5 && !onRoad && canSeePoint(from,{x:14,y:2})) {
       s.intel.bendCheck={viewer:from.id,t:s.t};
+      if (rider) s.intel.bendCheck.elsewhere=true;
+    }
     for (const u of s.units) {
       if (u.side===from.side || !sensed.has(u.id)) continue;
       const note={x:u.x,y:u.y,t:s.t,viewer:from.id};
       s.intel.seen[u.id]=note;
-      if (u.id==='B06' && contains(u,[8,-22,20,23])) s.intel.road={...note};
+      if (u===rider && onRoad) s.intel.road={...note};
       if (from.n===5 && u.id==='B03') {
         const hit=firstHit({units:s.units.filter(v=>sensed.has(v.id))},from,u,from.id,.045).target;
         if (hit && hit.side===from.side && hit.n>=2 && hit.n<=4)

@@ -115,3 +115,13 @@
 **Qüsur və düzəliş.** A05 yayı buraxır, dərhal Tab basılır, yeni komandir sağ düyməni basır və tutma itir. Ləğv əvvəlki oxçunun atışını da silirdi. Göstərici indi basıldığı döyüşü və döyüşçünü saxlayır. `Battle.cancel(s,{battle:s.id,id:s.selected})` yalnız həmin sahibin niyyətini ləğv edir. Parametrsiz `Battle.cancel(s)` fasilədə bütün niyyətləri təmizləyir. Yad və çatışmayan göstərici nömrəsi nəzərə alınmır.
 
 **Sınaq.** `qa-handoff.test.js` əvvəl 5/7, sonra 7/7 keçdi. Siçan sınaqları ilə 15/15. Təmiz nüsxədə oyun və əlavə yeddi QA faylı ilə `node check.js` və `node check.js --release` 300/300, buraxılan 0. Chromium 141-də göstəricinin həqiqi tutması buraxılanda A01 və varis A02 üçün A05-in 7 oxu qaldı və 1 ox uçdu. A05 özü ləğv edəndə 8 ox qaldı, atış olmadı. Səhifə xətası yoxdur. Fiziki toxunma cihazı sınağı açıqdır. Növbəti iş son anda yaranan maneə və müşahidə qeydidir.
+
+## 29 dekabr · QA-124 · Döngə və süvari haqqında ayrı müşahidələr
+
+**Əsas.** `m0-game 23e2a7e`, `m0-night 6e5e87d`. Dəyişənlər `app.js`, `battle.js`, `ui-tests.js` və bu qeyd.
+
+**Təkrar.** Ehtiyat düzülüşündə 4/E, 33 addım sonra Tab. Oxçu döngəni də, kənarda dayanan B06-nı da görürdü, panel isə yenidən yolu yoxlamağı istəyirdi. İki sınaqdan biri uğursuz idi.
+
+**Həll.** Döngə müşahidə edilirsə, orada süvari görünməməsi ayrıca qeyd olunur. Həmin anda başqa yerdə görünən süvari üçün `intel.bendCheck.elsewhere` doğru olur və gediş tarixçəsində ayrıca müşahidə yaranır. Yeni məlumat yalnız oxçunun gördüyündən götürülür. 32 addımda yalnız döngə, 33 addımda hər iki xəbər görünür. 80 addımda döngə görünmədiyi üçün yol haqqında yeni xəbər yoxdur.
+
+**Yoxlama.** `node check.js` və `node check.js --release` 302/302, buraxılan 0. Chromium 141-də 32, 33 və 80 addım, xəritə, komandirə qayıdış, yekun qeydləri və beş ölçü yoxlandı. Ekran xaricində görünən əsgərin dəqiq koordinatı paneldə açılmır. Növbəti iş QA-128-də at itkisindən sonrakı yol və QA-129-da toxunan oxdur.
