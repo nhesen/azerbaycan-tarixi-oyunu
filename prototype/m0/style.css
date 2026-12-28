@@ -1,0 +1,69 @@
+:root{--paper:#f6e9ce;--ink:#0a1c21;--turq:#63e4d3;--gold:#ecc080;--soft:#b3c2be;--edge:#e8d29a42;--shade:rgba(9,25,29,.94)}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{height:100%;width:100%;margin:0;overflow:hidden;background:#112b32;color:var(--paper);font:15px/1.4 system-ui,Arial,sans-serif;user-select:none}
+#field,#cover,#hud,#vignette{position:absolute;inset:0;width:100%;height:100%}
+#field{cursor:crosshair;touch-action:none}
+#hud,#vignette{pointer-events:none}
+#vignette{background:radial-gradient(ellipse at center,transparent 57%,#03131e45 100%)}
+button{cursor:pointer;pointer-events:auto;border:1px solid var(--edge);background:#11282ce8;color:inherit;font:inherit;font-weight:600;border-radius:4px;padding:10px 14px;transition:background .14s,color .14s;white-space:nowrap}
+button:hover,button:focus-visible{background:#315155;outline:1px solid #b2e2ce}
+button:disabled{opacity:.55;cursor:default}
+button.active{color:var(--turq);background:#184144;border-color:#47938c}
+kbd{font:600 12px/1.2 system-ui,Arial,sans-serif;border:1px solid #bdd8d04d;color:#ebf0df;background:#ffffff0d;display:inline-block;border-radius:4px;padding:3px 6px;margin-right:3px;letter-spacing:.03em;text-align:center;min-width:23px}
+#cover{display:flex;align-items:center;background:linear-gradient(90deg,#06181dfc 0%,#081c21f5 23%,#091c21cf 37%,#07182210 65%);overflow:auto}
+.panel{width:min(426px,88vw);margin:auto 0 auto clamp(32px,7vw,142px);padding:26px 0}
+.seal{display:flex;align-items:center;gap:15px;color:var(--gold);font-size:12px;font-weight:750;letter-spacing:.22em}
+.seal i{width:34px;height:1px;background:currentColor}
+#topic{color:var(--turq);font-size:12px;font-weight:700;letter-spacing:.19em;margin:clamp(28px,7vh,78px) 0 2px}
+h1{font:normal clamp(46px,5.6vw,92px)/1.13 Georgia,'Times New Roman',serif;letter-spacing:-.045em;margin:0 0 18px}
+#brief{font-size:clamp(16px,1.25vw,20px);line-height:1.54;color:#e7e7d9;margin:0 0 26px;max-width:370px}
+#brief b{color:var(--gold)}
+#guide{border-top:1px solid var(--edge);padding:15px 0;border-bottom:1px solid var(--edge);max-width:355px}
+#guide>div{display:flex;align-items:center;padding:4px 0;min-height:30px}
+#guide span{margin-left:auto;font-size:14px;color:#e1e9e4}
+#buttons{display:flex;gap:10px;flex-wrap:wrap;margin-top:30px}
+#go{display:flex;justify-content:space-between;align-items:center;gap:24px;background:var(--gold);color:#142326;font-size:16px;padding:13px 19px;min-width:218px;border-color:#f4cf99}
+#go:hover{background:#ffe0aa}
+#go span{font-size:23px;line-height:1}
+#foot{font-size:13px;color:#bcc9c6;margin:14px 0 0}
+.top,#zone,.bottom,.tools,#notice{display:flex;align-items:center;position:absolute}
+.top,#zone,#notice,.bottom{left:50%;transform:translateX(-50%)}
+.top{top:14px;justify-content:center;filter:drop-shadow(0 3px 8px #0c131f44)}
+.team,.clock,#zone,.player,.actions,.swapBox,#notice{background:var(--shade);border:1px solid var(--edge);border-radius:5px}
+.team{display:flex;gap:12px;align-items:center;width:174px;padding:7px 13px;font-size:14px;white-space:nowrap}
+.team.left{border-radius:6px 0 0 6px;border-left:4px solid var(--turq)}
+.team.right{border-radius:0 6px 6px 0;border-right:4px solid #ff704a}
+.team.left b{margin-left:auto}
+.team.right b{margin-right:auto}
+.team b{font-size:20px}
+.flag{width:13px;height:18px;clip-path:polygon(0 0,100% 0,100% 100%,50% 75%,0 100%);background:var(--turq)}
+.right .flag{background:#ff704a}
+.clock{text-align:center;line-height:1.2;padding:7px 16px;min-width:112px}
+.clock strong{font-variant-numeric:tabular-nums;font-size:24px;display:block}
+.clock small{font-size:10px;letter-spacing:.12em;color:var(--gold)}
+#zone{top:82px;font-weight:600;justify-content:center;padding:7px 14px 9px;font-size:13px;white-space:nowrap;gap:8px;overflow:hidden}
+#hold{font-variant-numeric:tabular-nums;color:var(--gold)}
+#progress{position:absolute;left:0;bottom:0;height:3px;background:var(--turq)}
+.tools{top:21px;right:20px;gap:6px}
+.tools button{font-size:13px;padding:9px}
+.tools kbd{margin:0 0 0 4px}
+#notice{top:22%;opacity:0;transition:opacity .15s;padding:8px 16px;color:var(--paper);font-weight:600;max-width:90%;text-align:center}
+.bottom{bottom:16px;gap:10px;align-items:flex-end;white-space:nowrap;filter:drop-shadow(0 4px 9px #03121a55)}
+.player,.swapBox{display:flex;align-items:center;gap:12px;padding:11px 14px}
+.tag{font-weight:800;font-size:13px;color:var(--turq);border:1px solid #4d918b;border-radius:50%;display:grid;place-items:center;width:43px;height:43px}
+.player .body{min-width:125px}
+.player small,.swapBox small{font-size:12px;color:#c4d0c6}
+.hp{height:5px;border-radius:2px;background:#fff2;margin:6px 0 2px;overflow:hidden}
+.hp i{display:block;background:var(--turq);height:100%}
+.actions,.swapBox{display:flex;flex-direction:column;padding:6px;gap:5px}
+.actions div{display:flex;gap:4px}
+.actions button{font-size:13px;flex:1;padding:6px 10px}
+#groups button{padding:4px 6px;border-color:transparent;font-size:12px}
+#groups kbd{border:0;padding:1px;min-width:10px;color:var(--gold)}
+.swapBox{padding:8px 12px}
+.swapBox button{width:100%;font-size:14px;padding:7px 12px}
+#target{margin-left:6px}
+@media(max-width:950px){.team{width:135px;gap:6px;font-size:12px}.tools{right:7px}.tools kbd{display:none}.player,.swapBox{padding:8px}.tag{display:none}.bottom{gap:4px}.player .body{min-width:110px}.actions button{padding:5px}.swapBox small{display:none}.actions button,.swapBox button{font-size:12px}.team b{font-size:16px}}
+@media(max-width:700px){#cover{background:#08181fc9}.panel{margin:auto;padding:22px 0}.teamName,.flag{display:none}.team{width:auto}.tools{top:76px}.tools button{font-size:11px}.bottom{display:grid;grid-template-columns:1fr 1fr;align-items:stretch;bottom:4px}.actions{grid-column:span 2;grid-row:2}.swapBox{justify-content:center}.player strong{font-size:13px}.bottom kbd{font-size:10px}.team.left,.team.right{padding:10px 18px}#zone{top:123px}.actions button{padding:6px 4px}#guide span{font-size:12px}}
+@media(max-height:680px){.panel{padding:14px 0}#topic{margin:14px 0 0}h1{font-size:50px;margin-bottom:6px}#guide{padding:6px 0}#guide>div{padding:2px 0;min-height:24px}#buttons{margin-top:16px}#brief{margin-bottom:12px;font-size:16px}#foot{margin-top:8px}}

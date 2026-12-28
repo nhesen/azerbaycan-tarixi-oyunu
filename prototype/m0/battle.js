@@ -1,0 +1,450 @@
+// "Qala qapısı". Metres, seconds, +y north. No clock, DOM or rendering dependency.
+(() => {
+  "use strict";
+  const EPS = 1e-8;
+  const walls = [[-8,-1,-1.6,1], [1.6,-1,8,1], [-3,-6,-.75,-5]];
+  const court = [-5,5,5,13];
+  const startA = [[-4,-18],[-1,-13],[0,-13],[1,-13],[2,-16],[14,-15]];
+  const startB = [[-4,25],[1,20],[0,20],[-1,20],[-2,22],[14,21]];
+  const clamp = (v,a,b) => Math.min(b,Math.max(a,v));
+  const distance = (a,b) => Math.hypot(b.x-a.x,b.y-a.y);
+  const unit = (s,id) => s.units.find(u => u.id===id);
+  const live = u => u && u.hp > 0;
+  const ready = s => !s.result && !s.paused;
+  const time = x => Math.round(x * 1e10) / 1e10;
+  const contains = (p,r) => p.x >= r[0]-EPS && p.y >= r[1]-EPS && p.x <= r[2]+EPS && p.y <= r[3]+EPS;
+  const inZone = u => live(u) && !u.layer && contains(u,court);
+  const event = (s,type,detail) => {
+    s.events.push({t:s.t,type,...detail});
+    if (s.events.length>48) s.events.shift();
+  };
+
+  function create({bots=true}={}) {
+    const units = [];
+    for (const side of ['A','B']) {
+      (side==='A'?startA:startB).forEach(([x,y],i) => {
+        const n = i+1, mounted = n===1 || n===6;
+        const maxHp = [140,94,94,94,78,112][i];
+        units.push({id:side+'0'+n,side,n,x,y,mounted,r:mounted ? .61 : .39,
+          hp:maxHp,maxHp,dir:side==='A'?Math.PI/2:-Math.PI/2,layer:0,
+          order:'hold',ammo:n===5?8:0,draw:0,block:false,attack:0,hit:0,cool:0});
+      });
+    }
+    return {id:1,t:0,paused:false,bots,units,selected:'A01',commanders:{A:'A01',B:'B01'},
+      zone:{side:null,time:0,contested:false},arrows:[],horses:[],owner:'B',result:null,
+      events:[],serial:0,ownershipChanges:0,planStarted:false};
+  }
+
+  // A restart always uses the original scenario, not the territory from a past battle.
+  function restart(s,expectedId) {
+    if (expectedId!==s.id) return false;
+    Object.assign(s,create({bots:s.bots}),{id:expectedId+1});
+    return true;
+  }
+
+  function cancel(s) {
+    const u = unit(s,s.selected);
+    if (u) { u.draw=0; u.block=false; }
+  }
+
+  function swap(s) {
+    if (!ready(s) || !live(unit(s,s.selected))) return false;
+    const side = s.selected[0];
+    const next = s.selected===side+'05'?s.commanders[side]:side+'05';
+    if (next===s.selected || !live(unit(s,next))) return false;
+    cancel(s);
+    s.selected=next;
+    cancel(s);
+    event(s,'swap',{id:next});
+    return true;
+  }
+
+  function order(s,cmd,group='all',issuer=s.commanders.A,expectedId=s.id) {
+    if (!ready(s) || expectedId!==s.id || !['hold','advance'].includes(cmd)) return false;
+    const actor = unit(s,issuer);
+    if (!live(actor) || s.commanders[actor.side]!==issuer) return false;
+    const recipients = s.units.filter(u => u.side===actor.side && live(u) && u.id!==issuer &&
+      (group==='all' || (group==='foot' && u.n>=2 && u.n<=4) ||
+       (group==='horse' && u.n===6) || (group==='archer' && u.n===5)));
+    if (!recipients.length) return false;
+    for (const u of recipients) u.order=cmd;
+    event(s,'order',{issuer,group,cmd});
+    return true;
+  }
+
+  // Fractional entrance and exit of a sweep through a closed rectangle.
+  function clip(a,b,r,pad=0) {
+    let lo=0, hi=1;
+    for (let i=0; i<2; ++i) {
+      const v=i?a.y:a.x, d=(i?b.y:b.x)-v;
+      const min=r[i]-pad, max=r[i+2]+pad;
+      if (Math.abs(d)<EPS) { if(v<min || v>max) return null; continue; }
+      const q=(min-v)/d, h=(max-v)/d;
+      lo=Math.max(lo,Math.min(q,h)); hi=Math.min(hi,Math.max(q,h));
+      if(lo>hi) return null;
+    }
+    return [lo,hi];
+  }
+
+  function wallHit(a,b,pad=0) {
+    let first=Infinity;
+    for(const w of walls) {
+      const t=clip(a,b,w,pad);
+      if (t) first=Math.min(first,t[0]);
+    }
+    return first;
+  }
+
+  // Use the first intersection, not the distance to an object's centre.
+  function bodyHit(a,b,u,r) {
+    const x=a.x-u.x, y=a.y-u.y, dx=b.x-a.x, dy=b.y-a.y;
+    const c=x*x+y*y-r*r, len=dx*dx+dy*dy, dot=x*dx+y*dy;
+    if (c<=0) return 0;
+    const discriminant=dot*dot-len*c;
+    if (discriminant<0 || dot>0 || len<EPS) return Infinity;
+    const t=(-dot-Math.sqrt(discriminant))/len;
+    return t>=0 && t<=1?t:Infinity;
+  }
+
+  function firstHit(s,a,b,owner,pad=0) {
+    let t=wallHit(a,b), target=null;
+    for (const u of s.units) {
+      if (!live(u) || u.id===owner || (a.layer||0)!==u.layer) continue;
+      const f=bodyHit(a,b,u,u.r+pad);
+      if (f<t) {t=f; target=u;}
+    }
+    return {t,target};
+  }
+
+  const arrowLife = 1.45;
+  const arrowSpeed = power => 18 + 10*clamp(power,0,1);
+  const arrowRange = power => arrowSpeed(power)*arrowLife;
+  function shoot(s,u,power) {
+    if (!live(u) || u.n!==5 || !u.ammo || u.cool>EPS || walls.some(w=>contains(u,w))) return;
+    const speed=arrowSpeed(power);
+    u.ammo--; u.cool=.86; u.attack=.22; u.draw=0;
+    const arrow={id:++s.serial,owner:u.id,x:u.x,y:u.y,layer:u.layer,vx:Math.cos(u.dir)*speed,
+      vy:Math.sin(u.dir)*speed,damage:34+Math.round(30*power),life:arrowLife};
+    s.arrows.push(arrow);
+    event(s,'arrow',{id:u.id,serial:arrow.id,ammo:u.ammo});
+  }
+
+  function succession(s) {
+    for (const u of s.units) {
+      if (live(u) || u.fallen) continue;
+      u.fallen=true; u.draw=0; u.block=false;
+      if (u.mounted) s.horses.push({x:u.x,y:u.y,dir:u.dir,id:u.id,side:u.side});
+      event(s,'loss',{id:u.id});
+    }
+    for (const side of ['A','B']) {
+      if (live(unit(s,s.commanders[side]))) continue;
+      let next=null;
+      for (const u of s.units) if (u.side===side && live(u) && (!next || u.n<next.n)) next=u;
+      if (next) event(s,'command',{id:next.id});
+      s.commanders[side]=next?.id??null;
+    }
+    if (!live(unit(s,s.selected))) {
+      s.selected=s.commanders[s.selected?.[0] || 'A'];
+      cancel(s);
+      return true;
+    }
+    return false;
+  }
+
+  function end(s,winner,reason) {
+    if (winner && s.owner!==winner) { s.owner=winner; s.ownershipChanges++; }
+    s.result={winner,reason};
+    event(s,'result',s.result);
+  }
+
+  function zoneUpdate(s,elapsed,occupants) {
+    let a=false,b=false;
+    for (const u of occupants) if (u.side==='A') a=true; else b=true;
+    const side=a===b?null:a?'A':'B';
+    const z=s.zone;
+    z.time=side && side===z.side?Math.min(30,time(z.time+elapsed)):0;
+    if (z.side!==side || z.contested!==(a&&b)) event(s,'zone',{side,contested:a&&b});
+    z.side=side;
+    z.contested=a&&b;
+  }
+
+  function verdict(s) {
+    const {A,B}=s.commanders;
+    if (!A && !B) end(s,null,'double');
+    else if (!A || !B) end(s,A?'A':'B','loss');
+    else if (s.zone.time>=30-EPS) {s.zone.time=30; end(s,s.zone.side,'control');}
+    else if (s.t>=360-EPS) {s.t=360; end(s,null,'time');}
+  }
+
+  // Shared event boundary for live play and deterministic QA fixtures. 'release'
+  // denotes an already accepted release intent, never a side-effect of a swap.
+  function settle(s,dt=0,frame={}) {
+    if (!ready(s) || !Number.isFinite(dt) || dt<0 || (frame.id!=null && frame.id!==s.id)) return;
+    const until = Math.min(360-s.t,s.zone.side?30-s.zone.time:Infinity);
+    if (dt>until+EPS) {
+      s.t=time(s.t+until);
+      if (s.zone.side) s.zone.time=time(s.zone.time+until);
+      verdict(s);
+      return;
+    }
+    s.t=Math.min(360,time(s.t+dt));
+    for (const id of frame.kills||[]) {
+      const u=unit(s,id);
+      if (u) u.hp=0;
+    }
+    const forced=succession(s);
+    if (frame.swap && !forced) swap(s);
+    const releases=frame.releases || (frame.release?[{id:frame.release,power:1}]:[]);
+    for (const shot of releases) {
+      if (!frame.cancel) shoot(s,unit(s,shot.id),shot.power);
+    }
+    if (frame.cancel) cancel(s);
+    zoneUpdate(s,dt,s.units.filter(inZone));
+    verdict(s);
+  }
+
+  // Precompute routes between the expanded corners of D1, D2 and D3. Two
+  // clearance classes, no dynamic global path map and no hidden-unit input.
+  function navGraph(radius) {
+    const nodes=[];
+    const d=radius+.07;
+    for (const [l,b,r,t] of walls) {
+      for (const x of [l-d,r+d]) for (const y of [b-d,t+d]) {
+        if (x>=-8+radius && x<=20-radius) nodes.push({x,y});
+      }
+    }
+    const cost=nodes.map(a=>nodes.map(b=>wallHit(a,b,radius)===Infinity?distance(a,b):Infinity));
+    for (let k=0;k<nodes.length;k++) for (let i=0;i<nodes.length;i++) for (let j=0;j<nodes.length;j++)
+      cost[i][j]=Math.min(cost[i][j],cost[i][k]+cost[k][j]);
+    return {nodes,cost};
+  }
+  const walk=navGraph(.39), ride=navGraph(.61);
+  function route(u,goal) {
+    if (wallHit(u,goal,u.r-.001)===Infinity) return goal;
+    const {nodes,cost}=u.mounted?ride:walk;
+    let best=Infinity, first=goal;
+    const last=nodes.map(p=>wallHit(p,goal,u.r-.001)===Infinity?distance(p,goal):Infinity);
+    for (let i=0;i<nodes.length;i++) {
+      const p=nodes[i];
+      const len=distance(u,p);
+      if (len<.02 || wallHit(u,p,u.r-.001)!==Infinity) continue;
+      for (let j=0;j<nodes.length;j++) {
+        const total=len+cost[i][j]+last[j];
+        if (total<best) { best=total; first=p; }
+      }
+    }
+    return first;
+  }
+
+  function canStand(s,u,x,y) {
+    const r=u.r;
+    if (x < -8+r || x > 20-r || y < -26+r || y > 30-r) return false;
+    if (walls.some(w=>x>=w[0]-r && x<=w[2]+r && y>=w[1]-r && y<=w[3]+r)) return false;
+    return !s.horses.some(h=>{
+      // QA §5.3. A centred loose horse leaves just 1 m on each side
+      // in the 3.2 m gate. Require the passing clearance, not only body width.
+      const narrow=Math.abs(h.x)<=1.6 && Math.abs(h.y)<=1;
+      const minimum=r+(narrow ? .91 : .75);
+      const next=Math.hypot(x-h.x,y-h.y);
+      // A mount may appear beside another person. Allow them to back out.
+      return next<minimum && next<=distance(u,h)+EPS;
+    });
+  }
+
+  function move(s,u,dx,dy) {
+    if (canStand(s,u,u.x+dx,u.y+dy)) {u.x+=dx; u.y+=dy;}
+    else if (dx && canStand(s,u,u.x+dx,u.y)) u.x+=dx;
+    else if (dy && canStand(s,u,u.x,u.y+dy)) u.y+=dy;
+  }
+
+  function separate(s,alive) {
+    for (let i=0;i<alive.length;i++) for(let j=i+1;j<alive.length;j++) {
+      const u=alive[i], v=alive[j], d=distance(u,v);
+      const overlap=u.r+v.r-d;
+      if (overlap<=0 || u.layer!==v.layer) continue;
+      const dx=d>EPS?(v.x-u.x)/d:1, dy=d>EPS?(v.y-u.y)/d:0;
+      const a=u.id===s.selected ? .18 : v.id===s.selected ? .82 : .5;
+      move(s,u,-dx*overlap*a,-dy*overlap*a);
+      move(s,v,dx*overlap*(1-a),dy*overlap*(1-a));
+    }
+  }
+
+  function nearest(s,u,range) {
+    let enemy=null;
+    for (const v of s.units) {
+      if (!live(v) || u.side===v.side || u.layer!==v.layer) continue;
+      const d=distance(u,v);
+      if (d>range || wallHit(u,v)!==Infinity) continue;
+      enemy=v; range=d;
+    }
+    return enemy;
+  }
+
+  const reach = u => u.mounted?2.22:1.65;
+  function bot(s,u) {
+    const bow=u.n===5 && u.ammo>0;
+    const advancing=u.order==='advance' || (u.id===s.commanders.B && s.planStarted);
+    const threat=nearest(s,u,bow?19:advancing?6:2.7);
+    let goal=null, attack=false, block=false, aim;
+    if (threat) {
+      const d=distance(u,threat);
+      aim=Math.atan2(threat.y-u.y,threat.x-u.x);
+      const clear=firstHit(s,u,threat,u.id,.06).target===threat;
+      if (bow && d>2 && clear) {
+        attack=u.draw<.72;
+      } else if (d<=reach(u) && clear) {
+        // Each fighter's cadence is different but repeatable.
+        block=u.cool>.45 && (s.t+u.n*.51)%2.2<1.24;
+        attack=!block;
+      } else if (advancing && (!bow || d<3)) {
+        goal=threat;
+      }
+    }
+    if (advancing && !goal && !attack && !block && !(bow && u.draw>0)) {
+      const dest=[[0,10],[-1.6,8],[0,8],[1.6,8],[-3,u.side==='A'?5.8:12.2],[3.6,9]][u.n-1];
+      goal={x:dest[0],y:dest[1]};
+      // A mounted relief force and its leader take the eastern road.
+      if (u.mounted && u.y<2) {
+        if (u.x<10) goal={x:14,y:Math.min(u.y,-8)};
+        else goal={x:14,y:4};
+      }
+    }
+    let dx=0,dy=0;
+    if (goal && distance(u,goal)>.18) {
+      const point=route(u,goal);
+      let ang=Math.atan2(point.y-u.y,point.x-u.x);
+      // Slide around a grounded rider's mount instead of pushing through it.
+      for (const h of s.horses) {
+        const span=distance(u,h);
+        if (span>u.r+1.6) continue;
+        const delta=Math.atan2(h.y-u.y,h.x-u.x)-ang;
+        if(Math.cos(delta)>0 && Math.abs(Math.sin(delta))*span<u.r+.8)
+          ang+=(Math.sin(delta)>=0?-1:1)*1.14;
+      }
+      dx=Math.cos(ang); dy=Math.sin(ang);
+      aim=ang;
+    }
+    return {dx,dy,aim,attack,block,cancel:bow && !attack && u.draw<.72};
+  }
+
+  function drive(s,u,dt,input,player,releases,swings) {
+    u.cool=Math.max(0,u.cool-dt); u.attack=Math.max(0,u.attack-dt); u.hit=Math.max(0,u.hit-dt);
+    const dx=input.dx||0,dy=input.dy||0;
+    const d=Math.hypot(dx,dy);
+    const face=Number.isFinite(input.aim)?input.aim:null;
+    if (face!==null) u.dir=face;
+    else if (player && input.attack) {
+      const target=nearest(s,u,u.n===5?22:reach(u)+.75);
+      if (target) u.dir=Math.atan2(target.y-u.y,target.x-u.x);
+      else if (d) u.dir=Math.atan2(dy,dx);
+    } else if (d && !u.draw) u.dir=Math.atan2(dy,dx);
+
+    u.block=!!input.block && !u.attack;
+    const bow=u.n===5 && u.ammo>0;
+    if (u.block || input.cancel) u.draw=0;
+    else if (bow && (!input.attack || u.draw || player || !nearest(s,u,2))) {
+      if (input.attack && u.cool<=EPS) u.draw=Math.min(1,u.draw+dt);
+      if (!input.attack && u.draw>0) {
+        releases.push({id:u.id,power:u.draw});
+        u.draw=0;
+      }
+    } else if (input.attack && u.cool<=EPS) {
+      u.attack=.24; u.cool=player ? .61 : u.mounted ? 1.22 : 1.05;
+      swings.push(u);
+    }
+
+    if (d) {
+      const speed=(u.mounted?5.9:3.45)*(u.block ? .48 : u.draw ? .56 : 1);
+      const k=speed*dt/Math.max(1,d);
+      move(s,u,dx*k,dy*k);
+    }
+  }
+
+  // Read block normals and targets before applying any damage. Friendly shields
+  // and stone interrupt a strike even when no damage is registered.
+  function impact(s,hits,id,target,amount,vx,vy,t) {
+    if (!target || target.side===id[0]) return;
+    const dot=Math.cos(target.dir)*vx+Math.sin(target.dir)*vy;
+    if (target.block && dot<-.32*Math.hypot(vx,vy)) {
+      event(s,'block',{t,id:target.id,from:id});
+      return;
+    }
+    hits.set(target,(hits.get(target)||0)+amount);
+    event(s,'hit',{t,id:target.id,from:id,amount});
+  }
+
+  function combat(s,dt,swings,contactTime) {
+    const hits=new Map();
+    for (const u of swings) {
+      const dx=Math.cos(u.dir)*reach(u), dy=Math.sin(u.dir)*reach(u);
+      const {target}=firstHit(s,u,{x:u.x+dx,y:u.y+dy},u.id,.19);
+      impact(s,hits,u.id,target,u.mounted?39:u.n===5?21:29,dx,dy,contactTime);
+    }
+    s.arrows=s.arrows.filter(a=>{
+      const flight=Math.min(dt,a.life);
+      const next={x:a.x+flight*a.vx,y:a.y+flight*a.vy};
+      const {t,target}=firstHit(s,a,next,a.owner,.045);
+      if (t<=1) {
+        impact(s,hits,a.owner,target,a.damage,a.vx,a.vy,contactTime);
+        return false;
+      }
+      a.x=next.x; a.y=next.y; a.life-=dt;
+      return a.life>0 && contains(a,[-8,-26,20,30]);
+    });
+    for (const [u,damage] of hits) {u.hp=Math.max(0,u.hp-damage); u.hit=.18;}
+  }
+
+  // Split at court crossings to keep a grazing incursion from going unnoticed
+  // between samples. The final instant is reserved for simultaneous casualties.
+  function crossings(s,dt,paths) {
+    const windows=[], cuts=[];
+    for (const [from,u] of paths) {
+      if (u.layer) continue;
+      const span=clip(from,u,court);
+      if (!span) continue;
+      windows.push({u,lo:span[0],hi:span[1]});
+      if (span[0]>EPS && span[0]<1-EPS) cuts.push(span[0]);
+      if (span[1]<1-EPS) cuts.push(span[1]);
+    }
+    let f=0;
+    for (const k of [...new Set(cuts)].sort((a,b)=>a-b)) {
+      const occupants=windows.filter(w=>w.lo<=k && w.hi>=k).map(w=>w.u);
+      const elapsed=(k-f)*dt;
+      s.t=time(s.t+elapsed);
+      zoneUpdate(s,elapsed,occupants);
+      verdict(s);
+      if (s.result) return 0;
+      zoneUpdate(s,0,windows.filter(w=>w.lo<=k && w.hi>k).map(w=>w.u));
+      f=k;
+    }
+    return dt*(1-f);
+  }
+
+  function tick(s,dt,input) {
+    if (s.bots && !s.planStarted && s.t>=2.2) {
+      s.planStarted=true;
+      order(s,'advance','all',s.commanders.B);
+    }
+    const alive=s.units.filter(live), paths=alive.map(u=>[{x:u.x,y:u.y},u]);
+    const releases=[], swings=[];
+    const intents=alive.map(u=>u.id===s.selected?input:s.bots?bot(s,u):{cancel:true});
+    for(let i=0;i<alive.length;i++) drive(s,alive[i],dt,intents[i],alive[i].id===s.selected,releases,swings);
+    separate(s,alive); separate(s,alive);
+    const left=crossings(s,dt,paths);
+    if (s.result) return;
+    combat(s,dt,swings,time(s.t+left));
+    settle(s,left,{releases});
+  }
+
+  function step(s,dt,input={}) {
+    if (!ready(s) || !Number.isFinite(dt) || dt<=0 || (input.id!=null && input.id!==s.id)) return;
+    while (dt>EPS && !s.result) {
+      const delta=Math.min(.02,dt,360-s.t,s.zone.side?30-s.zone.time:Infinity);
+      if (delta<=EPS) {verdict(s); break;}
+      tick(s,delta,input);
+      dt-=delta;
+    }
+  }
+
+  globalThis.Battle={create,step,settle,order,swap,cancel,restart,inZone,firstHit,arrowRange};
+})();

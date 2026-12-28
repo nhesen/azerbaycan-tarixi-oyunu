@@ -1,0 +1,40 @@
+# Qala qapısı
+
+Müasir Bakıdan ilhamlanan bədii məkanda atlı sərkərdəni və oxçunu idarə et. Meydanı 30 saniyə tək saxla və ya rəqibin bütün döyüşçülərini sıradan çıxar. Hər orduda altı döyüşçü və iki at var. Qarşılaşma ən çox altı dəqiqə çəkir.
+
+**Oynamaq üçün** [Qala_Qapisi_M0.html](Qala_Qapisi_M0.html) faylını “Download raw file” ilə kompüterə endir, sonra brauzerdə aç. Oyun klaviatura və siçan üçün hazırlanıb. İnternet, hesab və əlavə paket tələb etmir. Mənbə qovluğunu bütöv endirmisənsə, `index.html` də açılır.
+
+## İdarəetmə
+
+| Düymə | Əməl |
+| --- | --- |
+| W A S D və ya oxlar | İdarə etdiyin döyüşçünü hərəkət etdir |
+| 1, 2, 3, 4 | Bütün dəstələri, piyadaları, süvarini və ya oxçunu seç |
+| Q / E | Seçilən dəstəyə mövqeyi saxlamaq və ya irəliləmək əmri ver |
+| Tab | Oxçuya keç və ya cari komandirə qayıt |
+| Boşluq | Yaxın hədəfə hücum et. Oxçuda yayı gər, buraxanda at |
+| Siçanın sol düyməsi | İstiqaməti özün seçərək hücum et |
+| Shift və ya siçanın sağ düyməsi | Zərbəni ön tərəfdən blok et və ya yayı endir |
+| M | Ümumi xəritə ilə yaxın görünüş arasında keç |
+| Esc və ya P | Fasilə ver, davam et və ya menyudan yenidən başla |
+
+**İlk gediş.** Piyadaları dar qapıya, süvarini sağdakı yola göndər. Oxçuya keç. Xəttin üzərindəki sarı işarə daş və ya dostun atışa mane olduğunu göstərir. Açıq mövqe tap və ya komandirə qayıdıb əmri dəyiş. Ox atmadan da qalib gəlmək mümkündür.
+
+Rəqib meydana girəndə və ya meydan boşalanda sayğac sıfırlanır. 330-cu saniyədə tək nəzarət başlayıb son ana qədər pozulmasa, 360-da qələbə alınır. Eyni anda iki tam itki qalibsiz nəticədir. Komandir itiriləndə sağ qalan ən kiçik nömrəli döyüşçü səlahiyyəti götürür. Təkrar ilkin B sahibliyi ilə yeni döyüş açır.
+
+## Təkrar yoxlama
+
+Node.js ilə bu qovluqda işə sal.
+
+```sh
+node build.js
+node --test tests.js ui-tests.js
+```
+
+- `battle.js` sabit addımlı simulyasiyanı, əmrləri, yerli rəqibi və yekunu hesablayır.
+- `world.js` bütün səhnəni Canvas ilə çəkir. Kənar model, tekstura və ya şrift yükləmir.
+- `app.js`, `style.css` və `index.html` idarəetməni, kameranı və ekranı birləşdirir.
+- `build.js` mənbələrdən müstəqil HTML yaradır. Hər mənbə dəyişikliyindən sonra yenidən yığ.
+- `tests.js` qaydaları və bütöv qarşılaşmaları yoxlayır. `ui-tests.js` yığılmış HTML-in skriptlərini sadələşdirilmiş DOM mühitində işlədir. Canlı brauzer və cihaz ayrıca sınanmalıdır.
+
+Bu, taktikanı yuxarıdan görünüşdə yoxlayan ilkin sınaqdır. Hədəf PC mühərriki üzrə qərar açıqdır. [Qərarlar](../../docs/decisions/M0.md) · [M0 yoxlaması](../../docs/qa/M0_QA_Decision_v1.md) · [Sınaq nəticələri və davam](DAVAM.md)

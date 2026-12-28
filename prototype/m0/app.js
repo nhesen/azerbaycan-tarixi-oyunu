@@ -1,0 +1,218 @@
+// Browser controls are deliberately kept out of the deterministic rules.
+(() => {
+  'use strict';
+  const $ = id => document.getElementById(id);
+  const field = $('field'), ctx = field.getContext('2d',{alpha:false});
+  const groups = [...document.querySelectorAll('[data-group]')];
+  const commands = [...document.querySelectorAll('[data-order]')];
+  const roles = ['', 'Atlı sərkərdə','Piyada','Piyada','Piyada','Oxçu','Süvari'];
+  const names = {all:'Bütün dəstələr',foot:'Piyadalar',horse:'Süvari',archer:'Oxçu'};
+  const keys = new Set(), mouse = {left:false,right:false,x:0,y:0};
+  const s = Battle.create(), view={w:0,h:0,x:0,y:0,scale:1,time:0};
+  const unit = id => s.units.find(u=>u.id===id);
+  const chosen = () => unit(s.selected);
+  const count = side=>s.units.filter(u=>u.side===side && u.hp>0).length;
+  const clock = sec=>[Math.floor(sec/60),sec%60].map(n=>('0'+n).slice(-2)).join(':');
+  const set=(id,value)=>{if($(id).textContent!==value)$(id).textContent=value;};
+  let mode='welcome', group='all', overview=false, flashUntil=0, accumulator=0;
+  let previous=0, roundForReset=s.id, lastHud=-1, snap=true, pulse=false;
+  let cameraTarget=null;
+  const fixed=.02;
+  function fit(){
+    const dpr=Math.min(devicePixelRatio||1,2);
+    view.w=innerWidth; view.h=innerHeight;
+    field.width=Math.round(view.w*dpr); field.height=Math.round(view.h*dpr);
+    ctx.setTransform(dpr,0,0,dpr,0,0);
+    snap=true;
+  }
+  function flash(msg){
+    set('notice',msg);
+    $('notice').style.opacity=1;
+    flashUntil=s.t+1.8;
+  }
+  function clear(){
+    keys.clear(); mouse.left=mouse.right=mouseAim=pulse=pointerPulse=false;
+    Battle.cancel(s); accumulator=0;
+  }
+  function panel(next){
+    mode=next;
+    s.paused=mode!=='play';
+    clear();
+    $('cover').hidden=mode==='play';
+    $('hud').hidden=mode!=='play';
+    $('guide').hidden=mode==='end';
+    $('reset').hidden=mode!=='pause';
+    if(mode==='play'){
+      document.activeElement?.blur();
+      if(!s.t)flash('1–4 ilə dəstə seç. E ilə irəli göndər.');
+      lastHud=-1;
+      updateHud();
+      return;
+    }
+    roundForReset=s.id;
+    if(mode==='pause'){
+      set('topic','DÖYÜŞ '+s.id+'   /   '+clock(Math.ceil(360-s.t)));
+      set('title','Fasilə');
+      set('brief','1–4 ilə dəstəni seç. M ilə xəritəyə bax. Siçanın sol düyməsi ilə nişan alıb hücum et.');
+      $('go').innerHTML='Davam et <span>→</span>';
+      set('foot','Esc ilə döyüşə qayıt');
+    }else if(mode==='end'){
+      const {winner,reason}=s.result;
+      set('topic','DÖYÜŞ '+s.id+'   /   '+clock(Math.floor(s.t)));
+      set('title',winner==='A'?'Qələbə':winner==='B'?'Məğlubiyyət':'Heç-heçə');
+      const who=winner==='A'?'Sənin ordun':'Rəqib';
+      set('brief',({time:'Altı dəqiqə başa çatdı. Meydanın sahibi dəyişmədi.',
+        double:'Hər iki ordu eyni anda sıradan çıxdı.',
+        control:who+' meydanı 30 saniyə fasiləsiz nəzarətdə saxladı.',
+        loss:who+' qarşı tərəfin bütün döyüşçülərini sıradan çıxardı.'})[reason]);
+      $('go').innerHTML='Yenidən başla <span>→</span>';
+      set('foot','Sağ qalanlar   ·   Sənin ordun '+count('A')+'   /   Rəqib '+count('B'));
+    }
+  }
+  function reset(){
+    if(!['pause','end'].includes(mode) || !Battle.restart(s,roundForReset))return;
+    overview=false; snap=true; group='all'; panel('play');
+  }
+  function start(){
+    if(mode==='end')return reset();
+    if(mode==='welcome')snap=true;
+    if(mode!=='play')panel('play');
+  }
+  function swap(){
+    const success=Battle.swap(s);
+    if(success){
+      clear(); snap=true; overview=false;
+      flash(s.selected===s.commanders.A?'Komandirə qayıtdın':'Oxçu · Yayı gər və burax');
+    } else if(s.commanders.A===s.selected && s.selected==='A05'){
+      flash('Komandir sənsən. Kamera yerində qalır.');
+    } else flash('Oxçu sıradan çıxıb');
+    updateHud();
+  }
+  function issue(cmd){
+    if(Battle.order(s,cmd,group)){
+      flash(names[group]+' · '+(cmd==='hold'?'Mövqeyi saxla':'İrəlilə'));
+    } else flash(count('A')===1?'Əmr alacaq başqa döyüşçü qalmayıb.':'Bu dəstədə əmr alacaq döyüşçü yoxdur.');
+    updateHud();
+  }
+  function toggleMap(){overview=!overview; snap=true; updateHud();}
+  function updateHud(){
+    lastHud=s.t;
+    const u=chosen();
+    if(!u || mode!=='play')return;
+    set('round','DÖYÜŞ '+String(s.id).padStart(2,'0'));
+    set('clock',clock(Math.ceil(Math.max(0,360-s.t)-1e-7)));
+    set('ally',String(count('A'))); set('enemy',String(count('B')));
+    set('status',s.zone.contested?'Meydan uğrunda mübarizə':s.zone.side==='A'?'Meydan səndədir':s.zone.side==='B'?'Meydan rəqibdədir':'Meydan boşdur');
+    set('hold',s.zone.side?s.zone.time.toFixed(1).replace('.',',')+' / 30 s':'');
+    $('progress').style.width=(s.zone.time/30*100)+'%';
+    $('progress').style.background=s.zone.side==='B'?'#ed6543':'#63e4d3';
+    set('unitTag',u.id);
+    set('role',roles[u.n]+(u.n!==1 && u.id===s.commanders.A?' · Komandir':''));
+    $('bar').style.width=(100*u.hp/u.maxHp)+'%';
+    set('stats',u.hp+' / '+u.maxHp+(u.n===5?'    ·    '+u.ammo+' ox':'')+(u.block?'    ·    Blok':''));
+    const archer=u.n===5;
+    set('target',archer?(s.commanders.A===s.selected?'Komandir sənsən':'Komandirə qayıt'):unit('A05').hp>0?'Oxçuya keç':'Oxçu sıradan çıxıb');
+    $('swap').disabled=(!archer && unit('A05').hp<=0);
+    set('tip',archer && u.ammo?(u.draw?'Gərilmə '+Math.round(100*u.draw)+'% · Burax':'Boşluq · Yayı gər və burax'):'Boşluq · Zərbə　 Shift · Blok');
+    $('map').classList.toggle('active',overview);
+    for(const b of groups)b.classList.toggle('active',b.dataset.group===group);
+    const receivers=s.units.filter(x=>x.hp>0 && x.side==='A' && x.id!==s.commanders.A &&
+      (group==='all'||(group==='foot' && x.n>=2 && x.n<=4)||(group==='horse' && x.n===6)||(group==='archer'&&x.n===5)));
+    for(const b of commands)b.classList.toggle('active',receivers.length>0 && receivers.every(x=>x.order===b.dataset.order));
+    if(count('A')===1)set('tip','Başqa döyüşçü qalmayıb');
+    if(s.t>=flashUntil)$('notice').style.opacity=0;
+  }
+  $('go').onclick=start;
+  $('reset').onclick=reset;
+  $('pause').onclick=()=>panel('pause');
+  $('swap').onclick=swap;
+  $('map').onclick=toggleMap;
+  groups.forEach(b=>b.onclick=()=>{group=b.dataset.group;updateHud();});
+  commands.forEach(b=>b.onclick=()=>issue(b.dataset.order));
+  document.querySelectorAll('button').forEach(b=>b.addEventListener('mousedown',e=>e.preventDefault()));
+  const down=(...codes)=>codes.some(k=>keys.has(k));
+  addEventListener('keydown',e=>{
+    if(e.ctrlKey || e.altKey || e.metaKey)return;
+    const key=e.code;
+    if(mode!=='play'){
+      if(e.repeat)return;
+      if(key==='Escape' && mode==='pause')start();
+      else if(key==='Enter' && document.activeElement?.tagName!=='BUTTON')start();
+      return;
+    }
+    if(['Space','Tab','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Enter'].includes(key))e.preventDefault();
+    if(e.repeat)return;
+    keys.add(key);
+    if(key==='Space')pulse=true;
+    if(key==='Escape' || key==='KeyP')panel('pause');
+    else if(key==='Tab')swap();
+    else if(key==='KeyM')toggleMap();
+    else if(key==='KeyQ')issue('hold');
+    else if(key==='KeyE')issue('advance');
+    else if(/^Digit[1-4]$/.test(key)){group=groups[Number(key.at(-1))-1].dataset.group;updateHud();}
+  });
+  addEventListener('keyup',e=>keys.delete(e.code));
+  addEventListener('blur',()=>{if(mode==='play')panel('pause');});
+  document.addEventListener('visibilitychange',()=>{if(document.hidden && mode==='play')panel('pause');});
+  field.oncontextmenu=e=>e.preventDefault();
+  function pointer(e){mouse.x=e.clientX; mouse.y=e.clientY;}
+  field.addEventListener('pointerdown',e=>{
+    if(mode!=='play')return;
+    pointer(e); field.setPointerCapture(e.pointerId);
+    if(e.button===0)mouse.left=pulse=pointerPulse=true;
+    if(e.button===2)mouse.right=true;
+  });
+  field.addEventListener('pointermove',pointer);
+  field.addEventListener('pointerup',e=>{pointer(e);mouse.left=!!(e.buttons&1);mouse.right=!!(e.buttons&2);});
+  field.addEventListener('pointercancel',clear);
+  function advance(){
+    const u=chosen(), aiming=mouse.left||mouse.right||pointerPulse||u.draw>0 && !down('Space') && mouseAim;
+    const p=World.unproject(mouse.x,mouse.y,view);
+    const input={
+      dx:Number(down('KeyD','ArrowRight'))-Number(down('KeyA','ArrowLeft')),
+      dy:Number(down('KeyW','ArrowUp'))-Number(down('KeyS','ArrowDown')),
+      attack:mouse.left || down('Space') || pulse, block:mouse.right || down('ShiftLeft','ShiftRight'),
+      aim:aiming?Math.atan2(p.y-u.y,p.x-u.x):undefined
+    };
+    mouseAim=mouse.left||pointerPulse; pulse=pointerPulse=false;
+    const before=s.commanders.A;
+    Battle.step(s,fixed,input);
+    if(s.result)panel('end');
+    else {
+      if(u.id!==s.selected){clear();snap=true;flash('İdarə komandirə keçdi · '+s.commanders.A);}
+      if(before!==s.commanders.A)flash('Yeni komandir · '+s.commanders.A);
+      if(s.t-lastHud>=.08) updateHud();
+    }
+  }
+  let mouseAim=false, pointerPulse=false;
+  function frame(now){
+    const dt=previous?Math.max(0,(now-previous)/1000):0;
+    previous=now;
+    if(mode==='play'){
+      // A stalled browser must not silently skip the player's input window.
+      if(dt>1)panel('pause');
+      else accumulator+=dt;
+      while(accumulator>=fixed && mode==='play'){accumulator-=fixed; advance();}
+    }
+    if(mode==='play'||mode==='welcome')view.time+=Math.min(dt,.1);
+    const u=chosen();
+    let x=5,y=2,scale=Math.min(view.w/34,Math.max(6,(view.h-190)/41));
+    if(mode==='welcome'){
+      scale=Math.max(view.w/76,view.h/38);
+      x=1-view.w*.184/scale; y=-.7;
+    }else if(!overview && u){
+      scale=Math.min(54,Math.max(14,Math.min(view.h/22,view.w/32)))*(u.n===5?1.18:1);
+      x=Math.max(u.x-view.w*.26/scale,Math.min(u.x+view.w*.26/scale,Math.min(10,Math.max(2,u.x*.65+1))));
+      y=Math.min(28,u.y+Math.min(3.2,view.h/(8*scale)));
+    }
+    const ease=snap||cameraTarget!==s.selected?1:1-Math.exp(-dt*9);
+    cameraTarget=s.selected; snap=false;
+    view.x+=(x-view.x)*ease; view.y+=(y-view.y)*ease; view.scale+=(scale-view.scale)*ease;
+    World.draw(ctx,s,view);
+    requestAnimationFrame(frame);
+  }
+  fit();
+  addEventListener('resize',fit);
+  panel('welcome');
+  requestAnimationFrame(frame);
+})();

@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="az">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Qala qapısı · M0</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="field" aria-label="Qala qapısı döyüş meydanı"></canvas>
+<div id="vignette"></div>
+<svg width="0" height="0" style="position:absolute" xmlns="http://www.w3.org/2000/svg">
+<symbol id="gate" viewBox="0 0 48 52">
+<path d="M24 2 45 10V32L24 50 3 32V10Z" fill="none" stroke="currentColor" stroke-width="1.6"/>
+<path d="M10 15h3v3h3v-3h3v6h10v-6h3v3h3v-3h3v16L29 38V28l-5-4-5 4v10l-9-7z" fill="currentColor"/><path d="M24 9l3 5-3 5-3-5Z" fill="currentColor"/>
+</symbol>
+</svg>
+<main id="hud" hidden>
+<section class="top">
+<div class="team left"><span class="flag"></span><span class="teamName">Sənin ordun</span> <b id="ally">6</b></div>
+<div class="clock"><small id="round">DÖYÜŞ 01</small><strong id="clock">06:00</strong></div>
+<div class="team right"><b id="enemy">6</b> <span class="teamName">Rəqib</span><span class="flag"></span></div>
+</section>
+<div id="zone"><span id="status">Meydan boşdur</span><span id="hold"></span><i id="progress"></i></div>
+<aside class="tools"><button id="map">Xəritə <kbd>M</kbd></button><button id="pause" aria-label="Fasilə">Ⅱ <kbd>Esc</kbd></button></aside>
+<div id="notice" role="status"></div>
+<div class="bottom">
+<section class="player"><div class="tag" id="unitTag">A01</div><div class="body"><strong id="role"></strong><div class="hp"><i id="bar"></i></div><small id="stats"></small></div></section>
+<section class="actions">
+<div id="groups">
+<button data-group="all"><kbd>1</kbd> Hamı</button><button data-group="foot"><kbd>2</kbd> Piyada</button><button data-group="horse"><kbd>3</kbd> Süvari</button><button data-group="archer"><kbd>4</kbd> Oxçu</button>
+</div>
+<div class="commands"><button data-order="hold"><kbd>Q</kbd> Mövqeyi saxla</button><button data-order="advance"><kbd>E</kbd> İrəlilə</button></div>
+</section>
+<section class="swapBox"><button id="swap"><kbd>Tab</kbd><span id="target">Oxçuya keç</span></button><small id="tip">Boşluq · Zərbə　 Shift · Blok</small></section>
+</div>
+</main>
+<div id="cover">
+<section class="panel">
+<div class="seal"><svg width="38" height="42"><use href="#gate"/></svg>AZƏRBAYCAN <i></i> M0</div>
+<div id="topic">BAKI &nbsp; / &nbsp; BƏDİİ DÖYÜŞ</div>
+<h1 id="title">Qala qapısı</h1>
+<p id="brief">Meydanı <b>30 saniyə</b> tək saxla və ya rəqibin bütün döyüşçülərini sıradan çıxar.</p>
+<div id="guide">
+<div><kbd>W A S D</kbd><span>Hərəkət</span></div>
+<div><kbd>Q</kbd> <kbd>E</kbd><span>Saxla və irəlilə</span></div>
+<div><kbd>Tab</kbd><span>Oxçu və komandir arasında keç</span></div>
+<div><kbd>Boşluq</kbd><span>Vur və ya yayı gərib burax</span></div>
+<div><kbd>Shift</kbd><span>Blok et və ya yayı endir</span></div>
+</div>
+<div id="buttons"><button id="go">Döyüşə başla <span>→</span></button><button id="reset" hidden>Yenidən başla</button></div>
+<p id="foot">6-ya 6 &nbsp; · &nbsp; Yerli rəqib &nbsp; · &nbsp; 6 dəqiqə</p>
+</section>
+</div>
+<script src="battle.js"></script>
+<script src="world.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
