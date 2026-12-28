@@ -52,6 +52,10 @@
       kind:raw.kind, observed, sent, received, private:!!raw.private};
     if (raw.kind==='sound' && ['west','centre','east'].includes(raw.sector))
       return {...report,sector:raw.sector};
+    // A foot unit reports only its own blocked approach. Do not retain the
+    // mount's position, rider identity, affiliation or other road traffic.
+    if (raw.kind==='passage' && /^[AB]0[234]$/.test(raw.observer) &&
+        raw.event==='Q1_'+raw.observer) return report;
     if (raw.kind!=='sight' || !Number.isFinite(raw.x) || !Number.isFinite(raw.y)) return null;
     const x=precision(raw.x), y=precision(raw.y), layer=raw.layer===undefined?0:raw.layer;
     if (!Number.isFinite(x) || !Number.isFinite(y) || !Number.isSafeInteger(layer) || layer<0) return null;
@@ -89,7 +93,7 @@
     }
     return [...events.values()].map(({latest,witnesses,reports})=>{
       const age=precision(t-latest.observed);
-      const base=latest.kind==='sight' ? .75 : .30;
+      const base=latest.kind==='sound' ? .30 : .75;
       // Independent witnesses are distinct from reports confirming the
       // current position. Old, conflicting messages cannot revive a threat.
       const confirmed=new Set(reports.filter(r=>latest.observed-r.observed<=2 &&
@@ -137,7 +141,12 @@
     // send infantry too, unless a second line remains visible behind them.
     const rear=sightings.find(r=>r.rear &&
       input.t-r.observed<=(input.bowAdvancing===true && previousReserve===r.id?5:3));
-    const wait=zone.time<4 && input.nearFront!==true && !recipients.includes(side+'06') && (court.length===2 || rear);
+    // A detour already costs time. Release the foot group immediately;
+    // each marcher still uses Battle's own local route and visibility.
+    const detouring=memory.some(r=>r.kind==='passage' && recipients.includes(r.observer) &&
+      input.t-r.observed<=3);
+    const wait=!detouring && zone.time<4 && input.nearFront!==true &&
+      !recipients.includes(side+'06') && (court.length===2 || rear);
     return {reserve:rear?.id??null,stagger:wait?court.slice(0,2).map(r=>r.id):null};
   }
 
@@ -239,6 +248,15 @@
       rules.wallHit(observer,p)===Infinity;
   }
 
+  function gateClosed(rules,state,observer) {
+    if (observer.n<2 || observer.n>4 || observer.layer || observer.y> -1 ||
+        observer.y< -6 || Math.abs(observer.x)>2.8) return false;
+    // Q1 half-width 1.60, foot radius .39, horse clearance .91. If the
+    // widest possible side gap still cannot fit a foot unit, both sides fail.
+    return state.horses.some(h=>seesPoint(rules,observer,h) &&
+      Math.abs(h.y)<=1 && 1.6+Math.abs(h.x)<=2*observer.r+.91+1e-9);
+  }
+
   function connect(rules,state,side='B') {
     const source=state, battle=state.id;
     const relay=create({battle,side});
@@ -256,13 +274,16 @@
       priorLeader=leader;
       for (const observer of own) {
         if (handoff && observer.id!==leader) continue;
+        const direct=observer.id===leader, observed=state.t;
+        const received=direct?observed:Math.round((observed+2)*1e10)/1e10;
+        if (gateClosed(rules,state,observer))
+          relay.submit({battle,observer:observer.id,kind:'passage',event:'Q1_'+observer.id,
+            id:observer.id+'_Q1_'+t+(direct?'_own':''),observed,sent:observed,received,private:direct});
         for (const target of state.units) {
           if (target.side===side || !rules.visible(state,observer,target)) continue;
-          const direct=observer.id===leader;
-          const observed=state.t;
           relay.submit({battle,observer:observer.id,kind:'sight',event:target.id,
             id:observer.id+'_'+target.id+'_'+t+(direct?'_own':''),x:target.x,y:target.y,layer:target.layer,
-            observed,sent:observed,received:direct?observed:Math.round((observed+2)*1e10)/1e10,private:direct});
+            observed,sent:observed,received,private:direct});
         }
       }
       const captain=own.find(u=>u.id===leader);
