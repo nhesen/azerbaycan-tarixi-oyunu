@@ -95,3 +95,15 @@
 **Yoxlama.** Təmiz qovluqda `node check.js` və `node check.js --release` 258/258, buraxılan 0. Chromium 141-də 640×480 ölçüdə xəbərdarlıq görünür. İdarə olunan saatla 38,20 s-də kadr gəlməyən 200 və 5000 ms fasilədən sonra 20 ms oyun vaxtı əlavə etdik. Davamda 38,22 s, yeni döyüşdə 0,02 s alındı, heç birində qələbə və təkrar fasilə olmadı. 12 brauzer qrupu və iki taktikanın gedişləri də keçdi. Bu sınaqlar fiziki cihazın yuxu rejimini ölçmür.
 
 **Növbəti iş.** Q1 bağlananda piyadaların ilişməsi, QA-123-də yeni döyüşçünün göstərici ləğvi, QA-124-də yol müşahidəsi. QA-122 üçün təsdiqlənmiş taktika sınağı saxlanılıb.
+
+## 29 dekabr · Q1 · Tutulmuş qapıdan alternativ yol
+
+**Əsas.** `m0-game 6dbfc12`, `m0-night 6e5e87d`. Dəyişənlər `battle.js`, `game-gate.test.js` və bu qeyd. PM-in QA-121 üçün paralel həlli ilə eyni altı sınağı keçən oyun qolundakı həll saxlanılıb.
+
+**Qüsur.** Qapının ortasında sahibsiz at olanda üç piyada 20 saniyədən sonra da divarla atın arasında qalırdı. Beş yeni sınaqdan dördü əvvəl uğursuz oldu. Oyunçu gedişində də A01 qapıda itiriləndə A03 və A04 irəli əmrini yerinə yetirə bilmirdi.
+
+**Həll.** Döyüşçü öz qatında gördüyü hərəkətsiz atı xatırlayır. Marşrut qrafında həmin maneənin kənarları nəzərə alınır. Yer bir nəfərlikdirsə yaxınlıqdakı piyadalar növbə ilə keçir. Keçid bağlanıbsa şərq yolu seçilir. Yeni yaranan maneənin daxilində qalan döyüşçü əvvəl geri çəkilə bilir. Q1-in fiziki en həddi dəyişməyib. Divar arxasındakı görünməyən at üçün erkən istiqamət dəyişikliyi yoxdur.
+
+**Yoxlama.** Təmiz yığım və buraxılışda `node check.js`, `node check.js --release` 275/275, buraxılan 0. `m0-qa 391346c` üzrə dörd əlavə faylın 16/16 sınağı, o cümlədən QA-125 daş və ön blok sərhədləri keçdi. Chromium 141-də yol düzülüşündə D ilə 1,16 s, W ilə 0,50 s, A01 itkisi, Tab və 2/E gedişində A03 və A04 şərqdən keçdi, 8 ox qaldı. Səhifə xətası yox idi.
+
+**Sərhəd.** Bu sınaq şərq yolu da tutulanda və ya bir neçə at keçidi tam bağlayanda çatmağa təminat vermir. Alternativ yol tapmaq qələbə zəmanəti vermir. Növbəti iş QA-123 və QA-124-dür.

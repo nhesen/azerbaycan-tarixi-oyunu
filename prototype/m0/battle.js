@@ -308,29 +308,80 @@
 
   // Precompute routes between the expanded corners of D1, D2 and D3. Two
   // clearance classes, no dynamic global path map and no hidden-unit input.
-  function navGraph(radius) {
+  const gateHalfWidth=1.6, gateClearance=.91, routeMargin=.07;
+  function navGraph(radius,horses=[]) {
     const nodes=[];
-    const d=radius+.07;
+    const blocked=(a,b,pad)=>wallHit(a,b,pad)!==Infinity ||
+      horses.some(h=>bodyHit(a,b,h,pad+gateClearance)!==Infinity);
+    const d=radius+routeMargin;
     for (const [l,b,r,t] of walls) {
       for (const x of [l-d,r+d]) for (const y of [b-d,t+d]) {
         if (x>=-8+radius && x<=20-radius) nodes.push({x,y});
       }
     }
-    const cost=nodes.map(a=>nodes.map(b=>wallHit(a,b,radius)===Infinity?distance(a,b):Infinity));
+    for(const h of horses){
+      for(const dx of [-1,1])for(const dy of [-1,0,1])
+        nodes.push({x:h.x+dx*(gateClearance+d),y:h.y+dy*(gateClearance+d)});
+    }
+    const cost=nodes.map(a=>nodes.map(b=>blocked(a,b,radius)?Infinity:distance(a,b)));
     for (let k=0;k<nodes.length;k++) for (let i=0;i<nodes.length;i++) for (let j=0;j<nodes.length;j++)
       cost[i][j]=Math.min(cost[i][j],cost[i][k]+cost[k][j]);
-    return {nodes,cost};
+    return {nodes,cost,blocked};
   }
   const walk=navGraph(.39), ride=navGraph(.61);
-  function route(u,goal) {
-    if (wallHit(u,goal,u.r-.001)===Infinity) return goal;
-    const {nodes,cost}=u.mounted?ride:walk;
+  const inGate=h=>Math.abs(h.x)<=gateHalfWidth && Math.abs(h.y)<=1;
+  const gateMemory=new WeakMap();
+  function waitTurn(s,u,goal,h){
+    // If only one soldier fits, the nearest marching ally goes first.
+    const space=gateHalfWidth+Math.abs(h.x)-gateClearance-2*u.r;
+    if(space<routeMargin || space>2*u.r || u.mounted)return false;
+    const dir=Math.sign(goal.y-h.y);
+    const slot={x:-Math.sign(h.x)*(gateHalfWidth-u.r-space/2),y:h.y};
+    const gap=distance(u,slot);
+    if(!dir || dir*(u.y-h.y)>=0 || gap>3.4)return false;
+    return s.units.some(v=>{
+      if(v===u || v.side!==u.side || !live(v) || v.mounted || v.layer!==u.layer ||
+         v.id===s.selected || v.order!=='advance' || distance(u,v)>u.r+v.r+.4)return false;
+      if(dir*(v.y-h.y)>=0)return true;
+      const diff=distance(v,slot)-gap;
+      return diff<-EPS || (Math.abs(diff)<=EPS && v.n<u.n);
+    });
+  }
+  function route(s,u,goal) {
+    // A loose horse never moves during this round. Remember only the
+    // obstacles this fighter observed, so turning away cannot undo a detour.
+    let memory=gateMemory.get(u);
+    if(memory && memory.layer!==u.layer)memory=null;
+    for(const h of s.horses){
+      if(!inGate(h) || (h.layer||0)!==u.layer || (s.scenario!=='classic' && !canSeePoint(u,h)))continue;
+      if(!memory){
+        memory={horses:[],layer:u.layer};
+        gateMemory.set(u,memory);
+      }
+      if(!memory.horses.some(v=>v.id===h.id)){
+        memory.horses.push({id:h.id,x:h.x,y:h.y});
+        memory.graph=navGraph(u.r,memory.horses);
+      }
+    }
+    if(memory){
+      for(const h of memory.horses){
+        // A falling rider can leave a soldier inside the new clearance ring.
+        // Back out along the gate before seeking a collision-free route.
+        if(distance(u,h)<u.r+gateClearance){
+          const side=Math.sign(u.y-h.y)||Math.sign(goal.y-h.y)||1;
+          return {x:u.x,y:h.y+side*(u.r+1)};
+        }
+      }
+      if(!goal.id && memory.horses.some(h=>waitTurn(s,u,goal,h)))return null;
+    }
+    const {nodes,cost,blocked}=memory?.graph || (u.mounted?ride:walk);
+    if (!blocked(u,goal,u.r-.001)) return goal;
     let best=Infinity, first=goal;
-    const last=nodes.map(p=>wallHit(p,goal,u.r-.001)===Infinity?distance(p,goal):Infinity);
+    const last=nodes.map(p=>blocked(p,goal,u.r-.001)?Infinity:distance(p,goal));
     for (let i=0;i<nodes.length;i++) {
       const p=nodes[i];
       const len=distance(u,p);
-      if (len<.02 || wallHit(u,p,u.r-.001)!==Infinity) continue;
+      if (len<.02 || blocked(u,p,u.r-.001)) continue;
       for (let j=0;j<nodes.length;j++) {
         const total=len+cost[i][j]+last[j];
         if (total<best) { best=total; first=p; }
@@ -347,8 +398,7 @@
       if ((h.layer||0)!==u.layer) return false;
       // QA §5.3. A centred loose horse leaves just 1 m on each side
       // in the 3.2 m gate. Require the passing clearance, not only body width.
-      const narrow=Math.abs(h.x)<=1.6 && Math.abs(h.y)<=1;
-      const minimum=r+(narrow ? .91 : .75);
+      const minimum=r+(inGate(h) ? gateClearance : .75);
       const next=Math.hypot(x-h.x,y-h.y);
       // A mount may appear beside another person. Allow them to back out.
       return next<minimum && next<=distance(u,h)+EPS;
@@ -428,11 +478,12 @@
     }
     let dx=0,dy=0;
     if (goal && distance(u,goal)>.18) {
-      const point=route(u,goal);
+      const point=route(s,u,goal);
+      if(!point)return {cancel:bow};
       let ang=Math.atan2(point.y-u.y,point.x-u.x);
       // Slide around a grounded rider's mount instead of pushing through it.
       for (const h of s.horses) {
-        if ((h.layer||0)!==u.layer) continue;
+        if ((h.layer||0)!==u.layer || inGate(h)) continue;
         const span=distance(u,h);
         if (span>u.r+1.6 || (s.scenario!=='classic' && !canSeePoint(u,h))) continue;
         const delta=Math.atan2(h.y-u.y,h.x-u.x)-ang;
