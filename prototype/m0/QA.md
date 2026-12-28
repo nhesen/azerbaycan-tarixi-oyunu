@@ -1,6 +1,6 @@
 # Qala qapısı · QA qüsur dəftəri
 
-**29 dekabr 2026, 03:41 Bakı · oynanılan M0 üçün qəbul açıqdır.** Bu sənəd müstəqil yoxlamadır. Başlıqdakı vaxt son sübutun vaxtıdır. Sıra P0, P1, P2, P3-dür. P0 əsas qaydanı pozur, P1 prototipin qəbulunu saxlayır, P2 inkişaf zamanı düzəlir, P3 təkmilləşdirmədir. Tapıntılar aşağıdakı konkret versiyalara aiddir.
+**29 dekabr 2026, 03:44 Bakı · oynanılan M0 üçün qəbul açıqdır.** Bu sənəd müstəqil yoxlamadır. Başlıqdakı vaxt son sübutun vaxtıdır. Sıra P0, P1, P2, P3-dür. P0 əsas qaydanı pozur, P1 prototipin qəbulunu saxlayır, P2 inkişaf zamanı düzəlir, P3 təkmilləşdirmədir. Tapıntılar aşağıdakı konkret versiyalara aiddir.
 
 | Qol | Sınanmış SHA | Yoxlama |
 |---|---|---|
@@ -10,7 +10,17 @@
 
 İki nüsxədə oyun mənbələri və HTML eynidir. Yoxlama əmri, README və DAVAM fərqlidir. Node v24.24.0. Paket SHA-256 `e6e7a1377c5262559803e807e53c6dc83e10afd4895128e407c04959836f2a8e`. Hər iki nüsxədə aşağıdakı davranışlar təkrarlanıb. UI yoxlamaları HTML-dəki real skriptlər və sadələşdirilmiş DOM ilə aparılıb. Canlı brauzer, Victus, 3D və beş iştirakçı üzrə nəticə yoxdur.
 
-## Cari qəbul · 03:41 Bakı
+## Cari qəbul · 03:44 Bakı
+
+### QA-136 · P0 · Atın qarşısında qanuni hərəkət hissəsi də kəsilir
+
+**GD · R01a, R05 · 334b80995, battle.js 638–649.** QA-128 ilkin nümunəsi artıq keçir. Burada maneəyə çatmadan əvvəl döyüşçü meydan xəttini keçə bilir. 330-da A05=(5,089 m / 9 m), B06=(3,85 m / 9 m), 48 can, B02=(0,9). Botlar bağlı, A05 seçilir. 358,94-də qərbə yayı 1 s gər, 20 ms-də burax, 359,96-dan qərbə get. 359,98-də X=5,02. 359,9808571429-da sahibsiz at yaranır. A05 hələ maneədən 1,167 m aralıdır.
+
+Atın şərq sərhədi 3,85+1,14=4,99-dur. X=5 xətti bundan əvvəl, 359,9857971014-də keçilir. Deməli meydan mübahisəlidir və nəticə vaxt üzrə heç-heçə olmalıdır. 20 ms-də A05 X=5,01704, 5 ms-də X=5,00275 qalır, B nəzarətlə qalib olur. 1 ms-də X=4,9924 və düzgün heç-heçədir. Qalan yolun son nöqtəsi qadağan edildiyindən bütün hissə silinir. Hərəkəti ilk təmasa qədər saxla, yalnız sonrakı maneəli hissəni kəs. Üç addımda da X=3,85 və 3,79 ssenariləri heç-heçə, X=3,87 ssenarisi B olmalıdır.
+
+**Qarışıq sınaq, dərc edilməyən yerli yığım.** c2de54af2 üzərində GD 334b80995, AI 6790d75ea və WG 1273b9557 ilə əsas 326/326. QA-132-nin 81924 gedişində indi iki sursatsız oxçu qalmır. Bu səbəbdən iki sınaq ilkin şərti itirib. Onları qüsur sayı kimi təqdim etmirəm. Yeni 98404 gedişində 0,66 s piyada, 7,66 s oxçu və 8,82 s süvari əmrləri eyni 330 s durğunluğu yenidən yaradır. QA-135 üçün əlavə təbii giriş Dar döngədə 38,20-də son kadr, 100 ms boşluq, E, Tab, Q, 20 ms-dir. 38,2898550725-də artıq B qalib olmalıdır. Kadr gecikəndə 38,20-yə 2 əmr və 1 keçid yazılır. Vaxtında gələn kadrla qəbul edilən əmr və keçid 0-dır.
+
+## Əvvəlki qəbul · 03:41 Bakı
 
 ### QA-135 · P0 · Kadr gecikəndə sonradan basılan düymə keçmişi dəyişir
 
