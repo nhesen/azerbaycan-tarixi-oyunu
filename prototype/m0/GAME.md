@@ -21,3 +21,15 @@
 **Yoxlama.** Node 24.24.0 ilə `node check.js` 138/138, buraxılan 0. Yerli oflayn HTML Chromium 141.0.7390.0-da 1280×800 ölçüdə, idarə olunan kadrlarla sınaqdan keçdi. Menyu, başlanğıc, xəritə və təkrar zamanı hər iki nüsxənin Canvas pikselləri və mətnləri eynidir. Tab ilə fərqlənir. Geri keçiddə görüntü yenidən eynidir, müşahidə mətni qalır. Konsol və səhifə xətası yoxdur. Victus, həqiqi oyunçular, 3D və buraxılış qəbulu açıqdır.
 
 **Növbəti iş.** QA-105 üzrə oxların ardıcıllığı, QA-101/102/103/104/107 üzrə idarəetmə və vaxt. QA-106 üçün AI qolundakı varis qərarı ilə birgə yoxlama lazımdır.
+
+## 29 dekabr · QA-105 · Oxun ilk təması və yekun
+
+**Əsas.** `m0-game 02feeb0` və `m0-night 6245316`. Dəyişənlər `battle.js`, `game-contacts.test.js` və bu qeyd. QA dəsti ayrıca `m0-qa d2cb93e` üzərindən götürüldü.
+
+**Təkrar və düzəliş.** Köhnə qaydada ilk səkkiz təmas sınağının hamısı qırmızı idi. 0,341607 və 0,344065 saniyədə dəyən oxlar 0,36-da ikiqat itki yaradırdı. İndi hərəkət edən hədəflə nisbi sürət, divar, meydanın sərhədi və zərbə eyni addımda vaxt sırasına qoyulur. Eynianlı zərbələr birgə hesablanır. Erkən itki sonrakı zərbəni kəsir. Döyüş davam edirsə, ölən oxçunun havadakı oxu əvvəlki sahibini saxlayır.
+
+**Əks sınaq.** İlk düzəlişdə 145/146 keçdi. Aralıq fiziki təmas müşahidə vaxtını 14,6-dan 14,6022417795-ə dəyişərək gizli hadisənin vaxtını açdı. Oyunçuya məlumat yenə yalnız addımın sonunda ötürülür. İki əlavə sınaq gizli hadisəni və son qılıncla oxun toqquşmasını yoxlayır. 20 ms və 1 ms addımlar, dəyişdirilmiş siyahı sırası, 30 saniyənin hər iki tərəfi, 4 və 9,5 ms-də süvarinin itirilməsi sınaqdan keçdi.
+
+**Nəticə.** Təmiz inteqrasiyada `node check.js` və `node check.js --release` ayrı-ayrılıqda 161/161, buraxılan 0. QA-nın `qa-mechanics.test.js` dəstində 7/8, o cümlədən bütün dörd R01b nümunəsi keçdi. Qalan bir hal QA-103-dür. Chromium-da 1366×768 ölçüdə hər iki gedişin hər iki düzülüşdə klaviatura ilə nəticəsi yuxarıdakı cədvələ uyğun gəldi. Konsol xətası olmadı. Gec süvari əmri vaxtına həssasdır, bunu sabit insan qələbəsi kimi qəbul etmək olmaz.
+
+**Risk.** Təmas hesabı bir addım daxilində hərəkətin başlanğıc və son nöqtəsini düz xətlə birləşdirir. Canlı cihaz və real oyunçu qəbulu açıqdır. Növbəti iş QA-103-də buraxılış anında yolun yenidən yoxlanmasıdır.
