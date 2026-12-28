@@ -73,3 +73,10 @@
 - Açıq müşahidə xətti oxbaşı ilə bitir. İlk təmasda dost üçün qalxan, düşmən üçün romb, daş üçün çarpazlı kvadrat çıxır. İşarə yan tərəfdədir, nöqtə faktiki kəsişmədədir. Bu, hazırkı baxışın proqnozudur. Gizli rəqib hesaba qatılmır. Uçuşda uc, lələk izi və mil indiki mövqeyə və sürətə uyğundur.
 - `node check.js` 273/273, buraxılan 0. Chromium 141-də yenilənmiş kamera ilə 1280×800 və 390×844, Tab, Space, xəritə. İlkin yerli sürücü yalnız kadr vaxtını idarə edirdi. Fasilə düzəlişindən sonra səhifənin monoton saatını da onunla sinxronlaşdırdım. Hər iki ölçüdə A05-in 8 oxundan 7-si qaldı, səhifə və konsol xətası olmadı.
 - Qalan risk yan nişanın sıx sırada qonşu döyüşçü ilə kəsişməsidir. Növbəti baxış xəritədə tam can halqası və dar keçiddə divarın şəffaflığıdır.
+
+## 11 · Tam dairənin iki çəkiliş mühitində uyğunluğu
+
+- Əsas d55ed8cc1014, təmiz m0-night c2de54af254b, QA c5e2f5830963. `world.js`, `world-obstacles.test.js` və bu qeyd. PM-in qəbulunda QA-118 artıq 2/2 keçib.
+- Yerli `@napi-rs/canvas` mühitində −π/2-dən 3π/2-yə tam çevrə boş çıxırdı. Ayrı 22×22 kadrda 0, eyni radiuslu 0-dan 2π-yə çevrədə 76 görünən piksel vardı. 7, 47 və 94 can səviyyələrində rəngli hissə üçün 20, 98 və 0 piksel çıxırdı. Bu qüsur Chromium-da təkrarlanmadı.
+- Yalnız tam çevrəyə standart başlanğıc bucağı verildi. Can, meydanın son halqası və 30 saniyəlik nəticə müqayisə edildi. Kiçik və yarımçıq qövslərin başlanğıcı olduğu kimi qalır.
+- `node check.js` 295/295, 0 buraxıldı. Yerli Chromium 141, iki ölçüdə 7 ox qaldı və səhv qeydə alınmadı. Qalan vizual məsələ bir döyüşçü divara yaxınlaşanda bütün tağın solmasıdır.

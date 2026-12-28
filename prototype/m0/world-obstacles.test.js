@@ -195,4 +195,32 @@ if(!Canvas){
       assert.ok(b.equals(seconds()));
     }
   });
+  test('Xəritə · tam can və 30 saniyə halqaları sıfıra qayıtmır',()=>{
+    const s=Battle.create({bots:false}),a=s.units[1];
+    const aqua=(data,radius,margin,sy=1)=>{
+      let count=0;
+      for(let y=200-radius-margin;y<=200+radius+margin;y++){
+        for(let x=195-radius-margin;x<=195+radius+margin;x++){
+          if(Math.abs(Math.hypot(x-195,(y-200)/sy)-radius)>margin)continue;
+          const i=(y*390+x)*4;
+          if(data[i]<75&&data[i+1]>163&&data[i+2]>160)count++;
+        }
+      }
+      return count;
+    };
+    Object.assign(a,{x:0,y:-9});
+    const unit=hp=>{
+      a.hp=hp;
+      return aqua(frame(s,{scale:32,overview:true,y:-9}),11,3);
+    };
+    const weak=unit(7),half=unit(a.maxHp/2),full=unit(a.maxHp);
+    assert.ok(weak<half&&full>half*1.6,'Can · '+[weak,half,full]);
+    const ring=time=>{
+      s.zone={side:'A',time,contested:false};
+      const data=frame(s,{scale:24,overview:true,y:9});
+      return aqua(data,79,4,.8);
+    };
+    const early=ring(1),late=ring(29.92),done=ring(30);
+    assert.ok(early<late&&done>late*.95,'Meydan · '+[early,late,done]);
+  });
 }

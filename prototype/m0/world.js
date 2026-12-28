@@ -725,6 +725,9 @@
     c.restore();
   }
   function arc(x,y,r,start,end,color,w){
+    // A complete turn from a negative start can collapse into an empty
+    // path on software Canvas. Normalise only an actual full circle.
+    if(end-start>=TAU){start=0;end=TAU;}
     c.beginPath();c.arc(x,y,r,start,end);
     c.strokeStyle=color;c.lineWidth=w;c.stroke();
   }
