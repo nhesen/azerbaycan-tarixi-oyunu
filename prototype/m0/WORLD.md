@@ -16,3 +16,8 @@
 - Əvvəl düz tir və boş dairəvi bürclər görünürdü. Daş tağ, künclərdə hörgü, işıqlı əhəngdaşı kənarları, mazğallar, dişlər, dərin keçid kölgəsi və səkkizguşəli toxuma motivləri əlavə edildi. İlk görüntüdə bürc meydan xəttinə çıxırdı. Hündürlük azaldıldı, tağın açıq qalan küncü dolduruldu.
 - Qapı, Dar döngə, xəritə və at maneəsinin sabit kameralı şəkilləri tutuşduruldu. Təmiz qovluqda node check.js 135/135, 0 buraxıldı. Tarixi rekonstruksiya iddiası yoxdur. Qalan risk divar şəffaflaşanda həddindən artıq memarlıq detalının itirilməsidir.
 - QA b9520c92040f yoxlanılıb. QA-107 üzrə xəritənin vaxt göstəricisi və HUD ayrıca izlənəcək.
+
+## 03 · Şəhər damları
+
+- Əsas 08f46a84b7bb, təmiz m0-night f0b7ab4af392, QA d2cb93eaee74. world.js statik damları. Küçə kənarında hər bina eyni dairə və düzbucaqlı təsiri verirdi. İndi zəif işıqlanmış səkkizüzlü günbəz, kiçik hamam günbəzləri, tağlı pəncərə, kilim, tənək və qablar növbələşir. Bəzi damlar hələ yaxın nüsxə kimi görünür.
+- 390 enli xəritədə rəngli damların dəstə nişanına oxşayıb-oxşamadığına baxıldı. Dam naxışları oyun sahəsindən kənar və solğundur. Dar döngə, xəritə və şəhər kənarı iki dəfə müqayisə edildi. node check.js 135/135, buraxılan 0. Növbəti iş QA-107 üzrə dünya sayğacıdır.

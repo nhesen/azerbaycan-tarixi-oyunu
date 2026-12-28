@@ -152,28 +152,157 @@
         if(i%2&&z<4)rect(u+.18,top+h+.63,.13,.59,'#47311e');
       }
     }
+    // Distant limestone houses. Each rooftop belongs to one of four
+    // families: terraced, shaded, domed or a small bath-house cluster.
+    // Detail is baked only and never depends on a player's line of sight.
     function roof(x,y,w,h) {
       const z=1.3+rnd()*2.3;
       wall(x,y,w,h,z,false);
-      const v=y-.75*z;
-      rect(x+.18,v+.18,w-.36,h-.36,gradient(x,v,x+w,v+h,'#856342','#c6a674'));
-      rect(x+.4,v+.4,w-.8,h-.8,'#b79263');
-      for(let u=x+.7;u<x+w-.35;u+=1.25){
-        rect(u-.05,v+h+.46,.6,.8,'#dcb786');
-        rect(u,v+h+.5,.5,.7,'#473a2f');rect(u+.21,v+h+.5,.07,.7,'#92765b');
+      const top=y-.75*z;
+      // Keep the existing street layout independent of the new motifs.
+      const dome=w>3.4&&rnd()<.55;
+      const cloth=dome?'#b64934':pick(['#994331','#386068','#b38747']);
+      if(x+w<-25||x>37||y<-38||y>43)return;
+      const code=Math.floor(Math.abs(x*38+y*49+w*93));
+      const kind=code%7;
+      c.save();c.translate(x,top);
+      rect(.16,.16,w-.32,h-.32,gradient(.16,.16,w,h,'#61402b','#ba925f','#cba873'));
+      rect(.16,.16,w-.32,.19,'#825a3c');
+      rect(.16,.16,.17,h-.32,'#916b44');
+      poly('#2c232752',.33,.35,w-.16,.35,w-.16,.72,.86,.72,.86,h-.16,.33,h-.16);
+      for(let u=.73;u<w-.5;u+=1.18){
+        // Deep shutters let the wall read as a facade at the minimap scale.
+        const v=h+.36,dh=Math.min(.87,z*.75-.45);
+        rect(u-.32,v,.64,dh,'#d7b37c');
+        rect(u-.25,v+.034,.5,dh-.06,'#35271e');
+        for(const s of [-1,1]){
+          rect(u+s*.19-.055,v+.04,.11,dh-.072,kind%2?'#714230':'#365558');
+          line('#e4b77e59',.039,u+s*.1,v+.05,u+s*.1,v+dh-.03);
+        }
+        rect(u-.37,v+dh,.74,.067,'#f0c78c');
+        poly('#241c1a69',u-.37,v+dh+.063,u+.37,v+dh+.063,u+.56,v+dh+.18,u-.2,v+dh+.18);
+        arc(u,v+.062,.28,Math.PI,TAU,'#dcb887',.076);
+        arc(u,v+.062,.18,Math.PI,TAU,'#513521',.15);
       }
-      if(w>3.4&&rnd()<.55){
-        const r=Math.min(w,h)*.33;
-        glow(x+w*.59,v+h*.61,r*1.33,r*1.33,'#311d11b5');
-        const g=c.createRadialGradient(x+w*.45,v+h*.4,.05,x+w*.5,v+h*.5,r);
-        g.addColorStop(0,'#a7b9a3');g.addColorStop(.65,'#648c84');g.addColorStop(1,'#304b49');
-        oval(x+w*.5,v+h*.5,r,r,g,'#d9b57a',.1);
-        oval(x+w*.5,v+h*.43,.11,.11,'#ffe695');
-      }else {
-        const cloth=pick(['#b54d2b','#406367','#d8ae69']);
-        rect(x+.53,v+.6,w*.55,h*.42,cloth);
-        for(let u=.58;u<w*.55+.5;u+=.38)rect(x+u,v+.6,.13,h*.42,'#ffeaaf55');
+      function cupola(u,v,r,verdigris){
+        c.save();c.translate(u,v);c.scale(r,r);
+        poly('#2c1d1d52',-.72,.46,.5,-.76,1.31,.04,1.4,.59,.88,1.12,.22,1.21);
+        // Octagonal tambour, shaded vertical panels and limestone cornice.
+        const pts=[];
+        for(let i=0;i<8;i++){
+          const a=(i+.5)*TAU/8;
+          pts.push(Math.cos(a)*1.08,Math.sin(a)*1.08);
+        }
+        c.save();c.translate(0,.19);
+        poly('#583c26',...pts);
+        line('#bf925a',.035,...pts,pts[0],pts[1]);
+        c.restore();
+        poly('#d4b478',...pts);
+        line('#f5d799',.04,...pts,pts[0],pts[1]);
+        const g=c.createRadialGradient(-.4,-.54,.04,-.03,-.26,1.17);
+        const colors=verdigris?['#b3c9ad','#6b9d8d','#336367','#204748']:
+          ['#ffe3ab','#ddbb86','#98734f','#6a4b37'];
+        colors.forEach((color,i)=>g.addColorStop(i/3,color));
+        oval(0,-.14,.946,.92,g,'#46322182',.051);
+        for(let i=0;i<12;i++){
+          const a=i*TAU/12;
+          line('#fae7aa38',.027,0,-.42,.51*Math.cos(a),-.32+.42*Math.sin(a),
+            .91*Math.cos(a),-.14+.89*Math.sin(a));
+        }
+        oval(.04,-.37,.172,.135,'#2c201c88');
+        oval(0,-.44,.131,.117,'#ffe9af','#ab8045',.049);
+        if(r>1){
+          line('#6e4c2f',.094,0,-.48,0,-.83);
+          line('#ffd687',.044,-.019,-.48,-.019,-.83);
+          oval(0,-.85,.069,.069,'#ffe2a5');
+        }
+        c.restore();
       }
+      // A planted terrace breaks up runs of similar copper roofs.
+      function vine(u,v,size){
+        for(let i=0;i<15;i++){
+          const a=i*2.4, k=Math.sqrt(i/15)*size, t=size*(.31-i*.009);
+          const du=Math.cos(a)*k,dv=Math.sin(a)*k;
+          oval(u+du+.095,v+dv+.11,t,t*.9,'#271d1b69');
+          oval(u+du,v+dv,t,t*.9,i%3?'#566233':'#818243');
+          oval(u+du-.037,v+dv-.063,t*.64,t*.44,i%2?'#bbb560':'#868e42');
+        }
+      }
+      if(dome&&kind<3){
+        cupola(w*.48,h*.51,Math.min(w,h)*.347,code%3===1);
+      }else if(dome&&kind===3){
+        const r=Math.min(w,h)*.176;
+        for(const v of [.31,.71])for(const u of [.29,.7])cupola(u*w,v*h,r,false);
+      }else if(kind===4){
+        // Vine arbor overlooking the enclosed courtyard.
+        const u=w*.22,v=h*.16;
+        for(let i=0;i<9;i++){
+          const x=u+i*w*.067;
+          rect(x+.32,v+.32,.115,h*.61,'#3220194e');
+          rect(x,v,.115,h*.61,'#673a27');
+          rect(x,v,.041,h*.61,'#e9b96c');
+        }
+        for(const dh of [.06,.53])rect(u-.12,v+dh*h,w*.61,.105,'#684426');
+        vine(w*.3,h*.24,.61);
+        vine(w*.47,h*.33,.71);
+        vine(w*.71,h*.62,.49);
+      }else{
+        // A flat roof with a drying carpet or a timber shade canopy.
+        const a=w*.18,b=h*.26,l=w*(.43+code%4*.037),d=h*.45;
+        if(kind%2){
+          const trim='#efc579';
+          c.save();c.translate(w*.46,h*.52);c.rotate((kind-3)*.067);
+          rect(-l*.5+.087,-d*.5+.09,l,d,'#46342177');
+          rect(-l*.5,-d*.5,l,d,cloth);
+          c.strokeStyle=trim;c.lineWidth=.037;c.strokeRect(.1-l*.5,.1-d*.5,l-.2,d-.2);
+          const r=Math.min(l,d)*.245;
+          for(const sign of [-1,1]){
+            const u=sign*l*.39;
+            for(let j=1;j<8;j++){
+              const v=d*(j/8-.5);
+              line('#f4d698ad',.032,u*1.29,v,u*1.45,v);
+            }
+            poly(trim,u,0,u*.79,-.135,u*.62,0,u*.79,.135);
+          }
+          if(kind===1){
+            star(0,0,r,trim);star(0,0,r*.64,'#53352b');star(0,0,r*.24,trim);
+          }else{
+            for(const dx of [-.16,0,.16]){
+              poly(trim,l*dx-r*.43,0,l*dx,-r*.82,l*dx+r*.43,0,l*dx,r*.82);
+              poly('#472527',l*dx-r*.25,0,l*dx,-r*.5,l*dx+r*.25,0,l*dx,r*.5);
+            }
+          }
+          c.restore();
+        }else{
+          poly('#301f1b6e',a,b,a+l,b,a+l+.42,b+d+.32,a+.42,b+d+.32);
+          rect(a,b,l,d,cloth);
+          for(let i=0;i<7;i++){
+            const u=a+i*l/7;
+            rect(u,b,l*.052,d,'#f8d69f91');
+            oval(u+l/14,b+d,l/14,.084,cloth);
+          }
+          for(const u of [a,a+l])line('#523624',.073,u,b-.104,u,b+d+.13);
+        }
+        // Two clay pots, with a roof vent and its short cast shadow.
+        for(const v of [.37,.57]){
+          const u=w*.815;
+          oval(u+.12,h*v+.13,.239,.18,'#271d1b75');
+          oval(u,h*v,.183,.175,'#a75a38','#e8b781',.043);
+          oval(u-.027,h*v-.066,.09,.073,'#44241e','#e99864',.034);
+        }
+        const u=w*.72,v=h*.8;
+        poly('#32232870',u,v,u+.37,v,u+.74,v+.27,u+.39,v+.27);
+        rect(u,v-.42,.37,.5,'#765036');
+        rect(u-.038,v-.51,.46,.28,'#e2c48d');
+        rect(u+.053,v-.467,.276,.155,'#4b3527');
+      }
+      if(code%3===0||kind===6){
+        const u=w*(kind%2?.26:.79),v=h-.13;
+        vine(u,v,.48);
+        vine(u+.22,v+.24,.3);
+        vine(u+.36,v+.45,.19);
+      }
+      c.restore();
     }
     for(let row=-46;row<55;row+=7){
       for(const edge of [-1,1]){
