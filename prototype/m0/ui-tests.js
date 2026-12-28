@@ -739,3 +739,28 @@ test('QA-135 · hökm çıxan anda gecikmiş idarə nə əmr, nə keçid yaradı
     assert.match(g.el('totals').textContent,/^0 əmr +· +0 keçid/);
   }
 });
+
+test('Fokus · gərilmiş yaydan və ya Enter-dən qalan təkrar yeni döyüş açmır',()=>{
+  for(const code of ['Space','Enter','NumpadEnter']){
+    const g=host();g.el('go').onclick();g.tap('Tab');
+    g.press(code);g.tick(220);g.tap('Escape');
+    g.document.activeElement={tagName:'BUTTON',blur(){}};
+    const at=g.s.t;
+    let clicks=0;
+    function dispatch(key,repeat){
+      let blocked=false;
+      g.event('keydown',{code:key,repeat,preventDefault(){blocked=true;}});
+      if(!blocked && key===code){clicks++;g.el('reset').onclick();}
+      return blocked;
+    }
+    assert.equal(dispatch('Tab',false),false);
+    assert.equal(dispatch(code,true),true);
+    g.release(code);g.tick(100);
+    assert.equal(clicks,0);assert.equal(g.s.id,1);
+    assert.equal(g.s.t,at);assert.equal(g.s.paused,true);
+    assert.equal(g.s.units[4].ammo,8);
+    assert.equal(dispatch(code,false),false);
+    assert.equal(clicks,1);assert.equal(g.s.id,2);
+    assert.equal(g.s.paused,false);
+  }
+});

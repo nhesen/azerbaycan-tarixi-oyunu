@@ -259,7 +259,12 @@
     if(e.ctrlKey || e.altKey || e.metaKey)return;
     const key=e.code;
     if(mode!=='play'){
-      if(e.repeat)return;
+      if(e.repeat){
+        // A held attack or Enter can outlive gameplay. Native button
+        // activation still happens if we only return from this handler.
+        if(key==='Space' || key==='Enter' || key==='NumpadEnter')e.preventDefault();
+        return;
+      }
       if((key==='Escape'||key==='KeyP') && mode==='pause')start();
       else if(key==='Enter' && document.activeElement?.tagName!=='BUTTON')start();
       return;

@@ -222,3 +222,11 @@
 **Qərar.** `fd70f05` rəqibi ilə birlikdə 418/419 idi. Yalnız vaxt cütü qırılırdı. Alternativ taktika seyrək nümunədə keçsə də 20 ms aralı addımların hamısında keçmədi. Yeni rəqib komandiri ilə ilkin gözləntilər qorunub, taktika sınağında qalib dəyişdirilməyib.
 
 **İnteqrasiya.** Yerli birgə HTML 153 229 baytdır, SHA-256 `5a08a52143761540a20f8e22df886217aae913f37ed9a37a7570b4f3267c8310`. Bu yoxlama dərc edilmiş paketə aid deyil. Yığımı inteqrasiya qoluna layihə rəhbəri daxil edir. QA-139 AI hesabatındakı ölçmə intervalına aiddir. Windows, HP Victus, beş oyunçu və tam 3D sınaqları ayrıca qalır.
+
+## 29 dekabr · Fasilə menyusunda istənməyən təkrar
+
+**Baza.** Oyun `e07c042`, inteqrasiya `c2de54a`, QA `223f886`. `app.js`, `ui-tests.js`, `GAME.md`. Chromium 141-də Enter, Tab, Boşluq basılı, Esc, iki dəfə Tab ardıcıllığında fokus “Yenidən başla” düyməsinə keçir. Basılı Boşluğun təkrar siqnalı və buraxılması heç bir yeni seçim olmadan döyüşü 01-dən 02-yə keçirirdi.
+
+**Düzəliş və sübut.** Menyuda Boşluq, Enter və rəqəm bölməsindəki Enter üçün təkrar siqnalın brauzerə verdiyi avtomatik klik dayandırıldı. İlk basış və Tab naviqasiyası saxlanır. Yeni DOM sınağı əvvəl 0/1, sonra 1/1. Chromium-da oyun vəziyyətinə və saata müdaxiləsiz eyni səhvi təkrarladım. Düzəlişdən sonra fasilə qorundu, könüllü yeni basış döyüşü bir dəfə sıfırladı. Gecikmiş giriş müqayisələri 24/24 keçdi.
+
+**Yoxlama.** `node check.js` və `node check.js --release` inteqrasiya mənbəyi və əlavə QA ilə 388/388, son dörd rolun birgə nüsxəsində 421/421, buraxılan 0. Növbəti konkret qüsur maili hərəkətin atdan əvvəl meydan sərhədini kəsdiyi halda zaman addımından asılı hökmdür.
