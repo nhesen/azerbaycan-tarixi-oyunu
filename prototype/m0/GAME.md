@@ -33,3 +33,11 @@
 **Nəticə.** Təmiz inteqrasiyada `node check.js` və `node check.js --release` ayrı-ayrılıqda 161/161, buraxılan 0. QA-nın `qa-mechanics.test.js` dəstində 7/8, o cümlədən bütün dörd R01b nümunəsi keçdi. Qalan bir hal QA-103-dür. Chromium-da 1366×768 ölçüdə hər iki gedişin hər iki düzülüşdə klaviatura ilə nəticəsi yuxarıdakı cədvələ uyğun gəldi. Konsol xətası olmadı. Gec süvari əmri vaxtına həssasdır, bunu sabit insan qələbəsi kimi qəbul etmək olmaz.
 
 **Risk.** Təmas hesabı bir addım daxilində hərəkətin başlanğıc və son nöqtəsini düz xətlə birləşdirir. Canlı cihaz və real oyunçu qəbulu açıqdır. Növbəti iş QA-103-də buraxılış anında yolun yenidən yoxlanmasıdır.
+
+## 29 dekabr · QA-103 · Dost atış xəttinə girəndə yayı endir
+
+**Əsas.** `m0-game e8ce8bb` və `m0-night 31aa40d`. Dəyişənlər `battle.js`, `game-bot-shot.test.js` və bu qeyd.
+
+**Əvvəl və sonra.** 0,72 s gərmənin sonunda hədəf görünüşdən çıxdıqda və ya dost qabağa keçdikdə bot yenə ox atırdı. Üç yeni sınaq əvvəlcə uğursuz oldu. Bot indi buraxma qərarını verəndə özünün gördüyü ilk təması nəzərə alır. A05 və B05 üçün dostun X mövqeyi 12,37 və 12,42 olduqda 8 ox qalır, 12,50 olduqda bir ox çıxır və 7 qalır. Hədəf ayrı qata keçəndə atış ləğv edilir. Atıldıqdan sonra yola çıxan maneə oxu fiziki olaraq dayandıra bilər.
+
+**Yoxlama.** Təmiz qovluqda `node check.js` və `node check.js --release` 177/177, buraxılan 0. Əlavə `m0-qa e9d5333` dəstində `node --test qa-*.test.js` 19/24 oldu. Bütün 13 mexanika və rəqib yoxlaması, o cümlədən AI qolunun QA-106 düzəlişi keçdi. Qalan beş hal eynianlı təmas, vaxt, göstərici, düymə və məcburi keçidə aiddir. Növbəti addım giriş və vaxt itkisidir.

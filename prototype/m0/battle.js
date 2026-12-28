@@ -366,7 +366,7 @@
     // fire decision. A local defensive strike is still possible.
     const guard=bow && u.side==='A' && !advancing && s.scenario!=='classic';
     const threat=nearest(s,u,guard?1.65:bow?19:advancing?6:2.7);
-    let goal=null, attack=false, block=false, aim;
+    let goal=null, attack=false, block=false, bowLine=false, aim;
     if (threat) {
       const d=distance(u,threat);
       aim=Math.atan2(threat.y-u.y,threat.x-u.x);
@@ -375,6 +375,7 @@
       const perceived=s.scenario==='classic'?s:{units:s.units.filter(v=>visible(s,u,v))};
       const clear=firstHit(perceived,u,threat,u.id,.06).target===threat;
       if (bow && d>2 && clear) {
+        bowLine=true;
         attack=u.draw<.72;
       } else if (d<=reach(u) && clear) {
         // Each fighter's cadence is different but repeatable.
@@ -409,7 +410,8 @@
       dx=Math.cos(ang); dy=Math.sin(ang);
       aim=ang;
     }
-    return {dx,dy,aim,attack,block,cancel:bow && !attack && u.draw<.72};
+    // A full draw still needs a visible, unobstructed target at release.
+    return {dx,dy,aim,attack,block,cancel:bow && u.draw>0 && !bowLine};
   }
 
   function drive(s,u,dt,input,player,releases,swings) {
