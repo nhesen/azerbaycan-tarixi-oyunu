@@ -128,3 +128,24 @@ Təkrar üçün sətirdəki arqumentləri `node ai-battles.test.js` əmrinə əl
 **Əks hallar.** Maneə divar arxasında, başqa qatda, yaxud yan keçid açıqdırsa eyni qərar alınır. İtirilən piyadanın xəbəri qrupu vaxtından əvvəl buraxmır. Üç yol sınağı əvvəl 1/3, indi 3/3. Müstəqil sınaq iki kəşfiyyatçıdan gələn ayrı xəbərlərin bir-birinin beş saniyəlik güzəştini almamasını yoxlayır. Yeni nüsxədə QA-nın iki əlavə faylı ilə `node check.js` və `node check.js --release` 316/316, buraxılan 0.
 
 **Fiziki keçid.** Qapıdakı atın 3 üfüqi və 5 şaquli mövqeyi, piyadanın 7 üfüqi və 3 şaquli başlanğıcı ilə 315 hal sınaqdan keçirildi. B02-nin 12 saniyədə meydana girişi əvvəlki döyüş mənbəyi ilə 3/315, GD-nin yeni hərəkət sistemi ilə 315/315 oldu. İkinci nüsxədə 315 keçidin hamısı şərq yolu ilə baş verdi. Bu irəliləyiş GD-nin dəyişən marşrut hesabına aiddir. İki kənar hal açıqdır. QA-133-də klassik B04 qapıdan kənarda ilişir. GD-nin yeni `game-cross-plan.test.js` nümunəsində əlavə süvari sağ ikən sərkərdənin də ehtiyatda qalması iki taktiki həlli pozur. Həmin birləşmə üçün ayrıca düzəliş yoxlanır.
+
+## 10 · QA-137 · İkinci süvari və iki müdaxilə vaxtı
+
+Əsas AI `fd70f056`, inteqrasiya `c2de54af`, GD `61a11c86` və `f516b84a`, QA `b08e6426`. Dəyişənlər `commander.js`, `ai-reserve.test.js` və bu qeyd.
+
+**Qüsur və seçim.** Arxa xətt xəbəri gələndə ehtiyat süvarisi hələ sağ olsa belə sərkərdə arxada qalırdı. İndi həmin halda ikinci ehtiyat yaradılmır. Bu şərt A və B üçün eynidir. Oyunçunun düymələrini, səhnənin adını və hərəkət vaxtını bilməyə ehtiyac yoxdur. Əvvəlki əlavə süvari sınağı uğursuz idi. Düzəlişdən sonra 2-ci saniyədə piyada, 11-ci saniyədə oxçu, 6,60-da süvari göndərən oyunçu road-da qalib, reserve-də məğlubdur. Süvarini 7,60-da göndərdikdə nəticələr tərsinədir. GD-nin `node game-cross-plan.test.js --dense` sınağı ilə hər üç vaxt ±0,10 s dəyişdi. 11³ × 2 plan × 2 düzülüş = 5324 döyüşün hamısında uyğun nəticə alındı. Bu, hər GD nüsxəsində bir avtomatik sınaqdır.
+
+**Əvəzində itki.** GD `61a11c86` və `--paired` ilə `--batch 135168 1024` dəstində B 1212 → 1150 / 1536, vaxt 10 → 15. `--active 145408 512` dəstində B 622 → 607 / 768, vaxt 11 → 16. Əlavə üç məhdudlaşdırma variantı sabit dəstdə 1148, 1152 və 1150 qələbə verdi. Sadə şərt seçildi. Yüksək qələbə sayı əvvəlki taktiki seçim itkisini kompensasiya etmirdi.
+
+**Ayrı yoxlama.** GD `f516b84a` ilə eyni mənbələrdə, ölçü faylı sabit saxlanaraq, ehtiyat mexanikasından əvvəlki `eed1a4eb` və bu düzəliş müqayisə edildi. Yeni girişlər seçimin qurulmasında işlənməyib.
+
+| Gediş | Hər düzülüşdə say | Açıq yol B və vaxt | Dar döngə road B və vaxt | Dar döngə reserve B və vaxt |
+|---|---:|---|---|---|
+| `--batch 155648 1024 --paired` | 512 | 342 → 409, 0 → 0 | 341 → 408, 0 → 0 | 335 → 340, 2 → 1 |
+| `--active 174080 512 --paired` | 256 | 206 → 214, 4 → 1 | 194 → 204, 2 → 1 | 194 → 191, 6 → 8 |
+
+Sabit B 1018 → 1157 / 1536. Hərəkətli B 594 → 609 / 768. Hərəkətli reserve düzülüşündə üç qələbə azalıb. Bunlar ssenari nəticələridir. İnsanlar üçün çətinlik ölçülməyib.
+
+**İnteqrasiya.** `c2de54af` üzərinə GD `f516b84a` faylları, bu AI, QA-nın əlavə origin və stagger sınaqları ilə `node check.js` və `node check.js --release` 343/343, buraxılan 0. Son GD `439d6365` eyni döyüş mənbəyi ilə yeni QA-nın sursatsız oxçu yoxlamalarını 6/6 keçdi. 81924 gedişi 24,78-də bitdi. 30 saniyəyə qədər hər iki oxçunun sağ qalmasını tələb edən əvvəlki nümunənin ilkin şərti dəyişmişdi.
+
+**Açıqdır.** Yeni QA qolundan `qa-mount-path.test.js` 1/3. QA-133 klassik rejimdədir, orada Commander çağırılmır. QA-134-də B06 150 addımda 17,7 m gedir, mövqeyindən cəmi 0,176 m uzaqlaşır, 135 dəfə dönür. 35-ci saniyədə B05-in əmri irəliləməkdir, hərəkət istiqaməti `battle.js` daxilində hesablanır. Maneəni fiziki keçməyən döyüşçünü sadəcə dayandırmaq həll sayılmır.

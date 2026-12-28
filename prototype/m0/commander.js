@@ -139,7 +139,7 @@
     if (court.length>=4) return {...idle,concentrated:true};
     // Four or more contacts require immediate joint support. With three
     // send infantry too, unless a second line remains visible behind them.
-    const rear=sightings.find(r=>r.rear &&
+    const rear=!recipients.includes(side+'06') && sightings.find(r=>r.rear &&
       input.t-r.observed<=(input.bowAdvancing===true && previousReserve===r.id?5:3));
     // A detour already costs time. Release the foot group immediately;
     // each marcher still uses Battle's own local route and visibility.

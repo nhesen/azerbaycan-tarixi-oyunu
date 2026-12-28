@@ -126,3 +126,26 @@ test('Ehtiyat · şərq yolundakı xəbər dörd təmaslı meydanda köhnə böl
   assert.equal(d.stagger,null);
   assert.ok(d.orders.every(o=>o.cmd==='advance'));
 });
+
+test('Ehtiyat · sağ qalan ikinci süvari arxa xətt xəbəri ilə əlavə gözləmə yaratmır',()=>{
+  const east=report('east',12,5);
+  for (const side of ['A','B']) {
+    const members=[1,2,4,5,6].map(n=>side+'0'+n);
+    const decideWith=(hasRider,onRoad)=>{
+      const c=C.create({side});
+      for (const m of [first,second,rear,...(onRoad?[east]:[])]) {
+        const y=side==='A' ? 18-m.y : m.y;
+        assert.ok(c.submit({...m,observer:members[1],y}));
+      }
+      return c.decide({...input,roster:hasRider?members:members.slice(0,-1),leader:members[0],
+        zone:{side:side==='B'?'A':'B',time:1}});
+    };
+    for(const road of [false,true]){
+      const d=decideWith(true,road);
+      assert.equal(d.reserve,null);
+      assert.equal(d.stagger,null);
+      assert.ok(d.orders.some(o=>o.id===side+'06' && o.cmd==='advance'));
+      assert.equal(decideWith(false,road).reserve,'R');
+    }
+  }
+});
