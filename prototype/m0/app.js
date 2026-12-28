@@ -21,7 +21,7 @@
   const clock = sec=>[Math.floor(sec/60),sec%60].map(n=>('0'+n).slice(-2)).join(':');
   const set=(id,value)=>{if($(id).textContent!==value)$(id).textContent=value;};
   let mode='welcome', group='all', overview=false, flashUntil=0, accumulator=0;
-  let previous=0, roundForReset=s.id, lastHud=-1, snap=true, pulse=false;
+  let previous=null, roundForReset=s.id, lastHud=-1, snap=true, pulse=false;
   let cameraTarget=null, frozenFrame=false;
   let notes=[], orders=0, swaps=0, learnedRoad=false, learnedShield=false, checkedBend=false, sawElsewhere=false;
   function logNote(note,t=s.t){
@@ -125,7 +125,8 @@
     if(mode==='play'){
       // Hidden tabs may receive no animation frames throughout a pause.
       // Never charge time before resume to either side of the battle.
-      previous=Math.max(previous,globalThis.performance?.now?.()??previous);
+      const now=globalThis.performance?.now?.();
+      if(Number.isFinite(now)) previous=Math.max(previous??now,now);
       document.activeElement?.blur();
       if(!s.t)flash('1–4 ilə dəstə seç. E ilə irəli göndər.');
       lastHud=-1;
@@ -239,7 +240,7 @@
   $('home').onclick=menu;
   $('go').onclick=start;
   $('reset').onclick=reset;
-  $('pause').onclick=()=>panel('pause');
+  $('pause').onclick=pause;
   $('swap').onclick=swap;
   $('map').onclick=toggleMap;
   groups.forEach(b=>b.onclick=()=>{group=b.dataset.group;updateHud();});
@@ -263,7 +264,7 @@
       shiftPulse=true;
       if(chosen()?.n===5)Battle.cancel(s);
     }
-    if(key==='Escape' || key==='KeyP')panel('pause');
+    if(key==='Escape' || key==='KeyP')pause();
     else if(key==='Tab')swap();
     else if(key==='KeyM')toggleMap();
     else if(key==='KeyQ')issue('hold');
@@ -285,8 +286,8 @@
     if(keys.delete(e.code) && e.code==='Space')releaseBow(false);
     rearm();
   });
-  addEventListener('blur',()=>{if(mode==='play')panel('pause');});
-  document.addEventListener('visibilitychange',()=>{if(document.hidden && mode==='play')panel('pause');});
+  addEventListener('blur',pause);
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)pause();});
   field.oncontextmenu=e=>e.preventDefault();
   function pointer(e,left,right){
     const released=mouse.left && !left;
@@ -350,15 +351,18 @@
       if(u.id!==s.selected || before!==s.commanders.A || allies!==count('A') || s.t-lastHud>=.08) updateHud();
     }
   }
-  function frame(now){
-    const dt=previous?Math.max(0,(now-previous)/1000):0;
-    previous=Math.max(previous,now);
-    // Keep the frame clock current. A frozen board needs just one draw
-    // on entry, window resize or context restoration.
-    if(frozenFrame){
-      requestAnimationFrame(frame);
-      return;
-    }
+  function pause(){
+    if(mode!=='play')return;
+    // Resolve active time with the controls that were still held. An
+    // intervening final result must never be replaced by the pause panel.
+    const now=globalThis.performance?.now?.();
+    if(Number.isFinite(now))advanceClock(now);
+    if(mode==='play')panel('pause');
+  }
+  function advanceClock(now){
+    const start=previous??now;
+    previous=Math.max(start,now);
+    const dt=(previous-start)/1000;
     if(mode==='play'){
       // A stalled browser must not silently skip the player's input window.
       if(dt>1)panel('pause');
@@ -369,6 +373,16 @@
         accumulator=Math.max(0,accumulator-fixed);
         advance();
       }
+    }
+    return dt;
+  }
+  function frame(now){
+    const dt=advanceClock(now);
+    // Keep the frame clock current. A frozen board needs just one draw
+    // on entry, window resize or context restoration.
+    if(frozenFrame){
+      requestAnimationFrame(frame);
+      return;
     }
     if(mode==='play'||mode==='welcome')view.time+=Math.min(dt,.1);
     const u=chosen();

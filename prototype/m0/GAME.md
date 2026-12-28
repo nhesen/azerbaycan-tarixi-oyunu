@@ -137,3 +137,13 @@
 **QA-129.** Radiusların cəmi 0,435 m olduqda tam toxunan oxun nəticəsi addımdan asılı idi. Kvadrat tənliyin yuvarlaqlaşdırma xətası həmin hesabın miqyası ilə məhdudlaşdırıldı. Toxunma hər iki istiqamətdə, 1,5 və 3 m uzaqlıqda, üç addım ölçüsündə təmas sayılır. 1 mm kənar boşluq həmişə saxlanır, 1 mm içəridə həmişə zərər dəyir.
 
 **Nəticə.** Təmiz yığımda `node check.js` və `node check.js --release` 319/319, buraxılan 0. Chromium 141-də şərq yoluna çıxış, kadr gəlməyən fasilə, yeni döyüş və əmr alan qalmayan panel təkrarlandı. Bunlar idarə olunan kadr sınaqlarıdır. Növbəti iş eyni vaxtda əmr, itki və təkrarın bütün sıralarını və iki taktikanın vaxt həssaslığını yoxlamaqdır.
+
+## 29 dekabr · QA-131 · Fasilədən əvvəlki fəal vaxt
+
+**Əsas.** `m0-game d80cdd1` və `m0-night c2de54a`, əlavə olaraq `m0-qa cdb3cad` üzrə fasilə sərhədi, əvvəlki təmas və göstərici sınaqları. Dəyişənlər `app.js`, `ui-tests.js` və bu qeyd.
+
+**Təkrar.** 359,98-də qalan son addımın 15 ms-i kadrla, 5 ms-i kadr gəlmədən keçirdi. Fasiləyə qədər tamamlanmış 20 ms itəndə rəqibin nəzarət qələbəsi heç-heçəyə çevrilirdi. Altı QA-131 sınağından yalnız üçü keçirdi.
+
+**Düzəliş.** Ekran düyməsi, P, Esc, fokus itkisi və səhifənin gizlənməsi fəal vaxtı əvvəlki düymələrlə hesablayır. Nəticə yaranıbsa fasilə onu əvəz etmir. Gec gələn kadr saatı geri çəkmir. Uzun donma üçün əvvəlki bir saniyə həddi saxlanılıb.
+
+**Sınaq.** 19, 20 və 21 ms, on təkrar, yubanmış kadr və yenidən başlatma ilə QA-131 6/6, QA-121 6/6 keçdi. Yeni idarə sınağında 21 ms sağa, fasilə, sonra 19 ms sola hərəkət döyüşçünü başlanğıc nöqtəsinə qaytardı. Son anda qazanılmış nəticə bir dəfə göstərildi. Təmiz qovluqda `node check.js` və `node check.js --release` 327/327, 0 buraxılan. Vaxt nümunələri idarə olunan saatla yoxlanıb. Növbəti iş eyni andakı əmrlərin və taktikanın təkrarlana bilməsidir.

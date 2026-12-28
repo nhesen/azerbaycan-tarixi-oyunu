@@ -651,3 +651,37 @@ test('QA-124 · döngə görünmürsə başqa yerdə görünən süvari yolu aç
   g.tap('KeyM');g.tick(0);
   assert.equal(g.el('road').textContent,'Geniş yolu yoxla');
 });
+
+test('QA-131 · fasilə kadrı gözləmədən son aktiv müddət əvvəlki hərəkətə aiddir',()=>{
+  for(const action of ['Escape','KeyP','blur','button','hidden']){
+    const g=host();g.el('go').onclick();
+    const leader=g.s.units[0],x=leader.x;
+    g.press('KeyD');g.tick(15);g.elapse(6);
+    if(action==='button')g.el('pause').onclick();
+    else if(action==='blur')g.event('blur');
+    else if(action==='hidden'){g.document.hidden=true;g.event('visibilitychange');}
+    else g.tap(action);
+    assert.equal(g.s.t,.02);
+    assert.ok(Math.abs(leader.x-x-.118)<1e-8);
+    assert.equal(g.s.paused,true);
+    g.elapse(5000);g.document.hidden=false;g.event('visibilitychange');g.el('go').onclick();
+    g.press('KeyA');g.tick(18);
+    assert.equal(g.s.t,.02);
+    g.tick(1);
+    assert.equal(g.s.t,.04);
+    assert.ok(Math.abs(leader.x-x)<1e-8);
+  }
+});
+
+test('QA-131 · fasilə istəyində bitən döyüşün yekunu dəyişdirilmir',()=>{
+  const g=host();g.el('go').onclick();
+  g.s.bots=false;
+  Object.assign(g.s.units[1],{x:0,y:9});
+  g.tick(20);g.s.zone.time=29.98;
+  g.tick(15);g.elapse(5);g.tap('Escape');
+  assert.equal(g.s.result?.winner,'A');
+  g.el('pause').onclick();g.event('blur');g.tick(5000);
+  assert.equal(g.el('title').textContent,'Qələbə');
+  assert.equal(g.el('summary').hidden,false);
+  assert.equal(g.s.events.filter(e=>e.type==='result').length,1);
+});
