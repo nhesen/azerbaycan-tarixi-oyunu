@@ -2,7 +2,7 @@
 
 İlk sınaqda oyunçu atlı sərkərdə kimi əmr verir, ordudakı oxçunun yerindən baxır və sərkərdəyə qayıdır. Oxçunun qarşısını öz dəstəsinin qalxanı kəsirsə, oyunçu həmin məlumatla əmri dəyişə bilər. M0 bu keçidin taktiki dəyərini yoxlamaq üçündür.
 
-**Əvvəl [təsdiqlənmiş üç qərarı](decisions/M0.md) oxu.** Aşağıdakı hesabatlarda əvvəlki təkliflər də saxlanılıb. Ziddiyyət olduqda həmin üç qərar M0 üçün əsasdır. Bütün sınaq cədvəlləri gözlənilən davranışı təsvir edir. Bu buraxılışa işlək oyun, cihaz ölçməsi və M0 üzrə yekun QA rəyi daxil deyil.
+**Əvvəl [təsdiqlənmiş üç qərarı](decisions/M0.md) oxu.** Aşağıdakı hesabatlarda əvvəlki təkliflər də saxlanılıb. Ziddiyyət olduqda həmin üç qərar M0 üçün əsasdır. Bütün sınaq cədvəlləri gözlənilən davranışı təsvir edir. [Yekun QA rəyi](qa/M0_QA_Decision_v1.md) R01 və R02 qaydalarının yazılı uyğunluğunu təsdiqləyir. Bir piyada, saat, fasilə və yenidən başlama ilə texniki işə keçmək olar. 6-ya 6 döyüşün qəbulu üçün işlək nüsxə, cihaz ölçmələri və oyunçu müşahidəsi lazımdır.
 
 ## M0 sənədləri və ilkin araşdırmalar
 
@@ -13,10 +13,11 @@
 | Süni intellekt | [Qərar və müşahidə cədvəlləri](ai/M0_AI_v1.md) | [Sərkərdə, bölük və fərdi əsgər](ai/Game_AI_Report.md) |
 | Tarix | [Şərur üçün mənbələr və tarixi düzəlişlər](history/M0_History_v1.md) | [Dövlətlər, hadisələr və mənbələr](history/Azerbaijan_History_Report.md) |
 
-## Əvvəlki auditlər
+## Auditlər və M0 qərarı
 
 1. [Konsepsiyanın ilkin auditi](qa/QA_Initial_Audit.md) layihənin risklərini və planlaşdırılan yoxlamaları sadalayır.
 2. [İlkin hesabatların müqayisəli auditi](qa/QA_Cross_Agent_Audit.md) araşdırmalardakı fərqləri və qəbul meyarlarını göstərir. §7.1-də sərkərdənin itkisindən sonra yeni əmrləri bağlamaq təklifi sonradan R02 qərarı ilə əvəz edilib.
+3. [M0 üzrə yekun qərar](qa/M0_QA_Decision_v1.md) 16 ssenarini tutuşdurur. §5.3-də materialın son çevrilməsinə kimin cavabdeh olacağı, §6.3-də yaddaş sınağını dayandırma şərtləri açıq qalır.
 
 ## Sənədləri necə müqayisə etməli
 

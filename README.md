@@ -2,7 +2,7 @@
 
 Azərbaycan tarixindən ilham alan PC oyunu layihəsi. Oyunçu eyni döyüşdə həm sərkərdə kimi orduya əmr verə, həm də öz ordusundakı bir əsgərin idarəsini götürə biləcək.
 
-**Hazırkı mərhələ** — ilk 6-ya 6 döyüşün qaydaları və sınaq planı hazırlanıb. Oynanılan versiya hələ yoxdur. Reponun adı işçi addır.
+**Hazırkı mərhələ** — ilk 6-ya 6 döyüşün yazılı qaydaları yoxlanıb. [QA qərarına](docs/qa/M0_QA_Decision_v1.md) əsasən ilkin texniki sınağa başlamaq olar. Oynanılan versiya hələ qəbul edilməyib. Reponun adı işçi addır.
 
 [Layihə sənədləri](docs/README.md) · [Təsdiqlənmiş oyun qaydaları](docs/decisions/M0.md) · [İlk döyüşün ssenariləri](docs/game-design/M0_Game_Developer_v1.md)
 
