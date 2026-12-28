@@ -1,6 +1,6 @@
 # Qala qapısı · QA qüsur dəftəri
 
-**29 dekabr 2026, 03:44 Bakı · oynanılan M0 üçün qəbul açıqdır.** Bu sənəd müstəqil yoxlamadır. Başlıqdakı vaxt son sübutun vaxtıdır. Sıra P0, P1, P2, P3-dür. P0 əsas qaydanı pozur, P1 prototipin qəbulunu saxlayır, P2 inkişaf zamanı düzəlir, P3 təkmilləşdirmədir. Tapıntılar aşağıdakı konkret versiyalara aiddir.
+**29 dekabr 2026, 03:46 Bakı · oynanılan M0 üçün qəbul açıqdır.** Bu sənəd müstəqil yoxlamadır. Başlıqdakı vaxt son sübutun vaxtıdır. Sıra P0, P1, P2, P3-dür. P0 əsas qaydanı pozur, P1 prototipin qəbulunu saxlayır, P2 inkişaf zamanı düzəlir, P3 təkmilləşdirmədir. Tapıntılar aşağıdakı konkret versiyalara aiddir.
 
 | Qol | Sınanmış SHA | Yoxlama |
 |---|---|---|
@@ -10,7 +10,32 @@
 
 İki nüsxədə oyun mənbələri və HTML eynidir. Yoxlama əmri, README və DAVAM fərqlidir. Node v24.24.0. Paket SHA-256 `e6e7a1377c5262559803e807e53c6dc83e10afd4895128e407c04959836f2a8e`. Hər iki nüsxədə aşağıdakı davranışlar təkrarlanıb. UI yoxlamaları HTML-dəki real skriptlər və sadələşdirilmiş DOM ilə aparılıb. Canlı brauzer, Victus, 3D və beş iştirakçı üzrə nəticə yoxdur.
 
-## Cari qəbul · 03:44 Bakı
+## Cari qəbul · 03:46 Bakı
+
+### QA-137 · P1 · Son iki işçi qol birləşəndə süvarinin vaxt sınağı pozulur
+
+**GD 61a11c861 + AI 6790d75ea · game-cross-plan.test.js, son iki gözlənti.** Döyüş kodu 334b80995 ilə eynidir. Dar döngədə 0,5 və 1 s Tab, 2 s piyada, 11 s oxçu irəli. Süvari vaxtından başqa giriş dəyişmir. Hər xanada əvvəl road, sonra reserve qalibidir.
+
+| Süvari vaxtı | AI eed1a4ebd | AI 6790d75ea |
+|---|---|---|
+| 6,50 | A / B | B / B |
+| 6,60 | A / B | B / A |
+| 6,70 | A / B | B / A |
+| 7,50 | B / A | A / A |
+| 7,60 | B / A | A / A |
+| 7,70 | B / A | A / A |
+
+Cədvəli ilk uğursuzluqda dayanmayan sürücü ilə ayrıca çıxardım. Yeni əmr və itki sırası sınaqları 3/3 keçir. QA-122-dəki əsas cədvəl də işləyir. Uyğunsuzluq bu yeni əlavə cədvəldədir. PM bu əlavə davranışı qəbul şərti edirsə hər iki düzülüşdə əks nəticələri və zaman dayanıqlığını birləşdirilmiş versiyada yenidən sübut etmək lazımdır. Əks halda cədvəli balans ölçüsü kimi ayrıca saxlayıb əsas taktikanın sınağını məcburi et. Sadəcə gözlənən qalibin adını dəyişmək problemi örtər.
+
+### Müstəqil təkrarlar
+
+- **QA-135 və QA-136** üçün [gec əmrlər](qa-late-actions.test.js) və [maneəyə qədərki yol](qa-horse-path.test.js) sınaqları 334b80995 ilə hər iki AI versiyasında 2/9 keçdi. Təmasdan əvvəlki yol tək at, ikinci at və ikinci ox hallarında kəsilir. Fasiləsiz gec giriş düymələri, siçan və Space üçün də təkrarlanır.
+- **QA-132** üçün [yenilənmiş sınaq](qa-bow-path.test.js) həm 81924, həm 98404 tam döyüşünü və iki sabit həndəsəni yoxlayır. Hər iki AI ilə 3/6. Hər iki sabit ssenari və bir real gediş uğursuzdur. Botu tam dayandıran dəyişiklik 0/6, insanın hərəkətini söndürən 1/6, təcrid olunmuş 7 m yaxınlaşma nümunəsi 6/6. Sonuncu yalnız diaqnostikadır.
+- **QA-127** üzrə 6790d75ea artıq düzülüşləri ayrıca ölçür. 18 432 müqayisəli simulyasiyada altı sətrin hamısı ilkin döyüş versiyasında təkrarlandı. 334b80995 ilə 104469 ehtiyat gedişi dəyişir. Hərəkətli dəstdə B 1135→1203, əvvəlki mənbədə 1136→1204 idi. Bu fərq hesablamadan deyil, döyüş versiyasından gəlir.
+- **Geniş sınaq** üçün yerli sürücü 334b80995 + 6790d75ea ilə 410000–414095 aralığında 4096 ayrı giriş ardıcıllığı işlətdi. 9 537 364 addım, 54 446 qəbul edilmiş əmr, 49 485 keçid, 45 567 atış, 4096 təkrar. Saat, sursat, varis, meydan, keçmiş döyüş ID-si, tək hökm və sıfırlama pozuntusu 0. A 26, B 4046, heç-heçə 24. A tərəfinin hərəkəti təsadüfidir. Bu nisbət insan çətinliyi ölçüsü kimi işlədilməməlidir.
+- **Tam yerli yığım** c2de54af2 üzərində GD 61a11c861, AI 6790d75ea, WG 1273b9557, həmin anda bütün QA faylları ilə 373/390, 17 uğursuz, 0 buraxılan. QA-137 üçün bir, QA-132 üçün üç, QA-133 üçün bir, QA-135 üçün doqquz, QA-136 üçün üç sınaq uğursuzdur. QA-134 bu taktika ilə təkrarlanmadı. Həndəsə dəyişdiyindən səbəbin aradan qalxması ayrıca yoxlanmalıdır.
+
+## Əvvəlki qəbul · 03:44 Bakı
 
 ### QA-136 · P0 · Atın qarşısında qanuni hərəkət hissəsi də kəsilir
 
