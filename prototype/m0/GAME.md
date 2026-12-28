@@ -180,3 +180,11 @@
 **Təkrar yoxlama.** `qa-input-time.test.js` əvvəl 2/7, sonra 7/7. Yeni dörd UI sınağı əvvəl 0/4, sonda 4/4. Müxtəlif DOM nüsxələrindən gələn iki siyahının müqayisəsini eyni mühitdə qurduq. `node check.js` və `node check.js --release` 353/353, 0 buraxılan. Əsas dəstə QA-nın at, toxunma, ötürmə, fasilə hədləri, fasiləöncəsi giriş və düymə vaxtı sınaqları əlavə edilib. `b08e642`-dəki yeni `qa-late-actions.test.js` ayrıca 4/4.
 
 **Brauzer.** İdarə olunan saatla Chromium 141-də eyni girişin gec və normal kadrları əvvəl 2/24, indi 24/24 uyğun gəlir. Fasilə sərhədləri 57/57, ümumi 12 qrup və iki düzülüşün taktika yoxlaması da keçdi. Brauzer xətası qeydə alınmadı. Fiziki klaviaturanın gecikməsi ölçülməyib. Növbəti yoxlama QA-136 üçün ilk maneəyə qədər yol, QA-137 üçün son rəqib versiyası ilə taktika sınağıdır.
+
+## 29 dekabr · QA-136 · Maneəyə qədərki yol
+
+**Baza.** Oyun `439d636`, inteqrasiya `c2de54a`, QA `b08e642`. Dəyişənlər `battle.js`, `game-horse-contact.test.js`, `GAME.md`. Əvvəl boş at addımın son nöqtəsini tutanda qanuni hissə də itirdi. İndi yol ilk təmasa qədər adi sürətlə gedilir. Bundan sonrakı müddətdə dayanmış hədəfə görə oxun təması və meydan hesabı yenidən qurulur. Atın yaranması və ya yolun bitməsi hücumu yenidən işə salmır.
+
+**Nəticə.** `qa-horse-path.test.js` əvvəl 2/5, indi 5/5. X=3,85-də maneə 4,99-dadır. A05 ondan əvvəl 359,9857971-də meydana girir və nəticə vaxt üzrə heç-heçədir. X=3,87-də maneə 5,01-dədir və B nəzarətlə qalib gəlir. Bir və iki at, sonrakı ox, tərsinə sıralama, 20/5/1 ms addımlar keçdi. Öz iki yeni sınağım əvvəl 0/2, indi 2/2. Xəttin tam üstündə dayanma, öncədən mövcud at, başqa qat, geriyə çıxış və 15 ms-də ikinci ox da yoxlanıb.
+
+**Qəbul.** Əvvəlki 353 sınağa gec əmrlər, atın yolu, yenilənmiş oxçu sınaqları və iki yeni sınaq daxil edildi. `node check.js` və `node check.js --release` 370/370, 0 buraxılan. Chromium 141-də 12 ümumi qrup keçdi. QA-132 üçün yenilənmiş iki canlı və iki sabit vəziyyət, əks gedişlərlə 6/6. Əvvəlki 30 s ilkin şərti artıq yoxdur. QA-133/134 və son AI ilə QA-137 bu saydan kənarda, ayrıca yoxlanır.

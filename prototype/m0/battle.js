@@ -402,25 +402,50 @@
     return first;
   }
 
-  function canStand(s,u,x,y) {
+  function onGround(u,x,y) {
     const r=u.r;
     if (x < -8+r || x > 20-r || y < -26+r || y > 30-r) return false;
-    if (walls.some(w=>x>=w[0]-r && x<=w[2]+r && y>=w[1]-r && y<=w[3]+r)) return false;
+    return !walls.some(w=>x>=w[0]-r && x<=w[2]+r && y>=w[1]-r && y<=w[3]+r);
+  }
+  const horseRadius=(u,h)=>u.r+(inGate(h) ? gateClearance : .75);
+  function canStand(s,u,x,y) {
+    if (!onGround(u,x,y)) return false;
     return !s.horses.some(h=>{
       if ((h.layer||0)!==u.layer) return false;
       // QA §5.3. A centred loose horse leaves just 1 m on each side
       // in the 3.2 m gate. Require the passing clearance, not only body width.
-      const minimum=r+(inGate(h) ? gateClearance : .75);
+      const minimum=horseRadius(u,h);
       const next=Math.hypot(x-h.x,y-h.y);
       // A mount may appear beside another person. Allow them to back out.
       return next<minimum && next<=distance(u,h)+EPS;
     });
   }
 
-  function move(s,u,dx,dy) {
+  // Preserve the original walking speed until the first blocked point.
+  // Using the shortened displacement over the entire tick would delay
+  // court entry and change relative arrow contacts.
+  function approach(s,u,dx,dy,path) {
+    const end={x:u.x+dx,y:u.y+dy};
+    if (!onGround(u,end.x,end.y)) return;
+    let limit=1;
+    for (const h of s.horses) {
+      if ((h.layer||0)!==u.layer) continue;
+      const r=horseRadius(u,h);
+      if ((u.x-h.x)*dx+(u.y-h.y)*dy>=0) continue;
+      limit=Math.min(limit,bodyHit(u,end,h,r));
+    }
+    if (limit<=EPS) return;
+    u.x+=dx*limit;u.y+=dy*limit;
+    if (limit<1-EPS) {
+      path.stop=(path.stop??1)*limit;
+      path.stopX=u.x;path.stopY=u.y;
+    }
+  }
+  function move(s,u,dx,dy,path) {
     if (canStand(s,u,u.x+dx,u.y+dy)) {u.x+=dx; u.y+=dy;}
     else if (dx && canStand(s,u,u.x+dx,u.y)) u.x+=dx;
     else if (dy && canStand(s,u,u.x,u.y+dy)) u.y+=dy;
+    else if (path && s.horses.length) approach(s,u,dx,dy,path);
   }
 
   function separate(s,alive) {
@@ -513,7 +538,7 @@
     return {dx,dy,aim,attack,block,cancel:bow && u.draw>0 && !bowLine};
   }
 
-  function drive(s,u,dt,input,player,releases,swings) {
+  function drive(s,u,dt,input,player,releases,swings,path) {
     u.cool=Math.max(0,u.cool-dt); u.attack=Math.max(0,u.attack-dt); u.hit=Math.max(0,u.hit-dt);
     const dx=input.dx||0,dy=input.dy||0;
     const d=Math.hypot(dx,dy);
@@ -545,7 +570,7 @@
     if (d) {
       const speed=(u.mounted?5.9:3.45)*(u.block ? .48 : u.draw ? .56 : 1);
       const k=speed*dt/Math.max(1,d);
-      move(s,u,dx*k,dy*k);
+      move(s,u,dx*k,dy*k,path);
     }
   }
 
@@ -586,25 +611,31 @@
     // Replaying the path to the contact also places a fallen rider's mount
     // where the hit occurred instead of at the end of the intended move.
     const cuts=[1], windows=[];
+    let horizon=1;
     for (const path of paths) {
       const {u,x,y}=path;
-      path.dx=u.x-x; path.dy=u.y-y;
+      // A later body separation can replace the originally clipped walk.
+      if (path.stop && (u.x!==path.stopX || u.y!==path.stopY)) path.stop=1;
+      const stop=path.stop??1;
+      horizon=Math.min(horizon,stop);
+      path.dx=(u.x-x)/stop; path.dy=(u.y-y)/stop;
       path.endX=u.x; path.endY=u.y;
       if (u.layer) continue;
       const span=clip(path,u,court);
       if (!span) continue;
-      const [lo,hi]=span;
+      const lo=span[0]*stop, hi=span[1]===1?1:span[1]*stop;
       windows.push({u,lo,hi});
       if (lo>EPS && lo<1-EPS) cuts.push(lo);
       if (hi<1-EPS) cuts.push(hi);
     }
+    if (horizon<1) cuts.push(horizon);
     const queue=contacts(s,dt,paths);
     for (const {k} of queue) if (k<1-EPS) cuts.push(k);
     cuts.sort((a,b)=>a-b);
     const spent=new Set();
     let prev=0,index=0;
     for (let i=0;i<cuts.length;i++) {
-      const k=cuts[i];
+      const k=Math.abs(cuts[i]-horizon)<=EPS?horizon:cuts[i];
       if (i && k<=prev+EPS) continue;
       const last=k===1;
       const elapsed=(k-prev)*dt, now=time(s.t+elapsed);
@@ -638,15 +669,17 @@
       const priorMounts=s.horses.length;
       resolveBoundary(s,elapsed,last?{releases}:{},last);
       if (s.result || last) return;
-      if (s.horses.length!==priorMounts) {
-        // A fallen rider creates a solid obstacle at this exact instant.
-        // Revalidate the untravelled part only. Replaying drive() would
-        // advance a cooldown, a draw or an attack twice. Each split requires
-        // another mounted casualty, so the recursion is bounded by four.
+      if (s.horses.length!==priorMounts || k===horizon) {
+        // Each split consumes a stop or a mounted loss. Recheck the
+        // untravelled path without restarting attacks or spending cooldown.
         const remaining=[];
-        for (const {u,endX,endY} of paths) if (live(u)) {
-          remaining.push({u,x:u.x,y:u.y});
-          move(s,u,endX-u.x,endY-u.y);
+        for (const {u,endX,endY,stop=1} of paths) if (live(u)) {
+          const tail={u,x:u.x,y:u.y};
+          remaining.push(tail);
+          if (stop<=k+EPS) continue;
+          if (stop<1) tail.stop=(stop-k)/(1-k);
+          approach(s,u,endX-u.x,endY-u.y,tail);
+          if (tail.stop) {tail.stopX=u.x;tail.stopY=u.y;}
         }
         return resolveTick(s,(1-k)*dt,remaining,swings,releases);
       }
@@ -703,7 +736,7 @@
       }
       return u.id===s.selected?input:s.bots?bot(s,u):{cancel:true};
     });
-    for(let i=0;i<alive.length;i++) drive(s,alive[i],dt,intents[i],alive[i].id===s.selected,releases,swings);
+    for(let i=0;i<alive.length;i++) drive(s,alive[i],dt,intents[i],alive[i].id===s.selected,releases,swings,paths[i]);
     separate(s,alive); separate(s,alive);
     resolveTick(s,dt,paths,swings,releases);
   }
