@@ -1,6 +1,38 @@
 # Qala qapısı · QA qüsur dəftəri
 
-**29 dekabr 2026, 03:46 Bakı · oynanılan M0 üçün qəbul açıqdır.** Bu sənəd müstəqil yoxlamadır. Başlıqdakı vaxt son sübutun vaxtıdır. Sıra P0, P1, P2, P3-dür. P0 əsas qaydanı pozur, P1 prototipin qəbulunu saxlayır, P2 inkişaf zamanı düzəlir, P3 təkmilləşdirmədir. Tapıntılar aşağıdakı konkret versiyalara aiddir.
+**29 dekabr 2026, 03:49 Bakı · oynanılan M0 üçün qəbul açıqdır.** Bu sənəd müstəqil yoxlamadır. Başlıqdakı vaxt son sübutun vaxtıdır. Sıra P0, P1, P2, P3-dür. P0 əsas qaydanı pozur, P1 prototipin qəbulunu saxlayır, P2 inkişaf zamanı düzəlir, P3 təkmilləşdirmədir. Tapıntılar aşağıdakı konkret versiyalara aiddir.
+
+## Cari qəbul · 03:49 Bakı
+
+**İnteqrasiya üçün hökm — saxla.** Son birgə işçi yığımında 408 sınağın 402-si keçdi, 6-sı uğursuz oldu, 0 buraxıldı. Altı uğursuz yoxlama dörd ayrı məsələyə aiddir. Aşağıdakı cədvəl cari prioritetdir. Arxiv bölmələrindəki rəqəmlər həmin vaxt sınanmış SHA-lara aiddir.
+
+| Prioritet | Məsələ | Qərar və təkrar şərti |
+|---|---|---|
+| P0 | QA-136 · GD · 3 uğursuz | Meydan xətti maneədən 1 sm əvvəl keçilir. Tək at, iki at və ikinci oxda 20/5/1 ms nəticələri eyni olmalıdır. [Sınaq](qa-horse-path.test.js) |
+| P1 | QA-133 · GD + AI · 1 uğursuz | B04 atın arxasından çıxa bilmir. 500 addımlıq nəzarəti, atlı və atsız nümunəni birgə yoxla. [Sınaq](qa-mount-path.test.js) |
+| P1 | QA-137 · GD + AI + PM · 1 uğursuz | Yeni AI ilə əvvəldən gözlənən iki çarpaz taktika eyni nəticəni vermir. Altı vaxt cütünü birlikdə qəbul et. |
+| P2 | QA-138 · GD · 1 uğursuz | Sursatsız oxçu düzəlişi müstəqil 7/7 keçdi, GD sınağının ilkin vəziyyəti başqa AI ilə yaranmır. |
+
+### QA-138 · P2 · Dəyişən taktika sınağın ilkin şərtini pozur
+
+**GD · f516b84a1, 439d63650 + AI fd70f0562 · game-archer-melee.test.js 64–76.** 81924 gedişində 30 s-də A05-in canı 0, B05-in 78, oxları 1 və 3-dür. Meydan B-dədir. 43,8142006015-də B qazanır. 71-ci sətir məcburi olaraq iki sağ, sursatsız oxçu və mübahisəli meydan axtarır. Bu səbəbdən faktiki davranışa çatmadan sınaq dayanır. Bu məhdudiyyət QA-nın əvvəlki sınağında da var idi.
+
+Canlı gedişdə durğunluğu yalnız uyğun vəziyyət yarananda ölç. Eyni vəziyyəti sabit həndəsə ilə də ayrıca məcburi yarat. [İki oxçu](qa-bow-path.test.js) və [oxçu ilə piyada](qa-bow-infantry.test.js) əvvəl 3/7, yeni GD ilə 7/7 verdi. Əvvəl vaxt bitən 19 nümunə yeni GD və üç AI variantının hər birində 0/19-a endi. Geriləməni tutmaq üçün hərəkəti tam söndürən dəyişiklik ayrıca rədd edilməlidir.
+
+### Son ölçmələr
+
+| Yığım | Faktiki nəticə |
+|---|---|
+| Dərc olunan m0-night c2de54af2 | Təmiz 290/290. Yeni QA faylları daxil edilən ayrıca nüsxə 322/355. Yeni AI imkanlarına bağlı yoxlamalar da var. 33-ü ayrı oyun xətası kimi sayma. |
+| c2de54af2 üzərində GD f516b84a1, AI fd70f0562, WG 1273b9557 və bütün QA | 389/404. |
+| Eyni yığımda GD 439d63650 | **402/408**. 4 GD sınağı əlavə olunub. QA-135 üçün 9 uğursuzluq aradan qalxıb. Gec düymə, buraxılış, siçan, əmrlər, fasilə və davam sınaqları keçir. |
+| Yerli HTML | 149 220 bayt, SHA-256 `72b2bf86169cbee9b2b27e86856a7d994895354bedfddefceaf9d3771d573249`. GitHub-a bu HTML göndərilməyib. |
+
+[Qarışıq gediş sürücüsü](qa-campaign.test.js) standart yoxlamada 4 ssenarini işlədir. `node qa-campaign.test.js --stress 410000 4096` ilə 334b80995 + 6790d75ea mənbələrində nəticə iki dəfə eyni oldu. Bu təkrar 8192 unikal sınaq demək deyil. 9 537 364 addımda 4096 döyüş uğurla sıfırlandı. Beş süni qüsurun hər biri dörd qısa ssenarinin hamısını uğursuz etdi. Bunlar köhnə əmrin qəbulu, döyüş ID-sinin dəyişməməsi, ox azalmasının itməsi, at yaranmaması və ikiqat nəticədir.
+
+**Digər statuslar.** QA-123, 124, 126, 127, 128, 129, 130, 131, 132, 135 üçün uyğun təkrarlar və ya hesabat düzəlişi işçi qollarda təsdiqləndi. QA-134 son düzülüşdə təkrarlanmır, səbəb ayrıca yoxlanmalıdır. Bu nəticələr canlı Windows, RTX 3050 Ti, iştirakçı və 3D qəbulu əvəzi deyil.
+
+## İlk ölçmə bazası
 
 | Qol | Sınanmış SHA | Yoxlama |
 |---|---|---|
@@ -10,7 +42,7 @@
 
 İki nüsxədə oyun mənbələri və HTML eynidir. Yoxlama əmri, README və DAVAM fərqlidir. Node v24.24.0. Paket SHA-256 `e6e7a1377c5262559803e807e53c6dc83e10afd4895128e407c04959836f2a8e`. Hər iki nüsxədə aşağıdakı davranışlar təkrarlanıb. UI yoxlamaları HTML-dəki real skriptlər və sadələşdirilmiş DOM ilə aparılıb. Canlı brauzer, Victus, 3D və beş iştirakçı üzrə nəticə yoxdur.
 
-## Cari qəbul · 03:46 Bakı
+## Əvvəlki qəbul · 03:46 Bakı
 
 ### QA-137 · P1 · Son iki işçi qol birləşəndə süvarinin vaxt sınağı pozulur
 
