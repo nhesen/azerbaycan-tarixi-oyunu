@@ -1,5 +1,5 @@
 'use strict';
-// node ai-battles.test.js --batch FIRST COUNT  > results.ndjson
+// node ai-battles.test.js --batch FIRST COUNT [--paired] > results.ndjson
 // Replay a particular battle with --batch ID 1. No state edits or privileged input.
 const assert = require('node:assert/strict');
 require('./commander.js');
@@ -42,8 +42,14 @@ function schedule(id, active=false) {
   return sample;
 }
 
+function *variants(sample,paired) {
+  if (sample.scenario!=='bend' || !paired) { yield sample; return; }
+  for (const bendVariant of ['road','reserve']) yield {...sample,bendVariant};
+}
+
 function simulate(sample) {
-  const s=B.create({scenario:sample.scenario,adaptive:true});
+  const s=B.create({scenario:sample.scenario,bendVariant:sample.bendVariant,adaptive:true});
+  if (sample.bendVariant) assert.equal(s.bendVariant,sample.bendVariant,'GD bendVariant required');
   const actions=[];
   let lastDecision=0,previousPlan=null,switches=0,firstPlan=null;
   const seen=new Set();
@@ -105,14 +111,29 @@ function simulate(sample) {
 }
 
 if (require.main===module && ['--batch','--active'].includes(process.argv[2])) {
-  const [start,count]=process.argv.slice(3).map(Number);
+  const [start,count]=process.argv.slice(3,5).map(Number);
+  const paired=process.argv[5]==='--paired';
+  assert.ok(process.argv.length===5 || (paired && process.argv.length===6));
   assert.ok(Number.isSafeInteger(start)&&start>=0&&Number.isSafeInteger(count)&&count>0&&start+count<=2**31);
   for(let i=start;i<start+count;i++) {
-    try { process.stdout.write(JSON.stringify(simulate(schedule(i,process.argv[2]==='--active')))+'\n'); }
-    catch (err) { console.error('Replay: node ai-battles.test.js '+process.argv[2]+' '+i+' 1'); throw err; }
+    try {
+      for(const sample of variants(schedule(i,process.argv[2]==='--active'),paired))
+        process.stdout.write(JSON.stringify(simulate(sample))+'\n');
+    } catch (err) {
+      console.error('Replay: node ai-battles.test.js '+process.argv[2]+' '+i+' 1'+(paired?' --paired':''));
+      throw err;
+    }
   }
 } else {
   const test=require('node:test');
+  test('AI · cüt döngə eyni oyunçu girişi ilə hər iki düzülüşü müqayisə edir',()=>{
+    const [left,right]=[...variants(schedule(17,true),true)];
+    assert.equal(left.bendVariant,'road');
+    assert.equal(right.bendVariant,'reserve');
+    assert.deepEqual({...left,bendVariant:'reserve'},right);
+    assert.equal([...variants(schedule(16),true)].length,1);
+    assert.equal([...variants(schedule(17),false)].length,1);
+  });
   test('AI · iki xəritədə eyni qanuni əmr cədvəli və hər iki tərəf üçün sursat uçotu',()=>{
     for(let i=0;i<16;i+=2) {
       const a=schedule(i), b=schedule(i+1);

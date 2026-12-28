@@ -94,3 +94,27 @@ Təkrar üçün sətirdəki arqumentləri `node ai-battles.test.js` əmrinə əl
 **QA-130.** Meydan vaxtını mində bir saniyəyə yuvarlaqlaşdırmaq 3,9996-da erkən irəliləməyə səbəb olurdu. Qərar indi verilən dəqiq vaxtla işləyir. 3,9999999999-da gözləmə, 4-də və 4,0000000001-də irəliləmə yoxlanılıb.
 
 **Dəlil.** QA qolundan `qa-ai-origin.test.js`, `qa-stagger.test.js` ayrıca nüsxəyə əlavə edildi. Bu iki fayl əvvəl 6/9, indi 9/9. `node --test qa-ai-origin.test.js qa-stagger.test.js ai-intel-edge.test.js ai-stagger.test.js` 15/21-dən 21/21-ə keçdi. Bu müvəqqəti nüsxədə `node check.js` və `node check.js --release` hərəsi 304/304, buraxılan 0. QA mənbələri dəyişdirilməyib. Yeni inteqrasiyada QA-119 üçün tələb olunan QA tarix sınağı artıq məcburidir. Növbədə QA-127 üzrə düzülüş cütləri və bağlı keçid yoxlaması var.
+
+## 08 · QA-127 · Ehtiyat və iki fərqli süvari düzülüşü
+
+Əsas AI `eed1a4eb`, inteqrasiya `c2de54af`, QA `cdb3cad3`. Dəyişənlər `commander.js`, `ai-reserve.test.js`, `ai-battles.test.js` və bu qeyd.
+
+**Qərar.** Meydanda iki və ya üç təzə təmas, arxa mövqedən çatmış ayrıca vizual xəbər olduqda sərkərdə meydanın rəqibə keçməsindən sonra ilk 6 saniyədə geridə qala bilir. Oxçunu önə göndərir. Rəqibin silahı və əmri oxunmur. Yeni planı ən çox 3 saniyəlik xəbər aça bilər. Əvvəlki ehtiyatı ən çox 5 saniyəlik eyni xəbər və oxçunun artıq qəbul etdiyi irəliləmə əmri davam etdirə bilir. Adi müdafiə və başqa bir köhnə xəbər bu güzəşti almır. Müdaxilə şərtləri ödənirsə, dörd təmas zamanı qüvvəni bölməyin üstünlüyü azalır. Meydan boşalanda köhnə gözləmə planı sərkərdəni kənarda saxlamır. Planı dəyişmək üçün 0,05 həddi qorunub.
+
+**Ölçü.** Hər üç düzülüşdə eyni əmr vaxtları işlədildi. Hərəkətli oyunçuda yol və zərbə ssenarisi də eynidir. Hər sətirdə B qələbəsi, sonra vaxtın bitməsi göstərilir. Köhnə AI-nin müqayisəsi üçün yeni ölçü faylının yanında yalnız commander.js-i `eed1a4eb` ilə dəyişmək lazımdır. Təkrar üçün GD-nin bendVariant qəbul edən döyüş mənbəsini işlədin. Köhnə döyüş mənbəyi cüt sınaqda açıq xəta verir.
+
+| Əmr və düzülüş | Giriş | B əvvəl → sonra | Vaxt əvvəl → sonra | B → A | B → vaxt |
+|---|---:|---:|---:|---:|---:|
+| Sabit · Açıq yol | 1024 | 678 → 881 | 7 → 5 | 18 | 4 |
+| Sabit · Dar döngə, road | 1024 | 668 → 867 | 9 → 7 | 26 | 1 |
+| Sabit · Dar döngə, reserve | 1024 | 628 → 633 | 7 → 7 | 16 | 0 |
+| Hərəkətli · Açıq yol | 512 | 381 → 410 | 15 → 8 | 24 | 2 |
+| Hərəkətli · Dar döngə, road | 512 | 370 → 409 | 11 → 6 | 23 | 3 |
+| Hərəkətli · Dar döngə, reserve | 512 | 385 → 385 | 14 → 13 | 6 | 2 |
+
+- `node ai-battles.test.js --batch 98304 2048 --paired` 1024 əmr cədvəli üzrə 3072 döyüş verir. B 1974 → 2381, vaxt 23 → 19. Yalnız süvari düzülüşü dəyişəndə nəticə 346 → 367 cütdə fərqlənir.
+- `node ai-battles.test.js --active 104448 1024 --paired` 512 cədvəl üzrə 1536 döyüş verir. B 1136 → 1204, vaxt 40 → 27. Nəticəsi fərqli cütlər 201 → 175. Hərəkətli reserve düzülüşündə ümumi qələbə sayı dəyişməyib.
+- `policy=reserve` oyunçunun oxçunu gec göndərməsidir. `bendVariant=reserve` rəqib süvarisinin başlanğıc mövqeyidir. Birincinin üç düzülüş üzrə nəticəsi sabitdə 127 → 285 (384 hal), hərəkətlidə 152 → 179 (192 hal). 65784 və 72027 əvvəlki məğlubiyyətdən B-nin meydan qələbəsinə çevrildi. Hərəkətli sürətli hücumda 130 → 126 geriləmə var. Bu nümunələr insan balansını ölçmür.
+- **QA-132 açıqdır.** Əvvəlki 1,34 / 6,14 / 9,52 gedişi yeni taktikada 43,81-də B qələbəsi verir. Ancaq `--batch 98404 1` girişində A piyada 0,66, oxçu 7,66, süvari 8,82 saniyədə irəli gedir. 30 və 40 saniyədə oxçular bir-birini görür, məsafə 6,6736 m, hər iki tərəfdə 22 can və sıfır ox qalır. Döyüş 360-da bitir. Sabit sınağın 19 vaxt nəticəsinin 13-də sursatsız, görünən, 6 m-dən uzaq iki oxçu 60–70 saniyələrdə tərpənmir. GD üçün `battle.js` botun hədəf seçimi açıqdır. Qalibin dəyişməsi kök səbəbin həlli sayılmır.
+
+**Sınaq.** Yeddi ehtiyat sınağı əvvəl 0/7, indi 7/7. QA-nın iki əlavə faylı daxil olmaqla təmiz nüsxədə `node check.js` və `node check.js --release` 312/312, buraxılan 0. Dar döngənin hər iki oyunçu həlli və əks gedişlər dəyişməyib. Növbədə yol və sursatsız oxçu üçün davranış sınağı var.
