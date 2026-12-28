@@ -126,4 +126,27 @@ if(!Canvas){
     assert.ok(!released.equals(torso({attack:.22,cool:.59})));
     assert.ok(!waiting.equals(torso({ammo:1,cool:0,attack:0,block:true})));
   });
+  // Opposing infantry can end up with exactly coincident health strips.
+  // The colour loss for either strip must be visible independently.
+  for(const scale of [12.58,32.73]){
+    test('Qapı · '+scale+' · eyni sətrə düşən hər iki can zolağı oxunur',()=>{
+      const s=Battle.create({bots:false});
+      const a=s.units.find(u=>u.id==='A02'),b=s.units.find(u=>u.id==='B02');
+      const d=2.6*.59/(1-2.6*.15);
+      Object.assign(a,{x:0,y:d/2});Object.assign(b,{x:0,y:-d/2});
+      const v={scale,overview:false};
+      const healthy=frame(s,v);
+      for(const u of [a,b]){
+        u.hp=8;
+        const hurt=frame(s,v);
+        let changed=0;
+        for(let i=0;i<hurt.length;i+=4){
+          if(Math.abs(hurt[i]-healthy[i])>75||Math.abs(hurt[i+1]-healthy[i+1])>75)changed++;
+        }
+        assert.ok(changed>=Math.floor(scale*.6),u.id+' · '+changed+' piksel');
+        u.hp=u.maxHp;
+        assert.ok(healthy.equals(frame(s,v)));
+      }
+    });
+  }
 }
