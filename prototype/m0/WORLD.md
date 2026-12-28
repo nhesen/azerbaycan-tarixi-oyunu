@@ -1,0 +1,11 @@
+# Qala qapısı · World & Graphics
+
+29 dekabr 2026. Yalnız vizual qat və onun sınaqları. HTML-i rəhbər inteqrasiya edir. Bədii Bakı sınağıdır. Ölçülü tarixi rekonstruksiya, hədəf Windows cihazı və oyunçu qəbulu açıqdır. Ödəniş və Meshy sərfi sıfırdır.
+
+## 01 · Q1-də sahibsiz atın oxunuşu və gizli hərəkət
+
+- Əsas m0-world c679ce3b3be74f39ca7b2000580a6c3c6c168f92, təmiz m0-night 839e3d72a438059060dd3ed4ba68ecbf047760de. QA c784bef02c47 qeydləri oxundu. QA-101–104 oyun nüvəsi, idarəetmə və bot üçündür.
+- İlkin nüsxədə node check.js --release 130/130. Klassik görünüşdə L1-dəki boş atın (0,0) nöqtəsinə gətirilməsi L0 görüntüsündə 390×400 ölçüdə, 32 / 12.5 / 8 miqyasda müvafiq 60 798 / 12 430 / 5 117 pikseli dəyişdirdi. At görünməməli idi. Keçid də şəffaflaşırdı. 8 miqyasında boş atın fiziki maneə olduğu seçilmirdi.
+- world.js eyni qatı seçir. Görünən boş at üçün 0.91 m dar, 0.75 m adi yol maneəsi kəsik halqa və çarpaz nişanla çəkilir. Bu rəqəmlərə hərəkətçinin öz radiusu daxil deyil. İlkin xəbərdarlıq zolağı əvəzinə kiçik çarpaz seçildi. Can, komandanlıq və meydan payı əlavə edilmir.
+- world-obstacles.test.js əvvəl 2/5, sonra 5/5. Dar döngədə gizli B06, at və oxun yerini dəyişəndə eyni vaxtlı iki görünüşdə fərq 0 pikseldir. A05-ə keçəndə görünən atı çıxarmaq görüntünü dəyişir. Qayıdışda ilkin təsvir bərpa edilir. Əlavə sınaqlar döyüş məlumatının dəyişməməsini yoxlayır.
+- Təmiz inteqrasiya nüsxəsində node check.js 135/135, buraxılan 0. Eyni bucaqda yaxın və xəritə görüntüləri müqayisə edildi. Qalan risk sıxlıqda nişanın örtülməsidir. Növbəti iş qapı görünüşü və kiçik ekranda üst-üstə düşən əsgərlərdir.

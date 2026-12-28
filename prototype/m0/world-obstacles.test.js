@@ -1,0 +1,72 @@
+// Verify drawn terrain restrictions without reading private renderer state.
+'use strict';
+const test=require('node:test'),assert=require('node:assert/strict');
+let Canvas;
+try{Canvas=require('@napi-rs/canvas');}catch(e){
+  if(e.code!=='MODULE_NOT_FOUND'||!e.message.includes("Cannot find module '@napi-rs/canvas'"))throw e;
+}
+if(!Canvas){
+  test('Maneə və müşahidə pikselləri',{skip:'@napi-rs/canvas yoxdur'},()=>{});
+}else{
+  global.document={createElement:()=>Canvas.createCanvas(1,1)};
+  require('./battle.js');require('./world.js');
+  const ctx=Canvas.createCanvas(390,400).getContext('2d');
+  const frame=(s,v)=>{
+    const before=structuredClone(s);
+    World.draw(ctx,s,{w:390,h:400,time:2.3,x:0,y:0,...v});
+    assert.deepEqual(before,s);
+    return Buffer.from(ctx.getImageData(0,0,390,400).data);
+  };
+  const amber=p=>{
+    let n=0;
+    for(let i=0;i<p.length;i+=4)if(p[i]>=242&&p[i+1]>=160&&p[i+1]<=203&&p[i+2]<95)n++;
+    return n;
+  };
+  for(const [scale,overview] of [[32,false],[12.5,false],[8,true]]){
+    test('Q1 · '+scale+' · sahibsiz atın maneəsi eyni yerdə, can və əmr nişanı yoxdur',()=>{
+      const s=Battle.create({bots:false});
+      const v={scale,overview};
+      const focus=p=>{
+        const r=Math.ceil(scale*1.3),rows=[];
+        for(let i=200-r;i<=200+r;i++)rows.push(p.subarray((390*i+195-r)*4,(390*i+196+r)*4));
+        return Buffer.concat(rows);
+      };
+      const initial=amber(focus(frame(s,v)));
+      const h={x:0,y:0,layer:0,side:'A',id:'A06',dir:Math.PI/2};
+      s.horses.push(h);
+      const loose=frame(s,v);
+      assert.ok(amber(focus(loose))>initial+4,'Maneənin kəhrəba nişanı itdi');
+      h.hp=45;h.block=true;h.hit=.18;
+      assert.ok(frame(s,v).equals(loose));
+      h.layer=1;
+      s.horses=[];
+      const empty=frame(s,v);
+      s.horses.push(h);
+      assert.ok(frame(s,v).equals(empty),'Yuxarı qatın atı aşağı keçidi bağladı');
+    });
+  }
+  for(const overview of [false,true]){
+    test('Dar döngə · '+(overview?'xəritə':'yaxın')+' · gizli hərəkət, at, ox və ilkin keçid',()=>{
+      const s=Battle.create({scenario:'bend',bots:false});
+      const v={scale:12.2,x:4.7,y:-2.3,overview};
+      const b=s.units.find(u=>u.id==='B06');
+      const control=frame(s,v);
+      const tick=x=>{
+        s.t+=.06;
+        Object.assign(b,{x,y:2,dir:.5,block:true,hit:.14,hp:48});
+        assert.equal(Battle.visiblePoint(s,x,2),false);
+        s.horses=[{x,y:2,layer:0,dir:2,id:'B01',side:'B'}];
+        s.arrows=[{x,y:2,layer:0,owner:'B05',vx:0,vy:-20}];
+        assert.ok(control.equals(frame(s,v)),'Gizli rəqibin vəziyyəti pikseli dəyişdi');
+      };
+      tick(14);tick(13.8);tick(13.7);
+      Battle.swap(s);
+      assert.equal(Battle.visiblePoint(s,13.7,2),true);
+      const seen=frame(s,v);
+      s.horses=[];
+      assert.ok(!seen.equals(frame(s,v)),'Açıq maneə çəkilmədi');
+      Battle.swap(s);
+      assert.ok(control.equals(frame(s,v)));
+    });
+  }
+}

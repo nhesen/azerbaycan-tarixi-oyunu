@@ -641,6 +641,26 @@
     }
     c.restore();
   }
+  // Ground obstacle only. Local clearance matches canStand before the
+  // approaching unit's own radius is added. It is not an extra fighter.
+  function riderless(h,zoom,timer) {
+    const inGate=Math.abs(h.x)<=1.6 && Math.abs(h.y)<=1;
+    const r=inGate?.91:.75, ink='#38281e', amber='#ffbd46';
+    c.save(); c.translate(h.x,-h.y);
+    const stroke=Math.max(.068,1.65/zoom);
+    oval(0,0,r,r,'#d4771b40',ink,stroke*2.2);
+    for(let i=0;i<8;i++)arc(0,0,r,i*TAU/8+.07,(i+1)*TAU/8-.07,amber,stroke);
+    c.save();c.scale(.75,.75);
+    horse(h,.79,palette[h.side]||palette.A,0,true,timer);
+    c.restore();
+    // Crossed wooden rails over a small lozenge. No team/health colour.
+    const k=Math.max(.27,5.7/zoom);
+    c.translate(0,r+.06); c.scale(k,k/Y);
+    path(ink,.23,[-1,0,-.68,-.8,.68,-.8,1,0,.68,.8,-.68,.8],amber);
+    line(ink,.32,-.39,-.39,.39,.39);
+    line(ink,.32,-.39,.39,.39,-.39);
+    c.restore();
+  }
   function cutaway(s) {
     let gate=0,short=0;
     for(const u of s.units.concat(s.horses)){
@@ -673,7 +693,9 @@
     if(!city)city=bake();
     c=ctx;
     const tactical=state.scenario==='open'||state.scenario==='bend';
-    const s=tactical?observed(state):state;
+    const layer=state.units.find(u=>u.id===state.selected)?.layer??0;
+    const s=tactical?observed(state):{...state,
+      horses:state.horses.filter(h=>(h.layer??0)===layer)};
     const viewer=s.units.find(u=>u.id===s.selected);
     const polyline=tactical?visibilityPolygon(viewer):null;
     const timer=v.time??state.t;
@@ -706,8 +728,7 @@
     }
     for(const h of s.horses) {
       footprint(h,.75);
-      c.save();c.translate(h.x,-h.y);c.scale(.75,.75);
-      horse(h,.79,palette[h.side]||palette.A,0,true);c.restore();
+      riderless(h,v.scale,timer);
     }
     const ordered=sorted.filter(u=>u!==viewer);
     if(viewer?.hp>0)ordered.push(viewer);
