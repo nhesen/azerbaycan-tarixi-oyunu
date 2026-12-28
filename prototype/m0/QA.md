@@ -1,6 +1,6 @@
 # Qala qapısı · QA qüsur dəftəri
 
-**29 dekabr 2026, 03:40 Bakı · oynanılan M0 üçün qəbul açıqdır.** Bu sənəd müstəqil yoxlamadır. Başlıqdakı vaxt son sübutun vaxtıdır. Sıra P0, P1, P2, P3-dür. P0 əsas qaydanı pozur, P1 prototipin qəbulunu saxlayır, P2 inkişaf zamanı düzəlir, P3 təkmilləşdirmədir. Tapıntılar aşağıdakı konkret versiyalara aiddir.
+**29 dekabr 2026, 03:41 Bakı · oynanılan M0 üçün qəbul açıqdır.** Bu sənəd müstəqil yoxlamadır. Başlıqdakı vaxt son sübutun vaxtıdır. Sıra P0, P1, P2, P3-dür. P0 əsas qaydanı pozur, P1 prototipin qəbulunu saxlayır, P2 inkişaf zamanı düzəlir, P3 təkmilləşdirmədir. Tapıntılar aşağıdakı konkret versiyalara aiddir.
 
 | Qol | Sınanmış SHA | Yoxlama |
 |---|---|---|
@@ -10,7 +10,19 @@
 
 İki nüsxədə oyun mənbələri və HTML eynidir. Yoxlama əmri, README və DAVAM fərqlidir. Node v24.24.0. Paket SHA-256 `e6e7a1377c5262559803e807e53c6dc83e10afd4895128e407c04959836f2a8e`. Hər iki nüsxədə aşağıdakı davranışlar təkrarlanıb. UI yoxlamaları HTML-dəki real skriptlər və sadələşdirilmiş DOM ilə aparılıb. Canlı brauzer, Victus, 3D və beş iştirakçı üzrə nəticə yoxdur.
 
-## Cari qəbul · 03:40 Bakı
+## Cari qəbul · 03:41 Bakı
+
+### QA-135 · P0 · Kadr gecikəndə sonradan basılan düymə keçmişi dəyişir
+
+**GD · R01a · c2de54af2 və 334b80995 · app.js keydown, keyup, advanceClock · [7 sınaq](qa-input-time.test.js).** Fasilə yoxdur. Adi klassik döyüşdə ilk 400 ms düyməsiz, sonra D və 20 ms. 400 ms-də kadr çatanda A01 sağa 0,118 m gedir. Kadr olmayanda eyni 20 ms basılma ilə 2,478 m gedir. Hər iki döyüşdə vaxt 0,42 s-dir. Düymənin yeni vəziyyəti əvvəlki 400 ms-ə tətbiq edilir.
+
+Eyni fərq qalibi dəyişir. Botlar bağlı, 330-da B02 meydanda (0,9), A05 seçilir və (5,02 m / 9 m) nöqtəsindədir. B 29,98 s nəzarətdədir. Son 20 ms tamamlandıqdan 1 ms sonra A basılır. Bu anda hökm artıq B-nin xeyrinə olmalıdır. Kadr gecikəndə A05 geri tarixlə meydanı kəsir, nəticə heç-heçədir. Əvvəldən A basılı olub 21 ms-də buraxılanda səhv əks istiqamətdədir. 100 ms də təkrarlanır. 19 ms nəzarətində iki giriş eynidir.
+
+Giriş vəziyyətini dəyişməzdən əvvəl həmin ana qədər tamamlanmış addımları köhnə girişlə hesabla, nəticə yaranıbsa sonrakı əmri rədd et. Eyni məntiqi siçan, keçid və əmrlər üçün də yoxla. Sınaq 2/7. Yalnız basmanı düzəldən yerli nüsxə 5/7, yalnız buraxılış 4/7, hər ikisi 7/7. Qəbul üçün bu 7 hal, QA-121 və QA-131 birlikdə keçməlidir. Məhsul kodunda düzəliş hələ təsdiqlənməyib.
+
+**İşçi qollar üzrə təkrar.** d80cdd145-də QA-128 və 129 açıqdan yaşıl nəticəyə keçdi. GD 334b80995, WG 874a097cf, AI eed1a4ebd, c2de54af2 bazası ilə əsas yoxlama 317/317. Əlavə QA 103/111, 0 buraxılan. QA-131 yeni mənbədə keçir, QA-135 ondan müstəqildir. Qalan səkkiz uğursuz sınaq QA-132, 133, 134 və 135-ə aiddir. 317 ilə 111-i toplamaq olmaz, ortaq fayllar var.
+
+## Əvvəlki qəbul · 03:40 Bakı
 
 ### QA-133 · P1 · Piyada atın arxasında ilişir və sərkərdə olduqdan sonra da çıxa bilmir
 
