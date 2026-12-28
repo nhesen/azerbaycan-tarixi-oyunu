@@ -244,3 +244,143 @@ test('Dar döngə · təkrar püşkü saxlayır, ssenari menyusunda yenisi seçi
   assert.equal(rider().x,14);
   assert.equal(rolls.length,0);
 });
+
+function bowInput(){
+  const game=host(), {el,tap,tick,s,project,view}=game;
+  el('go').onclick();tap('Tab');tick();
+  const field=el('field'), bow=s.units.find(u=>u.id==='A05');
+  const point=project(14,bow.y,view);
+  function send(type,buttons,button,pointerId=4,x=point.x){
+    field[type]?.({pointerId,button,buttons,clientX:x,clientY:point.y});
+  }
+  return {...game,bow,send};
+}
+
+test('Yay · sağ düymə sol düyməni hər iki buraxılış ardıcıllığında ləğv edir',()=>{
+  for(const first of [0,2]){
+    const {bow,send,tick,s}=bowInput();
+    send('pointerdown',1,0);tick(140);assert.ok(bow.draw>0);
+    // Chorded presses and intermediate releases arrive as pointermove.
+    send('pointermove',3,2);tick(60);
+    assert.equal(bow.block,true);assert.equal(bow.draw,0);
+    send('pointermove',first===0?2:1,first);tick(80);
+    assert.equal(bow.draw,0);
+    send('pointerup',0,2-first);send('lostpointercapture',0,-1);tick(80);
+    assert.equal(bow.ammo,8);assert.equal(s.arrows.length,0);
+    send('pointerdown',1,0);tick(100);send('pointerup',0,0);tick(80);
+    assert.equal(bow.ammo,7);
+  }
+});
+
+test('Yay · iki addım arasındakı qısa blok atışdan üstün tutulur',()=>{
+  for(const input of ['ShiftLeft','ShiftRight','mouse']){
+    const {bow,send,tick,tap,press,release}=bowInput();
+    press('Space');tick(160);assert.ok(bow.draw>0);
+    if(input==='mouse'){send('pointerdown',2,2);send('pointerup',0,2);}
+    else tap(input);
+    release('Space');tick(80);
+    assert.equal(bow.ammo,8);assert.equal(bow.draw,0);
+    tap('Space');tick(80);assert.equal(bow.ammo,7);
+  }
+});
+
+test('Giriş · göstəricinin itməsi yayı endirir, klaviatura hərəkətini saxlayır',()=>{
+  for(const end of ['pointercancel','lostpointercapture']){
+    const {bow,send,tick,press,release}=bowInput();
+    press('KeyW');send('pointerdown',1,0);tick(160);
+    assert.ok(bow.draw>0);const y=bow.y;
+    send(end,0,-1);tick(100);release('KeyW');
+    assert.equal(bow.draw,0);assert.ok(bow.y>y);
+    send('pointermove',1,-1);send('pointerup',0,0);tick(100);
+    assert.equal(bow.ammo,8);
+  }
+});
+
+test('Giriş · yad göstərici və normal buraxılışdan sonrakı hadisələr atışa toxunmur',()=>{
+  const {bow,send,tick,s}=bowInput();
+  send('pointerdown',1,0);tick(120);
+  send('pointercancel',0,-1,9);send('pointerup',0,0,9);tick(60);
+  assert.ok(bow.draw>0);
+  send('pointerup',0,0);send('lostpointercapture',0,-1);
+  send('pointermove',0,-1,4,10);tick(60);
+  assert.equal(bow.ammo,7);assert.equal(s.arrows.length,1);
+  assert.ok(s.arrows[0].vx>0 && Math.abs(s.arrows[0].vy)<.001);
+});
+
+test('Giriş · fasilə və keçiddən sonra köhnə göstərici hücumu diriltmir',()=>{
+  for(const key of ['Escape','Tab']){
+    const {bow,send,tick,tap}=bowInput();
+    send('pointerdown',1,0);tick(120);assert.ok(bow.draw>0);
+    tap(key);tap(key);
+    send('pointermove',1,-1);tick(120);send('pointerup',0,0);tick(80);
+    assert.equal(bow.draw,0);assert.equal(bow.ammo,8);
+  }
+});
+
+test('Yay · qarışıq hücum düymələrinin hamısı buraxılanadək təkrar gərilmir',()=>{
+  const {bow,send,tick,tap,press,release}=bowInput();
+  press('Space');tick(120);send('pointerdown',1,0);tick(60);
+  tap('ShiftRight');tick(60);assert.equal(bow.draw,0);
+  send('pointerup',0,0);tick(60);assert.equal(bow.draw,0);
+  send('pointerdown',1,0);release('Space');tick(60);assert.equal(bow.draw,0);
+  send('pointerup',0,0);tick(60);assert.equal(bow.ammo,8);
+  press('Space');tick(100);assert.ok(bow.draw>0);
+  release('Space');tick(60);assert.equal(bow.ammo,7);
+});
+
+test('QA-102 · buraxılış və Tab arasındakı kadr oxun müəllifini, gücünü və sayını dəyişmir',()=>{
+  for(const gap of [0,20]){
+    const {bow,s,press,release,tap,tick}=bowInput();
+    press('Space');tick(300);
+    const power=bow.draw, t=s.t;assert.ok(power>0);
+    release('Space');if(gap)tick(gap);
+    tap('Tab');tick(60-gap);
+    assert.equal(s.selected,'A01');assert.equal(bow.ammo,7);
+    assert.equal(s.arrows.length,1);assert.equal(s.arrows[0].owner,'A05');
+    assert.equal(s.arrows[0].damage,34+Math.round(power*30));
+    const shots=s.events.filter(e=>e.type==='arrow' && e.id==='A05');
+    assert.equal(shots.length,1);assert.equal(shots[0].t,t+.02);
+    assert.equal(shots[0].accepted,t);assert.equal(shots[0].charge,1);
+  }
+});
+
+test('QA-102 · siçanla atış keçid zamanı əvvəlki nişanı qoruyur və iki dəfə işləmir',()=>{
+  const {bow,s,send,tap,tick}=bowInput();
+  send('pointerdown',1,0,4,10);tick(120);
+  send('pointerup',0,0);send('lostpointercapture',0,-1);
+  tap('Tab');tap('Tab');tap('Tab');tick(60);
+  assert.equal(s.selected,'A01');assert.equal(bow.ammo,7);
+  assert.equal(s.arrows.length,1);
+  assert.ok(s.arrows[0].vx>0 && Math.abs(s.arrows[0].vy)<.001);
+  tick(500);tick(500);
+  assert.equal(bow.ammo,7);
+});
+
+test('QA-102 · basılı düymə, eynianlı blok, fasilə və təkrar atış yaratmır',()=>{
+  for(const action of ['held','shift','right','pause','reset']){
+    const {bow,s,send,tap,press,release,tick,el}=bowInput();
+    press('Space');tick(300);assert.ok(bow.draw>0);
+    if(action!=='held')release('Space');
+    if(action==='shift')tap('ShiftLeft');
+    if(action==='right'){send('pointerdown',2,2);send('pointerup',0,2);}
+    tap('Tab');release('Space');
+    if(action==='pause'){tap('Escape');tap('Escape');}
+    if(action==='reset'){tap('Escape');el('reset').onclick();}
+    tick(100);
+    assert.equal(s.selected,'A01');assert.equal(s.units[4].ammo,8,action);
+    assert.equal(s.arrows.length,0,action);
+  }
+});
+
+test('QA-102 · həmin addımda atıcının itkisi oxu kəsir, daha gec itki sahibi dəyişmir',()=>{
+  for(const late of [false,true]){
+    const {s,bow,press,release,tap,tick}=bowInput();
+    press('Space');tick(300);release('Space');tap('Tab');
+    if(late)tick(20);
+    s.arrows.push({id:++s.serial,owner:'B05',x:bow.x,y:bow.y+.5,layer:0,vx:0,vy:-20,damage:100,life:1});
+    tick(60);
+    assert.equal(bow.hp,0);assert.equal(s.selected,'A01');
+    assert.equal(bow.ammo,late?7:8);
+    assert.equal(s.arrows.filter(a=>a.owner==='A05').length,late?1:0);
+  }
+});
