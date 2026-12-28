@@ -105,4 +105,25 @@ if(!Canvas){
       assert.deepEqual(label(done),['30,0 / 30']);
     });
   }
+  test('R02 · sağ oxçunun avadanlığı varislikdə dəyişmir, son ox qılınca çevrilmir',()=>{
+    const s=Battle.create({bots:false}),u=s.units.find(a=>a.id==='A05');
+    s.units=[u];
+    s.selected='A04'; // Isolate the kit from the active selection ring.
+    Object.assign(u,{x:0,y:-15,dir:0,ammo:1});
+    function torso(patch){
+      Object.assign(u,patch);
+      frame(s,{x:0,y:-14.75,scale:72,overview:false});
+      // Crop above health and command bars.
+      return Buffer.from(ctx.getImageData(90,100,218,115).data);
+    }
+    const waiting=torso({draw:0});
+    const drawn=torso({draw:1});
+    assert.ok(!waiting.equals(drawn));
+    s.commanders.A='A05';
+    assert.ok(drawn.equals(torso({draw:1})),'Varisə yeni geyim verildi');
+    assert.ok(waiting.equals(torso({draw:0})));
+    const released=torso({ammo:0,attack:.22,cool:.86});
+    assert.ok(!released.equals(torso({attack:.22,cool:.59})));
+    assert.ok(!waiting.equals(torso({ammo:1,cool:0,attack:0,block:true})));
+  });
 }

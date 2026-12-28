@@ -27,3 +27,11 @@
 - Əsas 68e93308a200, təmiz m0-night f0b7ab4af392, QA d2cb93eaee74. world.js və world-obstacles.test.js. Əvvəl Canvas tam saniyəni aşağı kəsirdi və 29.96-da “29 / 30” yazırdı. 30-u qabaqlayan yuvarlaqlaşdırma app.js-də idi. HUD üçün ayrıca GD dəyişikliyi tələb olunur.
 - Dünya görünüşündə yalnız tamamlanan onda bir saniyə yazılır. 29.96 və 29.99-da “29,9 / 30”, rəqib sərhədə girəndə nişan dəyişir, çıxanda “0,0 / 30”, fasiləsiz tamamlanmada “30,0 / 30”. 8 və 32 miqyasda ilk sınaqlar hər ikisi köhnə tam saniyəni tutdu. 390 enində əvvəlki xırda mətn böyüdü.
 - node check.js 137/137, buraxılan 0. Xəritədə rəqəmin yuxarı tərəfdən gələn şəxsin altında qalması mümkündür. HUD və dünya birləşəndən sonra QA-107 müstəqil təkrar tələb edir.
+
+## 05 · Süvari yerişi, döyüşçü və varisin görünüşü
+
+- Əsas abe87d76e75d, təmiz m0-night 31aa40dccf10, QA e9d53336ba12. `world.js`, `world-obstacles.test.js`, `WORLD.md`.
+- Əvvəl atın ayaqları birlikdə sürüşürdü. Yeriş indi görünən məsafədən asılıdır. Dörd ayaqlı addım sürətdə diaqonal cütlərə keçir. Yal, quyruq, yəhər və süvarinin oturuşu da hərəkət edir. Görünməyən addım iz vermir.
+- Yeni zireh, dəbilqə, qalxan, ox qabı və yay pozaları. R02-də oxçu varis olanda avadanlığın dəyişməsini və son oxun buraxılışında qılınc göstərilməsini piksel müqayisəsinə saldım. Sərkərdə rütbəsi ayrıca göstəricidədir.
+- Təmiz qovluqda `node check.js` 165/165, buraxılan 0. Chromium 141, 1280×800 və 390×844 ölçülərində keçid, nişan, atış, xəritə. Hər iki ölçüdə A05-də 7 ox qaldı, səhv qeydə alınmadı. Kadrlar yerli sınaq üçündür.
+- Risk qalır. Sıx keçiddə iki can zolağı eyni sətrə düşür. Sahibsiz atın işarəsini dəbilqə gizlədir. Növbəti iş göstəricilərin yerləşməsidir. Yeriş bu 2D prototipdə bədii şərhdir.

@@ -683,8 +683,12 @@
       const dx=u.x-last?.x,dy=u.y-last?.y,d=Math.hypot(dx,dy);
       const moving=dt>0 && dt<=.25 && d>dt*.12 && d<dt*8;
       const distance=moving?last.distance+d:0;
-      const walk=Math.sin(distance*(u.mounted?3.6:5.8));
-      now.set(u,{x:u.x,y:u.y,time:state.t,distance,walk,
+      // Integrate stride in metres. Accelerating does not reset the phase.
+      const trot=moving?Math.max(0,Math.min(1,(d/dt-2)/2.5)):0;
+      const stride=1.56+.88*trot;
+      const phase=moving?((last.phase||0)+d/stride)%1:0;
+      const walk=u.mounted?(moving?-Math.cos(phase*2*TAU):0):Math.sin(distance*5.8);
+      now.set(u,{x:u.x,y:u.y,time:state.t,distance,walk,trot,stride,phase,
         angle:moving?Math.atan2(-dy,dx):0});
     }
     history.set(state,now);
@@ -692,131 +696,339 @@
   }
   function footprint(u,k,g) {
     const mounted=u.mounted??true;
+    if(g)g.scale=k; // renderer-only scale, never a change to the simulation
     c.save();c.translate(u.x,-u.y);c.scale(k,k);
     if(g?.distance){
       c.save();c.rotate(g.angle);
       for(let i=0;i<(mounted?6:3);i++){
         const age=(g.distance*.8+i/6)%1;
-        c.globalAlpha=(1-age)*.56;
+        c.globalAlpha=(1-age)*(mounted?.39:.56);
         const x=-(mounted?.78:.34)-age*.84;
         oval(x,(i%2?1:-1)*(.16+.24*age),.13+age*.14,.11+age*.08,'#f7d99b');
       }
       c.restore();
     }
-    c.translate(.17,.13);c.rotate(-u.dir);
-    oval(.13,.08,mounted?1.43:.6,mounted?.64:.51,'#37251038');
-    oval(0,0,mounted?1.12:.47,mounted?.51:.38,'#28190d5a');
+    if(mounted){
+      c.translate(.29,.21);c.rotate(-u.dir);
+      glow(0,0,1.73,.8,'#361d16a6');
+      glow(1.16,.02,.92,.41,'#36221373');
+      c.beginPath();c.moveTo(-1.14,0);
+      c.bezierCurveTo(-1.15,-.83,.25,-.5,1.53,-.21);
+      c.bezierCurveTo(1.89,-.13,1.84,.19,1.51,.2);
+      c.bezierCurveTo(.41,.37,-1.1,1.01,-1.14,0);
+      c.fillStyle='#331e153b';c.fill();
+    }else{
+      c.translate(.17,.13);c.rotate(-u.dir);
+      oval(.13,.08,.6,.51,'#37251038');
+      oval(0,0,.47,.38,'#28190d5a');
+    }
     c.restore();
   }
-  function horse(u,z,cloth,walk,loose=false) {
+  function horse(u,z,cloth,walk,loose=false,time=0,pose=null) {
     const light=u.n===1 || u.id?.endsWith('1');
-    const saddle=light?'#ad8656':'#733d24',skin=light?'#f0e1bc':'#985531';
-    const edge='#37251c',mane=light?'#654434':'#301e1c';
-    c.save();
-    c.translate(0,-z*.6);c.rotate(-u.dir);c.scale(1.09,1.04);
-    for (const a of [-1,1])for(const b of [-1,1]){
-      const x=a*.72,y=b*.35,step=a*b*walk*.19;
-      line(edge,.2,x,y,x+step,y*1.48);
-      line(skin,.12,x,y,x+step,y*1.4);
+    const edge='#311f1c',mane=light?'#663e29':'#29171a',gold='#ffcf74';
+    const shine=light?'#fff6d9':'#f3af54',skin=light?'#e0be8d':'#b35624';
+    const shade=light?'#946349':'#5a2722',leather='#472320';
+    const moving=!!pose?.distance;
+    const phase=(pose?.phase||0)*TAU;
+    const idle=time+(light?1.85:0)+(u.side==='A'?1.2:0);
+    const sway=moving?Math.sin(phase):Math.sin(idle*1.7);
+    const dir=u.dir||0,sn=Math.sin(dir),cs=Math.cos(dir),height=z*.6;
+    // Convert a vertical offset to horse-local coordinates. Weight-bearing
+    // hooves stay on the ground while the saddle rises with each diagonal.
+    c.save();c.translate(0,-height);c.rotate(-dir);
+    for(const end of [-1,1])for(const side of [-1,1]){
+      const x=end*.70-side*.075,y=side*.223;
+      let dx=0,dy=0,lift=0;
+      if(moving){
+        // Left hind, left fore, right hind, right fore. Faster strides
+        // converge to diagonal pairs, with a short suspension interval.
+        const contact=.58-.16*pose.trot;
+        const p=(pose.phase+contact/2+(side===1?.5:0)+(end===1?.75-.25*pose.trot:0))%1;
+        const swing=Math.max(0,(p-contact)/(1-contact));
+        // Ground travel stays in metres even with a compressed silhouette.
+        const reach=pose.stride*(contact/2-p+swing*swing*(3-2*swing))/(pose.scale||1);
+        const angle=pose.angle+dir;
+        dx=reach*Math.cos(angle);dy=reach*Math.sin(angle);
+        lift=Math.sin(Math.PI*swing)*(.15+.15*pose.trot);
+      }
+      const fx=x+dx-sn*(height-lift),fy=y+dy+cs*(height-lift);
+      const knee=x+.46*dx-sn*.36*height+end*(.08+lift*.61);
+      const hock=y+.46*dy+cs*.36*height;
+      oval(fx-sn*lift,fy+cs*lift,.14,.095,'#3c231956');
+      line(edge,.156,x,y,knee,hock,fx,fy);
+      line(edge,.219,x,y,knee,hock);
+      const far=cs*side-sn*end<0;
+      line(far?mane:shade,.088,knee,hock,fx,fy);
+      line(far?shade:skin,.15,x,y,knee,hock);
+      line(far?'#b88454':'#f9eac0',.064,(knee+fx)*.5,(hock+fy)*.5,fx,fy);
+      oval(fx,fy,.112,.085,'#211920');
     }
-    path(edge,.06,[-.78,-.14,-1.24,-.18,-1.65,walk*.23,-1.18,.11,-.79,.15],mane);
-    oval(-.46,0,.68,.51,skin,edge,.068);
-    oval(.36,0,.66,.49,skin,edge,.068);
-    oval(-.31,0,.50,.53,cloth[1],edge,.062);
-    line('#ecc276',.062,-.54,-.44,-.77,0,-.54,.44);
-    if(loose){
-      oval(-.23,0,.34,.38,'#533322','#d3a365',.05);
-      line('#bc8850',.065,-.48,-.13,-.23,0,-.48,.13);
-      c.translate(.51,0);c.rotate(.37);c.translate(-.51,0);
-    }
-    oval(.78,0,.61,.32,skin,edge,.07);
-    line(mane,.2,.25,0,1.24,.025);
-    line(saddle,.044,.86,-.31,.82,-.08,1.17,.14);
-    line(saddle,.044,.85,.3,.92,.05,1.12,-.19);
+    // The dark tail sweeps behind the croup. It bends more at the tip.
+    const wave=.15*sway+.17*Math.sin(idle*2.3);
+    const drop=moving?.11:.29;
+    const tx=-.84-sn*drop,ty=wave+cs*drop;
+    c.save();c.translate(-.91,0);
+    c.beginPath();c.moveTo(0,-.11);
+    c.bezierCurveTo(-.51,-.29,-.59,ty,tx-.08,ty-.11);
+    c.lineTo(tx+.064,ty-.021);c.lineTo(tx-.046,ty+.044);
+    c.bezierCurveTo(-.48,ty+.22,-.39,.09,0,.14);
+    c.closePath();c.fillStyle=mane;c.fill();
+    line('#eda85c96',.036,-.13,-.045,-.39,-.021,-.56,ty*.67,tx+.10,ty);
+    line('#180a12aa',.045,-.29,.031,-.48,ty*.71,tx+.16,ty+.093);
+    c.restore();
+    // Light comes from the same upper left as the city walls.
+    const lx=(sn-cs)*.37,ly=-(cs+sn)*.37;
+    const coat=gradient(lx,ly,-lx,-ly,shine,skin,shade);
+    c.beginPath();c.moveTo(.93,0);
+    c.bezierCurveTo(.94,-.55,.51,-.52,-.04,-.46);
+    c.bezierCurveTo(-.42,-.43,-1.10,-.68,-1.10,0);
+    c.bezierCurveTo(-1.10,.68,-.42,.43,-.04,.46);
+    c.bezierCurveTo(.51,.52,.94,.55,.93,0);
+    c.closePath();c.fillStyle=coat;c.fill();c.strokeStyle=edge;c.lineWidth=.052;c.stroke();
+    oval(-.78+lx*.22,ly*.52,.17,.096,'#fff3c552');
+    oval(.61+lx*.22,ly*.48,.143,.125,'#fff3c554');
+    line(shade,.04,-1.04,0,-.75,0);
+    // Woven saddle blanket, leather cantle and empty stirrups.
+    path(edge,.046,[-.72,-.34,-.52,-.54,.25,-.49,.33,0,.25,.49,-.52,.54,-.72,.34],cloth[2]);
+    line(gold,.047,.16,-.43,-.49,-.47,-.65,-.31,-.65,.31,-.49,.47,.16,.43);
     for(const b of [-1,1]){
-      line(edge,.04,1.26,b*.16,.36,b*.39);
-      path(edge,.05,[1.07,b*.17,1.01,b*.35,1.32,b*.16],skin);
+      line(cloth[0],.067,-.55,b*.29,-.37,b*.398,.18,b*.37);
+      line(leather,.078,.35,b*.48,.54,b*.24);
+      oval(.38,b*.441,.052,.047,gold);
+      if(loose){
+        line(leather,.062,-.20,b*.21,-.1,b*.56);
+        oval(-.08,b*.58,.115,.093,null,gold,.041);
+      }
     }
-    oval(1.32,0,.41,.245,skin,edge,.068);
-    oval(1.62,0,.15,.19,mane);
-    line(edge,.085,1.49,-.2,1.49,.2);
-    line('#e0af55',.029,1.5,-.2,1.5,.2);
-    for(const b of [-1,1])oval(1.28,b*.19,.059,.043,edge);
+    oval(-.15,0,.34,.33,gradient(0,-.28,0,.28,'#b97145',leather,'#814123'),edge,.05);
+    line('#f8b95e',.052,-.39,-.23,-.47,0,-.39,.23);
+    // Raise the neck in profile, and turn riderless horses away from
+    // the charge. Each ear swivels independently of the head movement.
+    const nod=(loose?.34:0)-cs*.114+sway*(moving?.043:.06);
+    c.translate(.44,0);c.rotate(nod);c.translate(-.44,0);
+    const tip=1.693+(moving?.056*walk:.026*Math.sin(idle*2));
+    const neck=gradient(.83+lx,ly,.83-lx,-ly,shine,skin,shade);
+    path(edge,.043,[.32,-.32,.69,-.39,1.04,-.24,1.22,-.13,1.22,.16,.75,.39,.33,.28],neck);
+    path(mane,.025,[1.24,-.062,.68,-.165,.28,-.18,.45,-.07,.23,.018,.58,.146,.49,.046,.91,.158,.78,.041,1.23,.09],mane);
+    line('#db985166',.04,.53,-.058,.88,-.051,1.07,.016);
+    for(const b of [-1,1]){
+      line(leather,.041,tip-.16,b*.153,.98,b*.34,.31,b*.39);
+      const ear=.983+.052*Math.sin(idle*2.69+b);
+      path(edge,.042,[1.039,b*.136,ear,b*.378,1.179,b*.265,1.208,b*.146],skin);
+      line(mane,.039,ear+.038,b*.289,1.104,b*.188);
+    }
+    const face=gradient(1.35+lx*.69,ly*.68,1.35-lx*.69,-ly*.68,shine,skin,shade);
+    path(edge,.052,[1,-.12,1.13,-.236,1.30,-.252,tip-.16,-.166,
+      tip,-.134,tip,.14,tip-.16,.166,1.30,.252,1.13,.23,1,.13],face);
+    poly('#fff4d2',1.17,0,1.25,-.072,tip-.09,0,1.25,.071);
+    oval(tip-.026,0,.126,.158,light?'#836054':'#411f1c',edge,.034);
+    line(leather,.088,tip-.173,-.176,tip-.173,.176);
+    line(gold,.028,tip-.173,-.176,tip-.173,.176);
+    line(leather,.059,1.16,-.216,1.125,0,1.16,.216);
+    oval(1.128,0,.046,.046,gold);
+    for(const b of [-1,1]){
+      oval(1.288,b*.204,.055,.039,'#1e1419');
+      oval(tip,b*.09,.042,.03,'#1e1419');
+    }
     c.restore();
   }
-  function actor(u,s,t,k,walk) {
+  function actor(u,s,t,k,pose) {
+    const {walk}=pose;
     if(u.hp<=0)return;
-    const cloth=palette[u.side],active=s.selected===u.id;
+    const cloth=palette[u.side], active=s.selected===u.id;
     const rider=u.mounted??(u.n===1||u.n===6);
-    const captain=s.commanders[u.side]===u.id;
-    const archer=u.n===5,spin=u.dir||0;
-    const swing=Math.max(0,Math.min(1,(u.attack||0)/.24));
+    // Succession changes the command badge, never the soldier's equipment.
+    const officer=u.n===1;
+    const archer=u.n===5, spin=u.dir||0, ink='#231919';
+    const swing=Math.min(1,Math.max(0,(u.attack||0)/.24));
     const z=(rider?1.27:.75)+.038*walk;
-    const radius=rider?1.42:.63,ink='#241b1c';
-    c.save(); c.translate(u.x,-u.y);c.scale(k,k);
+    const radius=rider?1.42:.63;
+    c.save(); c.translate(u.x,-u.y); c.scale(k,k);
     if(active){
       const pulse=Math.sin(t*4)*.042;
       oval(0,0,radius+pulse,radius+pulse,'#45ece72d','#07333fd7',.16);
       oval(0,0,radius+pulse,radius+pulse,null,'#bffff8',.082);
-      c.save();c.rotate(-spin);
+      c.save(); c.rotate(-spin);
       path('#143b42',.04,[radius+.09,-.23,radius+.49,0,radius+.09,.23],'#ccfff7');
       c.restore();
     }
-    if(rider)horse(u,z,cloth,walk);
-    else{
-      c.save();c.rotate(-spin);
-      for(const a of [-1,1])oval(walk*.13*a,a*.185,.21,.112,ink);
-      c.restore();
-    }
+    if(rider)horse(u,z,cloth,walk,false,t,pose);
     c.translate(0,-z);
     c.rotate(-spin);
-    if(!archer&&swing>0){
-      c.beginPath();c.arc(0,0,1.31,-1.1,1.05);
-      c.strokeStyle='#fff6c8a8';c.lineWidth=.09;c.stroke();
-    }
-    const width=captain?.48:.36;
-    path(ink,.058,[.12,-width,-.31,-width,-.78,-width*.85,-.63,-.055,
-      -.8,width*.85,-.38,width,.12,width],cloth[1]);
-    poly(cloth[0],.03,-width,-.33,-width,-.64,-width*.8,-.26,-.16,.01,.01);
-    line(captain?'#f2c468':cloth[0],.052,-.29,-width,-.64,-width*.8,-.5,0,-.65,width*.8,-.29,width);
-    oval(-.02,0,.36,width+.09,cloth[0],ink,.07);
+
+    // Facing is +x. Carry weight, hems and boot contact down the screen
+    // even when a fighter turns sideways. Keep speculars on the sunward side.
+    const dx=-Math.sin(spin),dy=Math.cos(spin);
+    const lx=dx+dy,ly=dy-dx;
+    const width=officer?.41:archer?.30:.34;
+    // battle.js starts release with .86 s cooldown and .22 s attack;
+    // those clocks tick together. An archer can also strike in melee.
+    const release=archer&&u.attack>0&&Math.abs((u.cool-u.attack)-(.86-.22))<.001;
+    const bow=(release||(archer&&u.ammo&&!u.attack))&&!u.block;
+    const nocked=bow&&!u.cool&&u.ammo>0;
+    const striking=swing>0&&!bow;
+    const phase=1-swing;
+    const steel=gradient(-lx*.27,-ly*.27,lx*.27,ly*.27,
+      '#fcf2d2','#8da7ae','#405463','#253345');
+    const gold=gradient(-lx*.26,-ly*.26,lx*.26,ly*.26,
+      '#fff6bc','#e4b245','#965932');
     for(const b of [-1,1]){
-      oval(.08,b*width,.213,.154,'#495961',ink,.062);
-      line('#dcd7bb',.062,-.03,width*b,.16,width*b);
+      const x=rider?.18:walk*b*.19;
+      const y=b*(rider?.51:.18);
+      const drop=rider?z*.50:z;
+      const toe=x+dx*drop,heel=y+dy*drop;
+      const kneeX=x+.08+dx*(drop-.25),kneeY=y+dy*(drop-.25);
+      line(ink,.235,-.07+dx*.26,b*.16+dy*.26,kneeX,kneeY,toe,heel);
+      line(cloth[2],.15,-.06+dx*.3,b*.18+dy*.3,kneeX,kneeY);
+      line('#643d2a',.14,kneeX,kneeY,toe,heel);
+      oval(toe+.055,heel,.17,.087,'#462821',ink,.048);
+      line(rider?'#e9bc66':'#b1774b',.034,toe-.018,heel-.06,toe+.105,heel-.055);
     }
-    if(archer&&u.ammo){
-      const draw=Math.min(1,u.draw||0);
-      line(ink,.12,.07,-.4,.55,-.24);
-      line(ink,.12,.05,.39,.52-.48*draw,0);
-      line('#fff0c1',.036,.38,-.82,.55-.55*draw,0,.38,.82);
-      const bow=[.38,-.82,.59,-.59,.79,-.21,.79,.21,.59,.59,.38,.82];
-      line(ink,.118,...bow);line('#d8893e',.062,...bow);
-      line(ink,.065,.35-.53*draw,0,1.22-.37*draw,0);
-      line('#efd589',.025,.35-.53*draw,0,1.22-.37*draw,0);
-    }else{
-      c.save(); c.translate(.21,width+.025);
-      c.rotate(u.block?1.22:.57-(1-swing)*1.9*(swing>0?1:0));
-      line(ink,.12,-.19,0,.19,0);
-      line('#efc566',.085,.07,-.21,.07,.21);
-      path(ink,.047,[.12,-.085,1.03,-.064,1.25,0,1.02,.065,.12,.085],'#eaf3ea');
-      line('#748992',.041,.13,.058,1.09,.042);c.restore();
-      c.save();
-      const block=u.block;
-      c.translate(block?.52:.16,block?0:-width-.068);
-      c.rotate(block?0:-1.18);
-      if(block)oval(0,0,.33,.69,'#b2f4ff92','#eafaff',.052);
-      oval(0,0,.205,.419,cloth[2],ink,.074);
-      oval(.03,0,.15,.38,cloth[1],'#dcb370',.065);
-      oval(.074,0,.109,.124,'#f2cb87',ink,.038);
+
+    // A split riding coat with bright silk ridges and a narrow woven trim.
+    const drop=rider?.28:.33;
+    const flutter=.028*walk+(officer?.018*Math.sin(t*3.1):0);
+    const hem=dx*drop-(officer?.8:.59), off=dy*drop+flutter;
+    const tail=width*(officer?1.21:1);
+    // The skirt wraps the hips so front-facing infantry retain their
+    // colours and the coat cannot collapse to a thin strip on a turn.
+    if(!rider){
+      c.save();c.rotate(spin);
+      path(ink,.045,[-.28,-.02,-.32,.47,-.07,.53,.015,.44,.27,.53,.29,.05],cloth[1]);
+      poly(cloth[0],-.25,.025,-.297,.424,-.16,.48,-.05,.25,-.11,.05);
+      line('#f3c779',.041,-.289,.434,-.086,.479,.021,.41,.255,.478);
       c.restore();
     }
-    // Lamellar helm, neck guard, brass ridge, and a commander's plume.
-    oval(.05,0,.284,.278,'#34434c',ink,.068);
-    oval(.038,0,.23,.23,archer?cloth[2]:'#b9c6bf');
-    oval(.085,.04,.191,.177,archer?cloth[1]:'#6d8084');
-    line(ink,.092,.22,-.13,.24,.12);
-    line(captain?'#ffd883':'#e5e4d5',.067,-.19,0,.25,0);
-    if(captain)path(ink,.044,[.08,0,-.21,-.12,-.58,-.09,-.77,.05,-.21,.09],'#ffd884');
+    const edge=officer?'#ffda7a':cloth[3];
+    path(ink,.058,[.1,-width,-.31,-width,hem,off-tail,
+      hem+.1,off-.05,hem-.03,off+.11,hem-.08,off+tail,-.24,width,.1,width],
+      cloth[2]);
+    poly(cloth[0],-.1,-width,-.32,-width,hem,off-tail,hem+.08,off-.055,-.15,.07);
+    poly(cloth[1],-.21,-.18,hem+.08,off-.055,hem-.07,off+tail,-.23,width);
+    poly(cloth[0],-.12,.14,hem+.07,off+tail*.72,-.25,width);
+    line(edge,.04,-.27,-width+.04,hem+.06,off-tail+.065,hem+.14,off-.055,
+      hem+.055,off+.12,hem+.005,off+tail-.068,-.27,width-.03);
+    poly(cloth[2]+'9f',-.19,-.19,hem+.048,off-tail*.59,hem+.068,off-tail*.36);
+    poly('#fcefb45c',-.2,-width+.018,hem+.043,off-tail*.84,hem+.051,off-tail*.67);
+    poly('#141f385e',-.231,.064,hem+.07,off+tail*.4,hem+.07,off+.17);
+    if(archer){
+      // Leather quiver. Empty when all eight arrows have been spent.
+      for(let i=0;i<Math.min(u.ammo-(nocked?1:0),3);i++){
+        const end=-.83-.072*i,v=.35-i*.115;
+        line(ink,.055,-.28,.12,end,v);
+        line('#eadab2',.036,end+.12,v-.02,end,v);
+      }
+      path(ink,.04,[-.2,-.02,-.2,.16,-.57,.41,-.68,.16],'#874222');
+      line('#e5b668',.044,-.67,.16,-.58,.39);
+    }
+    oval(0,0,.32,width+.043,cloth[0],ink,.052);
+    path(cloth[2],.04,[-.14,-width,-.27,0,-.13,width,.18,width,.31,0,.18,-width],steel);
+    line('#714327',.105,-.23,-width+.03,.18,width-.06);
+    line('#daac62',.03,-.19,-width+.03,.22,width-.06);
+    for(const b of [-1,1]){
+      c.save(); c.scale(1,b);
+      path(ink,.044,[-.22,width-.055,-.07,width-.128,.17,width-.104,
+        .275,width+.025,.19,width+.124,-.13,width+.12,-.22,width+.06],steel);
+      line(officer?'#ffdb80':cloth[3],.04,-.15,width+.045,.036,width+.076,.204,width+.04);
+      c.restore();
+    }
+    if(striking){
+      // Contact is already authoritative. Fade the visual follow-through.
+      c.save();c.globalAlpha=.72*swing;
+      c.beginPath();c.arc(0,0,archer?1.08:1.31,-1.1,1.05);
+      c.strokeStyle='#fff6c8';c.lineWidth=.09;c.stroke();
+      c.restore();
+    }
+
+    function arm(b,x,y){
+      line(ink,.19,.07,b*width,x,y);
+      line(cloth[1],.124,.07,b*width,x,y);
+      line('#b97b48',.094,.11+x*.45,b*width*.5+y*.5,x,y);
+      oval(x,y,.077,.073,'#c78f5d',ink,.038);
+    }
+    const draw=Math.max(0,Math.min(1,u.draw||0));
+    const gripX=bow?.73:u.block?.48:.27;
+    const gripY=bow?-.052:u.block?0:-width-.105;
+    const nock=.485-.47*draw+(release?.105*swing:0);
+    arm(-1,gripX,gripY);
+    arm(1,bow?nock:.32,bow?.035:width+.12);
+
+    // Nape, cheeks and brow carry the facing direction under the metal cone.
+    oval(-.008,0,.304,.273,'#243341',ink,.05);
+    oval(.151,0,.218,.18,'#5c3425',ink,.04);
+    oval(.187,0,.145,.14,'#d48e54');
+    line(ink,.045,.248,-.132,.267,.113);
+    poly('#f3b370',.24,-.035,.362,-.019,.294,.038,.208,.038);
+    c.save();c.translate(-dx*.113,-dy*.113);
+    if(archer){
+      oval(.01,0,.255,.253,cloth[2],ink,.04);
+      oval(-.02,0,.19,.228,cloth[1]);
+      line(cloth[0],.087,.021,-.213,-.124,-.085,-.17,.11,-.016,.217);
+      line('#eed9a0',.046,.156,-.185,.028,-.074,-.024,.075,.136,.212);
+    }else{
+      oval(0,0,.268,.254,ink);
+      oval(.004,0,.242,.232,steel,officer?'#f4c358':'#d6c7a7',.043);
+      const tipX=-.134*dx-.027,tipY=-.134*dy;
+      for(const side of [-1,1]){
+        poly('#22334a70',tipX,tipY,-.13,side*.187,.089,side*.208);
+        line('#f3eac976',.022,tipX,tipY,-.12,side*.185);
+      }
+      line(officer?'#e9ad4d':'#d4e2e2',.047,-.213,0,tipX,tipY,.22,0);
+      poly('#f6eed8a6',-.185,-.102,tipX,tipY,-.2,.046);
+      oval(tipX,tipY,.052,.052,gold,ink,.023);
+    }
+    c.restore();
+    if(officer){
+      const wave=.045*Math.sin(t*3.5)+walk*.05;
+      path(ink,.036,[-.026,0,-.184,-.147,-.38,-.186,-.67,-.092+wave,
+        -.89,.104+wave,-.58,.04+wave,-.67,.138+wave,-.27,.09],'#dc8c26');
+      poly('#ffefaa',-.026,0,-.184,-.147,-.38,-.186,-.67,-.092+wave,
+        -.89,.104+wave,-.45,-.028+wave,-.244,-.016);
+    }
+
+    if(bow){
+      const tip=.54-.105*draw+(release?.04*swing:0);
+      line('#f7ecc8',.035,tip,-.85,nock,0,tip,.85);
+      for(const b of [-1,1]){
+        const limb=[.73,0,.81,b*.28,.75,b*.49,tip,b*.79,tip+.044,b*.892];
+        line(ink,.109,...limb);
+        line('#dc8332',.061,...limb);
+        line('#ffdf96',.045,tip,b*.79,tip+.044,b*.892);
+      }
+      line('#523123',.096,.73,-.094,.73,.094);
+      if(nocked){
+        line(ink,.061,nock,0,nock+1.024,0);
+        line('#ffd477',.039,nock,0,nock+1.024,0);
+        poly(ink,nock+1.136,0,nock+.95,-.065,nock+.95,.065);
+      }
+    }else{
+      // One-handed curved blade and round shield. Blocking moves the
+      // shield in front of the fighter while preserving the shot centre.
+      c.save(); c.translate(.32,width+.12);
+      c.scale(archer?.73:.93,1);
+      const cut=striking?1.62*Math.sin(Math.PI*phase)+.62*swing:0;
+      c.rotate(u.block?1.22:.49-cut);
+      line(ink,.113,-.164,-.052,-.111,0,.17,0);
+      line('#f6cb73',.067,.056,-.174,.086,.017,.059,.165);
+      path(ink,.047,[.125,-.065,.72,-.038,1.021,-.106,1.259,-.23,
+        1.154,-.074,.951,.035,.694,.091,.125,.065],'#eff9ff');
+      poly('#839bad',.16,.052,.692,.072,.966,.016,1.145,-.092,.93,-.026,.635,.002,.16,-.012);
+      c.restore();
+      c.save();c.translate(gripX,gripY);c.rotate(u.block?0:-.93);
+      if(archer)c.scale(.78,.78);
+      if(u.block)oval(.04,0,.349,.71,'#b9efec9a','#edfffe',.056);
+      c.scale(u.block?.59:.68,1);
+      oval(0,0,.413,.431,cloth[2],ink,.076);
+      oval(.035,0,.389,.41,cloth[1],'#efc579',.049);
+      oval(.055,0,.305,.318,cloth[0],cloth[2],.048);
+      star(.055,0,.275,cloth[2]);
+      oval(.055,0,.135,.132,gold,ink,.034);
+      oval(.016,-.036,.042,.041,'#fff5c9');
+      for(const a of [-.18,.18])for(const b of [-.225,.225])
+        oval(.055+a,b,.024,.024,'#ffecac');
+      c.restore();
+    }
     if(u.hit>0)oval(0,0,.43,.47,'#fff8e499');
     c.restore();
   }
@@ -1032,7 +1244,7 @@
     if(viewer?.hp>0)ordered.push(viewer);
     for(const u of ordered){
       if(overview)marker(u,s,v.scale);
-      else actor(u,s,timer,sizes.get(u),motion.get(u).walk);
+      else actor(u,s,timer,sizes.get(u),motion.get(u));
     }
     c.save();
     // Keep arrow trails and guidance inside the battlefield at shaft height.
