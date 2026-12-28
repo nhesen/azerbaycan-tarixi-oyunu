@@ -23,14 +23,16 @@
     if (s.events.length>48) s.events.shift();
   };
 
-  // C3 variants share the same formation. Only the player's commander
-  // moves between the two perspectives. Both roads and the plaza stay fixed.
-  function create({bots=true,scenario='classic',adaptive=false}={}) {
+  // Both bend deployments share one player-facing scenario. Randomness
+  // belongs to the menu, never to a step, a camera change or a rematch.
+  function create({bots=true,scenario='classic',adaptive=false,bendVariant='road'}={}) {
     if (scenario!=='open' && scenario!=='bend') scenario='classic';
+    if (scenario!=='bend' || bendVariant!=='reserve') bendVariant='road';
     const formationA=scenario==='classic'?startA:[
       scenario==='bend'?[-5.8,-3]:[8.8,-8],[-4,-3],[0,-4],[4,-3],[-.15,-8.6],[14,-9]
     ];
-    const formationB=scenario==='classic'?startB:[startB[0],startB[1],[0,4],startB[3],startB[4],[14,2]];
+    const rider=bendVariant==='reserve'?[5,15]:[14,2];
+    const formationB=scenario==='classic'?startB:[startB[0],startB[1],[0,4],startB[3],startB[4],rider];
     const units = [];
     for (const side of ['A','B']) {
       (side==='A'?formationA:formationB).forEach(([x,y],i) => {
@@ -41,9 +43,9 @@
           order:'hold',ammo:n===5?8:0,draw:0,block:false,attack:0,hit:0,cool:0});
       });
     }
-    const s={id:1,t:0,paused:false,bots,scenario,units,adaptive:!!adaptive,
+    const s={id:1,t:0,paused:false,bots,scenario,bendVariant,units,adaptive:!!adaptive,
       decisions:[],
-      intel:{road:null,shield:null,seen:{}},selected:'A01',commanders:{A:'A01',B:'B01'},
+      intel:{road:null,bendCheck:null,shield:null,seen:{}},selected:'A01',commanders:{A:'A01',B:'B01'},
       zone:{side:null,time:0,contested:false},arrows:[],horses:[],owner:'B',result:null,
       events:[],serial:0,ownershipChanges:0,planStarted:false};
     observe(s);
@@ -53,7 +55,8 @@
   // A restart always uses the original scenario, not the territory from a past battle.
   function restart(s,expectedId) {
     if (expectedId!==s.id) return false;
-    Object.assign(s,create({bots:s.bots,scenario:s.scenario,adaptive:s.adaptive}),{id:expectedId+1});
+    const {bots,scenario,adaptive,bendVariant}=s;
+    Object.assign(s,create({bots,scenario,adaptive,bendVariant}),{id:expectedId+1});
     return true;
   }
 
@@ -141,6 +144,9 @@
     const from=unit(s,s.selected);
     if (!live(from) || from.side!=='A') return;
     const sensed=sight(s);
+    // Only the checked bend, never a claim about the entire road.
+    if (s.scenario==='bend' && from.n===5 && canSeePoint(from,{x:14,y:2}) && !sensed.has('B06'))
+      s.intel.bendCheck={viewer:from.id,t:s.t};
     for (const u of s.units) {
       if (u.side===from.side || !sensed.has(u.id)) continue;
       const note={x:u.x,y:u.y,t:s.t,viewer:from.id};

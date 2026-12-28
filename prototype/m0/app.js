@@ -10,7 +10,7 @@
   const scenarios = {
     classic:{title:'Qala qapısı',hint:'Hər iki ordunu görə bilərsən. Dəstələri qapıdan və sağdakı yoldan meydana göndər.'},
     open:{title:'Açıq yol',hint:'Sərkərdənin mövqeyindən geniş yolu yoxla. Yalnız gördüyün rəqiblər xəritədə görünəcək.'},
-    bend:{title:'Dar döngə',hint:'Divar sərkərdənin qarşısını kəsir. Tab ilə oxçuya keç, gördüklərinə əsasən əmri dəyiş.'}
+    bend:{title:'Dar döngə',hint:'Süvarinin yeri dəyişə bilər. Tab ilə oxçuya keç, sağdakı döngəni yoxla və əmr ver.'}
   };
   const keys = new Set(), mouse = {left:false,right:false,x:0,y:0};
   let s = Battle.create();
@@ -23,7 +23,7 @@
   let mode='welcome', group='all', overview=false, flashUntil=0, accumulator=0;
   let previous=0, roundForReset=s.id, lastHud=-1, snap=true, pulse=false;
   let cameraTarget=null;
-  let notes=[], orders=0, swaps=0, learnedRoad=false, learnedShield=false;
+  let notes=[], orders=0, swaps=0, learnedRoad=false, learnedShield=false, checkedBend=false;
   function logNote(note,t=s.t){
     const stamp=clock(Math.floor(t));
     if(notes.length>0 && notes.at(-1).note===note && notes.at(-1).stamp===stamp)return;
@@ -31,7 +31,11 @@
     if(notes.length>7)notes.shift();
   }
   function observe(){
-    const {road,shield}=s.intel;
+    const {road,shield,bendCheck}=s.intel;
+    if(bendCheck && !checkedBend){
+      checkedBend=true;
+      logNote('Oxçu döngədə süvari görmədi',bendCheck.t);
+    }
     if(road && !learnedRoad){
       learnedRoad=true;
       logNote(road.viewer+' süvarini yolda gördü',road.t);
@@ -42,7 +46,7 @@
     }
   }
   function beginLog(){
-    notes=[]; orders=swaps=0; learnedRoad=learnedShield=false;
+    notes=[]; orders=swaps=0; learnedRoad=learnedShield=checkedBend=false;
     logNote(scenarios[s.scenario].title+' · Başlanğıc');
     observe();
   }
@@ -70,7 +74,8 @@
   }
   function pick(id){
     if(mode!=='welcome' || !scenarios[id])return;
-    const fresh=Battle.create({scenario:id,adaptive:id!=='classic'});
+    const bendVariant=id==='bend' && Math.random()>=.5?'reserve':'road';
+    const fresh=Battle.create({scenario:id,adaptive:id!=='classic',bendVariant});
     const battleId=s.id;
     s=Object.assign(fresh,{id:battleId,paused:true});
     for(const option of Object.keys(scenarios)){
@@ -176,9 +181,11 @@
       set('enemyTitle','Görünən rəqib');
       set('enemy',String([...visible].filter(id=>id.startsWith('B')).length));
       set('mission',scenarios[s.scenario].title);
-      const road=s.intel.road, shield=s.intel.shield;
+      const {road,shield,bendCheck}=s.intel;
       const stamp=e=>clock(Math.floor(e.t));
-      set('road',road?stamp(road)+' · Yolda süvari göründü':'Geniş yolu yoxla');
+      const checked=bendCheck && (!road || bendCheck.t>road.t);
+      set('road',checked?stamp(bendCheck)+' · Döngədə süvari görünmədi':
+        road?stamp(road)+' · Yolda süvari göründü':'Geniş yolu yoxla');
       set('clue',shield?stamp(shield)+' · '+shield.id+' atış xəttini kəsdi':
         !road && u.id!== 'A05'?'Tab ilə oxçunun mövqeyindən bax.':
         road?'3 ilə süvarini seç. Q ilə saxla, E ilə irəli göndər.':'Qapı və sağ yolu müşahidə et.');
