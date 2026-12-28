@@ -46,7 +46,9 @@ Başlanğıc ekranında üç seçim var. Esc ilə fasilə verib ssenarilərə qa
 | --- | --- |
 | Qala qapısı | İlk təlim meydanında hər iki ordu görünür. |
 | Açıq yol | Geniş yoldakı süvari sərkərdənin görmə sahəsindədir. Oxçuya keçmədən də qərar verə bilərsən. |
-| Dar döngə | Qapının yanındakı divar sərkərdənin qarşısını kəsir. Tab ilə oxçuya keç. Sağ yolu və dostun qalxanının atış xəttinə təsirini yoxla. |
+| Dar döngə | Süvari yol üstündə və ya ehtiyatda ola bilər. Divar sərkərdənin qarşısını kəsir. Tab ilə oxçuya keç, döngədə nə göründüyünü və dostun atış xəttinə təsirini yoxla. |
+
+“Dar döngə”yə menyudan başlayanda iki düzülüşdən biri seçilir. Yenidən başlatmaq eyni düzülüşü saxlayır. Menyuya qayıtdıqda püşk təkrarlanır. Döngədə süvari görməmək yolun tam boş olduğuna zəmanət vermir.
 
 Son iki ssenaridə xəritə yalnız seçilən döyüşçünün görə bildiyi rəqibləri göstərir. “Görünən rəqib” həmin andakı saydır. Meydanın vəziyyəti və saat açıqdır. Müşahidənin yanındakı vaxt hadisənin son görünmə anıdır. Komandirə qayıdanda gizli rəqibin sonrakı mövqeyi yenilənmir. Döyüşün sonunda son hadisələri, əmr və keçid sayını, sərf edilən oxları görəcəksən.
 

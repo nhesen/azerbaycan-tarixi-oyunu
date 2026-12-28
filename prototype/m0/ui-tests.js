@@ -5,7 +5,7 @@ const path=require('node:path'), fs=require('node:fs'), vm=require('node:vm');
 const assert=require('node:assert/strict'), test=require('node:test');
 const bundle=fs.readFileSync(path.join(__dirname,'Qala_Qapisi_M0.html'),'utf8');
 const scripts=[...bundle.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m=>m[1]);
-function host(){
+function host(random=()=>.25){
   const listeners=new Map(), nodes=new Map(), buttons=[];
   const ctx=new Proxy({},{
     get(o,p){if(p in o)return o[p];
@@ -33,6 +33,7 @@ function host(){
   };
   let next, now=100, current, view;
   const sandbox={document,innerWidth:1280,innerHeight:800,devicePixelRatio:1,
+    Math:Object.assign(Object.create(Math),{random}),
     requestAnimationFrame:f=>next=f,addEventListener:(k,f)=>listeners.set(k,f)};
   vm.createContext(sandbox);
   for(const [i,source] of scripts.entries()){
@@ -197,4 +198,49 @@ test('Ssenarilər · müşahidə ilə işləyən rəqib təkrarda keçmiş qəra
   tap('Escape');el('home').onclick();
   el('classic').onclick();el('go').onclick();tick(200);
   assert.equal(game.s.adaptive,false);assert.equal(game.s.decisions.length,0);
+});
+
+test('Dar döngə · menyu və xəritə ilkin düzülüşü açmır, Tab yeni müşahidə verir',()=>{
+  const games=[host(()=>.25),host(()=>.75)];
+  const panel=g=>['explain','mission','enemyTitle','enemy','road','clue','status','hold','notice',
+    'stats','role','tip','round','clock','target'].map(id=>g.el(id).textContent);
+  function same(){
+    assert.deepEqual(panel(games[0]),panel(games[1]));
+    for(const k of ['x','y','scale','overview'])assert.equal(games[0].view[k],games[1].view[k]);
+  }
+  for(const g of games){g.el('bend').onclick();g.tick();}
+  same();
+  for(const g of games){g.el('go').onclick();g.tick(100);}
+  same();
+  for(const g of games){g.tap('KeyM');g.tick(100);}
+  same();
+  for(const g of games){g.tap('Tab');g.tick(100);}
+  assert.equal(games[0].el('enemy').textContent,'2');
+  assert.equal(games[1].el('enemy').textContent,'1');
+  assert.match(games[0].el('road').textContent,/süvari göründü/);
+  assert.match(games[1].el('road').textContent,/Döngədə süvari görünmədi/);
+  for(const g of games){
+    assert.match(g.el('clue').textContent,/A03/);
+    const note=g.el('road').textContent;
+    g.tap('Tab');g.tick(600);g.tick(600);g.tap('Escape');g.tap('Escape');
+    assert.equal(g.el('road').textContent,note);
+    g.tap('Escape');g.el('reset').onclick();g.tick(100);
+    assert.equal(g.el('road').textContent,'Geniş yolu yoxla');
+    g.tap('Tab');
+    assert.equal(g.el('road').textContent,note);
+  }
+});
+
+test('Dar döngə · təkrar püşkü saxlayır, ssenari menyusunda yenisi seçilir',()=>{
+  const rolls=[.7,.3];
+  const g=host(()=>rolls.shift());
+  g.el('bend').onclick();g.el('go').onclick();g.tick();
+  const rider=()=>g.s.units.find(u=>u.id==='B06');
+  assert.equal(rider().x,5);
+  g.tap('Escape');g.el('reset').onclick();g.tick();
+  assert.equal(rider().x,5);
+  assert.equal(rolls.length,1);
+  g.tap('Escape');g.el('home').onclick();g.el('go').onclick();g.tick();
+  assert.equal(rider().x,14);
+  assert.equal(rolls.length,0);
 });

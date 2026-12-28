@@ -81,3 +81,14 @@ Hər təhvildə öz nəticənizi şübhə altına alın. Yanlış ola biləcək 
 - **m0-ai** üzrə `a28c47b9d4fef7611418a0a4aa0ba7349cc3723f` qəbul edildi. Döyüş ölçüləri və iki yoxlama, Şərur üçün ayrıca mənbəli mətn layihəsi daxil edildi. Tarix kartları oyun menyusuna qoşulmayıb. Agentin əvvəlki 4096 gedişlik ölçüsü yeni sınaqların sayına əlavə edilmir. [AI və tarix təhvili](AI.md)
 - **İnteqrasiya** ardıcıl təmiz yığım və buraxılış yoxlamasında 143/143 keçdi, buraxılan yoxdur. HTML 96 197 baytdır. SHA-256 `15e1e0e95f9d17859a72e59f4eb3a30767b001743c60f74b49772f70dcd07b56`.
 - **Açıq QA** üzrə `d2cb93eaee74e189edba7a8c600eb500b0b94f48` sınaqlarını ayrıca tətbiq etdim. 13-dən 9-u keçdi. QA-105-də son oxların sırası, QA-103-də hər iki tərəfin atış xətti və QA-106-da varis qərarı hələ səhvdir. Bu dörd uğursuz yoxlama müvafiq düzəlişlərlə birlikdə qəbul ediləcək. 143/143 yalnız qəbul olunmuş sınaq dəstinə aiddir.
+
+## 29 dekabr 2026 · İki düzülüş və varisin qərarı
+
+| Qol | Qəbul edilən SHA | Nəticə |
+| --- | --- | --- |
+| m0-game | `02feeb0966c023bca7689daf5d3a16ded5121de2` | Dar döngədə iki eyni ilk baxış. Oxçunun gördüyü məlumat və doğru əmr dəyişə bilir. Təkrar düzülüşü qoruyur. [Gedişlər](GAME.md) |
+| m0-world | `abe87d76e75d61a4dab8c932730ae45c3b407176` | Şəhər damları, 8 və 32 miqyasda meydanın onda bir saniyə ilə göstərilməsi. QA-107 üçün HUD yoxlaması hələ lazımdır. |
+| m0-ai | `dba027bc6baf839d7996d83b5e183b8950697dbb` | Varisə əvvəlki komandirin bölüyə göndərmədiyi planın təsiri keçmir. Eyni müşahidənin yenidən sayılması yoxlanıb. QA-106 üzrə ayrıca sınaq da keçdi. |
+| m0-qa | Son qəbul `b9520c92040ff8e968d5aa0ef082e92142434f65` | Daha yeni `d2cb93eaee74e189edba7a8c600eb500b0b94f48` üzrə sınaqlar ayrıca 10/13 oldu. QA-105 və QA-103 üzrə üç uğursuz hal həmin düzəlişlərlə yenidən yoxlanacaq. |
+
+Təmiz nüsxədə `node check.js` və `node check.js --release` 164/164, 0 buraxıldı. HTML 104 105 baytdır. SHA-256 `f7837032b9184208e12938783cea4377c0306e12ad31e16be81b163c74779e6c`. Ayrı Game Developer yığımı üçün verilən Chromium nəticəsini birləşdirilmiş paketə aid etmirik. Windows cihazı, tam 3D və insan müşahidəsi açıq qalır.

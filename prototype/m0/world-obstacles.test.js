@@ -69,4 +69,40 @@ if(!Canvas){
       assert.ok(control.equals(frame(s,v)));
     });
   }
+  for(const scale of [8,32]){
+    test('QA-107 · '+scale+' · sayğac onda birini qabaqlamır, mübahisədə silinir',()=>{
+      const s=Battle.create({bots:false});
+      const a=s.units[1],b=s.units[7];
+      Object.assign(a,{x:0,y:9});
+      Battle.settle(s,0);
+      const view={scale,x:0,y:9,overview:scale===8};
+      function label(state=s){
+        const original=ctx.fillText,shown=[];
+        ctx.fillText=function(value,...args){
+          shown.push(value);
+          return original.call(this,value,...args);
+        };
+        try{frame(state,view);}finally{ctx.fillText=original;}
+        return shown.filter(t=>t.includes('/'));
+      }
+      Battle.settle(s,29.96);
+      assert.equal(s.result,null);
+      assert.deepEqual(label(),['29,9 / 30']);
+      const uninterrupted=structuredClone(s);
+      Object.assign(b,{x:5,y:9});
+      Battle.settle(s,0);
+      assert.equal(s.zone.contested,true);
+      assert.deepEqual(label(),[]);
+      b.x=6;
+      Battle.settle(s,0);
+      assert.deepEqual(label(),['0,0 / 30']);
+      const done=uninterrupted;
+      Battle.settle(done,.03);
+      assert.equal(done.result,null);
+      assert.deepEqual(label(done),['29,9 / 30']);
+      Battle.settle(done,.01);
+      assert.equal(done.result.reason,'control');
+      assert.deepEqual(label(done),['30,0 / 30']);
+    });
+  }
 }

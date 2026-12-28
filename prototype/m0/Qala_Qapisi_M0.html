@@ -201,13 +201,17 @@ h1{font:normal clamp(46px,5.6vw,92px)/1.13 Georgia,'Times New Roman',serif;lette
     const {observed,sent,received}=raw;
     if (![observed,sent,received].every(Number.isFinite) || observed<0 ||
         observed>sent || sent>received || received>360) return null;
-    if (!Array.isArray(raw.via??[]) || (raw.via??[]).some(id=>!ownId(side,id))) return null;
-    const report={id:raw.id, event:raw.event, observer:raw.observer, via:(raw.via??[]).slice(),
+    if (raw.private!==undefined && typeof raw.private!=='boolean') return null;
+    if (!Array.isArray(raw.via??[]) || (raw.via??[]).length>6) return null;
+    const via=Array.from(raw.via??[]);
+    if (via.some(id=>!ownId(side,id))) return null;
+    const report={id:raw.id, event:raw.event, observer:raw.observer, via,
       kind:raw.kind, observed, sent, received, private:!!raw.private};
     if (raw.kind==='sound' && ['west','centre','east'].includes(raw.sector))
       return {...report,sector:raw.sector};
     if (raw.kind!=='sight' || !Number.isFinite(raw.x) || !Number.isFinite(raw.y)) return null;
-    return {...report,x:precision(raw.x),y:precision(raw.y)};
+    const x=precision(raw.x), y=precision(raw.y);
+    return Number.isFinite(x) && Number.isFinite(y)?{...report,x,y}:null;
   }
 
   function publicZone(raw) {
@@ -266,7 +270,10 @@ h1{font:normal clamp(46px,5.6vw,92px)/1.13 Georgia,'Times New Roman',serif;lette
 
   function create({battle=1,side='B'}={}) {
     if (!['A','B'].includes(side)) throw new RangeError('Invalid side');
-    let pending=[], delivered=[], lastTime=-1, current=null, decision=0;
+    let pending=[], delivered=[], lastTime=-1, lastLeader=null, current=null, decision=0;
+    // A receipt identifies the original observation, not its courier. Keep only
+    // spent serials after expiry, never the old position or an enemy reference.
+    const spent=new Set();
     function submit(raw) {
       const r=sanitize(raw,battle,side);
       if (!r || r.received<lastTime) return false;
@@ -276,19 +283,36 @@ h1{font:normal clamp(46px,5.6vw,92px)/1.13 Georgia,'Times New Roman',serif;lette
     function decide(input) {
       if (!input || !Array.isArray(input.roster)) return null;
       const t=input.t;
-      if (input.battle!==battle || !Number.isFinite(t) || t<=lastTime || t<0 || t>360 ||
+      if (input.battle!==battle || !Number.isFinite(t) || t<lastTime || t<0 || t>360 ||
           !ownId(side,input.leader)) return null;
       const roster=[...new Set(input.roster.filter(id=>ownId(side,id)))].sort();
-      if (!roster.includes(input.leader)) return null;
+      if (roster[0]!==input.leader || (lastLeader && input.leader<lastLeader) ||
+          (t===lastTime && input.leader===lastLeader)) return null;
       const recipients=roster.filter(id=>id!==input.leader);
       lastTime=t;
+      // A private plan is not a delivered order. Battle keeps accepted orders.
+      if (lastLeader!==input.leader) current=null;
+      lastLeader=input.leader;
       const arriving=pending.filter(r=>r.received<=t).sort((a,b)=>
-        a.received-b.received || compare(a.id,b.id) || compare(a.via.join(''),b.via.join('')));
+        a.received-b.received || compare(a.id,b.id) || a.sent-b.sent || compare(a.via.join(''),b.via.join('')));
       pending=pending.filter(r=>r.received>t);
       delivered=delivered.filter(r=>t-r.observed<=25 && (!r.private || r.observer===input.leader));
-      for (const r of arriving) {
-        if (r.private && input.leader!==r.observer) continue;
-        if (t-r.observed>25 || delivered.some(o=>o.observer===r.observer && o.id===r.id && o.event===r.event)) continue;
+      // Group simultaneous arrivals only. An in-flight copy cannot affect a
+      // decision before its delivery. Contradictory copies fail closed.
+      for (let i=0;i<arriving.length;) {
+        const r=arriving[i++];
+        let conflict=false;
+        while (i<arriving.length && arriving[i].received===r.received && arriving[i].id===r.id) {
+          const other=arriving[i++];
+          if (other.event!==r.event || other.observer!==r.observer || other.observed!==r.observed ||
+              other.kind!==r.kind || other.private!==r.private || other.x!==r.x ||
+              other.y!==r.y || other.sector!==r.sector) conflict=true;
+        }
+        if (spent.has(r.id)) continue;
+        spent.add(r.id);
+        if (conflict || (r.private && input.leader!==r.observer) || t-r.observed>25) continue;
+        if (delivered.some(o=>o.observer===r.observer && o.observed===r.observed &&
+            o.event===r.event && o.kind===r.kind)) continue;
         delivered.push(r);
       }
       const memory=summarize(delivered,t);
@@ -307,10 +331,11 @@ h1{font:normal clamp(46px,5.6vw,92px)/1.13 Georgia,'Times New Roman',serif;lette
   // Only this bridge sees Battle's true state. The planner never sees a
   // soldier object, map cameras, a player's input, or an undelivered report.
   function connect(rules,state,side='B') {
-    const battle=state.id;
+    const source=state, battle=state.id;
     const relay=create({battle,side});
     let last=-1, priorLeader=null;
     return function observe(state) {
+      if (state!==source) return null;
       const t=Math.floor(state.t);
       const leader=state.commanders[side];
       if (battle!==state.id || state.paused || state.result || t<last ||
@@ -328,7 +353,7 @@ h1{font:normal clamp(46px,5.6vw,92px)/1.13 Georgia,'Times New Roman',serif;lette
           const observed=state.t;
           relay.submit({battle,observer:observer.id,kind:'sight',event:target.id,
             id:observer.id+'_'+target.id+'_'+t+(direct?'_own':''),x:target.x,y:target.y,
-            observed,sent:observed,received:Math.round((observed+(direct?0:2))*1e10)/1e10,private:direct});
+            observed,sent:observed,received:direct?observed:Math.round((observed+2)*1e10)/1e10,private:direct});
         }
       }
       return relay.decide({battle,t:state.t,leader,roster:own.map(u=>u.id),zone:state.zone});
@@ -365,14 +390,16 @@ h1{font:normal clamp(46px,5.6vw,92px)/1.13 Georgia,'Times New Roman',serif;lette
     if (s.events.length>48) s.events.shift();
   };
 
-  // C3 variants share the same formation. Only the player's commander
-  // moves between the two perspectives. Both roads and the plaza stay fixed.
-  function create({bots=true,scenario='classic',adaptive=false}={}) {
+  // Both bend deployments share one player-facing scenario. Randomness
+  // belongs to the menu, never to a step, a camera change or a rematch.
+  function create({bots=true,scenario='classic',adaptive=false,bendVariant='road'}={}) {
     if (scenario!=='open' && scenario!=='bend') scenario='classic';
+    if (scenario!=='bend' || bendVariant!=='reserve') bendVariant='road';
     const formationA=scenario==='classic'?startA:[
       scenario==='bend'?[-5.8,-3]:[8.8,-8],[-4,-3],[0,-4],[4,-3],[-.15,-8.6],[14,-9]
     ];
-    const formationB=scenario==='classic'?startB:[startB[0],startB[1],[0,4],startB[3],startB[4],[14,2]];
+    const rider=bendVariant==='reserve'?[5,15]:[14,2];
+    const formationB=scenario==='classic'?startB:[startB[0],startB[1],[0,4],startB[3],startB[4],rider];
     const units = [];
     for (const side of ['A','B']) {
       (side==='A'?formationA:formationB).forEach(([x,y],i) => {
@@ -383,9 +410,9 @@ h1{font:normal clamp(46px,5.6vw,92px)/1.13 Georgia,'Times New Roman',serif;lette
           order:'hold',ammo:n===5?8:0,draw:0,block:false,attack:0,hit:0,cool:0});
       });
     }
-    const s={id:1,t:0,paused:false,bots,scenario,units,adaptive:!!adaptive,
+    const s={id:1,t:0,paused:false,bots,scenario,bendVariant,units,adaptive:!!adaptive,
       decisions:[],
-      intel:{road:null,shield:null,seen:{}},selected:'A01',commanders:{A:'A01',B:'B01'},
+      intel:{road:null,bendCheck:null,shield:null,seen:{}},selected:'A01',commanders:{A:'A01',B:'B01'},
       zone:{side:null,time:0,contested:false},arrows:[],horses:[],owner:'B',result:null,
       events:[],serial:0,ownershipChanges:0,planStarted:false};
     observe(s);
@@ -395,7 +422,8 @@ h1{font:normal clamp(46px,5.6vw,92px)/1.13 Georgia,'Times New Roman',serif;lette
   // A restart always uses the original scenario, not the territory from a past battle.
   function restart(s,expectedId) {
     if (expectedId!==s.id) return false;
-    Object.assign(s,create({bots:s.bots,scenario:s.scenario,adaptive:s.adaptive}),{id:expectedId+1});
+    const {bots,scenario,adaptive,bendVariant}=s;
+    Object.assign(s,create({bots,scenario,adaptive,bendVariant}),{id:expectedId+1});
     return true;
   }
 
@@ -483,6 +511,9 @@ h1{font:normal clamp(46px,5.6vw,92px)/1.13 Georgia,'Times New Roman',serif;lette
     const from=unit(s,s.selected);
     if (!live(from) || from.side!=='A') return;
     const sensed=sight(s);
+    // Only the checked bend, never a claim about the entire road.
+    if (s.scenario==='bend' && from.n===5 && canSeePoint(from,{x:14,y:2}) && !sensed.has('B06'))
+      s.intel.bendCheck={viewer:from.id,t:s.t};
     for (const u of s.units) {
       if (u.side===from.side || !sensed.has(u.id)) continue;
       const note={x:u.x,y:u.y,t:s.t,viewer:from.id};
@@ -1050,28 +1081,157 @@ h1{font:normal clamp(46px,5.6vw,92px)/1.13 Georgia,'Times New Roman',serif;lette
         if(i%2&&z<4)rect(u+.18,top+h+.63,.13,.59,'#47311e');
       }
     }
+    // Distant limestone houses. Each rooftop belongs to one of four
+    // families: terraced, shaded, domed or a small bath-house cluster.
+    // Detail is baked only and never depends on a player's line of sight.
     function roof(x,y,w,h) {
       const z=1.3+rnd()*2.3;
       wall(x,y,w,h,z,false);
-      const v=y-.75*z;
-      rect(x+.18,v+.18,w-.36,h-.36,gradient(x,v,x+w,v+h,'#856342','#c6a674'));
-      rect(x+.4,v+.4,w-.8,h-.8,'#b79263');
-      for(let u=x+.7;u<x+w-.35;u+=1.25){
-        rect(u-.05,v+h+.46,.6,.8,'#dcb786');
-        rect(u,v+h+.5,.5,.7,'#473a2f');rect(u+.21,v+h+.5,.07,.7,'#92765b');
+      const top=y-.75*z;
+      // Keep the existing street layout independent of the new motifs.
+      const dome=w>3.4&&rnd()<.55;
+      const cloth=dome?'#b64934':pick(['#994331','#386068','#b38747']);
+      if(x+w<-25||x>37||y<-38||y>43)return;
+      const code=Math.floor(Math.abs(x*38+y*49+w*93));
+      const kind=code%7;
+      c.save();c.translate(x,top);
+      rect(.16,.16,w-.32,h-.32,gradient(.16,.16,w,h,'#61402b','#ba925f','#cba873'));
+      rect(.16,.16,w-.32,.19,'#825a3c');
+      rect(.16,.16,.17,h-.32,'#916b44');
+      poly('#2c232752',.33,.35,w-.16,.35,w-.16,.72,.86,.72,.86,h-.16,.33,h-.16);
+      for(let u=.73;u<w-.5;u+=1.18){
+        // Deep shutters let the wall read as a facade at the minimap scale.
+        const v=h+.36,dh=Math.min(.87,z*.75-.45);
+        rect(u-.32,v,.64,dh,'#d7b37c');
+        rect(u-.25,v+.034,.5,dh-.06,'#35271e');
+        for(const s of [-1,1]){
+          rect(u+s*.19-.055,v+.04,.11,dh-.072,kind%2?'#714230':'#365558');
+          line('#e4b77e59',.039,u+s*.1,v+.05,u+s*.1,v+dh-.03);
+        }
+        rect(u-.37,v+dh,.74,.067,'#f0c78c');
+        poly('#241c1a69',u-.37,v+dh+.063,u+.37,v+dh+.063,u+.56,v+dh+.18,u-.2,v+dh+.18);
+        arc(u,v+.062,.28,Math.PI,TAU,'#dcb887',.076);
+        arc(u,v+.062,.18,Math.PI,TAU,'#513521',.15);
       }
-      if(w>3.4&&rnd()<.55){
-        const r=Math.min(w,h)*.33;
-        glow(x+w*.59,v+h*.61,r*1.33,r*1.33,'#311d11b5');
-        const g=c.createRadialGradient(x+w*.45,v+h*.4,.05,x+w*.5,v+h*.5,r);
-        g.addColorStop(0,'#a7b9a3');g.addColorStop(.65,'#648c84');g.addColorStop(1,'#304b49');
-        oval(x+w*.5,v+h*.5,r,r,g,'#d9b57a',.1);
-        oval(x+w*.5,v+h*.43,.11,.11,'#ffe695');
-      }else {
-        const cloth=pick(['#b54d2b','#406367','#d8ae69']);
-        rect(x+.53,v+.6,w*.55,h*.42,cloth);
-        for(let u=.58;u<w*.55+.5;u+=.38)rect(x+u,v+.6,.13,h*.42,'#ffeaaf55');
+      function cupola(u,v,r,verdigris){
+        c.save();c.translate(u,v);c.scale(r,r);
+        poly('#2c1d1d52',-.72,.46,.5,-.76,1.31,.04,1.4,.59,.88,1.12,.22,1.21);
+        // Octagonal tambour, shaded vertical panels and limestone cornice.
+        const pts=[];
+        for(let i=0;i<8;i++){
+          const a=(i+.5)*TAU/8;
+          pts.push(Math.cos(a)*1.08,Math.sin(a)*1.08);
+        }
+        c.save();c.translate(0,.19);
+        poly('#583c26',...pts);
+        line('#bf925a',.035,...pts,pts[0],pts[1]);
+        c.restore();
+        poly('#d4b478',...pts);
+        line('#f5d799',.04,...pts,pts[0],pts[1]);
+        const g=c.createRadialGradient(-.4,-.54,.04,-.03,-.26,1.17);
+        const colors=verdigris?['#b3c9ad','#6b9d8d','#336367','#204748']:
+          ['#ffe3ab','#ddbb86','#98734f','#6a4b37'];
+        colors.forEach((color,i)=>g.addColorStop(i/3,color));
+        oval(0,-.14,.946,.92,g,'#46322182',.051);
+        for(let i=0;i<12;i++){
+          const a=i*TAU/12;
+          line('#fae7aa38',.027,0,-.42,.51*Math.cos(a),-.32+.42*Math.sin(a),
+            .91*Math.cos(a),-.14+.89*Math.sin(a));
+        }
+        oval(.04,-.37,.172,.135,'#2c201c88');
+        oval(0,-.44,.131,.117,'#ffe9af','#ab8045',.049);
+        if(r>1){
+          line('#6e4c2f',.094,0,-.48,0,-.83);
+          line('#ffd687',.044,-.019,-.48,-.019,-.83);
+          oval(0,-.85,.069,.069,'#ffe2a5');
+        }
+        c.restore();
       }
+      // A planted terrace breaks up runs of similar copper roofs.
+      function vine(u,v,size){
+        for(let i=0;i<15;i++){
+          const a=i*2.4, k=Math.sqrt(i/15)*size, t=size*(.31-i*.009);
+          const du=Math.cos(a)*k,dv=Math.sin(a)*k;
+          oval(u+du+.095,v+dv+.11,t,t*.9,'#271d1b69');
+          oval(u+du,v+dv,t,t*.9,i%3?'#566233':'#818243');
+          oval(u+du-.037,v+dv-.063,t*.64,t*.44,i%2?'#bbb560':'#868e42');
+        }
+      }
+      if(dome&&kind<3){
+        cupola(w*.48,h*.51,Math.min(w,h)*.347,code%3===1);
+      }else if(dome&&kind===3){
+        const r=Math.min(w,h)*.176;
+        for(const v of [.31,.71])for(const u of [.29,.7])cupola(u*w,v*h,r,false);
+      }else if(kind===4){
+        // Vine arbor overlooking the enclosed courtyard.
+        const u=w*.22,v=h*.16;
+        for(let i=0;i<9;i++){
+          const x=u+i*w*.067;
+          rect(x+.32,v+.32,.115,h*.61,'#3220194e');
+          rect(x,v,.115,h*.61,'#673a27');
+          rect(x,v,.041,h*.61,'#e9b96c');
+        }
+        for(const dh of [.06,.53])rect(u-.12,v+dh*h,w*.61,.105,'#684426');
+        vine(w*.3,h*.24,.61);
+        vine(w*.47,h*.33,.71);
+        vine(w*.71,h*.62,.49);
+      }else{
+        // A flat roof with a drying carpet or a timber shade canopy.
+        const a=w*.18,b=h*.26,l=w*(.43+code%4*.037),d=h*.45;
+        if(kind%2){
+          const trim='#efc579';
+          c.save();c.translate(w*.46,h*.52);c.rotate((kind-3)*.067);
+          rect(-l*.5+.087,-d*.5+.09,l,d,'#46342177');
+          rect(-l*.5,-d*.5,l,d,cloth);
+          c.strokeStyle=trim;c.lineWidth=.037;c.strokeRect(.1-l*.5,.1-d*.5,l-.2,d-.2);
+          const r=Math.min(l,d)*.245;
+          for(const sign of [-1,1]){
+            const u=sign*l*.39;
+            for(let j=1;j<8;j++){
+              const v=d*(j/8-.5);
+              line('#f4d698ad',.032,u*1.29,v,u*1.45,v);
+            }
+            poly(trim,u,0,u*.79,-.135,u*.62,0,u*.79,.135);
+          }
+          if(kind===1){
+            star(0,0,r,trim);star(0,0,r*.64,'#53352b');star(0,0,r*.24,trim);
+          }else{
+            for(const dx of [-.16,0,.16]){
+              poly(trim,l*dx-r*.43,0,l*dx,-r*.82,l*dx+r*.43,0,l*dx,r*.82);
+              poly('#472527',l*dx-r*.25,0,l*dx,-r*.5,l*dx+r*.25,0,l*dx,r*.5);
+            }
+          }
+          c.restore();
+        }else{
+          poly('#301f1b6e',a,b,a+l,b,a+l+.42,b+d+.32,a+.42,b+d+.32);
+          rect(a,b,l,d,cloth);
+          for(let i=0;i<7;i++){
+            const u=a+i*l/7;
+            rect(u,b,l*.052,d,'#f8d69f91');
+            oval(u+l/14,b+d,l/14,.084,cloth);
+          }
+          for(const u of [a,a+l])line('#523624',.073,u,b-.104,u,b+d+.13);
+        }
+        // Two clay pots, with a roof vent and its short cast shadow.
+        for(const v of [.37,.57]){
+          const u=w*.815;
+          oval(u+.12,h*v+.13,.239,.18,'#271d1b75');
+          oval(u,h*v,.183,.175,'#a75a38','#e8b781',.043);
+          oval(u-.027,h*v-.066,.09,.073,'#44241e','#e99864',.034);
+        }
+        const u=w*.72,v=h*.8;
+        poly('#32232870',u,v,u+.37,v,u+.74,v+.27,u+.39,v+.27);
+        rect(u,v-.42,.37,.5,'#765036');
+        rect(u-.038,v-.51,.46,.28,'#e2c48d');
+        rect(u+.053,v-.467,.276,.155,'#4b3527');
+      }
+      if(code%3===0||kind===6){
+        const u=w*(kind%2?.26:.79),v=h-.13;
+        vine(u,v,.48);
+        vine(u+.22,v+.24,.3);
+        vine(u+.36,v+.45,.19);
+      }
+      c.restore();
     }
     for(let row=-46;row<55;row+=7){
       for(const edge of [-1,1]){
@@ -1389,10 +1549,10 @@ h1{font:normal clamp(46px,5.6vw,92px)/1.13 Georgia,'Times New Roman',serif;lette
     if(!zone.contested&&!zone.side)return;
     c.save();
     // Counteract camera foreshortening for text. Size stays useful on M.
-    const k=Math.max(1,Math.min(1.6,22/zoom));
-    c.translate(0,-13-.55*k);
+    const k=Math.max(1,23/zoom);
+    c.translate(0,-13-.68*k);
     c.scale(k,k/Y);
-    const w=zone.contested?.68:1.42;
+    const w=zone.contested?.68:1.84;
     path('#312516',.12,[-w,0,-w+.24,-.41,w-.24,-.41,w,0,w-.24,.41,-w+.24,.41],'#162729');
     path(color[0],.056,[-w,0,-w+.24,-.41,w-.24,-.41,w,0,w-.24,.41,-w+.24,.41,-w,0]);
     if(zone.contested){
@@ -1404,9 +1564,13 @@ h1{font:normal clamp(46px,5.6vw,92px)/1.13 Georgia,'Times New Roman',serif;lette
         c.restore();
       }
     }else{
-      star(-.89,0,.21,color[0]);
+      // Only report completed tenths. A contest at 29.96 must still
+      // interrupt the capture without the badge ever showing 30.0.
+      const tenths=Math.min(300,Math.floor(zone.time*10));
+      const label=Math.floor(tenths/10)+','+tenths%10+' / 30';
+      star(-1.33,0,.19,color[0]);
       c.fillStyle='#fff6d5'; c.font='bold 20px sans-serif';c.textAlign='center';c.textBaseline='middle';
-      c.scale(.024,.024);c.fillText(Math.floor(zone.time)+' / 30',7,1);
+      c.scale(.024,.024);c.fillText(label,9,1,103);
     }
     c.restore();
   }
@@ -1834,7 +1998,7 @@ h1{font:normal clamp(46px,5.6vw,92px)/1.13 Georgia,'Times New Roman',serif;lette
   const scenarios = {
     classic:{title:'Qala qapısı',hint:'Hər iki ordunu görə bilərsən. Dəstələri qapıdan və sağdakı yoldan meydana göndər.'},
     open:{title:'Açıq yol',hint:'Sərkərdənin mövqeyindən geniş yolu yoxla. Yalnız gördüyün rəqiblər xəritədə görünəcək.'},
-    bend:{title:'Dar döngə',hint:'Divar sərkərdənin qarşısını kəsir. Tab ilə oxçuya keç, gördüklərinə əsasən əmri dəyiş.'}
+    bend:{title:'Dar döngə',hint:'Süvarinin yeri dəyişə bilər. Tab ilə oxçuya keç, sağdakı döngəni yoxla və əmr ver.'}
   };
   const keys = new Set(), mouse = {left:false,right:false,x:0,y:0};
   let s = Battle.create();
@@ -1847,7 +2011,7 @@ h1{font:normal clamp(46px,5.6vw,92px)/1.13 Georgia,'Times New Roman',serif;lette
   let mode='welcome', group='all', overview=false, flashUntil=0, accumulator=0;
   let previous=0, roundForReset=s.id, lastHud=-1, snap=true, pulse=false;
   let cameraTarget=null;
-  let notes=[], orders=0, swaps=0, learnedRoad=false, learnedShield=false;
+  let notes=[], orders=0, swaps=0, learnedRoad=false, learnedShield=false, checkedBend=false;
   function logNote(note,t=s.t){
     const stamp=clock(Math.floor(t));
     if(notes.length>0 && notes.at(-1).note===note && notes.at(-1).stamp===stamp)return;
@@ -1855,7 +2019,11 @@ h1{font:normal clamp(46px,5.6vw,92px)/1.13 Georgia,'Times New Roman',serif;lette
     if(notes.length>7)notes.shift();
   }
   function observe(){
-    const {road,shield}=s.intel;
+    const {road,shield,bendCheck}=s.intel;
+    if(bendCheck && !checkedBend){
+      checkedBend=true;
+      logNote('Oxçu döngədə süvari görmədi',bendCheck.t);
+    }
     if(road && !learnedRoad){
       learnedRoad=true;
       logNote(road.viewer+' süvarini yolda gördü',road.t);
@@ -1866,7 +2034,7 @@ h1{font:normal clamp(46px,5.6vw,92px)/1.13 Georgia,'Times New Roman',serif;lette
     }
   }
   function beginLog(){
-    notes=[]; orders=swaps=0; learnedRoad=learnedShield=false;
+    notes=[]; orders=swaps=0; learnedRoad=learnedShield=checkedBend=false;
     logNote(scenarios[s.scenario].title+' · Başlanğıc');
     observe();
   }
@@ -1894,7 +2062,8 @@ h1{font:normal clamp(46px,5.6vw,92px)/1.13 Georgia,'Times New Roman',serif;lette
   }
   function pick(id){
     if(mode!=='welcome' || !scenarios[id])return;
-    const fresh=Battle.create({scenario:id,adaptive:id!=='classic'});
+    const bendVariant=id==='bend' && Math.random()>=.5?'reserve':'road';
+    const fresh=Battle.create({scenario:id,adaptive:id!=='classic',bendVariant});
     const battleId=s.id;
     s=Object.assign(fresh,{id:battleId,paused:true});
     for(const option of Object.keys(scenarios)){
@@ -2000,9 +2169,11 @@ h1{font:normal clamp(46px,5.6vw,92px)/1.13 Georgia,'Times New Roman',serif;lette
       set('enemyTitle','Görünən rəqib');
       set('enemy',String([...visible].filter(id=>id.startsWith('B')).length));
       set('mission',scenarios[s.scenario].title);
-      const road=s.intel.road, shield=s.intel.shield;
+      const {road,shield,bendCheck}=s.intel;
       const stamp=e=>clock(Math.floor(e.t));
-      set('road',road?stamp(road)+' · Yolda süvari göründü':'Geniş yolu yoxla');
+      const checked=bendCheck && (!road || bendCheck.t>road.t);
+      set('road',checked?stamp(bendCheck)+' · Döngədə süvari görünmədi':
+        road?stamp(road)+' · Yolda süvari göründü':'Geniş yolu yoxla');
       set('clue',shield?stamp(shield)+' · '+shield.id+' atış xəttini kəsdi':
         !road && u.id!== 'A05'?'Tab ilə oxçunun mövqeyindən bax.':
         road?'3 ilə süvarini seç. Q ilə saxla, E ilə irəli göndər.':'Qapı və sağ yolu müşahidə et.');

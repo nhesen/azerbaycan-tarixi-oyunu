@@ -16,3 +16,14 @@
 - Əvvəl düz tir və boş dairəvi bürclər görünürdü. Daş tağ, künclərdə hörgü, işıqlı əhəngdaşı kənarları, mazğallar, dişlər, dərin keçid kölgəsi və səkkizguşəli toxuma motivləri əlavə edildi. İlk görüntüdə bürc meydan xəttinə çıxırdı. Hündürlük azaldıldı, tağın açıq qalan küncü dolduruldu.
 - Qapı, Dar döngə, xəritə və at maneəsinin sabit kameralı şəkilləri tutuşduruldu. Təmiz qovluqda node check.js 135/135, 0 buraxıldı. Tarixi rekonstruksiya iddiası yoxdur. Qalan risk divar şəffaflaşanda həddindən artıq memarlıq detalının itirilməsidir.
 - QA b9520c92040f yoxlanılıb. QA-107 üzrə xəritənin vaxt göstəricisi və HUD ayrıca izlənəcək.
+
+## 03 · Şəhər damları
+
+- Əsas 08f46a84b7bb, təmiz m0-night f0b7ab4af392, QA d2cb93eaee74. world.js statik damları. Küçə kənarında hər bina eyni dairə və düzbucaqlı təsiri verirdi. İndi zəif işıqlanmış səkkizüzlü günbəz, kiçik hamam günbəzləri, tağlı pəncərə, kilim, tənək və qablar növbələşir. Bəzi damlar hələ yaxın nüsxə kimi görünür.
+- 390 enli xəritədə rəngli damların dəstə nişanına oxşayıb-oxşamadığına baxıldı. Dam naxışları oyun sahəsindən kənar və solğundur. Dar döngə, xəritə və şəhər kənarı iki dəfə müqayisə edildi. node check.js 135/135, buraxılan 0. Növbəti iş QA-107 üzrə dünya sayğacıdır.
+
+## 04 · QA-107, meydan vaxtı
+
+- Əsas 68e93308a200, təmiz m0-night f0b7ab4af392, QA d2cb93eaee74. world.js və world-obstacles.test.js. Əvvəl Canvas tam saniyəni aşağı kəsirdi və 29.96-da “29 / 30” yazırdı. 30-u qabaqlayan yuvarlaqlaşdırma app.js-də idi. HUD üçün ayrıca GD dəyişikliyi tələb olunur.
+- Dünya görünüşündə yalnız tamamlanan onda bir saniyə yazılır. 29.96 və 29.99-da “29,9 / 30”, rəqib sərhədə girəndə nişan dəyişir, çıxanda “0,0 / 30”, fasiləsiz tamamlanmada “30,0 / 30”. 8 və 32 miqyasda ilk sınaqlar hər ikisi köhnə tam saniyəni tutdu. 390 enində əvvəlki xırda mətn böyüdü.
+- node check.js 137/137, buraxılan 0. Xəritədə rəqəmin yuxarı tərəfdən gələn şəxsin altında qalması mümkündür. HUD və dünya birləşəndən sonra QA-107 müstəqil təkrar tələb edir.
