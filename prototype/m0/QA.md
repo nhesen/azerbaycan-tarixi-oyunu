@@ -1,6 +1,6 @@
 # Qala qapısı · QA qüsur dəftəri
 
-**29 dekabr 2026, 03:25 Bakı · oynanılan M0 üçün qəbul açıqdır.** Bu sənəd müstəqil yoxlamadır. Başlıqdakı vaxt son sübutun vaxtıdır. Sıra P0, P1, P2, P3-dür. P0 əsas qaydanı pozur, P1 prototipin qəbulunu saxlayır, P2 inkişaf zamanı düzəlir, P3 təkmilləşdirmədir. Tapıntılar aşağıdakı konkret versiyalara aiddir.
+**29 dekabr 2026, 03:30 Bakı · oynanılan M0 üçün qəbul açıqdır.** Bu sənəd müstəqil yoxlamadır. Başlıqdakı vaxt son sübutun vaxtıdır. Sıra P0, P1, P2, P3-dür. P0 əsas qaydanı pozur, P1 prototipin qəbulunu saxlayır, P2 inkişaf zamanı düzəlir, P3 təkmilləşdirmədir. Tapıntılar aşağıdakı konkret versiyalara aiddir.
 
 | Qol | Sınanmış SHA | Yoxlama |
 |---|---|---|
@@ -10,9 +10,60 @@
 
 İki nüsxədə oyun mənbələri və HTML eynidir. Yoxlama əmri, README və DAVAM fərqlidir. Node v24.24.0. Paket SHA-256 `e6e7a1377c5262559803e807e53c6dc83e10afd4895128e407c04959836f2a8e`. Hər iki nüsxədə aşağıdakı davranışlar təkrarlanıb. UI yoxlamaları HTML-dəki real skriptlər və sadələşdirilmiş DOM ilə aparılıb. Canlı brauzer, Victus, 3D və beş iştirakçı üzrə nəticə yoxdur.
 
-## Son təkrar yoxlama · 03:25
+## Cari qəbul · 03:30 Bakı
 
-Aşağıdakı ilkin təsvirlər hadisə tarixçəsidir. Bu cədvəl cari statusu göstərir. [Girişlər](https://github.com/nhesen/azerbaycan-tarixi-oyunu/blob/2fb4e02d05897c9c205491d892b199c299b369b9/prototype/m0/qa-inputs.test.js), [AI](qa-ai-boundaries.test.js), [təmas](https://github.com/nhesen/azerbaycan-tarixi-oyunu/blob/2fb4e02d05897c9c205491d892b199c299b369b9/prototype/m0/qa-first-contact.test.js), [mexanika](qa-mechanics.test.js), [göstəricilər](https://github.com/nhesen/azerbaycan-tarixi-oyunu/blob/2fb4e02d05897c9c205491d892b199c299b369b9/prototype/m0/qa-visual.test.js), [oflayn paket](qa-offline.test.js) və [sabit kadr](https://github.com/nhesen/azerbaycan-tarixi-oyunu/blob/2fb4e02d05897c9c205491d892b199c299b369b9/prototype/m0/qa-idle.test.js) yerli qovluqda `node --test qa-*.test.js` ilə sınaqdan keçirilib. İşçi qolların HTML-i inteqrasiya üçün yerində yenidən yığılıb, GitHub-a yığım göndərilməyib.
+### QA-121 · P0 · Fasilədə keçən vaxt rəqibə qələbə verir
+
+**GD · R01, M0-07b/14 · 31aa40dcc, 3b9165efb, 23ad30b55 və c37ced818 · app.js panel, start, reset, frame · [sınaq](qa-resume.test.js).** Dar döngə, yol variantı, əmr yoxdur. 1910 × 20 ms sonra t=38,20 s, rəqib təxminən 29,91 s nəzarətdədir. Səhifəni gizlət, visibilitychange ilə fasiləni yoxla, 200 ms ərzində kadr gəlməsin. Görünən kimi ilk kadrdan qabaq Davam, sonra 20 ms aktiv vaxt. Gözlənti t=38,22 və döyüş davam edir. Faktiki B 38,2898550725-də qalibdir. Yenidən başlanmış ikinci döyüş 0,02 əvəzinə 0,22 s irəliləyir. 5000 ms fasilədən sonra hər iki əməliyyat oyunu təkrar dayandırır. Fasilədə kadr gələn iki əks hal düzgündür. 6 yoxlamadan 2-si keçir.
+
+Oyna rejiminə keçiddə monoton saatın istinad anını təzələ. Təhvil və fasilə zamanı əvvəlki aktiv vaxtın düzgün qalığını saxla. Altı halın hamısı keçməli, oyunçuya fasilə vaxtı yazılmamalıdır. Hadisə ardıcıllığı sintetikdir, real brauzerdə tezlik ölçülməyib.
+
+### QA-122 · P1 · Yeni AI qəbul edilmiş ikinci taktikanı pozur
+
+**AI + GD + PM · 3b9165efb üzərinə yalnız AI aceb1489f, game-bend.test.js 109–113.** Əvvəl təmiz 192/192. Yeni AI öz əlavə sınaqları ilə 195/196. Ehtiyat düzülüşü və gec əmrdə A yerinə B qalibdir. GD 23ad30b55, WG 48400a29a və eyni AI birlikdə də 206/207, həmin yeganə xəta. Bu nəticə ikinci taktikanın qeyri-mümkün olduğunu göstərmir. Cari inteqrasiya müqaviləsi pozulur. Qəbuldan qabaq iki düzülüşdə fərqli əmrlə iki qələbəni və çarpaz nəticələri təkrar nümayiş etdir, cədvəl dəyişirsə PM ilə səbəbini qeyd et. Uğursuz yoxlamanı silmə.
+
+### QA-123 · P1 · Yeni idarə olunan döyüşçünün ləğvi əvvəlki oxçunun atışını silir
+
+**GD · 23ad30b55 və c37ced818 · app.js pointercancel, battle.js 68–70 · `qa-handoff.test.js` (həmin QA versiyasında mənbə faylı yoxdur).** QA-102 əsas halı, QA-116 və QA-117 bu mənbədə keçir. Dar döngə, 20 ms, Tab, Space 15 × 20 ms, burax, Tab. İndi A01 üçün yeni sağ düymə id=4, eyni kadrda pointercancel və ya lostpointercapture, sonra 40 ms. A05-in qəbul edilmiş atışı 8/0 olur. Shift, adi buraxılış, yad id=5 və 20 ms gecikmiş ləğv 7/1 verir. Ləğvi döyüş, idarəçi və göstərici ilə bağla. Öz atıcısının ləğvi 8/0, yeni idarəçinin ləğvi 7/1 qalmalıdır. 5/7, yalnız müvəqqəti düzəlişlə 7/7.
+
+### QA-124 · P2 · Yol müşahidə olunsa da panel yenə müşahidə istəyir
+
+**GD · 31aa40dcc və 3b9165efb · battle.js 148–154.** Ehtiyat düzülüşü, 1280×800, Digit4, E, 33 × 20 ms, Tab. A05 (14,2) və B06 (5,15) görür. intel.seen.B06 vaxtı 0,66-dır. B06 ekranın yuxarısında kadrdan kənardadır. intel.road və bendCheck boş qalır. Panel “Geniş yolu yoxla” deyir. 32 addımda düzgün mənfi xəbər var. Döngənin boş olması və süvarinin başqa yerdə görünməsini ayrı qeyd et. Nöqtə görünməyəndə əlavə məlumat vermə.
+
+## Əvvəlki qəbul · 03:27 Bakı
+
+**Son yoxlanmış inteqrasiya `3b9165efba9d08e3a825b1c69a05fcd964f88edd`.** `node check.js --release` dərc olunmuş 106 024 baytlıq paketdə 192/192 keçdi. Eyni mənbə ilə əlavə QA daxil olmaqla 208/227 keçdi, 19 uğursuz, 0 buraxılan. Burada artıq qəbul edilmiş QA sınaqları bir dəfə sayılır. Təzə WG `de8bb561a` ilə təcrid olunmuş yerli yığımda 209/228, eyni 19 uğursuzluq. Açıq sınaqlar hələ düzəliş gözləyir. Aşağıdakı köhnə nəticələr diaqnostika üçündür.
+
+| Prioritet | Cari hökm |
+|---|---|
+| P0 | QA-105 **təsdiqlənib**. GD e8ce8bb33 və 3b9165efb-də 35/36/37/38 gərmə, siyahının tərsi və iki vaxt addımı gözlənən qalibi verir. |
+| P1 | QA-103 **təsdiqlənib**. GD d89d85c7a ilə eyni battle.js olan 3b9165efb-də A və B üçün dost yolu bağlayanda 8/0, açıq olanda 7/1. QA-106 və QA-111 üzrə nəzarətlər yaşıl qalır. **Açıq** QA-101, 102, 108, 116, 117. |
+| P2 | QA-113 ilkin halı düzəlib. QA-104, 107 (panel), 109, 110, 112, 114, 115, 118, 119 açıqdır. QA-115 və 119 təhvil prosesinə aiddir. |
+| P3 | QA-120 redaksiya qeydi. |
+
+### QA-116 · P1 · Sağ düymə gərilmiş yayı dayandırmır
+
+**GD · 31aa40dcc və 3b9165efb · app.js 251–270 · [sınaq](qa-pointer.test.js).** Dar döngənin hər iki düzülüşündə başla, 20 ms, Tab, 20 ms. A05 sağa nişan alır. Sol düymə basılır (buttons=1), 15 × 20 ms sonra sağ düymə də basılır (pointermove, buttons=3). Bir addım sonra sol buraxılır (buttons=2), bir addımdan sonra sağ buraxılır. Gərmə 0,30-dan 0,32-yə çıxır, blok işləmir, 7 ox və 1 atış. Shift nəzarətində gərmə 0, blok aktiv, 8/0. [W3C Pointer Events §4.2.4](https://www.w3.org/TR/pointerevents3/#the-pointermove-event) eyni göstəricinin əlavə düymələrinin dəyişməsini pointermove ilə də ötürür. Aktiv göstəricidə düymə maskasını izlə, buraxılış və ləğv zamanı sıfırla. Hər iki düzülüşdə Shift və sağ düymə eyni 8/0 nəticəsi verməlidir.
+
+### QA-117 · P1 · Buraxıldıqdan sonra ox əks istiqamətə çevrilir
+
+**GD · eyni iki versiya və fayl.** Eyni səhnədə 16 × 20 ms sol düymə, sağa burax, növbəti yeniləmədən əvvəl düyməsiz sola apar. Faktiki vx=−21,2, gözlənən +21,2 m/s. Hərəkət 20 ms sonraya qalanda +21,2 alınır. Buraxılışda oyunçu, nişan və gərmə dövrünü saxla. Sonrakı hərəkət artıq buraxılmış oxu çevirməməlidir. Sol istiqamət üçün də güzgü sınağı əlavə edilməlidir. QA-116/117-də süni DOM və real paket skripti istifadə olunub. İki düzəlişi təqlid edən ayrıca nüsxələr 6/8 və 6/8, birlikdə 8/8 verdi. Hamı üçün atışı söndürən nümunə dörd, Shift-i pozan nümunə iki yoxlamada tutuldu.
+
+### QA-118 · P2 · Komandir nişanı xəritə sayğacını örtür
+
+**WG · abe87d76e, 31aa40dcc, 3b9165efb, de8bb561a · world.js, meydan və marker sırası · [sınaq](https://github.com/nhesen/azerbaycan-tarixi-oyunu/blob/732dfd6343d8684e610ddc3a47c614a0ac79ffd2/prototype/m0/qa-map-clock.test.js).** A02=(0,9), botlar bağlıdır. B01 meydandan kənarda, 1280×720 üçün (−0,6 m / 14 m), 1920×1080 üçün (−0,4 m / 13,8 m). Xəritədə 28,0 və 29,0 göstəriciləri sahəsində 0 fərqli piksel. B01-in X-i 4 olduqda 31aa40dcc-də 47 və 45 piksel dəyişir. Məntiq işləyir. Toqquşma zamanı nişanı və ya sayğacı yana sürüşdür, ikisinin də oxunmasını saxla. Piksel dəyişikliyi zəruri ilkin siqnaldır, oxunaqlılıq ayrıca baxış tələb edir.
+
+### QA-119 · P2 · Tarix məlumatının pozulması təhvili dayandırmır
+
+**AI & History + PM · 31aa40dcc · check.js 69–77, history/ · [sınaq](qa-history.test.js).** Doqquz kart və 13 mənbə açarından ibarət təmiz nüsxədə yeni 4 sınaq keçdi. Ayrı-ayrı yarımçıq JSON, HCR18187 üçün itmiş istinad, 1522 yerinə 1501 olan sikkə nümunəsində əvvəl 164/164 qəbul edildi. Yeni yoxlama ilə müvafiq 4, 3 və 1 uğursuzluq qeydə alındı. [Ashmolean 18187](https://hcr.ashmus.ox.ac.uk/coin/hcr18187) Təbriz şahisini 928 hicri, 1522 miladi kimi tarixləndirir. Təmiz tarix mətnində yanlış sikkə ili yoxdur. Sınağı history/ olan inteqrasiyada məcburi et. Bütün üç qəza çıxış 1, təmiz paket 0 verməlidir.
+
+### QA-120 · P3 · Zireh mənbəyinin siyasi tarixi üçün ikinci qeyd lazımdır
+
+**AI & History · dba027bc6 və 31aa40dcc · history/serur-sources.md 41.** [A26, s. 99, qeyd 9](https://resources.metmuseum.org/resources/metpublications/pdf/Two_Aspects_of_Islamic_Arms_and_Armor_The_Metropolitan_Museum_Journal_v_18_1983.pdf#page=3) Fərrux Yasarın ölümündə hakimiyyətin bitdiyini də bildirir. [Bosworth, Šervānšahs](https://www.iranicaonline.org/articles/servansahs/) asılı hakimiyyətin 1538-ə qədər davamını göstərir. Kartın siyasi faktında qəti səhv aşkar edilmədi. Dəftərdə il ziddiyyətinin yanına hakimiyyət fərqini də yaz, A26-nı avadanlıq üzrə saxla. Qəbul üçün oxucu 1500-cü il döyüşü ilə 1538-ci il inzibati dəyişikliyini ayıra bilməlidir.
+
+## Əvvəlki təkrar yoxlama · 03:25
+
+Aşağıdakı ilkin təsvirlər hadisə tarixçəsidir. Bu cədvəl 31aa40dcc versiyasını göstərir. [Girişlər](qa-inputs.test.js), [AI](qa-ai-boundaries.test.js), [təmas](qa-first-contact.test.js), [mexanika](qa-mechanics.test.js), [göstəricilər](https://github.com/nhesen/azerbaycan-tarixi-oyunu/blob/732dfd6343d8684e610ddc3a47c614a0ac79ffd2/prototype/m0/qa-visual.test.js), [oflayn paket](qa-offline.test.js) və [sabit kadr](https://github.com/nhesen/azerbaycan-tarixi-oyunu/blob/732dfd6343d8684e610ddc3a47c614a0ac79ffd2/prototype/m0/qa-idle.test.js) yerli qovluqda `node --test qa-*.test.js` ilə sınaqdan keçirilib. İşçi qolların HTML-i inteqrasiya üçün yerində yenidən yığılıb, GitHub-a yığım göndərilməyib.
 
 | Mərhələ | Yoxlama və nəticə |
 |---|---|
@@ -82,7 +133,7 @@ Hər iki gedişdə B02 üçün yaddaş boş, zona eyni, ballar 68000/63750/62500
 
 ### QA-108 · Eyni təmasda zərərin taleyini massiv sırası həll edir
 
-**GD · R06 · battle.js 168–175, 439–455.** A01=(14,0) 1-ci saniyədə şimala vurur. B02=(13,55 m / 1,40 m) bloksuz, B03=(14,45 m / 1,40 m) öndən blokdadır, soyuma vaxtı 1. Hər iki təmas əmsalı 0,4658002300582698-dir. Adi sırada B02 94-dən 55-ə düşür. Təkcə siyahını tərsinə çevirəndə B03 bloklayır, hər ikisi 94-də qalır. B02-ni 5 sm önə və ya arxaya alanda sıra nəticəni dəyişmir. Əvvəl həqiqi ilk təmas, bərabərlikdə divar, uyğun blok, bədən, sonra sabit ID təklif olunur. Qəbul üçün hər üç səhnədə sıra neytral olmalı, yalnız eyni vaxtda blok üstünlüyü tətbiq edilməlidir. [Sınaq](https://github.com/nhesen/azerbaycan-tarixi-oyunu/blob/2fb4e02d05897c9c205491d892b199c299b369b9/prototype/m0/qa-first-contact.test.js).
+**GD · R06 · battle.js 168–175, 439–455.** A01=(14,0) 1-ci saniyədə şimala vurur. B02=(13,55 m / 1,40 m) bloksuz, B03=(14,45 m / 1,40 m) öndən blokdadır, soyuma vaxtı 1. Hər iki təmas əmsalı 0,4658002300582698-dir. Adi sırada B02 94-dən 55-ə düşür. Təkcə siyahını tərsinə çevirəndə B03 bloklayır, hər ikisi 94-də qalır. B02-ni 5 sm önə və ya arxaya alanda sıra nəticəni dəyişmir. Əvvəl həqiqi ilk təmas, bərabərlikdə divar, uyğun blok, bədən, sonra sabit ID təklif olunur. Qəbul üçün hər üç səhnədə sıra neytral olmalı, yalnız eyni vaxtda blok üstünlüyü tətbiq edilməlidir. [Sınaq](qa-first-contact.test.js).
 
 ### QA-111 · Təhvil yoxlaması tək HTML-dən kənar asılılığı buraxır
 

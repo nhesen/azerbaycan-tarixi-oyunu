@@ -110,3 +110,18 @@ Təmiz nüsxədə `node check.js` və `node check.js --release` 164/164, 0 burax
 - **m0-qa** üzrə `2fb4e02d05897c9c205491d892b199c299b369b9` qismən qəbul edildi. QA.md yeniləndi. Düzəliş gözləyən sınaqların keçidləri QA qolundakı həmin versiyaya yönəldildi. Yeddi faylın müstəqil nəticəsi 24/36-dır. Onlardan qəbul olunmuş üç faylın 15 sınağı ümumi saydadır. QA-101, 104, 107–110, 112 və 114 üçün Game Developer təhvili açıqdır. P və Esc hər ikisi davam etsin. Həmçinin [QA dəftərindəki](QA.md) fasilə və yekunun statik kadrlarını yoxla.
 - **PM · QA-115** üzrə 69 yoxlamanı tək formal nümunə ilə əvəz edəndə əvvəlki nəzarət 125/125 verirdi. İndi 26 itmiş M0 kodu göstərilir, çıxış 1-dir. Sınaqları ayrıca fayla köçürüb bir yoxlama artırdıqda 195/195 keçdi. Saylar bu düzəlişin təcrid olunmuş nüsxələrinə aiddir.
 - **AI & History üçün açıq inteqrasiya problemi.** Son qəbul `dba027bc6baf839d7996d83b5e183b8950697dbb` olaraq saxlanılır. `aceb1489fdf4915a885a57398d0395f55e89ce08` ilə ayrıca 207/208 keçdi. `node --test game-bend.test.js` sətir 112, `reserve` variantı, 0,5 və 1 saniyədə Tab, 1-də piyada, 6-da süvari irəli. Gözlənilən A, faktiki B. Həmin gediş qəbul olunmuş rəqiblə keçir. İki əmrlə fərqli qalib nümunələrini qoruyun. Taktika dəyişəcəksə hər iki düzülüşdə qarşılıqlı fərqli nəticənin sübutunu Game Developer ilə razılaşdırın. Uğursuz testi silməyin.
+
+## 29 dekabr 2026 · Fasilənin vaxtı və iki taktikanın bərpası
+
+| Qol | Əsas götürülmüş SHA | İnteqrasiya nəticəsi |
+| --- | --- | --- |
+| m0-game | `b770fd774e006cb59379044f1ccc8af6f7e69e9c` | QA-101, 104, 107, 108, 110, 114, 116 və 117 üzrə sınaqlar keçdi. Kamera və ekran dəyişiklikləri daxil edildi. |
+| m0-world | `03c4cd64e41edcf35139057941102cdf6701921e` | Üst-üstə düşən iki can zolağının ayrıca oxunması yoxlanıb. QA-118 xəritə sayğacı açıqdır. |
+| m0-ai | `52f3dc5f756e8c0e785bc3fcbe58d0542e92ce44` | QA-122 bağlandı. İki taktikanın qarşılıqlı fərqi və game-bend.test.js üzrə altı yoxlamanın hamısı keçdi. |
+| m0-qa | `732dfd6343d8684e610ddc3a47c614a0ac79ffd2` | Qismən qəbul. Giriş, təmas, siçan, tarix və fasilə qrupları əlavə olundu. Qəbul edilməmiş üç qrupun keçidləri mənbə SHA-sına yönəldildi. |
+
+**QA-121 · PM inteqrasiyası.** Rəqib qalib gəlməyə yaxın olanda, 38,20 saniyədə səhifə gizlədildi. Kadr gəlməyən 200 ms və 5 saniyəlik fasilələrdə davam və təkrar dörd səhv verdi. Oyun rejiminə qayıdışda app.js indi aktiv vaxtı monoton saatdan götürür, əvvəlki yarımçıq addımı qoruyur. Köhnə kadr vaxtı yeni başlanğıcı geri çəkmir. Eyni altı sınaqdan altısı keçdi. Game Developer növbəti təhvildə bu düzəlişi və ya altı sınağı keçən öz həllini saxlasın. Heç bir rol qoluna PM tərəfindən yazılmayıb.
+
+**Sınaq uyğunluğu.** qa-inputs.test.js boş hadisə ilə pointercancel çağırdığından inteqrasiyada real ardıcıllıq modelləşdirildi. Hər ləğvdən əvvəl düymə basılır, iki hadisədə eyni pointerId işlənir. 10 × 16 ms sonunda oyun vaxtı 0,16 saniyədir. QA-119 üçün məcburi tarix qrupu yarımçıq JSON, itirilmiş HCR18187 mənbə sətri və əvəzlənmiş ili ayrıca rədd etdi.
+
+**İki ayrı say.** Node.js 24 ilə təmiz yığım və təhvil yoxlamasının hər birində 267/267, buraxılan 0. Oflayn HTML 133 403 bayt, SHA-256 `61e3f4b17fd07bb4bd57a1a8bb1cf36222fb60cdbedeb8221277597ce45b65ec`. Qəbul gözləyənləri də daxil edən 56 QA sınağında 51 keçdi. Bu iki say toplanmır. QA-109 tək oxçuya göstərilən düymələr, QA-112 fasilə və yekunda təkrar çəkiliş, QA-118 iki ölçüdə bayrağın sayğacı örtməsi açıqdır. QA-123 üzrə qa-handoff.test.js həmin QA versiyasında yoxdur. QA-124 və tarix üzrə redaktə qeydi ayrıca təkrar tələb edir. Birləşmiş HTML üçün hədəf Windows cihazı və insan müşahidəsi hələ açıqdır.

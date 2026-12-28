@@ -35,7 +35,7 @@ h1{font:normal clamp(46px,5.6vw,92px)/1.13 Georgia,'Times New Roman',serif;lette
 #go span{font-size:23px;line-height:1}
 #foot{font-size:13px;color:#bcc9c6;margin:14px 0 0}
 .top,#zone,.bottom,.tools,#notice{display:flex;align-items:center;position:absolute}
-.top,#zone,#notice,.bottom{left:50%;transform:translateX(-50%)}
+.top,#zone,.bottom{left:50%;transform:translateX(-50%)}
 .top{top:14px;justify-content:center;filter:drop-shadow(0 3px 8px #0c131f44)}
 .team,.clock,#zone,.player,.actions,.swapBox,#notice{background:var(--shade);border:1px solid var(--edge);border-radius:5px}
 .team{display:flex;gap:12px;align-items:center;width:174px;padding:7px 13px;font-size:14px;white-space:nowrap}
@@ -55,7 +55,7 @@ h1{font:normal clamp(46px,5.6vw,92px)/1.13 Georgia,'Times New Roman',serif;lette
 .tools{top:21px;right:20px;gap:6px}
 .tools button{font-size:13px;padding:9px}
 .tools kbd{margin:0 0 0 4px}
-#notice{top:22%;opacity:0;transition:opacity .15s;padding:8px 16px;color:var(--paper);font-weight:600;max-width:90%;text-align:center}
+#notice{top:74px;right:20px;opacity:0;transition:opacity .15s;padding:7px 10px;color:var(--paper);font-weight:600;max-width:25vw;font-size:13px;text-align:center}
 .bottom{bottom:16px;gap:10px;align-items:flex-end;white-space:nowrap;filter:drop-shadow(0 4px 9px #03121a55)}
 .player,.swapBox{display:flex;align-items:center;gap:12px;padding:11px 14px}
 .tag{font-weight:800;font-size:13px;color:var(--turq);border:1px solid #4d918b;border-radius:50%;display:grid;place-items:center;width:43px;height:43px}
@@ -71,8 +71,6 @@ h1{font:normal clamp(46px,5.6vw,92px)/1.13 Georgia,'Times New Roman',serif;lette
 .swapBox{padding:8px 12px}
 .swapBox button{width:100%;font-size:14px;padding:7px 12px}
 #target{margin-left:6px}
-@media(max-width:950px){.team{width:135px;gap:6px;font-size:12px}.tools{right:7px}.tools kbd{display:none}.player,.swapBox{padding:8px}.tag{display:none}.bottom{gap:4px}.player .body{min-width:110px}.actions button{padding:5px}.swapBox small{display:none}.actions button,.swapBox button{font-size:12px}.team b{font-size:16px}}
-@media(max-width:700px){#cover{background:#08181fc9}.panel{margin:auto;padding:22px 0}.teamName,.flag{display:none}.team{width:auto}.tools{top:76px}.tools button{font-size:11px}.bottom{display:grid;grid-template-columns:1fr 1fr;align-items:stretch;bottom:4px}.actions{grid-column:span 2;grid-row:2}.swapBox{justify-content:center}.player strong{font-size:13px}.bottom kbd{font-size:10px}.team.left,.team.right{padding:10px 18px}#zone{top:123px}.actions button{padding:6px 4px}#guide span{font-size:12px}}
 @media(max-height:680px){.panel{padding:14px 0}#topic{margin:14px 0 0}h1{font-size:50px;margin-bottom:6px}#guide{padding:6px 0}#guide>div{padding:2px 0;min-height:24px}#buttons{margin-top:16px}#brief{margin-bottom:12px;font-size:16px}#foot{margin-top:8px}}
 
 #scenarios{max-width:355px;margin:0 0 18px}
@@ -85,8 +83,66 @@ h1{font:normal clamp(46px,5.6vw,92px)/1.13 Georgia,'Times New Roman',serif;lette
 #observations small{display:block;letter-spacing:.14em;color:var(--gold);font-weight:650;text-transform:uppercase}
 #observations strong{display:block;margin:5px 0 2px}
 #clue{font-size:13px;color:#d1ddd9}
-@media(max-width:1030px){#observations{top:85px;left:10px;font-size:12px;width:210px;padding:10px}#clue{font-size:12px}}
-@media(max-width:700px){#observations{top:6px;left:5px;width:calc(100% - 10px);padding:4px 8px;text-align:center}#observations small{display:none}#observations strong{display:inline;margin-right:6px}#hud:has(#observations:not([hidden])) .top{top:65px}#hud:has(#observations:not([hidden])) .tools{top:72px}#hud:has(#observations:not([hidden])) #zone{top:134px}.tools button{font-size:10px;padding:7px 5px}}
+/* Keep status and command feedback out of the active map. Camera insets
+   in app.js use the same three viewport ranges. */
+@media(max-width:1030px),(max-height:620px){
+  .top{top:6px}
+  .clock{padding:4px 8px;min-width:88px}
+  .clock strong{font-size:20px}
+  .team{width:132px;gap:6px;font-size:12px;padding:6px 8px}
+  .team b{font-size:16px}
+  .tools{right:8px;top:6px}
+  .tools button{font-size:12px;padding:7px}
+  .tools kbd{display:none}
+  #zone{top:64px;font-size:12px;padding:5px 8px 7px}
+  #observations,#notice{font-size:12px;max-width:none;width:min(27vw,240px);padding:6px 8px}
+  #observations{top:6px;left:8px}
+  #observations small{display:none}
+  #observations strong{margin:0 0 2px}
+  #clue{font-size:12px}
+  #notice{top:46px;right:8px;justify-content:center}
+  .bottom{bottom:6px;gap:4px}
+  .player,.swapBox{padding:7px}
+  .tag,.swapBox small{display:none}
+  .player .body{min-width:104px}
+  .actions button,.swapBox button{font-size:12px;padding:5px}
+}
+@media(max-width:840px){
+  .flag{display:none}
+  .team{width:106px;padding:7px 5px;font-size:11px;gap:3px}
+  .player strong{font-size:13px}
+  #zone{font-size:11px}
+  .bottom kbd{font-size:10px}
+  #groups button{padding:4px}
+}
+@media(max-width:700px){
+  .teamName{display:none}
+  .team{width:auto;padding:7px 17px}
+}
+@media(max-width:619px){
+  #cover{background:#08181fc9}
+  .panel{margin:auto;padding:22px 0}
+  #guide span{font-size:12px}
+  #observations{top:4px;left:5px;width:calc(100% - 10px);padding:4px 6px;text-align:center}
+  #observations,#clue{font-size:11px}
+  #observations strong{display:inline;margin-right:6px}
+  #hud:has(#observations:not([hidden])) .top{top:52px}
+  #hud:has(#observations:not([hidden])) .tools{top:58px}
+  .team{padding:5px 10px}
+  .clock{min-width:78px;line-height:1;padding:3px 5px}
+  .tools{right:4px}
+  .tools button{font-size:10px;padding:6px 4px}
+  #zone{top:50px;padding:4px 8px 6px}
+  #hud:has(#observations:not([hidden])) #zone{top:97px}
+  #notice{top:81px;left:50%;right:auto;transform:translateX(-50%);padding:4px 6px;width:max-content;max-width:calc(100% - 10px);font-size:11px}
+  #hud:has(#observations:not([hidden])) #notice{top:128px}
+  .bottom{display:grid;grid-template-columns:1fr 1fr;align-items:stretch;bottom:4px}
+  .player,.swapBox{padding:4px 7px}
+  .hp{margin:2px 0 0}
+  .actions{grid-column:span 2;grid-row:2;padding:4px;gap:3px}
+  .actions button,#groups button{padding:3px 4px}
+  .swapBox{justify-content:center}
+}
 @media(max-height:720px){#scenarios{margin-bottom:8px}#scenarios button{padding:6px}#explain{font-size:13px;min-height:2.6em;margin-top:4px}#guide{padding:5px 0}#guide>div{padding:2px;min-height:22px}#topic{margin-top:12px}#buttons{margin-top:12px}}
 
 #summary{max-width:366px;border-top:1px solid var(--edge);padding:12px 0}
@@ -168,6 +224,9 @@ h1{font:normal clamp(46px,5.6vw,92px)/1.13 Georgia,'Times New Roman',serif;lette
   const precision = v => Math.round(v * 1000) / 1000;
   const ownId = (side,id) => typeof id==='string' && id[0]===side && /^([AB])0[1-6]$/.test(id);
   const token = v => typeof v==='string' && /^[a-zA-Z0-9_-]{1,40}$/.test(v);
+  const origin = r => [r.observer,r.kind,r.event,r.observed].join('/');
+  const contradicts = (a,b) => a.x!==b.x || a.y!==b.y || a.sector!==b.sector ||
+    a.private!==b.private || a.layer!==b.layer || a.onCourt!==b.onCourt || a.east!==b.east;
 
   // Input proportions are in thousandths to avoid floating-point ties.
   // Excluded strategies appear in the audit trail but cannot be selected.
@@ -210,8 +269,12 @@ h1{font:normal clamp(46px,5.6vw,92px)/1.13 Georgia,'Times New Roman',serif;lette
     if (raw.kind==='sound' && ['west','centre','east'].includes(raw.sector))
       return {...report,sector:raw.sector};
     if (raw.kind!=='sight' || !Number.isFinite(raw.x) || !Number.isFinite(raw.y)) return null;
-    const x=precision(raw.x), y=precision(raw.y);
-    return Number.isFinite(x) && Number.isFinite(y)?{...report,x,y}:null;
+    const x=precision(raw.x), y=precision(raw.y), layer=raw.layer===undefined?0:raw.layer;
+    if (!Number.isFinite(x) || !Number.isFinite(y) || !Number.isSafeInteger(layer) || layer<0) return null;
+    // Classify the actual observation with Battle.inZone's bounds before
+    // rounding for the replay log. No live target or supplied flags survive.
+    const onCourt=layer===0 && Math.abs(raw.x)<=5+1e-8 && raw.y>=5-1e-8 && raw.y<=13+1e-8;
+    return {...report,x,y,layer,onCourt,east:layer===0 && raw.x>=8};
   }
 
   function publicZone(raw) {
@@ -244,7 +307,7 @@ h1{font:normal clamp(46px,5.6vw,92px)/1.13 Georgia,'Times New Roman',serif;lette
       // Independent witnesses are distinct from reports confirming the
       // current position. Old, conflicting messages cannot revive a threat.
       const confirmed=new Set(reports.filter(r=>latest.observed-r.observed<=2 &&
-        (r.kind==='sight'?Math.hypot(latest.x-r.x,latest.y-r.y)<=2:r.sector===latest.sector))
+        (r.kind==='sight'?latest.layer===r.layer && Math.hypot(latest.x-r.x,latest.y-r.y)<=2:r.sector===latest.sector))
         .map(r=>r.observer));
       const confidence=precision(Math.max(0,Math.min(1,base+(confirmed.size-1)*.1)-age*.04));
       return {...latest,via:latest.via.slice(),age,confidence,witnesses:witnesses.size,
@@ -257,8 +320,8 @@ h1{font:normal clamp(46px,5.6vw,92px)/1.13 Georgia,'Times New Roman',serif;lette
   function assess(side,roster,zone,memory) {
     const enemyOnCourt=!!zone.side && zone.side!==side;
     const defending=zone.side===side && !zone.contested;
-    const road=memory.some(r=>r.kind==='sight' && r.x>=8 && r.confidence>=.5);
-    const both=road && memory.some(r=>r.kind==='sight' && r.x<8 && r.confidence>=.5);
+    const road=memory.some(r=>r.kind==='sight' && r.east && r.confidence>=.5);
+    const both=road && memory.some(r=>r.kind==='sight' && r.layer===0 && !r.east && r.confidence>=.5);
     const options={};
     if (!roster.length) return options;
     options.hold=[defending?1000:enemyOnCourt?150:500,road?300:500,1000,1000];
@@ -268,12 +331,27 @@ h1{font:normal clamp(46px,5.6vw,92px)/1.13 Georgia,'Times New Roman',serif;lette
     return options;
   }
 
+  // When a team has lost its relief rider, briefly stagger the approach.
+  // Require two distinct, fresh visual contacts on the court, not two couriers.
+  // Give the mounted leader and bow a head start. Never park the infantry
+  // if the force is depleted, the bow is empty, or time is running out.
+  function firstWave(input,side,recipients,zone,memory,plan) {
+    if (plan!=='commit' || input.leader!==side+'01' || input.t>=350 || input.nearFront===true ||
+        !zone.side || zone.side===side || zone.time>=4 || input.hasBow!==true ||
+        recipients.includes(side+'06') || !recipients.includes(side+'05') ||
+        recipients.filter(id=>['2','3','4'].includes(id[2])).length<2) return null;
+    const contacts=memory.filter(r=>r.kind==='sight' && input.t-r.observed<=2 && r.confidence>=.5 &&
+      r.onCourt);
+    return contacts.length>=2 ? contacts.slice(0,2).map(r=>r.id) : null;
+  }
+
   function create({battle=1,side='B'}={}) {
     if (!['A','B'].includes(side)) throw new RangeError('Invalid side');
     let pending=[], delivered=[], lastTime=-1, lastLeader=null, current=null, decision=0;
     // A receipt identifies the original observation, not its courier. Keep only
     // spent serials after expiry, never the old position or an enemy reference.
     const spent=new Set();
+    const lostAt=new Map(), rejected=new Map();
     function submit(raw) {
       const r=sanitize(raw,battle,side);
       if (!r || r.received<lastTime) return false;
@@ -290,6 +368,13 @@ h1{font:normal clamp(46px,5.6vw,92px)/1.13 Georgia,'Times New Roman',serif;lette
           (t===lastTime && input.leader===lastLeader)) return null;
       const recipients=roster.filter(id=>id!==input.leader);
       lastTime=t;
+      // Time of the first known absence bounds the observation, not delivery.
+      // At the handover instant a scout may already have sent a valid report.
+      for (let n=1;n<=6;n++) {
+        const id=side+'0'+n;
+        if (!roster.includes(id) && !lostAt.has(id)) lostAt.set(id,t);
+      }
+      for (const [key,observed] of rejected) if (t-observed>25) rejected.delete(key);
       // A private plan is not a delivered order. Battle keeps accepted orders.
       if (lastLeader!==input.leader) current=null;
       lastLeader=input.leader;
@@ -298,20 +383,25 @@ h1{font:normal clamp(46px,5.6vw,92px)/1.13 Georgia,'Times New Roman',serif;lette
       pending=pending.filter(r=>r.received>t);
       delivered=delivered.filter(r=>t-r.observed<=25 && (!r.private || r.observer===input.leader));
       // Group simultaneous arrivals only. An in-flight copy cannot affect a
-      // decision before its delivery. Contradictory copies fail closed.
+      // decision before its delivery. Check both the serial and its origin.
+      const groups=new Map();
       for (let i=0;i<arriving.length;) {
         const r=arriving[i++];
         let conflict=false;
         while (i<arriving.length && arriving[i].received===r.received && arriving[i].id===r.id) {
           const other=arriving[i++];
-          if (other.event!==r.event || other.observer!==r.observer || other.observed!==r.observed ||
-              other.kind!==r.kind || other.private!==r.private || other.x!==r.x ||
-              other.y!==r.y || other.sector!==r.sector) conflict=true;
+          if (origin(other)!==origin(r) || contradicts(r,other)) conflict=true;
         }
         if (spent.has(r.id)) continue;
         spent.add(r.id);
-        if (conflict || (r.private && input.leader!==r.observer) || t-r.observed>25) continue;
-        if (delivered.some(o=>o.observer===r.observer && o.observed===r.observed &&
+        if (conflict || (r.private && input.leader!==r.observer) || t-r.observed>25 ||
+            r.observed>(lostAt.get(r.observer)??Infinity)) continue;
+        const key=origin(r), first=groups.get(key);
+        if (!first) groups.set(key,r);
+        else if (first.received===r.received && contradicts(first,r)) rejected.set(key,r.observed);
+      }
+      for (const [key,r] of groups) {
+        if (rejected.has(key) || delivered.some(o=>o.observer===r.observer && o.observed===r.observed &&
             o.event===r.event && o.kind===r.kind)) continue;
         delivered.push(r);
       }
@@ -320,16 +410,26 @@ h1{font:normal clamp(46px,5.6vw,92px)/1.13 Georgia,'Times New Roman',serif;lette
       const choice=choose(assess(side,recipients,zone,memory),current);
       const previous=current;
       current=choice.plan;
-      const orders=recipients.map(id=>({id,
-        cmd:current==='commit' || (current==='split' && id!==side+'05')?'advance':'hold'}));
+      const stagger=firstWave(input,side,recipients,zone,memory,current);
+      const orders=recipients.map(id=>{
+        const advance=current==='commit' ? !stagger || id===side+'05' :
+          current==='split' && id!==side+'05';
+        return {id,cmd:advance?'advance':'hold'};
+      });
       return {battle,side,t,decision:++decision,leader:input.leader,zone,memory,
-        previous,...choice,orders};
+        previous,...choice,orders,stagger};
     }
     return Object.freeze({submit,decide});
   }
 
   // Only this bridge sees Battle's true state. The planner never sees a
   // soldier object, map cameras, a player's input, or an undelivered report.
+  function seesPoint(rules,observer,p) {
+    return (observer.layer||0)===(p.layer||0) &&
+      Math.hypot(observer.x-p.x,observer.y-p.y)<=rules.sightRadius+1e-8 &&
+      rules.wallHit(observer,p)===Infinity;
+  }
+
   function connect(rules,state,side='B') {
     const source=state, battle=state.id;
     const relay=create({battle,side});
@@ -352,11 +452,18 @@ h1{font:normal clamp(46px,5.6vw,92px)/1.13 Georgia,'Times New Roman',serif;lette
           const direct=observer.id===leader;
           const observed=state.t;
           relay.submit({battle,observer:observer.id,kind:'sight',event:target.id,
-            id:observer.id+'_'+target.id+'_'+t+(direct?'_own':''),x:target.x,y:target.y,
+            id:observer.id+'_'+target.id+'_'+t+(direct?'_own':''),x:target.x,y:target.y,layer:target.layer,
             observed,sent:observed,received:direct?observed:Math.round((observed+2)*1e10)/1e10,private:direct});
         }
       }
-      return relay.decide({battle,t:state.t,leader,roster:own.map(u=>u.id),zone:state.zone});
+      const captain=own.find(u=>u.id===leader);
+      if (!captain) return null;
+      return relay.decide({battle,t:state.t,leader,roster:own.map(u=>u.id),
+        // Don't interrupt a visible push within melee distance of the court.
+        nearFront:own.some(u=>u.n>=2 && u.n<=4 && u.id!==leader && u.order==='advance' &&
+          !u.layer && seesPoint(rules,captain,u) &&
+          Math.hypot(Math.max(0,Math.abs(u.x)-5),Math.max(0,Math.abs(u.y-9)-4))<=2),
+        hasBow:own.some(u=>u.id===side+'05' && u.ammo>0),zone:state.zone});
     };
   }
 
@@ -555,12 +662,27 @@ h1{font:normal clamp(46px,5.6vw,92px)/1.13 Georgia,'Times New Roman',serif;lette
     return t>=-EPS && t<=1+EPS?clamp(t,0,1):Infinity;
   }
 
+  function guards(u,vx,vy) {
+    return u.block && Math.cos(u.dir)*vx+Math.sin(u.dir)*vy<-.32*Math.hypot(vx,vy);
+  }
+
+  // Called only for equal contact distances. Stone, then a shield facing
+  // the incoming weapon, then stable fighter ID. Rear guards are bodies.
+  function winsTie(candidate,current,vx,vy) {
+    if (!current) return false;
+    if (!candidate) return true;
+    const shield=guards(candidate,vx,vy), other=guards(current,vx,vy);
+    return shield!==other ? shield : candidate.id<current.id;
+  }
+
   function firstHit(s,a,b,owner,pad=0) {
     let t=wallHit(a,b), target=null;
     for (const u of s.units) {
       if (!live(u) || u.id===owner || (a.layer||0)!==u.layer) continue;
       const f=bodyHit(a,b,u,u.r+pad);
-      if (f<t) {t=f; target=u;}
+      if (f<t-EPS || (Math.abs(f-t)<=EPS && winsTie(u,target,b.x-a.x,b.y-a.y))) {
+        t=f; target=u;
+      }
     }
     return {t,target};
   }
@@ -838,8 +960,7 @@ h1{font:normal clamp(46px,5.6vw,92px)/1.13 Georgia,'Times New Roman',serif;lette
   // and stone interrupt a strike even when no damage is registered.
   function impact(s,hits,id,target,amount,vx,vy,t) {
     if (!target || target.side===id[0]) return;
-    const dot=Math.cos(target.dir)*vx+Math.sin(target.dir)*vy;
-    if (target.block && dot<-.32*Math.hypot(vx,vy)) {
+    if (guards(target,vx,vy)) {
       event(s,'block',{t,id:target.id,from:id});
       return;
     }
@@ -861,11 +982,10 @@ h1{font:normal clamp(46px,5.6vw,92px)/1.13 Georgia,'Times New Roman',serif;lette
         if (u.id===a.owner || u.layer!==(a.layer||0)) continue;
         const relative={x:end.x-dx*fraction,y:end.y-dy*fraction};
         const t=bodyHit(a,relative,{x,y},u.r+.045);
-        if (t<stone) list.push({k:t*fraction,a,target:u});
+        if (t<stone-EPS) list.push({k:t*fraction,a,target:u});
       }
     }
-    return list.sort((p,q)=>p.k-q.k || p.a.id-q.a.id ||
-      (p.target?.id||'').localeCompare(q.target?.id||''));
+    return list.sort((p,q)=>p.k-q.k || p.a.id-q.a.id);
   }
 
   function resolveTick(s,dt,paths,swings,releases) {
@@ -900,10 +1020,13 @@ h1{font:normal clamp(46px,5.6vw,92px)/1.13 Georgia,'Times New Roman',serif;lette
         u.y=last?endY:y+k*dy;
       }
       // Batch only truly simultaneous impacts, before any hit points change.
-      const hits=new Map();
+      const hits=new Map(), stops=new Map();
       while (index<queue.length && queue[index].k<=k+EPS) {
         const {a,target}=queue[index++];
         if (spent.has(a) || (target && !live(target))) continue;
+        if (!stops.has(a) || winsTie(target,stops.get(a),a.vx,a.vy)) stops.set(a,target);
+      }
+      for (const [a,target] of stops) {
         spent.add(a);
         impact(s,hits,a.owner,target,a.damage,a.vx,a.vy,now);
       }
@@ -2166,22 +2289,65 @@ h1{font:normal clamp(46px,5.6vw,92px)/1.13 Georgia,'Times New Roman',serif;lette
     c.restore();
   }
   // Health comes last, so that a nearer horse or sword cannot hide it.
-  function health(u,s,zoom,scale) {
-    const captain=s.commanders[u.side]===u.id, active=s.selected===u.id;
-    const rider=u.mounted??(u.n===1||u.n===6);
+  // Use visible actors only. Anchor bars to the same column as the fighter.
+  // Reserve the active strip first, then the officers, then stable unit IDs.
+  function healthLayout(visible,s,zoom,sizes){
+    const taken=[],faces=[];
+    const priority=u=>u.id===s.selected?0:s.commanders[u.side]===u.id?1:2;
+    const sorted=visible.slice().sort((a,b)=>priority(a)-priority(b)||a.id.localeCompare(b.id));
+    for(const u of sorted){
+      const k=sizes.get(u),y=-u.y-(u.mounted?1.8:1.18)*k;
+      faces.push({left:u.x-.38*k,right:u.x+.38*k,top:y-.44*k,bottom:y+.38*k});
+    }
+    const gap=.85/(zoom*Y);
+    for(const u of sorted){
+      const captain=s.commanders[u.side]===u.id,active=s.selected===u.id;
+      const k=sizes.get(u),down=u.side==='A'?1:-1;
+      const foot=(u.mounted?1.42:.58)*k,head=-(u.mounted?2.9:2.02)*k;
+      const bar=Math.max((captain?1.22:.84)*k,8/zoom),h=Math.max(.12,2.4/zoom);
+      const border=Math.max(.04,.95/zoom),edge=border*(active?2:1);
+      const rank=captain?Math.max(.15,2.3/zoom):0;
+      const up=Math.max(edge,rank*1.85),height=h+up+edge+gap;
+      const left=u.x-bar/2-edge,right=u.x+bar/2+edge;
+      const intersects=r=>left<r.right+gap && right>r.left-gap;
+      const bars=taken.filter(intersects),heads=faces.filter(intersects);
+      let best=Infinity,choice;
+      for(const dir of [down,-down]){
+        const anchor=-u.y+(dir>0?foot:head);
+        // Snap to a neighbouring edge instead of skipping a whole row.
+        // The outermost edge is always free even in a crowded gateway.
+        const slots=[anchor];
+        for(const r of bars.concat(heads)){
+          const edgeY=dir>0?r.bottom+gap+up:r.top-gap-h-edge;
+          if((edgeY-anchor)*dir>0)slots.push(edgeY);
+        }
+        for(const y of slots){
+          const cost=Math.abs(y-anchor)/height+(dir===down?0:.76);
+          if(cost>=best)continue;
+          const top=y-up,bottom=y+h+edge;
+          if(bars.some(r=>bottom+gap>r.top+1e-7 && top-gap<r.bottom-1e-7))continue;
+          const score=cost+heads.reduce((n,r)=>n+(top<r.bottom && bottom>r.top?2.75:0),0);
+          if(score<best){
+            best=score;
+            choice={u,left,right,top,bottom,y,bar,h,border,rank,active};
+          }
+        }
+        if(best===0)break;
+      }
+      taken.push(choice);
+    }
+    return taken;
+  }
+  function health({u,y,bar,h,border,rank,active}) {
     const cloth=palette[u.side];
-    const lower=u.side==='A';
-    const offset=lower?(rider?1.42:.58):-(rider?2.9:2.02);
-    c.save();c.translate(u.x,-u.y+offset*scale);
-    const bar=Math.max((captain?1.22:.84)*scale,8/zoom),h=Math.max(.12,2.4/zoom);
-    const border=Math.max(.04,.95/zoom);
+    c.save();c.translate(u.x,y);
     if(active) {
       rect(-bar/2-2*border,-2*border,bar+4*border,h+4*border,'#effff8');
     }
     rect(-bar/2-border,-border,bar+2*border,h+2*border,'#101924');
     rect(-bar/2,0,bar*Math.min(1,u.hp/u.maxHp),h,cloth[0]);
-    if(captain){
-      const k=Math.max(.15,2.3/zoom);
+    if(rank){
+      const k=rank;
       line('#442914',k*.63,-k,-k*1.5,0,-k*.7,k,-k*1.5);
       line('#ffe28c',k*.39,-k,-k*1.5,0,-k*.7,k,-k*1.5);
     }
@@ -2394,7 +2560,7 @@ h1{font:normal clamp(46px,5.6vw,92px)/1.13 Georgia,'Times New Roman',serif;lette
       poly('#15212a',.12,0,-.16,-.084,-.16,.084);c.restore();
     }
     c.restore();
-    if(!overview)for(const u of ordered)health(u,s,v.scale,sizes.get(u));
+    if(!overview)for(const strip of healthLayout(sorted,s,v.scale,sizes))health(strip);
     c.restore();
   }
   globalThis.World=Object.freeze({draw,project,unproject});
@@ -2425,7 +2591,7 @@ h1{font:normal clamp(46px,5.6vw,92px)/1.13 Georgia,'Times New Roman',serif;lette
   const clock = sec=>[Math.floor(sec/60),sec%60].map(n=>('0'+n).slice(-2)).join(':');
   const set=(id,value)=>{if($(id).textContent!==value)$(id).textContent=value;};
   let mode='welcome', group='all', overview=false, flashUntil=0, accumulator=0;
-  let previous=0, roundForReset=s.id, lastHud=-1, snap=true, pulse=false;
+  let previous=null, roundForReset=s.id, lastHud=-1, snap=true, pulse=false;
   let cameraTarget=null;
   let notes=[], orders=0, swaps=0, learnedRoad=false, learnedShield=false, checkedBend=false;
   function logNote(note,t=s.t){
@@ -2479,12 +2645,12 @@ h1{font:normal clamp(46px,5.6vw,92px)/1.13 Georgia,'Times New Roman',serif;lette
   }
   function clear(){
     keys.clear(); clearPointer(); pulse=shiftPulse=bowCancelled=false;
-    accumulator=0;
   }
   function pick(id){
     if(mode!=='welcome' || !scenarios[id])return;
     const bendVariant=id==='bend' && Math.random()>=.5?'reserve':'road';
     const fresh=Battle.create({scenario:id,adaptive:id!=='classic',bendVariant});
+    accumulator=0;
     const battleId=s.id;
     s=Object.assign(fresh,{id:battleId,paused:true});
     for(const option of Object.keys(scenarios)){
@@ -2521,6 +2687,9 @@ h1{font:normal clamp(46px,5.6vw,92px)/1.13 Georgia,'Times New Roman',serif;lette
       set('foot','6-ya 6   ·   Yerli rəqib   ·   6 dəqiqə');
     }
     if(mode==='play'){
+      // The browser can suspend animation frames while the tab is hidden.
+      // Start the next active interval here and keep the partial simulation step.
+      previous=globalThis.performance?.now() ?? previous;
       document.activeElement?.blur();
       if(!s.t)flash('1–4 ilə dəstə seç. E ilə irəli göndər.');
       lastHud=-1;
@@ -2550,7 +2719,7 @@ h1{font:normal clamp(46px,5.6vw,92px)/1.13 Georgia,'Times New Roman',serif;lette
   }
   function reset(){
     if(!['pause','end'].includes(mode) || !Battle.restart(s,roundForReset))return;
-    overview=false; snap=true; group='all'; beginLog();panel('play');
+    accumulator=0; overview=false; snap=true; group='all'; beginLog();panel('play');
   }
   function start(){
     if(mode==='end')return reset();
@@ -2604,7 +2773,7 @@ h1{font:normal clamp(46px,5.6vw,92px)/1.13 Georgia,'Times New Roman',serif;lette
     }
     // Meydanın sahibi və vaxtı hər iki ordu üçün açıq məlumatdır.
     set('status',s.zone.contested?'Meydan uğrunda mübarizə':s.zone.side==='A'?'Meydan səndədir':s.zone.side==='B'?'Meydan rəqibdədir':'Meydan boşdur');
-    set('hold',s.zone.side?s.zone.time.toFixed(1).replace('.',',')+' / 30 s':'');
+    set('hold',s.zone.side?(Math.floor(s.zone.time*10)/10).toFixed(1).replace('.',',')+' / 30 s':'');
     $('progress').style.width=(s.zone.time/30*100)+'%';
     $('progress').style.background=s.zone.side==='B'?'#ed6543':'#63e4d3';
     set('unitTag',u.id);
@@ -2639,7 +2808,7 @@ h1{font:normal clamp(46px,5.6vw,92px)/1.13 Georgia,'Times New Roman',serif;lette
     const key=e.code;
     if(mode!=='play'){
       if(e.repeat)return;
-      if(key==='Escape' && mode==='pause')start();
+      if((key==='Escape'||key==='KeyP') && mode==='pause')start();
       else if(key==='Enter' && document.activeElement?.tagName!=='BUTTON')start();
       return;
     }
@@ -2699,12 +2868,12 @@ h1{font:normal clamp(46px,5.6vw,92px)/1.13 Georgia,'Times New Roman',serif;lette
     if(e.pointerId===mouse.id)pointer(e,!!(e.buttons&1),!!(e.buttons&2));
   });
   field.addEventListener('pointerup',e=>{
-    if(e.pointerId!==mouse.id)return;
+    if(mouse.id===null || e?.pointerId!==mouse.id)return;
     pointer(e,false,false);
     mouse.id=null; // The normal lostpointercapture after release must preserve the shot.
   });
   function losePointer(e){
-    if(e.pointerId!==mouse.id)return;
+    if(mouse.id===null || e?.pointerId!==mouse.id)return;
     clearPointer(); rearm();
     if(!down('Space'))Battle.cancel(s);
   }
@@ -2733,35 +2902,51 @@ h1{font:normal clamp(46px,5.6vw,92px)/1.13 Georgia,'Times New Roman',serif;lette
     else {
       if(u.id!==s.selected){clear();snap=true;flash('İdarə komandirə keçdi · '+s.commanders.A);}
       if(before!==s.commanders.A)flash('Yeni komandir · '+s.commanders.A);
-      if(s.t-lastHud>=.08) updateHud();
+      if(u.id!==s.selected || before!==s.commanders.A || s.t-lastHud>=.08) updateHud();
     }
   }
   function frame(now){
-    const dt=previous?Math.max(0,(now-previous)/1000):0;
+    // A frame already queued for delivery may predate the resume click.
+    if(previous!==null)now=Math.max(previous,now);
+    const dt=previous===null?0:(now-previous)/1000;
     previous=now;
     if(mode==='play'){
       // A stalled browser must not silently skip the player's input window.
       if(dt>1)panel('pause');
       else accumulator+=dt;
-      while(accumulator>=fixed && mode==='play'){accumulator-=fixed; advance();}
+      // Only remove the floating-point residue at a full 20 ms boundary.
+      // Transfers and key cancellations cannot consume simulation time.
+      while(accumulator+1e-10>=fixed && mode==='play'){
+        accumulator=Math.max(0,accumulator-fixed);
+        advance();
+      }
     }
     if(mode==='play'||mode==='welcome')view.time+=Math.min(dt,.1);
     const u=chosen();
-    let x=5,y=2,scale=Math.min(view.w/34,Math.max(6,(view.h-190)/41));
+    // Reserve the HUD strips defined in style.css, without reading layout
+    // or hidden units. The field is [-8,20] × [-26,30], foreshortened by .8.
+    const narrow=view.w<620, compact=view.w<=1030 || view.h<=620;
+    const top=narrow?166:compact?110:140;
+    const bottom=narrow?138:compact?92:108;
+    const space=Math.max(40,view.h-top-bottom);
+    let x=6,y=2,scale=Math.max(.1,Math.min((view.w-24)/28,(space-24)/(56*.8)));
     if(mode==='welcome'){
       scale=Math.max(view.w/76,view.h/38);
       x=1-view.w*.184/scale; y=-.7;
     }else if(!overview && u && s.scenario!=='classic' && s.t<9 && u.y<0 && u.y>-11 && u.x<11 && u.x>-7){
       // Fit the entire road and gate into the tactical opening without reading
       // the location of any concealed enemy.
-      scale=Math.min(49,view.w/31,view.h/22);
+      scale=Math.min(49,view.w/31,view.h/22,space/15.6);
       x=4.7; y=-2.3;
 
     }else if(!overview && u){
-      scale=Math.min(54,Math.max(14,Math.min(view.h/22,view.w/32)))*(u.n===5?1.18:1);
+      scale=Math.min(space/8,Math.min(54,Math.max(14,Math.min(view.h/22,view.w/32)))*(u.n===5?1.18:1));
       x=Math.max(u.x-view.w*.26/scale,Math.min(u.x+view.w*.26/scale,Math.min(10,Math.max(2,u.x*.65+1))));
       y=Math.min(28,u.y+Math.min(3.2,view.h/(8*scale)));
     }
+    // Keep the playable centre between the two HUD strips. World.unproject
+    // consumes the same offset for mouse aiming.
+    if(mode!=='welcome')y+=(top-bottom)/(2*.8*scale);
     const ease=snap||cameraTarget!==s.selected?1:1-Math.exp(-dt*9);
     cameraTarget=s.selected; snap=false;
     view.x+=(x-view.x)*ease; view.y+=(y-view.y)*ease; view.scale+=(scale-view.scale)*ease;

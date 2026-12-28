@@ -12,7 +12,10 @@ const required = ['tests.js', 'ui-tests.js', 'commander.test.js',
   'commander-audit.test.js', 'render-tests.js', 'pm-release.test.js',
   'ai-battles.test.js', 'ai-intel.test.js', 'ai-succession.test.js',
   'game-bend.test.js', 'game-contacts.test.js', 'world-obstacles.test.js', 'qa-offline.test.js',
-  'game-bot-shot.test.js', 'qa-mechanics.test.js', 'qa-ai-boundaries.test.js'];
+  'game-bot-shot.test.js', 'qa-mechanics.test.js', 'qa-ai-boundaries.test.js',
+  'game-tie.test.js', 'qa-history.test.js', 'qa-inputs.test.js',
+  'qa-first-contact.test.js', 'qa-pointer.test.js', 'qa-resume.test.js',
+  'ai-stagger.test.js', 'ai-contact-geometry.test.js', 'ai-intel-edge.test.js'];
 const suite = name => /^(?:tests|.*-tests|.*\.test)\.js$/.test(name);
 
 function run(dir, args) {

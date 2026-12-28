@@ -1169,22 +1169,65 @@
     c.restore();
   }
   // Health comes last, so that a nearer horse or sword cannot hide it.
-  function health(u,s,zoom,scale) {
-    const captain=s.commanders[u.side]===u.id, active=s.selected===u.id;
-    const rider=u.mounted??(u.n===1||u.n===6);
+  // Use visible actors only. Anchor bars to the same column as the fighter.
+  // Reserve the active strip first, then the officers, then stable unit IDs.
+  function healthLayout(visible,s,zoom,sizes){
+    const taken=[],faces=[];
+    const priority=u=>u.id===s.selected?0:s.commanders[u.side]===u.id?1:2;
+    const sorted=visible.slice().sort((a,b)=>priority(a)-priority(b)||a.id.localeCompare(b.id));
+    for(const u of sorted){
+      const k=sizes.get(u),y=-u.y-(u.mounted?1.8:1.18)*k;
+      faces.push({left:u.x-.38*k,right:u.x+.38*k,top:y-.44*k,bottom:y+.38*k});
+    }
+    const gap=.85/(zoom*Y);
+    for(const u of sorted){
+      const captain=s.commanders[u.side]===u.id,active=s.selected===u.id;
+      const k=sizes.get(u),down=u.side==='A'?1:-1;
+      const foot=(u.mounted?1.42:.58)*k,head=-(u.mounted?2.9:2.02)*k;
+      const bar=Math.max((captain?1.22:.84)*k,8/zoom),h=Math.max(.12,2.4/zoom);
+      const border=Math.max(.04,.95/zoom),edge=border*(active?2:1);
+      const rank=captain?Math.max(.15,2.3/zoom):0;
+      const up=Math.max(edge,rank*1.85),height=h+up+edge+gap;
+      const left=u.x-bar/2-edge,right=u.x+bar/2+edge;
+      const intersects=r=>left<r.right+gap && right>r.left-gap;
+      const bars=taken.filter(intersects),heads=faces.filter(intersects);
+      let best=Infinity,choice;
+      for(const dir of [down,-down]){
+        const anchor=-u.y+(dir>0?foot:head);
+        // Snap to a neighbouring edge instead of skipping a whole row.
+        // The outermost edge is always free even in a crowded gateway.
+        const slots=[anchor];
+        for(const r of bars.concat(heads)){
+          const edgeY=dir>0?r.bottom+gap+up:r.top-gap-h-edge;
+          if((edgeY-anchor)*dir>0)slots.push(edgeY);
+        }
+        for(const y of slots){
+          const cost=Math.abs(y-anchor)/height+(dir===down?0:.76);
+          if(cost>=best)continue;
+          const top=y-up,bottom=y+h+edge;
+          if(bars.some(r=>bottom+gap>r.top+1e-7 && top-gap<r.bottom-1e-7))continue;
+          const score=cost+heads.reduce((n,r)=>n+(top<r.bottom && bottom>r.top?2.75:0),0);
+          if(score<best){
+            best=score;
+            choice={u,left,right,top,bottom,y,bar,h,border,rank,active};
+          }
+        }
+        if(best===0)break;
+      }
+      taken.push(choice);
+    }
+    return taken;
+  }
+  function health({u,y,bar,h,border,rank,active}) {
     const cloth=palette[u.side];
-    const lower=u.side==='A';
-    const offset=lower?(rider?1.42:.58):-(rider?2.9:2.02);
-    c.save();c.translate(u.x,-u.y+offset*scale);
-    const bar=Math.max((captain?1.22:.84)*scale,8/zoom),h=Math.max(.12,2.4/zoom);
-    const border=Math.max(.04,.95/zoom);
+    c.save();c.translate(u.x,y);
     if(active) {
       rect(-bar/2-2*border,-2*border,bar+4*border,h+4*border,'#effff8');
     }
     rect(-bar/2-border,-border,bar+2*border,h+2*border,'#101924');
     rect(-bar/2,0,bar*Math.min(1,u.hp/u.maxHp),h,cloth[0]);
-    if(captain){
-      const k=Math.max(.15,2.3/zoom);
+    if(rank){
+      const k=rank;
       line('#442914',k*.63,-k,-k*1.5,0,-k*.7,k,-k*1.5);
       line('#ffe28c',k*.39,-k,-k*1.5,0,-k*.7,k,-k*1.5);
     }
@@ -1397,7 +1440,7 @@
       poly('#15212a',.12,0,-.16,-.084,-.16,.084);c.restore();
     }
     c.restore();
-    if(!overview)for(const u of ordered)health(u,s,v.scale,sizes.get(u));
+    if(!overview)for(const strip of healthLayout(sorted,s,v.scale,sizes))health(strip);
     c.restore();
   }
   globalThis.World=Object.freeze({draw,project,unproject});

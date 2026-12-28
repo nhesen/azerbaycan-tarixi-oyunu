@@ -42,3 +42,11 @@
 - Meydanın yanından keçən iki açıq yol xətti əvvəllər döşəməni bölürdü. Xətləri meydan sərhədində kəsdim. Mərkəzə oyma daş medalyon, haşiyəyə təmkinli rəng keçidi əlavə etdim. İlkin künc ulduzları komanda nişanına bənzəyirdi, onları rombla əvəz etdim.
 - Geniş yolun bərkimiş araba izləri, çınqıl, quru ot, xırda çiçək və çətir kölgələri xəritə bir dəfə çəkiləndə yaranır. Tünd qərb zolağı və çərçivəni pozan ağaclar yumşaldıldı. Cığırlar hərəkət istiqamətini və gizli süvarini bildirmir.
 - Kadrlar yaxın, sıx və mübahisəli meydanda və xəritədə müqayisə edildi. `node check.js` 193/193, 0 buraxıldı. Chromium 141-də 390×844 və 1280×800, girişdən xəritəyə qədər konsol xətası yoxdur. 390 enində sıx dəstənin can zolaqları hələ də bir-birini örtür. Növbəti düzəliş buna aiddir.
+
+## 07 · Qapıda görünməyən can zolaqları
+
+- Əsas 48400a29a8f5, təmiz m0-night 3b9165efba9d, QA 2fb4e02d0589. `world.js`, `world-obstacles.test.js` və bu qeyd.
+- A02 və B02 x=0, y=±1,257377 m. 94-dən 8-ə enəndə A02 üçün hər iki miqyasda rəng fərqi 75-i aşan piksel sayı sıfır idi. Yeni iki yoxlama əvvəlcə uğursuz oldu. İndi ayrılıqda hər iki zolağı azaldır, bərpa edir və görüntünü müqayisə edir.
+- Yalnız görünən sağ döyüşçülər nəzərə alınır. Seçilmiş əsgərin, sonra sərkərdələrin yeri ayrılır. Eyni sütunda görünən ən yaxın boş yer seçilir, nişanla dəbilqə arasındakı boşluq da yoxlanır. Aralıq variantda rəqibin canı digər döyüşçüyə daha yaxın görünürdü. Alternativ mövqeyin qiymətini dəyişdim.
+- `node check.js` 195/195, buraxılan 0. Əlavə yerli Chromium 141 ölçmələrində 390×844 və 1280×720, yaxın və xəritə, 4–12 sağ döyüşçü, 244 fərdi can dəyişməsi. İlkin 14 görünməyən haldan 0 qaldı, yeni itki yoxdur. Hədd ən azı 8 pikselə 32 kanallıq fərq və ən böyük kanal fərqi ən azı 48-dir. Bu ayrıca ölçmələr ümumi sınaq sayına daxil deyil.
+- 12 nəfərlik toqquşmada zolağın sahibini izləmək çətin ola bilər. İnsan sınağı açıqdır. Növbəti iş yaxın əsgərin örtdüyü sahibsiz at nişanıdır.

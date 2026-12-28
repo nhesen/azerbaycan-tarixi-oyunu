@@ -7,7 +7,7 @@ require('./battle.js');
 const B = globalThis.Battle;
 const policies = ['rush','horse','foot','reserve','wave','all','reform','delay'];
 
-function schedule(id) {
+function schedule(id, active=false) {
   let state;
   function pick(n) {
     state = (Math.imul(1664525, state) + 1013904223) >>> 0;
@@ -36,7 +36,10 @@ function schedule(id) {
   } else {
     push(605 + pick(180),'archer','hold'); push(800 + pick(200),'archer');
   }
-  return {id,scenario,policy,commands:commands.sort((a,b)=>a[0]-b[0])};
+  const sample={id,scenario,policy,commands:commands.sort((a,b)=>a[0]-b[0])};
+  if (active) sample.player={depart:pick(600),strike:pick(600),road:11+pick(60)/10,
+    destination:-3+pick(60)/10,block:pick(3)===0};
+  return sample;
 }
 
 function simulate(sample) {
@@ -44,11 +47,30 @@ function simulate(sample) {
   const actions=[];
   let lastDecision=0,previousPlan=null,switches=0,firstPlan=null;
   const seen=new Set();
-  let tick=0;
+  let tick=0,waypoint=0;
+  // Scripted human-side commands use only the selected fighter's own position
+  // and a fixed sequence of waypoints. Heading updates every 200 ms or order.
+  function steer() {
+    const p=sample.player;
+    if (!p || tick>=1500) return {};
+    const u=s.units.find(v=>v.id===s.selected);
+    const via=[[p.road,-3],[p.road,4],[p.destination,9]];
+    let dx=0,dy=0;
+    while (waypoint<via.length) {
+      const [x,y]=via[waypoint], distance=Math.hypot(x-u.x,y-u.y);
+      if (distance>.65) {
+        if (tick>=p.depart) {dx=(x-u.x)/distance;dy=(y-u.y)/distance;}
+        break;
+      }
+      waypoint++;
+    }
+    const block=p.block && tick%150<35;
+    return {dx,dy,block,attack:!block && tick>=p.strike};
+  }
   function runTo(end) {
     while (!s.result && tick<end) {
-      const delta=Math.min(250,end-tick);
-      B.step(s,delta/50);
+      const delta=Math.min(sample.player && tick<1500 ? 10-tick%10 : 250,end-tick);
+      B.step(s,delta/50,steer());
       tick+=delta;
       for (const d of s.decisions) {
         if (d.decision<=lastDecision) continue;
@@ -82,12 +104,12 @@ function simulate(sample) {
     ammo:[ammunition('A'),ammunition('B')],firstPlan,plans:[...seen],switches,decisions:lastDecision};
 }
 
-if (require.main===module && process.argv[2]==='--batch') {
+if (require.main===module && ['--batch','--active'].includes(process.argv[2])) {
   const [start,count]=process.argv.slice(3).map(Number);
   assert.ok(Number.isSafeInteger(start)&&start>=0&&Number.isSafeInteger(count)&&count>0&&start+count<=2**31);
   for(let i=start;i<start+count;i++) {
-    try { process.stdout.write(JSON.stringify(simulate(schedule(i)))+'\n'); }
-    catch (err) { console.error('Replay: node ai-battles.test.js --batch '+i+' 1'); throw err; }
+    try { process.stdout.write(JSON.stringify(simulate(schedule(i,process.argv[2]==='--active')))+'\n'); }
+    catch (err) { console.error('Replay: node ai-battles.test.js '+process.argv[2]+' '+i+' 1'); throw err; }
   }
 } else {
   const test=require('node:test');
@@ -101,6 +123,13 @@ if (require.main===module && process.argv[2]==='--batch') {
     const a=simulate(sample);
     assert.deepEqual(a,simulate(sample));
     assert.ok(a.decisions>0 && a.actions.some(Boolean));
+  });
+  test('AI · yalnız öz mövqeyinə əsaslanan oyunçu hərəkətinin dəqiq təkrarı',()=>{
+    const sample=schedule(29,true);
+    assert.deepEqual(sample.player,schedule(28,true).player);
+    const run=simulate(sample);
+    assert.deepEqual(run,simulate(sample));
+    assert.ok(run.actions.some(Boolean));
   });
   test('AI · yoxlama dəsti qələbə və məğlubiyyəti eyni qaydalarla qeyd edir',()=>{
     const idle={scenario:'open',commands:[]};

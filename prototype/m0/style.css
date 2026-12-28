@@ -28,7 +28,7 @@ h1{font:normal clamp(46px,5.6vw,92px)/1.13 Georgia,'Times New Roman',serif;lette
 #go span{font-size:23px;line-height:1}
 #foot{font-size:13px;color:#bcc9c6;margin:14px 0 0}
 .top,#zone,.bottom,.tools,#notice{display:flex;align-items:center;position:absolute}
-.top,#zone,#notice,.bottom{left:50%;transform:translateX(-50%)}
+.top,#zone,.bottom{left:50%;transform:translateX(-50%)}
 .top{top:14px;justify-content:center;filter:drop-shadow(0 3px 8px #0c131f44)}
 .team,.clock,#zone,.player,.actions,.swapBox,#notice{background:var(--shade);border:1px solid var(--edge);border-radius:5px}
 .team{display:flex;gap:12px;align-items:center;width:174px;padding:7px 13px;font-size:14px;white-space:nowrap}
@@ -48,7 +48,7 @@ h1{font:normal clamp(46px,5.6vw,92px)/1.13 Georgia,'Times New Roman',serif;lette
 .tools{top:21px;right:20px;gap:6px}
 .tools button{font-size:13px;padding:9px}
 .tools kbd{margin:0 0 0 4px}
-#notice{top:22%;opacity:0;transition:opacity .15s;padding:8px 16px;color:var(--paper);font-weight:600;max-width:90%;text-align:center}
+#notice{top:74px;right:20px;opacity:0;transition:opacity .15s;padding:7px 10px;color:var(--paper);font-weight:600;max-width:25vw;font-size:13px;text-align:center}
 .bottom{bottom:16px;gap:10px;align-items:flex-end;white-space:nowrap;filter:drop-shadow(0 4px 9px #03121a55)}
 .player,.swapBox{display:flex;align-items:center;gap:12px;padding:11px 14px}
 .tag{font-weight:800;font-size:13px;color:var(--turq);border:1px solid #4d918b;border-radius:50%;display:grid;place-items:center;width:43px;height:43px}
@@ -64,8 +64,6 @@ h1{font:normal clamp(46px,5.6vw,92px)/1.13 Georgia,'Times New Roman',serif;lette
 .swapBox{padding:8px 12px}
 .swapBox button{width:100%;font-size:14px;padding:7px 12px}
 #target{margin-left:6px}
-@media(max-width:950px){.team{width:135px;gap:6px;font-size:12px}.tools{right:7px}.tools kbd{display:none}.player,.swapBox{padding:8px}.tag{display:none}.bottom{gap:4px}.player .body{min-width:110px}.actions button{padding:5px}.swapBox small{display:none}.actions button,.swapBox button{font-size:12px}.team b{font-size:16px}}
-@media(max-width:700px){#cover{background:#08181fc9}.panel{margin:auto;padding:22px 0}.teamName,.flag{display:none}.team{width:auto}.tools{top:76px}.tools button{font-size:11px}.bottom{display:grid;grid-template-columns:1fr 1fr;align-items:stretch;bottom:4px}.actions{grid-column:span 2;grid-row:2}.swapBox{justify-content:center}.player strong{font-size:13px}.bottom kbd{font-size:10px}.team.left,.team.right{padding:10px 18px}#zone{top:123px}.actions button{padding:6px 4px}#guide span{font-size:12px}}
 @media(max-height:680px){.panel{padding:14px 0}#topic{margin:14px 0 0}h1{font-size:50px;margin-bottom:6px}#guide{padding:6px 0}#guide>div{padding:2px 0;min-height:24px}#buttons{margin-top:16px}#brief{margin-bottom:12px;font-size:16px}#foot{margin-top:8px}}
 
 #scenarios{max-width:355px;margin:0 0 18px}
@@ -78,8 +76,66 @@ h1{font:normal clamp(46px,5.6vw,92px)/1.13 Georgia,'Times New Roman',serif;lette
 #observations small{display:block;letter-spacing:.14em;color:var(--gold);font-weight:650;text-transform:uppercase}
 #observations strong{display:block;margin:5px 0 2px}
 #clue{font-size:13px;color:#d1ddd9}
-@media(max-width:1030px){#observations{top:85px;left:10px;font-size:12px;width:210px;padding:10px}#clue{font-size:12px}}
-@media(max-width:700px){#observations{top:6px;left:5px;width:calc(100% - 10px);padding:4px 8px;text-align:center}#observations small{display:none}#observations strong{display:inline;margin-right:6px}#hud:has(#observations:not([hidden])) .top{top:65px}#hud:has(#observations:not([hidden])) .tools{top:72px}#hud:has(#observations:not([hidden])) #zone{top:134px}.tools button{font-size:10px;padding:7px 5px}}
+/* Keep status and command feedback out of the active map. Camera insets
+   in app.js use the same three viewport ranges. */
+@media(max-width:1030px),(max-height:620px){
+  .top{top:6px}
+  .clock{padding:4px 8px;min-width:88px}
+  .clock strong{font-size:20px}
+  .team{width:132px;gap:6px;font-size:12px;padding:6px 8px}
+  .team b{font-size:16px}
+  .tools{right:8px;top:6px}
+  .tools button{font-size:12px;padding:7px}
+  .tools kbd{display:none}
+  #zone{top:64px;font-size:12px;padding:5px 8px 7px}
+  #observations,#notice{font-size:12px;max-width:none;width:min(27vw,240px);padding:6px 8px}
+  #observations{top:6px;left:8px}
+  #observations small{display:none}
+  #observations strong{margin:0 0 2px}
+  #clue{font-size:12px}
+  #notice{top:46px;right:8px;justify-content:center}
+  .bottom{bottom:6px;gap:4px}
+  .player,.swapBox{padding:7px}
+  .tag,.swapBox small{display:none}
+  .player .body{min-width:104px}
+  .actions button,.swapBox button{font-size:12px;padding:5px}
+}
+@media(max-width:840px){
+  .flag{display:none}
+  .team{width:106px;padding:7px 5px;font-size:11px;gap:3px}
+  .player strong{font-size:13px}
+  #zone{font-size:11px}
+  .bottom kbd{font-size:10px}
+  #groups button{padding:4px}
+}
+@media(max-width:700px){
+  .teamName{display:none}
+  .team{width:auto;padding:7px 17px}
+}
+@media(max-width:619px){
+  #cover{background:#08181fc9}
+  .panel{margin:auto;padding:22px 0}
+  #guide span{font-size:12px}
+  #observations{top:4px;left:5px;width:calc(100% - 10px);padding:4px 6px;text-align:center}
+  #observations,#clue{font-size:11px}
+  #observations strong{display:inline;margin-right:6px}
+  #hud:has(#observations:not([hidden])) .top{top:52px}
+  #hud:has(#observations:not([hidden])) .tools{top:58px}
+  .team{padding:5px 10px}
+  .clock{min-width:78px;line-height:1;padding:3px 5px}
+  .tools{right:4px}
+  .tools button{font-size:10px;padding:6px 4px}
+  #zone{top:50px;padding:4px 8px 6px}
+  #hud:has(#observations:not([hidden])) #zone{top:97px}
+  #notice{top:81px;left:50%;right:auto;transform:translateX(-50%);padding:4px 6px;width:max-content;max-width:calc(100% - 10px);font-size:11px}
+  #hud:has(#observations:not([hidden])) #notice{top:128px}
+  .bottom{display:grid;grid-template-columns:1fr 1fr;align-items:stretch;bottom:4px}
+  .player,.swapBox{padding:4px 7px}
+  .hp{margin:2px 0 0}
+  .actions{grid-column:span 2;grid-row:2;padding:4px;gap:3px}
+  .actions button,#groups button{padding:3px 4px}
+  .swapBox{justify-content:center}
+}
 @media(max-height:720px){#scenarios{margin-bottom:8px}#scenarios button{padding:6px}#explain{font-size:13px;min-height:2.6em;margin-top:4px}#guide{padding:5px 0}#guide>div{padding:2px;min-height:22px}#topic{margin-top:12px}#buttons{margin-top:12px}}
 
 #summary{max-width:366px;border-top:1px solid var(--edge);padding:12px 0}

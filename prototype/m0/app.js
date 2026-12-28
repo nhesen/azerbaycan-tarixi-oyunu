@@ -21,7 +21,7 @@
   const clock = sec=>[Math.floor(sec/60),sec%60].map(n=>('0'+n).slice(-2)).join(':');
   const set=(id,value)=>{if($(id).textContent!==value)$(id).textContent=value;};
   let mode='welcome', group='all', overview=false, flashUntil=0, accumulator=0;
-  let previous=0, roundForReset=s.id, lastHud=-1, snap=true, pulse=false;
+  let previous=null, roundForReset=s.id, lastHud=-1, snap=true, pulse=false;
   let cameraTarget=null;
   let notes=[], orders=0, swaps=0, learnedRoad=false, learnedShield=false, checkedBend=false;
   function logNote(note,t=s.t){
@@ -75,12 +75,12 @@
   }
   function clear(){
     keys.clear(); clearPointer(); pulse=shiftPulse=bowCancelled=false;
-    accumulator=0;
   }
   function pick(id){
     if(mode!=='welcome' || !scenarios[id])return;
     const bendVariant=id==='bend' && Math.random()>=.5?'reserve':'road';
     const fresh=Battle.create({scenario:id,adaptive:id!=='classic',bendVariant});
+    accumulator=0;
     const battleId=s.id;
     s=Object.assign(fresh,{id:battleId,paused:true});
     for(const option of Object.keys(scenarios)){
@@ -117,6 +117,9 @@
       set('foot','6-ya 6   ·   Yerli rəqib   ·   6 dəqiqə');
     }
     if(mode==='play'){
+      // The browser can suspend animation frames while the tab is hidden.
+      // Start the next active interval here and keep the partial simulation step.
+      previous=globalThis.performance?.now() ?? previous;
       document.activeElement?.blur();
       if(!s.t)flash('1–4 ilə dəstə seç. E ilə irəli göndər.');
       lastHud=-1;
@@ -146,7 +149,7 @@
   }
   function reset(){
     if(!['pause','end'].includes(mode) || !Battle.restart(s,roundForReset))return;
-    overview=false; snap=true; group='all'; beginLog();panel('play');
+    accumulator=0; overview=false; snap=true; group='all'; beginLog();panel('play');
   }
   function start(){
     if(mode==='end')return reset();
@@ -200,7 +203,7 @@
     }
     // Meydanın sahibi və vaxtı hər iki ordu üçün açıq məlumatdır.
     set('status',s.zone.contested?'Meydan uğrunda mübarizə':s.zone.side==='A'?'Meydan səndədir':s.zone.side==='B'?'Meydan rəqibdədir':'Meydan boşdur');
-    set('hold',s.zone.side?s.zone.time.toFixed(1).replace('.',',')+' / 30 s':'');
+    set('hold',s.zone.side?(Math.floor(s.zone.time*10)/10).toFixed(1).replace('.',',')+' / 30 s':'');
     $('progress').style.width=(s.zone.time/30*100)+'%';
     $('progress').style.background=s.zone.side==='B'?'#ed6543':'#63e4d3';
     set('unitTag',u.id);
@@ -235,7 +238,7 @@
     const key=e.code;
     if(mode!=='play'){
       if(e.repeat)return;
-      if(key==='Escape' && mode==='pause')start();
+      if((key==='Escape'||key==='KeyP') && mode==='pause')start();
       else if(key==='Enter' && document.activeElement?.tagName!=='BUTTON')start();
       return;
     }
@@ -295,12 +298,12 @@
     if(e.pointerId===mouse.id)pointer(e,!!(e.buttons&1),!!(e.buttons&2));
   });
   field.addEventListener('pointerup',e=>{
-    if(e.pointerId!==mouse.id)return;
+    if(mouse.id===null || e?.pointerId!==mouse.id)return;
     pointer(e,false,false);
     mouse.id=null; // The normal lostpointercapture after release must preserve the shot.
   });
   function losePointer(e){
-    if(e.pointerId!==mouse.id)return;
+    if(mouse.id===null || e?.pointerId!==mouse.id)return;
     clearPointer(); rearm();
     if(!down('Space'))Battle.cancel(s);
   }
@@ -329,35 +332,51 @@
     else {
       if(u.id!==s.selected){clear();snap=true;flash('İdarə komandirə keçdi · '+s.commanders.A);}
       if(before!==s.commanders.A)flash('Yeni komandir · '+s.commanders.A);
-      if(s.t-lastHud>=.08) updateHud();
+      if(u.id!==s.selected || before!==s.commanders.A || s.t-lastHud>=.08) updateHud();
     }
   }
   function frame(now){
-    const dt=previous?Math.max(0,(now-previous)/1000):0;
+    // A frame already queued for delivery may predate the resume click.
+    if(previous!==null)now=Math.max(previous,now);
+    const dt=previous===null?0:(now-previous)/1000;
     previous=now;
     if(mode==='play'){
       // A stalled browser must not silently skip the player's input window.
       if(dt>1)panel('pause');
       else accumulator+=dt;
-      while(accumulator>=fixed && mode==='play'){accumulator-=fixed; advance();}
+      // Only remove the floating-point residue at a full 20 ms boundary.
+      // Transfers and key cancellations cannot consume simulation time.
+      while(accumulator+1e-10>=fixed && mode==='play'){
+        accumulator=Math.max(0,accumulator-fixed);
+        advance();
+      }
     }
     if(mode==='play'||mode==='welcome')view.time+=Math.min(dt,.1);
     const u=chosen();
-    let x=5,y=2,scale=Math.min(view.w/34,Math.max(6,(view.h-190)/41));
+    // Reserve the HUD strips defined in style.css, without reading layout
+    // or hidden units. The field is [-8,20] × [-26,30], foreshortened by .8.
+    const narrow=view.w<620, compact=view.w<=1030 || view.h<=620;
+    const top=narrow?166:compact?110:140;
+    const bottom=narrow?138:compact?92:108;
+    const space=Math.max(40,view.h-top-bottom);
+    let x=6,y=2,scale=Math.max(.1,Math.min((view.w-24)/28,(space-24)/(56*.8)));
     if(mode==='welcome'){
       scale=Math.max(view.w/76,view.h/38);
       x=1-view.w*.184/scale; y=-.7;
     }else if(!overview && u && s.scenario!=='classic' && s.t<9 && u.y<0 && u.y>-11 && u.x<11 && u.x>-7){
       // Fit the entire road and gate into the tactical opening without reading
       // the location of any concealed enemy.
-      scale=Math.min(49,view.w/31,view.h/22);
+      scale=Math.min(49,view.w/31,view.h/22,space/15.6);
       x=4.7; y=-2.3;
 
     }else if(!overview && u){
-      scale=Math.min(54,Math.max(14,Math.min(view.h/22,view.w/32)))*(u.n===5?1.18:1);
+      scale=Math.min(space/8,Math.min(54,Math.max(14,Math.min(view.h/22,view.w/32)))*(u.n===5?1.18:1));
       x=Math.max(u.x-view.w*.26/scale,Math.min(u.x+view.w*.26/scale,Math.min(10,Math.max(2,u.x*.65+1))));
       y=Math.min(28,u.y+Math.min(3.2,view.h/(8*scale)));
     }
+    // Keep the playable centre between the two HUD strips. World.unproject
+    // consumes the same offset for mouse aiming.
+    if(mode!=='welcome')y+=(top-bottom)/(2*.8*scale);
     const ease=snap||cameraTarget!==s.selected?1:1-Math.exp(-dt*9);
     cameraTarget=s.selected; snap=false;
     view.x+=(x-view.x)*ease; view.y+=(y-view.y)*ease; view.scale+=(scale-view.scale)*ease;
