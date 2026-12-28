@@ -49,7 +49,11 @@ function host(random=()=>.25){
   const release=code=>event('keyup',{code});
   const tap=code=>{press(code);release(code);};
   tick();
-  return {el,tick,press,release,tap,event,get s(){return current;},view,project:sandbox.World.project,document};
+  const resize=(w,h)=>{
+    sandbox.innerWidth=w; sandbox.innerHeight=h;
+    event('resize'); tick(0);
+  };
+  return {el,tick,press,release,tap,event,resize,get s(){return current;},view,project:sandbox.World.project,document};
 }
 test('Tək fayl · dörd skript və üslub paketdədir',()=>{
   assert.equal(scripts.length,4);
@@ -463,4 +467,56 @@ test('QA-107 · ekrandakı vaxt həqiqi nəzarəti qabaqlamır',()=>{
   tick(40);
   assert.equal(s.result?.reason,'control');
   assert.equal(s.zone.time,30);
+});
+
+// Top and bottom bounds exclude the clock, messages and actions. Browser
+// layout is checked separately. This fixture checks only camera projection.
+const viewports=[
+  [1366,768,120,100],[1280,800,120,100],[1024,600,96,86],
+  [844,390,96,86],[640,480,96,86],[320,568,154,132]
+];
+test('Xəritə · hər iki uc və künclər statusla düymələrin arasında qalır',()=>{
+  const g=host();
+  g.el('go').onclick();g.tap('KeyM');
+  for(const [w,h,top,bottom] of viewports){
+    g.resize(w,h);
+    for(const x of [-8,4,20])for(const y of [-26,30]){
+      const p=g.project(x,y,g.view);
+      assert.ok(p.x>=6 && p.x<=w-6 && p.y>=top+6 && p.y<=h-bottom-6,
+        w+'×'+h+' · '+x+','+y+' → '+p.x+','+p.y);
+    }
+  }
+});
+test('Dar döngə · oxçu, qapı və geniş yol kiçik ekranda da idarənin altında qalmır',()=>{
+  const g=host();
+  g.el('bend').onclick();g.el('go').onclick();g.tap('Tab');g.tick();
+  const anchor=g.s.units.find(u=>u.id==='A05');
+  const start=[anchor.x,anchor.y,g.s.t,anchor.ammo];
+  for(const [w,h,top,bottom] of viewports){
+    g.resize(w,h);
+    for(const [x,y] of [[anchor.x,anchor.y],[0,0],[14,2],[0,4]]){
+      const p=g.project(x,y,g.view);
+      assert.ok(p.x>12 && p.x<w-12 && p.y>top+12 && p.y<h-bottom-12,
+        w+'×'+h+' · '+x+','+y+' → '+p.x+','+p.y);
+    }
+  }
+  assert.deepEqual([anchor.x,anchor.y,g.s.t,anchor.ammo],start);
+});
+
+test('QA-117 · hər iki istiqamətdə atış buraxılışdan sonrakı hərəkətə dönmür',()=>{
+  for(const sign of [-1,1]){
+    const {send,tick,view,project,bow,s,el}=bowInput();
+    const x=project(bow.x+sign*8,bow.y,view).x;
+    const other=project(bow.x-sign*8,bow.y,view).x;
+    send('pointerdown',1,0,4,x);
+    tick(320);
+    send('pointerup',0,0,4,x);
+    send('pointermove',0,-1,4,other);
+    el('field').pointercancel();
+    tick(20);
+    assert.equal(s.arrows.length,1);
+    assert.equal(Math.sign(s.arrows[0].vx),sign);
+    assert.equal(bow.ammo,7);
+    assert.ok(Math.abs(Math.abs(s.arrows[0].vx)-21.2)<1e-8);
+  }
 });

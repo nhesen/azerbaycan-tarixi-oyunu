@@ -295,12 +295,12 @@
     if(e.pointerId===mouse.id)pointer(e,!!(e.buttons&1),!!(e.buttons&2));
   });
   field.addEventListener('pointerup',e=>{
-    if(e.pointerId!==mouse.id)return;
+    if(mouse.id===null || e?.pointerId!==mouse.id)return;
     pointer(e,false,false);
     mouse.id=null; // The normal lostpointercapture after release must preserve the shot.
   });
   function losePointer(e){
-    if(e.pointerId!==mouse.id)return;
+    if(mouse.id===null || e?.pointerId!==mouse.id)return;
     clearPointer(); rearm();
     if(!down('Space'))Battle.cancel(s);
   }
@@ -348,21 +348,30 @@
     }
     if(mode==='play'||mode==='welcome')view.time+=Math.min(dt,.1);
     const u=chosen();
-    let x=5,y=2,scale=Math.min(view.w/34,Math.max(6,(view.h-190)/41));
+    // Reserve the HUD strips defined in style.css, without reading layout
+    // or hidden units. The field is [-8,20] × [-26,30], foreshortened by .8.
+    const narrow=view.w<620, compact=view.w<=1030 || view.h<=620;
+    const top=narrow?166:compact?110:140;
+    const bottom=narrow?138:compact?92:108;
+    const space=Math.max(40,view.h-top-bottom);
+    let x=6,y=2,scale=Math.max(.1,Math.min((view.w-24)/28,(space-24)/(56*.8)));
     if(mode==='welcome'){
       scale=Math.max(view.w/76,view.h/38);
       x=1-view.w*.184/scale; y=-.7;
     }else if(!overview && u && s.scenario!=='classic' && s.t<9 && u.y<0 && u.y>-11 && u.x<11 && u.x>-7){
       // Fit the entire road and gate into the tactical opening without reading
       // the location of any concealed enemy.
-      scale=Math.min(49,view.w/31,view.h/22);
+      scale=Math.min(49,view.w/31,view.h/22,space/15.6);
       x=4.7; y=-2.3;
 
     }else if(!overview && u){
-      scale=Math.min(54,Math.max(14,Math.min(view.h/22,view.w/32)))*(u.n===5?1.18:1);
+      scale=Math.min(space/8,Math.min(54,Math.max(14,Math.min(view.h/22,view.w/32)))*(u.n===5?1.18:1));
       x=Math.max(u.x-view.w*.26/scale,Math.min(u.x+view.w*.26/scale,Math.min(10,Math.max(2,u.x*.65+1))));
       y=Math.min(28,u.y+Math.min(3.2,view.h/(8*scale)));
     }
+    // Keep the playable centre between the two HUD strips. World.unproject
+    // consumes the same offset for mouse aiming.
+    if(mode!=='welcome')y+=(top-bottom)/(2*.8*scale);
     const ease=snap||cameraTarget!==s.selected?1:1-Math.exp(-dt*9);
     cameraTarget=s.selected; snap=false;
     view.x+=(x-view.x)*ease; view.y+=(y-view.y)*ease; view.scale+=(scale-view.scale)*ease;

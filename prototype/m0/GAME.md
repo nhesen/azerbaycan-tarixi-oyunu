@@ -73,3 +73,13 @@
 **Qayda.** Həqiqi birinci təmas qalır. Bərabər olduqda əvvəl daş, sonra silahı qarşılayan ön blok, sonra bədən, eyni üstünlükdə sabit döyüşçü ID-si seçilir. Arxadan vurulan qalxan adi bədən kimi davranır. Nişangah, qılınc və uçan ox eyni üstünlüyü işlədir. Bu sıralama QA-nın təklifinə əsaslanan işçi qərardır.
 
 **Yoxlama.** ±5 sm, eyni məsafə, ön və arxa blok, divar küncü, hər iki siyahı sırası ilə ayrıca 11/11 keçdi. Təmiz qovluqda həmin QA faylı daxil olmaqla `node check.js` və `node check.js --release` 218/218, 0 buraxılan. Növbəti iş ekranın idarəetmə zolaqları, əmr alan qalmadıqda panel və fasilədə təkrar çəkilişdir.
+
+## 29 dekabr · Kamera, kiçik ekran və QA-116/117
+
+**Əsas.** `m0-game 275d8aa`, `m0-night 3b9165e` və əlavə olaraq `m0-qa df749c7` qolunun giriş, siçan və birinci təmas sınaqları. Dəyişənlər `app.js`, `style.css`, `ui-tests.js` və bu qeyd.
+
+**Təkrar.** 640×480 ölçüdə oxçu öz məlumat panelinin, 1366×768-də D ilə 1,36 s və S ilə 1,20 s hərəkətdən sonra A01 xəritədə piyada düyməsinin altında qalırdı. Əvvəlki kamera ilə hər iki yeni proyeksiya sınağı uğursuz idi. İndi xəritə bütün sərhədi idarəetmə və məlumat zolaqlarının arasına yerləşdirir. Oxçuya keçid, yaxın kamera və siçanla nişanalma eyni proyeksiyadan istifadə edir.
+
+**Əlavə qüsur.** QA-nın göstəricisiz ləğv nümunəsində hadisə verilməyəndə istisna yaranırdı. Aktiv göstərici olmayan ləğv indi vaxt və atışa toxunmur. `23ad30b` ilə verilən sağ düymə və buraxılış düzəlişləri QA-116/117 üçün hər iki düzülüşdə 8/8 keçdi. Hər iki istiqamət üçün sonrakı siçan hərəkətinin buraxılmış oxu çevirmədiyi də yoxlandı.
+
+**Nəticə.** Təmiz qovluqda `node check.js` və `node check.js --release` 239/239, 0 buraxılan. Chromium 141 ilə 12 yoxlama qrupu, o cümlədən 13 ölçüdə hərəsində üç baxış, cənub kənarı, həqiqi fokus itkisi və yenidən başlatma keçdi. Ölçülən örtülmə, səhifə, sorğu və konsol xətası olmadı. Ayrı taktiki sınaqda iki planın çarpaz nəticəsi saxlandı. Bu, mobil toxunma idarəsi və ya cihaz məhsuldarlığı üçün qəbul deyil. Növbəti iş QA-109 və QA-112-dir.
