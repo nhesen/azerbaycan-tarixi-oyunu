@@ -1,10 +1,10 @@
 # Cəbanidən Şərura · mənbə dəftəri
 
-[Azərbaycan dilində kartlar](serur.az.json) · versiya 1 · 29 dekabr 2026
+[Azərbaycan dilində kartlar](serur.az.json) · versiya 2 · 29 dekabr 2026
 
 ## Kartları necə göstərməli?
 
-İki giriş Cəbani və Bakı haqqında məlumat verir. Şərur üçün üç kartın sırası Araz vadisi, döyüşün nəticəsi, Təbrizdir. Nəticəni açıqlayan iki kartı gediş bitdikdən sonra göstərmək olar. İki tərəfin avadanlığı və iki muzey qeydi ayrıca oxunur. Atlı oxçu hazır deyilsə yalnız sənədli mətni göstərmək kifayətdir. Bu paket M0-da yeni səhnə açmır.
+İki giriş Cəbani və Bakı haqqında məlumat verir. Şərur üçün üç kartın sırası Araz vadisi, döyüşün nəticəsi, Təbrizdir. Nəticəni açıqlayan iki kartı gediş bitdikdən sonra göstərmək olar. İki tərəfin avadanlığı və üç muzey qeydi ayrıca oxunur. Atlı oxçu hazır deyilsə yalnız sənədli mətni göstərmək kifayətdir. Bu paket M0-da yeni səhnə açmır.
 
 | Sahə | İstifadə |
 | --- | --- |
@@ -22,6 +22,14 @@ Bütün keçidlərə **29.12.2026** tarixində baxılıb. Veb mətnlər üçün 
 
 | Açar | Nəşr və mətnin yeri | Qəbul edilən iddia və sərhəd |
 | --- | --- | --- |
+| W6 | [Con E. Vuds, Ağqoyunlu, 6-cı fəslin ikinci hissəsi](https://bakuresearchinstitute.org/con-e-vuds-agqoyunlu-tayfa-konfederasiya-imperiya-6-2/). Bakı Araşdırmalar İnstitutunun tərcüməsi, Şərurdan sonrakı abzas və ii qeydi | Müəllif Təbrizə girişi 1501-ci ilin payızına aid edir. Əlvəndin 1502-ci ildəki qısa qayıdışını ayırır. Təbrizə girməklə taxtaçıxmanın eyni gündə olması fərz edilmir. |
+| GR115 | [Ç. Qreyin redaktə etdiyi İtaliya səyyahlarının mətnləri](https://www.gutenberg.org/cache/epub/75292/pg75292-images.html). İkinci kitab, Hakluyt Society, London, 1873, Anciolelloya aid edilən hekayə, XVII fəsil, s. 115, süvari silahları | Nizə, qılınc və qalxan daşıyanlarla yay, ox və toppuz daşıyanların fərqi. Sonrakı illərin təsviri ingilis tərcüməsində oxunub. |
+| NM30 | [N. Musalı, Səfəvi ordusu haqqında tədqiqat](https://dergipark.org.tr/tr/download/article-file/484901#page=30). ATDD, 2018, 5(14), s. 30, qeyd 168 | Dövrün silahlarını müqayisə edir. GR115-ə istinad etdiyi üçün həmin təsvir üzrə əlavə müstəqil şahid sayılmır. |
+| NK17 | [E. Kəlbizadə, Naxçıvanın tarixi coğrafiyası](https://aak.gov.az/upload/dissertasion/tar/tar_n_keh_24_09_16.pdf#page=15). AMEA Naxçıvan Bölməsi, 2016, avtoreferat, PDF 15, çap 17, qeyd 37 | 1501-ci ilin ortaları, Şərur düzü və Əlvəndin məğlubiyyəti. İsgəndər bəy Münşinin Bakı, 2010 nəşri, s. 82–83 dolayı istinaddır. |
+| TDV1 | [T. Gündüz, Safevîler](https://islamansiklopedisi.org.tr/safeviler). I hissə, Ərzincan və Şirvan yürüşü abzası | Şərur 907/1501, sonra Təbriz. Dəqiq ordu sayı kartda yoxdur. |
+| TDV2 | [T. Gündüz, Şah İsmâil](https://islamansiklopedisi.org.tr/sah-ismail). Ərzincandan çıxışı və Naxçıvan yaxınlığını qeyd edən abzas | Şərur üçün 907/1502 yazı göstərilir. TDV1 ilə eyni müəllifdir. |
+| PS97 | [N. Şirəliyev, Ağqoyunlu dövlətində ağır zirehli süvarilər](https://mod.gov.az/images/pdf/f6af750ce190464a5c0b0ebff470686c.pdf#page=98). 2024, № 1, DOI 10.30546/mk.2024.1.0094, çap 94–102, xüsusilə §2, s. 97, PDF 98 | Cövşənin quruluşu. Barbaronun təsvirini A26-dan müstəqil ikinci şahid saymırıq. |
+| MET211 | [Met, Sultan Yaqubun adı yazılmış dəbilqə](https://www.metmuseum.org/art/collection/search/21977). İnventar 04.3.211, təsvir, tarix, mədəni mənsubiyyət və material sahələri | 1478 – təqribən 1490, polad, dəmir, gümüş. Ad yazısı və tarix D06-dan fərqli əşyaya aiddir. |
 | B01 | [Prezident Kitabxanası, Bakı, Səfəvilər dövrü](https://bakucity.preslib.az/az/page/CSV4kxjFQJ). İlk iki abzas, mühasirənin sonu və I Təhmasib abzası | Cəbani, Fərrux Yasarın ölümü, Bakının alınması. Mühasirənin təsviri indiki qapıların həmin dövrdəki planını göstərmir. |
 | B02 | [TRİMS, Azərbaycan tarixi, 10-cu sinif](https://www.trims.edu.az/noduploads/book/quot-azarbaycan-tarixi-quot-fanni-uzra-10-cu-sinif-ucun-darslik.pdf#page=130). PDF 130, çap 128, Ərzincandan Şirvana və Əlvənd Mirzə abzasları | Tədris icmalı Cəbani, Bakı, Şərur və Təbriz ardıcıllığını verir. Səhifə nömrəsi indekslənmiş mətnin sonunda görünür. Birbaşa PDF görüntüsü açılmadı. |
 | A16 | [C. E. Bosworth, Şirvanşahlar](https://www.iranicaonline.org/articles/servansahs/). 11.01.2013 yenilənməsi, 906/1500 və 945/1538 tarixləri olan abzaslar | Fərrux Yasarın 1500-cü ildə ölümü ilə asılı hakimiyyətin 1538-ci ildə bitməsini ayırır. |
@@ -38,8 +46,10 @@ Bütün keçidlərə **29.12.2026** tarixində baxılıb. Veb mətnlər üçün 
 
 ## İddiaları bir-birindən ayıran yoxlamalar
 
-- **Cəbani və Şirvan.** A26-dakı şəkilaltı yazıda hakimiyyət sonu 1501 kimi verilir. [Metin 50.87 nömrəli dəbilqəsi haqqında qeyddə](https://www.metmuseum.org/art/collection/search/24813) də oxşar tarix var. İkinci mətn oxşar əşyaya istinad edir. Siyasi ardıcıllıq üçün A16, B01 və B02 götürülüb. B02-dəki Cəbani və Cabani variantlarından birincisi interfeysdə seçilib.
+- **Cəbani və Şirvan.** A26, s. 99, şəkil 3 Fərrux Yasarın hakimiyyətinin sonunu 1501-ci ilə aid edir. Həmin səhifədəki 9-cu qeyd Şirvanşahların hakimiyyətinin onun ölümü ilə bitdiyini yazır. [Met muzeyinin 50.87 nömrəli dəbilqə haqqında qeydində](https://www.metmuseum.org/art/collection/search/24813) də oxşar il var. Siyasi xronologiyada A16, B01 və B02-yə əsaslanırıq. **1500-cü ildə** Cəbani döyüşündə Fərrux Yasar həlak oldu. Şirvanşahlar asılı vəziyyətdə hakimiyyətdə qaldılar və sikkə kəsməyə davam etdilər. **1538-ci ildə** I Təhmasibin qoşunları Şahruxu devirdi, Şirvan birbaşa Səfəvi idarəçiliyinə keçdi. A26 yalnız əşyalar və zireh təsvirləri üçün işlədilir. B02-dəki Cəbani və Cabani variantlarından birincisi interfeysdə seçilib.
+- **Şərur üçün il seçimi.** B04 və NK17 1501-ci ili dəstəkləyir. W6 Şərur döyüşünü 1501-ci ilin payızında Təbrizə girişdən əvvələ qoyur. TDV1 və TDV2 eyni hicri ili göstərir, miladi tarixlər fərqlənir. İki məqalə bir müəllifə məxsusdur. Hicri 907-ci il miladi 1501 və 1502-ci illərin hissələrini əhatə edir. Təqvim çevirməsinin bu fərqi təkbaşına izah etdiyi təsdiqlənməyib. 1501 kartların redaksiya seçimidir. 1502 variantı ilk döyüş kartında görünür. Mənbələr dəqiq xəritə koordinatını müəyyən etmir.
 - **İki fərqli hadisə.** Savory Ərzincan üçün London Or. 3248, v. 53b, Şərur üçün v. 59a–b göstərir. Şərurla bağlı Həsən Rumlunun Seddon nəşri s. 590 və Nəvai nəşri II, s. 61–68 eyni əsərin iki nəşridir. [K. Farrokh, İranın hərb tarixi, önbaxış, PDF 15](https://api.pageplace.de/preview/DT0400.9781780962405_A23433149/preview-9781780962405_A23433149.pdf#page=15) Şərur üçün ayrıca say və yay ayları verir. Sayın müstəqil ilkin siyahıdan gəlməsi göstərilməyib. Kartda il saxlanılıb.
 - **Taxtaçıxma və döyüş.** JAOS827, qeyd 135, v. 164v və 74r. Həyatinin şahidlərdən eşitdiyi 22 dekabr 1501 tarixi taxtaçıxma ilə bağlıdır. Qeyd 134-də bir komandirin adının olması bədii oxçunun şəxsiyyətini müəyyənləşdirmir. Həyati, Rumlu və London əlyazması bu turda birbaşa oxunmayıb.
 - **Eyni xəbər neçə dəfə sayılır?** JAOS827, qeyd 131-də Rumlunun Bakı mətni ilə Həyatinin v. 153v–155r hissəsi arasında yaxınlıq göstərilir. B03, B04 və B06 eyni ensiklopediyanın müxtəlif müəllifləridir. Hər ilkin mənbə üzrə müstəqillik təsdiqlənməyib. A26 və D05-dəki Venesiya elçisi təsvirini bir sübut xətti kimi işlədirik.
-- **Muzeydəki əşya və səhnə.** HCR18187 və MATM3764 ayrı əşyalardır. Hər biri üçün muzey qeydi oxunub. Əşyalar bilavasitə tədqiq olunmayıb. Görüntü, səs, sitat, əlyazma surəti və muzey faylı paketə daxil edilməyib.
+- **Dəbilqənin ölçüsü.** MET211 ilə A26-dakı 2-ci şəklin inventar nömrəsi 04.3.211-dir. A26-dakı 25,4 sm ilə Met kataloqundakı 28,3 sm hündürlük fərqlənir. Ölçmə üsulu dəqiqləşənə qədər 3D model üçün bu rəqəmlərdən birini qəti qəbul etməyin. A26-dakı 3-cü şəklə aid İstanbul nümunəsi ayrıdır.
+- **Muzeydəki əşya və səhnə.** HCR18187, MATM3764 və MET211 ayrı əşyalardır. Hər biri üçün muzey qeydi oxunub. Əşyalar bilavasitə tədqiq olunmayıb. Görüntü, səs, sitat, əlyazma surəti və muzey faylı paketə daxil edilməyib.

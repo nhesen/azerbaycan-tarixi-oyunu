@@ -74,3 +74,13 @@ Təkrar üçün sətirdəki arqumentləri `node ai-battles.test.js` əmrinə əl
 **Sınaq.** İki yeni fayl əvvəldə 1/10, sonradan 10/10. `node --test game-bend.test.js` əvvəl 5/6, indi 6/6. `node --test qa-ai-boundaries.test.js` 5/5. GD-nin daxil edilmiş atış düzəlişi QA-103-ü də bu nüsxədə bağlayır. Təmiz nüsxədə `node check.js` və `node check.js --release` 206/206, buraxılan 0.
 
 **Qiymət.** Yeni döyüş qaydaları ilə `node ai-battles.test.js --batch 81920 1024` əvvəl 695 B qələbəsi, yalnız müşahidə düzəlişi ilə 695, irəliləyən bütün piyadaları gözləmədən azad edəndə 673, görünən ön sıra qaydası ilə 691 verdi. Hər birində vaxt 8 dəfə bitdi. Son variantda dörd əvvəlki qələbə itdi. Oyunun iki fərqli həllini qorumaq bu kiçik itkiyə dəyər. Bu 1024 giriş seçimdə işlənib. Yeni `reserve` düzülüşü bu toplu ölçüyə daxil edilməyib, ayrıca cüt sınaqda yoxlanıb. Növbəti məsələ bağlı keçiddir.
+
+## 06 · QA-119 və QA-120 · Şərur, ikinci redaktə
+
+Əsas AI `52f3dc5f`, inteqrasiya `79663723`, QA `732dfd63`. Dəyişənlər `history/serur.az.json`, `history/serur-sources.md`, `ai-history.test.js` və bu qeyd.
+
+**Məzmun.** 10 kart, 21 işlənən mənbə açarı. 1500-cü il Cəbani döyüşü ilə Şirvanın 1538-ci ildə birbaşa Səfəvi idarəsinə keçməsi ayrıldı. A26-nın s. 99, qeyd 9 məlumatı A16 ilə ziddiyyət kimi yazıldı. Şərur üçün 1501 seçimini dəstəkləyən dəlillərin yanında 1502 yazı variantı görünür. Eyni müəllifin iki məqaləsi və eyni ilkin təsvirin təkrarları ayrı şahid sayılmır. Yeni dəbilqə kartında yazı ilə şəxsi sahiblik ayrılır. 25,4 və 28,3 sm ölçü fərqi dəftərdə açıqdır.
+
+**Yoxlama.** Təmiz nüsxədə `node check.js` və `node check.js --release` 220/220, buraxılan 0. Buraya iki yeni məzmun testi daxildir. Əvvəlki mətn paketi yeni yoxlamada 0/2 idi. Ayrı qovluqda QA qolunun `qa-history.test.js` faylı ilə `node --test ai-history.test.js qa-history.test.js game-bend.test.js` 12/12. Yeni GD açılışında əvvəl pozulan 112-ci sətir də keçir. Üç ayrı nüsxədə iki tarix faylına aid altı sınaq işə salındı. Yarımçıq JSON, itmiş HCR18187 sətri və sikkə ilinin 1501-ə dəyişməsi müvafiq 6, 4, 3 uğursuzluqla çıxış 1 verdi. Təmiz paket çıxış 0 verdi.
+
+**Təhvil.** Mətnlər oflayn interfeysə qoşulmayıb. Mənbə əlaqəsinin sınağı tarixçinin rəyini əvəz etmir. QA-119-un məcburi sınaq siyahısı PM-ə aiddir. `check.js` daxilində history/ qovluğunu daşıyan inteqrasiya yoxlamasına `ai-history.test.js` və QA-nın `qa-history.test.js` fayllarını məcburi əlavə etmək lazımdır. AI qolunun köhnə yığım aləti history/ qovluğunu buraxılış nüsxəsinə daşımır. Buraxılış nəticələri qeyd edilən inteqrasiya nüsxəsinə aiddir. Növbəti iş R05-də görünən maneədir.
