@@ -1,6 +1,6 @@
 # Qala qapısı · QA qüsur dəftəri
 
-**29 dekabr 2026, 03:33 Bakı · oynanılan M0 üçün qəbul açıqdır.** Bu sənəd müstəqil yoxlamadır. Başlıqdakı vaxt son sübutun vaxtıdır. Sıra P0, P1, P2, P3-dür. P0 əsas qaydanı pozur, P1 prototipin qəbulunu saxlayır, P2 inkişaf zamanı düzəlir, P3 təkmilləşdirmədir. Tapıntılar aşağıdakı konkret versiyalara aiddir.
+**29 dekabr 2026, 03:34 Bakı · oynanılan M0 üçün qəbul açıqdır.** Bu sənəd müstəqil yoxlamadır. Başlıqdakı vaxt son sübutun vaxtıdır. Sıra P0, P1, P2, P3-dür. P0 əsas qaydanı pozur, P1 prototipin qəbulunu saxlayır, P2 inkişaf zamanı düzəlir, P3 təkmilləşdirmədir. Tapıntılar aşağıdakı konkret versiyalara aiddir.
 
 | Qol | Sınanmış SHA | Yoxlama |
 |---|---|---|
@@ -10,7 +10,32 @@
 
 İki nüsxədə oyun mənbələri və HTML eynidir. Yoxlama əmri, README və DAVAM fərqlidir. Node v24.24.0. Paket SHA-256 `e6e7a1377c5262559803e807e53c6dc83e10afd4895128e407c04959836f2a8e`. Hər iki nüsxədə aşağıdakı davranışlar təkrarlanıb. UI yoxlamaları HTML-dəki real skriptlər və sadələşdirilmiş DOM ilə aparılıb. Canlı brauzer, Victus, 3D və beş iştirakçı üzrə nəticə yoxdur.
 
-## Cari qəbul · 03:33 Bakı
+## Cari qəbul · 03:34 Bakı
+
+**m0-night 6e5e87d49f9f3603e0fc1586396f9bd34a56a4eb** · Təmiz buraxılış 267/267. Əlavə QA sınaqları, yerli monoton saat və aktiv sağ düymə ləğvi ilə 293/304, 11 uğursuz, buraxılan 0. HTML 133 403 bayt, SHA-256 `61e3f4b17fd07bb4bd57a1a8bb1cf36222fb60cdbedeb8221277597ce45b65ec`. Yeni at ssenarisi ayrıca təkrarlandı, bu saya daxil deyil. QA-121 indi 6/6, QA-125 8/8, QA-122 ikinci taktika ilə keçir. Bu halları inteqrasiyada bağlayıram. QA-123, 126, 109, 112, 118 hələ təkrarlanır.
+
+### QA-128 · P0 · Son anda yaranmış at maneəsi qalibi dəyişir
+
+**GD · R01a, R05 · b770fd774 və 6e5e87d49 · battle.js 342–361, 517–584.** Botlar bağlıdır. 330-da B02=(0,9), B06=(3,98 m / 9 m) 48 can, A05=(5,06 m / 9 m). A05-i seç, meydanı yenilə, 28,96 s keç. Qərbə bir saniyə gər, 20 ms-də burax, 359,98-dən son 20 ms sola hərəkət et. Gerçək atış 359,9951785714-də B06-nı sıradan çıxarır. A05 hələ meydandan kənarda, boş at maneəsinə icazə veriləndən yaxındır.
+
+| Son addım | A05 son X | Faktiki hökm |
+|---|---|---|
+| 1 × 20 ms | 4,991 | 359,9973913043-də meydan mübahisəli olur, 360-da heç-heçə |
+| 20 × 1 ms | 5,0048 | Meydana girmir, 360-da B nəzarətlə qalib |
+
+Əvvəlcədən hesablanan yol at yarananda yenilənmir. Maneənin içindən uzaqlaşmağa icazə verən canStand qaydasına görə daha da yaxınlaşmaq olmaz. Yeni maneə yaranan anda qalan yolu və meydan keçidlərini yenidən hesabla. Qəbul üçün hər iki ölçüdə B qalib gəlməli, B06 112 canla sağ qalanda və ya X=3,88-də sonradan itiriləndə hər ikisi heç-heçə qalmalıdır.
+
+### QA-129 · P1 · Ox bədənə tam toxunanda nəticə addımdan asılıdır
+
+**GD · R06 · 6e5e87d49, battle.js 181–188 · [sınaq](qa-tangent.test.js).** Son iki döyüşçü, B05=(10,0) şərqə 359,7-də 28 m/s-lə atır. A02=(11,5 m / 0,435 m) 30 can, şaquli fərq radiusların cəmidir. 20 ms heç-heçə, 1 ms B qalib. X=13 olduqda tərsinədir. Diskriminantın sıfıra çox yaxın mənfi qiymətini kiçik miqyaslı dözümlülüklə idarə et. Qəbul üçün iki nöqtədə də iki addım eyni nəticə verməlidir. 1 mm içəridə B, 1 mm çöldə heç-heçə qalmalıdır. Bu nadir süni sərhədin real tezliyi məlum deyil.
+
+### QA-130 · P3 · Dörd saniyəlik AI həddi erkən işə düşür
+
+**AI · 52f3dc5f7 və 6e5e87d49 · commander.js publicZone, firstWave · [sınaq](qa-stagger.test.js).** İki müşahidə olunan hədəf meydandadır. 3,9994-də müdafiə qalır, 3,9996-da vaxtı 4 kimi qəbul edən AI irəli gedir. Mövqe həddinin əvvəlki 0,4 mm qüsuru düzəlib. Zaman müqayisəsini yuvarlaqlaşdırmadan qabaq et və ya məlumatın ±0,5 ms dəqiqliyini sənədləşdir. Dəqiq hədd siyasətində 4/4 gözlənir, indi 3/4. Hədd siyasətini PM müəyyənləşdirir.
+
+**AI hesabatına dəqiqləşdirmə.** 36 864 müqayisəli simulyasiyanın tərkibi 4 × 7936 + 2 × 1536 + 2 × 1024-dür. Mənbə versiyalarında cədvəllərin hesabları təkrarlandı. 79663723f və iki AI ilə 81920-dən başlayan 1024 gedişdə B 695→691, vaxt hər ikisində 8. QA-127 nəticəsi əhatə dairəsinə aiddir.
+
+## Əvvəlki qəbul · 03:33 Bakı
 
 **İnteqrasiya 79663723f** · 204/204 əsas yoxlama, 237/257 geniş yoxlama, 0 buraxılan. SHA-256 `b23ca4363c4a95b8c77fbf7e6cf9715f7ed24050f3896b9038774b5fa45e4deb`. Bu hesab divar və məlumat mənbəyi üzrə son 8 sınaqdan əvvəldir. QA-115 üçün tək boş sınaqla 68 qaydanın itirilməsi indi çıxış 1 verir. **QA-121 açıq qalır.**
 
