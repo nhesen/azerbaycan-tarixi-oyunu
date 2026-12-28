@@ -15,6 +15,7 @@ function host(){
   });
   const target=()=>({
     style:{},dataset:{},classList:{toggle(k,value){this[k]=value;}},
+    setAttribute(k,v){this[k]=v;},
     addEventListener(key,f){this[key]=f;},getContext(){return ctx;},setPointerCapture(){}
   });
   for(const [,tag,attrs] of bundle.matchAll(/<(\w+)([^>]*)>/g)){
@@ -98,4 +99,84 @@ test('Vaxt davam edir, yekun dondurulur, yeni döyüş açılır',()=>{
   const t=s.t;tick(500);assert.equal(s.t,t);
   el('go').onclick();tick();
   assert.equal(s.id,2);assert.equal(s.result,null);
+});
+
+for(const scenario of ['open','bend']){
+  test('Baxış · '+scenario+' · xəritə əlavə məlumat açmır, oxçu komandirə xəbər gətirir',()=>{
+    const {el,tick,tap,s,view,project}=host();
+    el(scenario).onclick();tick(200);
+    assert.equal(s.scenario,scenario);
+    assert.equal(s.t,0);assert.equal(s.paused,true);
+    assert.equal(el(scenario)['aria-pressed'],'true');
+    el('go').onclick();tick(100);
+    assert.equal(el('observations').hidden,false);
+    assert.equal(el('enemyTitle').textContent,'Görünən rəqib');
+    const startCount=scenario==='open'?'1':'0';
+    assert.equal(el('enemy').textContent,startCount);
+    assert.equal(el('road').textContent.includes('süvari'),scenario==='open');
+    tap('KeyM');tick(100);
+    assert.equal(el('enemy').textContent,startCount);
+    assert.equal(el('road').textContent.includes('süvari'),scenario==='open');
+    tap('Tab');tick(200);
+    assert.equal(s.selected,'A05');assert.equal(el('enemy').textContent,'2');
+    assert.match(el('road').textContent,/süvari/);
+    assert.match(el('clue').textContent,/A03/);
+    const rider=s.units.find(u=>u.id==='B06');
+    const point=project(rider.x,rider.y,view);
+    assert.ok(point.x>0 && point.x<view.w-30 && point.y>125 && point.y<view.h-120);
+    tap('Tab');tick(100);
+    assert.equal(s.selected,'A01');assert.equal(el('enemy').textContent,startCount);
+    assert.match(el('clue').textContent,/A03/);
+    tap('Digit3');tap('KeyE');
+    assert.equal(s.units[5].order,'advance');
+    assert.equal(s.units[2].order,'hold');
+    assert.equal(s.units[4].ammo,8);
+    tap('Escape');el('reset').onclick();tick(100);
+    assert.equal(s.scenario,scenario);assert.equal(s.id,2);
+    assert.equal(s.intel.shield,null);
+    assert.equal(el('enemy').textContent,startCount);
+    tap('Escape');el('home').onclick();tick(200);
+    assert.equal(el('scenarios').hidden,false);
+    el('classic').onclick();el('go').onclick();tick();
+    assert.equal(s.scenario,'classic');
+    assert.equal(el('observations').hidden,true);
+    assert.equal(el('enemy').textContent,'6');
+  });
+}
+
+test('Gizli rəqibin itkisi görünən rəqib sayını və müşahidə qeydini dəyişmir',()=>{
+  const {el,tick,s}=host();
+  el('bend').onclick();el('go').onclick();tick(100);
+  const hud=()=>['enemy','enemyTitle','road','clue','status','hold'].map(id=>el(id).textContent);
+  const before=hud();
+  s.units.find(u=>u.id==='B06').hp=0;
+  tick(150);
+  assert.deepEqual(hud(),before);
+});
+
+test('Döyüş seçimi · menyuda sərf olunan vaxt qarşılaşmadan çıxılmır',()=>{
+  const {el,tick,s}=host();
+  for(const id of ['open','bend','classic','bend']){
+    el(id).onclick();tick(2500);
+    assert.equal(s.id,1);assert.equal(s.t,0);
+    assert.equal(s.selected,'A01');assert.equal(s.units[4].ammo,8);
+  }
+  el('go').onclick();tick(100);assert.equal(el('clock').textContent,'06:00');
+  assert.equal(s.intel.road,null);
+});
+
+test('Yekun · yalnız görülən məlumatı və verilmiş əmri saxla, təkrarda sil',()=>{
+  const {el,tick,tap,s}=host();
+  el('bend').onclick();el('go').onclick();
+  tap('Tab');tap('Tab');tap('Digit3');tap('KeyE');
+  for(let i=0;i<100 && !s.result;i++)tick(500);
+  assert.equal(el('summary').hidden,false);
+  assert.match(el('timeline').textContent,/A05 süvarini yolda gördü/);
+  assert.match(el('timeline').textContent,/Süvari · İrəlilə/);
+  assert.match(el('totals').textContent,/1 əmr.*2 keçid.*0 ox/);
+  el('go').onclick();
+  assert.equal(el('summary').hidden,true);
+  for(let i=0;i<100 && !s.result;i++)tick(500);
+  assert.doesNotMatch(el('timeline').textContent,/A05 süvarini yolda gördü/);
+  assert.match(el('totals').textContent,/0 əmr.*0 keçid.*0 ox/);
 });

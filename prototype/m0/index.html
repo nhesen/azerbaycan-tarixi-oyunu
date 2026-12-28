@@ -19,10 +19,15 @@
 <section class="top">
 <div class="team left"><span class="flag"></span><span class="teamName">Sənin ordun</span> <b id="ally">6</b></div>
 <div class="clock"><small id="round">DÖYÜŞ 01</small><strong id="clock">06:00</strong></div>
-<div class="team right"><b id="enemy">6</b> <span class="teamName">Rəqib</span><span class="flag"></span></div>
+<div class="team right"><b id="enemy">6</b> <span class="teamName" id="enemyTitle">Rəqib</span><span class="flag"></span></div>
 </section>
 <div id="zone"><span id="status">Meydan boşdur</span><span id="hold"></span><i id="progress"></i></div>
 <aside class="tools"><button id="map">Xəritə <kbd>M</kbd></button><button id="pause" aria-label="Fasilə">Ⅱ <kbd>Esc</kbd></button></aside>
+<aside id="observations" hidden>
+  <small id="mission"></small>
+  <strong id="road"></strong>
+  <span id="clue"></span>
+</aside>
 <div id="notice" role="status"></div>
 <div class="bottom">
 <section class="player"><div class="tag" id="unitTag">A01</div><div class="body"><strong id="role"></strong><div class="hp"><i id="bar"></i></div><small id="stats"></small></div></section>
@@ -41,6 +46,10 @@
 <div id="topic">BAKI &nbsp; / &nbsp; BƏDİİ DÖYÜŞ</div>
 <h1 id="title">Qala qapısı</h1>
 <p id="brief">Meydanı <b>30 saniyə</b> tək saxla və ya rəqibin bütün döyüşçülərini sıradan çıxar.</p>
+<section id="scenarios" aria-label="Döyüş vəziyyəti">
+  <div><button id="classic" class="active">Qala qapısı</button><button id="open">Açıq yol</button><button id="bend">Dar döngə</button></div>
+  <p id="explain"></p>
+</section>
 <div id="guide">
 <div><kbd>W A S D</kbd><span>Hərəkət</span></div>
 <div><kbd>Q</kbd> <kbd>E</kbd><span>Saxla və irəlilə</span></div>
@@ -48,7 +57,13 @@
 <div><kbd>Boşluq</kbd><span>Vur və ya yayı gərib burax</span></div>
 <div><kbd>Shift</kbd><span>Blok et və ya yayı endir</span></div>
 </div>
+<section id="summary" hidden>
+  <h2>Döyüşün gedişi</h2>
+  <p id="timeline"></p>
+  <p id="totals"></p>
+</section>
 <div id="buttons"><button id="go">Döyüşə başla <span>→</span></button><button id="reset" hidden>Yenidən başla</button></div>
+<button id="home" hidden>Ssenarilərə qayıt</button>
 <p id="foot">6-ya 6 &nbsp; · &nbsp; Yerli rəqib &nbsp; · &nbsp; 6 dəqiqə</p>
 </section>
 </div>

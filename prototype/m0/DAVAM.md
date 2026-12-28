@@ -20,3 +20,15 @@
 **Açıq risklər.** Ümumi xəritədə hər iki tərəf görünür. Oxçunun baxışından alınan xüsusi məlumatın qərara real təsiri hələ sübut olunmayıb. Rəqibin davranışı məsafəyə və maneələrə əsaslanır. Komandir səviyyəsində müşahidə, xəbər gecikməsi, qarşılaşdırılan gizli məlumat sınaqları və taktiki yaddaş tamamlanmayıb. Qapı sıxlığı, sahibsiz atdan yayınma və yeni oyunçunun çətinlik səviyyəsi ayrıca yoxlanmalıdır. Tam 3D model və animasiya idxalı, hədəf cihaz sınaqları və beş nəfərlik müşahidə açıqdır.
 
 **Növbəti iş.** İki açılış qur. Birində sərkərdənin gördüyü məlumat əmrlə qələbəyə yetərli olsun. Digərində dostun qalxanını və boş yolu oxçunun mövqeyindən görmək əmri dəyişmək üçün əsas versin. Hər gedişdə ox atmadan həll mümkün qalsın. Dəstənin əvvəlki əmri və real mövqeyi keçiddə saxlanılsın. Oyunçu ilə botun gördüklərini ayrıca sına.
+
+## 29 dekabr 2026 · Taktiki baxış və müşahidə
+
+**Oynanılan dəyişiklik.** İlk C2 gedişi saxlanıb. C3 koordinatlarına əsaslanan “Açıq yol” və “Dar döngə” əlavə olunub. Sərkərdənin başlanğıc mövqeyi dəyişir. Hər iki variantda B06 (14, 2) nöqtəsindədir. “Açıq yol”da A01 onu görür, “Dar döngə”də isə D2 qarşıdadır. A05-ə keçəndə B03 və B06 görünür, dost A03 atış xəttini bağlayır. Yolda müşahidə edilən rəqib və maneə vaxtla qeyd olunur. Oyunun sonunda son yeddi hadisə, əmr, keçid və ox sayı göstərilir.
+
+**Müstəqil yoxlama.** Xəritəni açmaq və bağlamaq gizli rəqibin sayını, mövqeyini, atını, oxunu, qapının şəffaflığını və nişangahı dəyişməməlidir. Gizli itki barədə bildiriş verilmir. Görünən rəqibi tərpədəndə görüntü dəyişməlidir. Meydanın sahibi və sayğacı hər iki tərəf üçün açıq işçi seçimdir. Yaxın və ümumi görünüşlər ayrıca yoxlanıb.
+
+**Sınaqlar.** Node 24.24.0 ilə 69 qayda və döyüş, 9 sadələşdirilmiş DOM sınağı, 18 Canvas yoxlaması keçdi. Hər iki yeni ssenaridə A tərəfi öz 8 oxunu saxlayaraq qalib gələ bilir. “Açıq yol” üçün yalnız əmrlə qələbə də ayrıca sınaqdan keçib. 392 müxtəlif əmr vaxtı birləşməsindən hər ssenaridə 227-si A-nın qələbəsi ilə bitdi. Başlanğıc əmr vaxtları 0, 0.5, 1, 2, 3, 4, 5 saniyə, oxçu üçün 6, 8, 9, 10, 11, 12, 13, 14 saniyə idi. Bu, insan oyunçunun qələbə ehtimalı deyil.
+
+**Açıq məqam.** Eyni əmrlərlə nəticələrin bərabərliyi göstərir ki, oyunçu rəqibin yerini əvvəlcədən öyrənibsə baxışın faydası itə bilər. Sonrakı cütdə ilk görünüşü eyni saxla, ikinci gedişdə süvari başqa mövqedə olsun. Süvarinin görünməməsini yolun təhlükəsiz olduğuna sübut sayma. Növbəti işlər yerli AI üçün xəbərin gecikməsi və eyni ilkin müşahidənin təkrar sayılmaması, dəyişən vəziyyətlər, brauzer və cihaz yoxlamasıdır.
+
+**Əlavə mənfi sınaq.** Üst qatda itirilən sürücünün atı aşağıda görünür, hərəkətə mane olur və botu yolundan döndərirdi. At artıq sürücünün qatında qalır. Görünüş, təmas və yayınma ayrı yoxlanır. 96 təkrarlanan təsadüfi qarşılaşma vahid avtomatik sınaq daxilində icra edilir. Ümumi say 96 testdir, təkrarları əlavə test kimi toplamaq olmaz.

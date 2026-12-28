@@ -568,3 +568,358 @@ test('6+6 · A tərəfi bir ox da işlətmədən qələbə qazana bilir', () => 
   assert.equal(s.owner,'A');
   assert.equal(unit(s,'A05').ammo,8);
 });
+
+// C3 · görünüş, yaddaş və əmrin icrası ayrı yoxlanır. sight yalnız
+// idarəçinin gördüklərini qaytarır. Tam s.units oyunçu müşahidəsi deyil.
+const {visible, visiblePoint, sight, firstHit} = globalThis.Battle;
+const scene = scenario => create({scenario, bots:false});
+const seen = s => [...sight(s)].sort();
+
+test('Ssenari · naməlum giriş ilkin C2 quruluşuna qayıdır', () => {
+  const expected = create();
+  assert.equal(expected.scenario, 'classic');
+  for (const scenario of ['','x',null,'__proto__','constructor','OPEN']) {
+    assert.deepEqual(create({scenario}), expected);
+  }
+});
+
+for (const scenario of ['classic','open','bend']) {
+  test(`Ssenari · ${scenario} yenidən başlayanda yalnız döyüş nömrəsi dəyişir`, () => {
+    const s = scene(scenario);
+    const old = s.id;
+    assert.equal(s.scenario, scenario);
+    swap(s);
+    order(s, 'advance','horse');
+    run(s, 0.5, {dx:1, attack:true});
+    kill(s, 'A01','B06');
+    s.paused = true;
+    assert.equal(restart(s,old), true);
+    assert.equal(restart(s,old), false);
+    assert.deepEqual(s, {...scene(scenario), id:old+1});
+  });
+}
+
+for (const scenario of ['open','bend']) {
+  test(`C3 · ${scenario} açılışında sərkərdənin və oxçunun fərqli baxışları`, () => {
+    const s = scene(scenario);
+    const open = scenario === 'open';
+    const a = unit(s,'A01'), b = unit(s,'B06'), archer = unit(s,'A05');
+    assert.deepEqual([a.x,a.y],open ? [8.8,-8] : [-5.8,-3]);
+    assert.deepEqual([b.x,b.y],[14,2]);
+    assert.deepEqual([archer.x,archer.y],[-0.15,-8.6]);
+    assert.equal(visible(s,a,b),open);
+    assert.equal(visible(s, a.id,b.id),open);
+    assert.equal(visiblePoint(s,b.x,b.y),open);
+    assert.ok(sight(s) instanceof Set);
+    assert.equal(sight(s).has('B06'),open);
+    assert.ok(ids('A').every(id => sight(s).has(id)));
+    assert.equal(s.intel.road?.viewer ?? null,open ? 'A01' : null);
+    assert.equal(s.intel.shield,null);
+    const before = structuredClone(s.units);
+    assert.ok(swap(s));
+    assert.ok(visible(s,'A05','B06'));
+    assert.ok(sight(s).has('B06'));
+    assert.ok(sight(s).has('B03'));
+    assert.equal(s.intel.road?.viewer,'A05');
+    assert.equal(s.intel.shield?.id,'A03');
+    assert.equal(s.intel.shield?.viewer,'A05');
+    const hit = firstHit(s, archer, unit(s,'B03'), archer.id, 0.045);
+    assert.equal(hit.target?.id,'A03');
+    assert.ok(hit.t > 0 && hit.t < 1);
+    assert.deepEqual(s.units,before);
+    assert.ok(swap(s));
+    assert.equal(sight(s).has('B06'),open);
+    assert.equal(s.selected,'A01');
+    assert.deepEqual(s.units,before);
+    assert.equal(s.t,0);
+  });
+}
+
+test('Görünüş · məsafə həddi, bağlı divar, ayrı qat və ölü müşahidəçi', () => {
+  const s = scene('bend');
+  const viewer = put(s,'A01',14,-20);
+  const target = put(s,'B06',14,2);
+  assert.ok(visible(s,viewer,target));
+  target.y += 0.001;
+  assert.equal(visible(s,viewer,target),false);
+  put(s,'A01',4,-3);
+  put(s,'B06',4,3);
+  assert.equal(visible(s,viewer,target),false);
+  assert.equal(visiblePoint(s,4,3),false);
+  put(s,'A01',0,-3);
+  put(s,'B06',0,3);
+  assert.ok(visible(s,viewer,target));
+  target.layer = 1;
+  assert.equal(visible(s,viewer,target),false);
+  assert.equal(visiblePoint(s,0,3,1),false);
+  target.layer = 0;
+  kill(s, 'A01');
+  assert.equal(visible(s,viewer,target),false);
+  kill(s, 'B06');
+  assert.equal(visible(s,'A05','B06'),false);
+  assert.equal(sight(s).has('B06'),false);
+});
+
+test('Görünüş · təkrar baxış məlumat yaratmır, köhnə müşahidə düşməni izləmir', () => {
+  const s = scene('bend');
+  const initial = structuredClone(s);
+  for (let i=0;i<5;i++) {
+    assert.equal(sight(s).has('B06'),false);
+    assert.equal(visiblePoint(s,14,2),false);
+  }
+  assert.deepEqual(s,initial);
+  swap(s);
+  const record = structuredClone(s.intel.seen.B06);
+  const road = structuredClone(s.intel.road);
+  assert.deepEqual([record.x,record.y,record.viewer],[14,2,'A05']);
+  swap(s);
+  put(s,'B06',15,3);
+  run(s,1);
+  assert.equal(sight(s).has('B06'),false);
+  assert.deepEqual(s.intel.seen.B06,record);
+  assert.deepEqual(s.intel.road,road);
+  swap(s);
+  assert.ok(sight(s).has('B06'));
+  const updated = s.intel.seen.B06;
+  assert.deepEqual([updated.x,updated.y,updated.viewer,updated.t],[15,3,'A05',1]);
+});
+
+test('C3 · oxçu kənara çəkildikdə atış xətti açılır, ilkin əmr və sursat qalır', () => {
+  const s = scene('bend');
+  order(s,'hold','foot');
+  order(s,'advance','horse');
+  const cavalry = unit(s,'A06');
+  swap(s);
+  const shooter = unit(s,'A05');
+  const hit = () => firstHit(s,shooter,unit(s,'B03'),shooter.id,0.045).target?.id;
+  assert.equal(hit(),'A03');
+  run(s,0.36,{dx:1});
+  assert.equal(hit(),'B03');
+  assert.ok(shooter.x > 1);
+  const x = shooter.x;
+  swap(s);
+  assert.equal(shooter.x,x);
+  assert.equal(cavalry.order,'advance');
+  assert.equal(unit(s,'A03').order,'hold');
+  checkShot(s,0);
+});
+
+// Eyni görünüş, divarın arxasında iki fərqli dünya. Müsbət cütdə
+// eyni süvari maneəsiz istiqamətdə görünür və oxçu yayı gərir.
+for (const side of ['A','B']) {
+  test(`R04 · ${side} tərəfinin qərarına divar arxasındakı süvari təsir etmir`, () => {
+    const sign = side === 'A' ? 1 : -1;
+    const other = side === 'A' ? 'B' : 'A';
+    const rider = other+'06', archer = side+'05';
+    function trace(x, y, exposed) {
+      const s = create({scenario:'bend'});
+      put(s,archer,4,-3*sign);
+      put(s,side+'04',1,-8*sign);
+      put(s,side+'06',14,-10*sign);
+      ids(other).forEach((id,i) => put(s,id,-6 + i*2,24*sign));
+      put(s,rider,x,y*sign);
+      assert.equal(order(s,'advance','archer',side+'01'),true);
+      const decisions = [];
+      for (let i=0;i<10;i++) {
+        step(s,dt);
+        const own = s.units.filter(u => u.side === side);
+        assert.equal(own.some(u => visible(s,u,rider)),exposed);
+        const snapshot = {own, orders:s.events.filter(e =>
+          e.type === 'order' && e.issuer[0] === side)};
+        if (side === 'A') {
+          snapshot.sight = seen(s);
+          snapshot.intel = s.intel;
+        }
+        decisions.push(structuredClone(snapshot));
+      }
+      assert.equal(unit(s,archer).draw > 0, exposed);
+      return decisions;
+    }
+    const left = trace(3,3,false);
+    const right = trace(6,3,false);
+    assert.deepEqual(left,right);
+    assert.notDeepEqual(left,trace(8,-3,true));
+  });
+}
+
+test('C3 · yeni müşahidə alınana qədər gizli süvarinin yeri bilinmir', () => {
+  const variants = [[14,2],[15,3]].map(([x,y]) => {
+    const s = create({scenario:'bend'});
+    put(s,'B06',x,y);
+    run(s,1);
+    return s;
+  });
+  const [a,b] = variants;
+  assert.deepEqual(seen(a),ids('A'));
+  assert.deepEqual(seen(a),seen(b));
+  assert.deepEqual(a.intel,b.intel);
+  assert.equal(a.intel.seen.B06,undefined);
+  for (const s of variants) {
+    assert.ok(swap(s));
+    assert.ok(sight(s).has('B06'));
+    assert.equal(s.intel.road.viewer,'A05');
+    assert.equal(s.intel.road.t,1);
+    assert.equal(s.intel.road.x,unit(s,'B06').x);
+    assert.equal(s.intel.road.y,unit(s,'B06').y);
+  }
+  assert.notDeepEqual(a.intel.road,b.intel.road);
+});
+
+test('C3 · divar hədəfdən əvvəl gəlir, ölən dost artıq atışa mane olmur', () => {
+  const s = scene('bend');
+  const u = unit(s,'A05'), target = unit(s,'B03');
+  const ray = () => firstHit(s,u,target,u.id,0.045);
+  assert.equal(ray().target?.id,'A03');
+  kill(s,'A03');
+  assert.equal(ray().target?.id,'B03');
+  put(s,'A05',-1.95,-8.6);
+  assert.equal(visible(s,u,target),false);
+  assert.equal(ray().target,null);
+  near(ray().t,2.6/12.6);
+  swap(s);
+  assert.equal(s.intel.shield,null);
+  assert.equal(s.intel.seen.B03,undefined);
+});
+
+test('C3 · açıq yolda yalnız əmrlə qələbə, sərkərdə yerində qalır', () => {
+  const s = create({scenario:'open'});
+  const commander = unit(s,'A01');
+  assert.equal(s.intel.road?.viewer,commander.id);
+  run(s,1);
+  assert.ok(order(s,'advance','horse'));
+  assert.ok(order(s,'advance','foot'));
+  run(s,9);
+  assert.equal(unit(s,'A05').ammo,8);
+  assert.ok(order(s,'advance','archer'));
+  run(s,40);
+  assert.equal(s.result?.winner,'A');
+  assert.equal(s.owner,'A');
+  assert.equal(s.selected,'A01');
+  assert.deepEqual([commander.x,commander.y],[8.8,-8]);
+});
+
+for (const scenario of ['bend','open']) {
+  test(`C3 · ${scenario} gedişində A bir ox belə işlətmədən qalib gələ bilir`, () => {
+    const s = create({scenario});
+    if (scenario === 'bend') {
+      assert.equal(s.intel.road,null);
+      assert.ok(swap(s));
+      run(s,1);
+      assert.equal(s.intel.shield?.id,'A03');
+      assert.equal(s.intel.road?.viewer,'A05');
+      assert.ok(swap(s));
+      run(s,1);
+    } else run(s,2);
+    assert.equal(s.selected,'A01');
+    assert.ok(order(s,'advance','horse'));
+    assert.equal(unit(s,'A03').order,'hold');
+    run(s,4);
+    assert.ok(order(s,'advance','foot'));
+    run(s,2);
+    const route = scenario === 'bend'
+      ? [[1.1,1,0],[2.2,0,1]]
+      : [[2.2,0,1],[0.76,-1,1],[0.94,-1,0]];
+    for (const [t,dx,dy] of route) run(s,t,{dx,dy,attack:true});
+    run(s,30,{attack:true});
+    assert.equal(s.result?.winner,'A');
+    assert.equal(s.owner,'A');
+    assert.equal(unit(s,'A05').ammo,8);
+    assert.equal(s.ownershipChanges,1);
+  });
+}
+
+test('L1 · sürücüsüz at öz qatında qalır və aşağıdakı yolu kəsmir', () => {
+  for (const layer of [0,1]) {
+    const s = scene('bend');
+    put(s,'B06',0,0).layer = layer;
+    const archer = put(s,'A05',0,-2);
+    swap(s);
+    kill(s,'B06');
+    const horse = s.horses[0];
+    assert.equal(horse.layer,layer);
+    assert.equal(visiblePoint(s,horse.x,horse.y,horse.layer),layer === 0);
+    run(s,1.5,{dy:1});
+    assert.ok(layer ? archer.y > 1 : archer.y < 0);
+  }
+});
+
+test('L1 · bot başqa qatda qalan atdan yayınmaq üçün istiqamətini dəyişmir', () => {
+  function route(x,layer) {
+    const s = create({scenario:'bend'});
+    put(s,'B06',x,-7.3).layer = layer;
+    kill(s,'B06');
+    order(s,'advance','horse');
+    run(s,0.16);
+    const a = unit(s,'A06');
+    return [a.x,a.y,a.dir];
+  }
+  const clear = route(18,0);
+  assert.deepEqual(route(14,1),clear);
+  assert.notDeepEqual(route(14,0),clear);
+});
+
+// Sabit toxum uğursuz gedişi təkrarlamağa imkan verir. Bu, çətinlik və
+// insan davranışı haqqında ölçmə deyil. İstiqamət, əmr və seçim dəyişir.
+test('96 qarışıq gediş · saat, sursat, varis, görünüş, yaddaş və təkrar', () => {
+  let seed = 21947;
+  function random() {
+    seed = (Math.imul(seed,1664525) + 1013904223) >>> 0;
+    return seed / 4294967296;
+  }
+  for (const scenario of ['classic','open','bend']) {
+    const s = create({scenario});
+    for (let attempt = 0; attempt < 32; ++attempt) {
+      let time = 0, ammo = 16, input = {}, next = 0;
+      const old = s.id;
+      for (let i = 0; i <= 18000 && !s.result; ++i) {
+        if (i === next) {
+          next += Math.round(random()*125) + 3;
+          if (random() < 0.72) order(s, random() < 0.8 ? 'advance' : 'hold',
+            ['foot','all','horse','archer'][Math.floor(random()*4)]);
+          if (random() < 0.25) swap(s);
+          input = {dx: Math.round(random()*2) - 1, dy: Math.round(random()*1.5-0.25),
+            attack: random() < 0.66, block: random() < 0.1};
+        }
+        const prior = {...s.intel.seen};
+        step(s,dt,input);
+        assert.ok(s.t >= time && s.t <= 360 && s.zone.time >= 0 && s.zone.time <= 30);
+        time = s.t;
+        assert.equal(s.units.length,12);
+        assert.equal(s.units.filter(u => u.mounted && u.hp > 0).length + s.horses.length,4);
+        let remaining = 0;
+        for (const u of s.units) {
+          assert.ok(Number.isFinite(u.x + u.y + u.dir + u.hp + u.ammo));
+          assert.ok(u.hp >= 0 && u.hp <= u.maxHp && u.ammo >= 0 && u.ammo <= 8);
+          remaining += u.ammo;
+        }
+        assert.ok(remaining <= ammo && remaining + s.arrows.length <= 16);
+        ammo = remaining;
+        for (const side of ['A','B']) {
+          const live = s.units.filter(u => u.side === side && u.hp > 0);
+          const expected = live.map(u => u.id).sort()[0] ?? null;
+          assert.equal(s.commanders[side],expected);
+        }
+        assert.ok(s.result || unit(s,s.selected)?.hp > 0);
+        assert.ok(s.ownershipChanges <= 1);
+        if (scenario === 'classic' || s.result) continue;
+        const current = sight(s);
+        for (const u of s.units) {
+          assert.equal(current.has(u.id),visible(s,s.selected,u));
+          if (u.side === 'A') continue;
+          const note = s.intel.seen[u.id];
+          if (current.has(u.id)) {
+            assert.equal(note?.viewer,s.selected);
+            assert.equal(note?.t,s.t);
+            assert.equal(note?.x,u.x);
+            assert.equal(note?.y,u.y);
+          } else assert.deepEqual(note,prior[u.id]);
+        }
+      }
+      assert.ok(s.result, `${scenario} · ${attempt+1}`);
+      assert.equal(s.events.filter(e => e.type === 'result').length,1);
+      assert.ok(restart(s,old));
+      assert.equal(restart(s,old),false);
+      assert.deepEqual(s,{...create({scenario}),id:old+1});
+    }
+  }
+});

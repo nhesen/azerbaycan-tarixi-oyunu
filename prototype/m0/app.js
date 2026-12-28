@@ -7,6 +7,11 @@
   const commands = [...document.querySelectorAll('[data-order]')];
   const roles = ['', 'Atlı sərkərdə','Piyada','Piyada','Piyada','Oxçu','Süvari'];
   const names = {all:'Bütün dəstələr',foot:'Piyadalar',horse:'Süvari',archer:'Oxçu'};
+  const scenarios = {
+    classic:{title:'Qala qapısı',hint:'Hər iki ordunu görə bilərsən. Dəstələri qapıdan və sağdakı yoldan meydana göndər.'},
+    open:{title:'Açıq yol',hint:'Sərkərdənin mövqeyindən geniş yolu yoxla. Yalnız gördüyün rəqiblər xəritədə görünəcək.'},
+    bend:{title:'Dar döngə',hint:'Divar sərkərdənin qarşısını kəsir. Tab ilə oxçuya keç, gördüklərinə əsasən əmri dəyiş.'}
+  };
   const keys = new Set(), mouse = {left:false,right:false,x:0,y:0};
   const s = Battle.create(), view={w:0,h:0,x:0,y:0,scale:1,time:0};
   const unit = id => s.units.find(u=>u.id===id);
@@ -17,6 +22,34 @@
   let mode='welcome', group='all', overview=false, flashUntil=0, accumulator=0;
   let previous=0, roundForReset=s.id, lastHud=-1, snap=true, pulse=false;
   let cameraTarget=null;
+  let notes=[], orders=0, swaps=0, learnedRoad=false, learnedShield=false;
+  function logNote(note,t=s.t){
+    const stamp=clock(Math.floor(t));
+    if(notes.length>0 && notes.at(-1).note===note && notes.at(-1).stamp===stamp)return;
+    notes.push({note,stamp});
+    if(notes.length>7)notes.shift();
+  }
+  function observe(){
+    const {road,shield}=s.intel;
+    if(road && !learnedRoad){
+      learnedRoad=true;
+      logNote(road.viewer+' süvarini yolda gördü',road.t);
+    }
+    if(shield && !learnedShield){
+      learnedShield=true;
+      logNote(shield.id+' oxçunun atış xəttini kəsdi',shield.t);
+    }
+  }
+  function beginLog(){
+    notes=[]; orders=swaps=0; learnedRoad=learnedShield=false;
+    logNote(scenarios[s.scenario].title+' · Başlanğıc');
+    observe();
+  }
+  function review(){
+    const rows=notes.map(e=>e.stamp+'   '+e.note);
+    set('timeline',rows.join('\n'));
+    set('totals',orders+' əmr   ·   '+swaps+' keçid   ·   '+(8-unit('A05').ammo)+' ox sərf edildi');
+  }
   const fixed=.02;
   function fit(){
     const dpr=Math.min(devicePixelRatio||1,2);
@@ -34,14 +67,44 @@
     keys.clear(); mouse.left=mouse.right=mouseAim=pulse=pointerPulse=false;
     Battle.cancel(s); accumulator=0;
   }
+  function pick(id){
+    if(mode!=='welcome' || !scenarios[id])return;
+    const fresh=Battle.create({scenario:id});
+    const battleId=s.id;
+    for(const key of Object.keys(s)) delete s[key];
+    Object.assign(s,fresh,{id:battleId,paused:true});
+    for(const option of Object.keys(scenarios)){
+      $(option).classList.toggle('active',option===id);
+      $(option).setAttribute('aria-pressed',String(option===id));
+    }
+    set('explain',scenarios[id].hint);
+    snap=true;
+  }
+  function menu(){
+    if(mode!=='pause' && mode!=='end')return;
+    const scenario=s.scenario;
+    if(!Battle.restart(s,roundForReset))return;
+    group='all';overview=false;panel('welcome');pick(scenario);
+  }
   function panel(next){
+    if(next==='play' && mode==='welcome')beginLog();
     mode=next;
     s.paused=mode!=='play';
     clear();
     $('cover').hidden=mode==='play';
+    $('summary').hidden=mode!=='end';
     $('hud').hidden=mode!=='play';
     $('guide').hidden=mode==='end';
     $('reset').hidden=mode!=='pause';
+    $('scenarios').hidden=mode!=='welcome';
+    $('home').hidden=mode==='welcome'||mode==='play';
+    if(mode==='welcome'){
+      set('topic','BAKI   /   BƏDİİ DÖYÜŞ');
+      set('title','Qala qapısı');
+      $('brief').innerHTML='Meydanı <b>30 saniyə</b> tək saxla və ya rəqibin bütün döyüşçülərini sıradan çıxar.';
+      $('go').innerHTML='Döyüşə başla <span>→</span>';
+      set('foot','6-ya 6   ·   Yerli rəqib   ·   6 dəqiqə');
+    }
     if(mode==='play'){
       document.activeElement?.blur();
       if(!s.t)flash('1–4 ilə dəstə seç. E ilə irəli göndər.');
@@ -58,6 +121,7 @@
       set('foot','Esc ilə döyüşə qayıt');
     }else if(mode==='end'){
       const {winner,reason}=s.result;
+      review();
       set('topic','DÖYÜŞ '+s.id+'   /   '+clock(Math.floor(s.t)));
       set('title',winner==='A'?'Qələbə':winner==='B'?'Məğlubiyyət':'Heç-heçə');
       const who=winner==='A'?'Sənin ordun':'Rəqib';
@@ -71,7 +135,7 @@
   }
   function reset(){
     if(!['pause','end'].includes(mode) || !Battle.restart(s,roundForReset))return;
-    overview=false; snap=true; group='all'; panel('play');
+    overview=false; snap=true; group='all'; beginLog();panel('play');
   }
   function start(){
     if(mode==='end')return reset();
@@ -82,6 +146,8 @@
     const success=Battle.swap(s);
     if(success){
       clear(); snap=true; overview=false;
+      swaps++; logNote('İdarə '+s.selected+' döyüşçüsünə keçdi');
+      observe();
       flash(s.selected===s.commanders.A?'Komandirə qayıtdın':'Oxçu · Yayı gər və burax');
     } else if(s.commanders.A===s.selected && s.selected==='A05'){
       flash('Komandir sənsən. Kamera yerində qalır.');
@@ -90,7 +156,8 @@
   }
   function issue(cmd){
     if(Battle.order(s,cmd,group)){
-      flash(names[group]+' · '+(cmd==='hold'?'Mövqeyi saxla':'İrəlilə'));
+      const title=names[group]+' · '+(cmd==='hold'?'Mövqeyi saxla':'İrəlilə');
+      orders++; logNote(title); flash(title);
     } else flash(count('A')===1?'Əmr alacaq başqa döyüşçü qalmayıb.':'Bu dəstədə əmr alacaq döyüşçü yoxdur.');
     updateHud();
   }
@@ -101,7 +168,24 @@
     if(!u || mode!=='play')return;
     set('round','DÖYÜŞ '+String(s.id).padStart(2,'0'));
     set('clock',clock(Math.ceil(Math.max(0,360-s.t)-1e-7)));
-    set('ally',String(count('A'))); set('enemy',String(count('B')));
+    set('ally',String(count('A')));
+    const restricted=s.scenario==='open'||s.scenario==='bend';
+    $('observations').hidden=!restricted;
+    if(restricted){
+      const visible=Battle.sight(s);
+      set('enemyTitle','Görünən rəqib');
+      set('enemy',String([...visible].filter(id=>id.startsWith('B')).length));
+      set('mission',scenarios[s.scenario].title);
+      const road=s.intel.road, shield=s.intel.shield;
+      const stamp=e=>clock(Math.floor(e.t));
+      set('road',road?stamp(road)+' · Yolda süvari göründü':'Geniş yolu yoxla');
+      set('clue',shield?stamp(shield)+' · '+shield.id+' atış xəttini kəsdi':
+        !road && u.id!== 'A05'?'Tab ilə oxçunun mövqeyindən bax.':
+        road?'3 ilə süvarini seç. Q ilə saxla, E ilə irəli göndər.':'Qapı və sağ yolu müşahidə et.');
+    }else {
+      set('enemyTitle','Rəqib'); set('enemy',String(count('B')));
+    }
+    // Meydanın sahibi və vaxtı hər iki ordu üçün açıq məlumatdır.
     set('status',s.zone.contested?'Meydan uğrunda mübarizə':s.zone.side==='A'?'Meydan səndədir':s.zone.side==='B'?'Meydan rəqibdədir':'Meydan boşdur');
     set('hold',s.zone.side?s.zone.time.toFixed(1).replace('.',',')+' / 30 s':'');
     $('progress').style.width=(s.zone.time/30*100)+'%';
@@ -122,6 +206,8 @@
     if(count('A')===1)set('tip','Başqa döyüşçü qalmayıb');
     if(s.t>=flashUntil)$('notice').style.opacity=0;
   }
+  for(const id of Object.keys(scenarios))$(id).onclick=()=>pick(id);
+  $('home').onclick=menu;
   $('go').onclick=start;
   $('reset').onclick=reset;
   $('pause').onclick=()=>panel('pause');
@@ -177,6 +263,8 @@
     mouseAim=mouse.left||pointerPulse; pulse=pointerPulse=false;
     const before=s.commanders.A;
     Battle.step(s,fixed,input);
+    observe();
+    if(before!==s.commanders.A && s.commanders.A)logNote('Yeni komandir · '+s.commanders.A);
     if(s.result)panel('end');
     else {
       if(u.id!==s.selected){clear();snap=true;flash('İdarə komandirə keçdi · '+s.commanders.A);}
@@ -200,6 +288,12 @@
     if(mode==='welcome'){
       scale=Math.max(view.w/76,view.h/38);
       x=1-view.w*.184/scale; y=-.7;
+    }else if(!overview && u && s.scenario!=='classic' && s.t<9 && u.y<0 && u.y>-11 && u.x<11 && u.x>-7){
+      // Fit the entire road and gate into the tactical opening without reading
+      // the location of any concealed enemy.
+      scale=Math.min(49,view.w/31,view.h/22);
+      x=4.7; y=-2.3;
+
     }else if(!overview && u){
       scale=Math.min(54,Math.max(14,Math.min(view.h/22,view.w/32)))*(u.n===5?1.18:1);
       x=Math.max(u.x-view.w*.26/scale,Math.min(u.x+view.w*.26/scale,Math.min(10,Math.max(2,u.x*.65+1))));
@@ -214,5 +308,6 @@
   fit();
   addEventListener('resize',fit);
   panel('welcome');
+  pick('classic');
   requestAnimationFrame(frame);
 })();

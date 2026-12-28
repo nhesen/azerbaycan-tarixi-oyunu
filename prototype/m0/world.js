@@ -344,7 +344,7 @@
     for(const b of [-1,1])oval(1.28,b*.19,.059,.043,edge);
     c.restore();
   }
-  function actor(u,s,t,zoom) {
+  function actor(u,s,t) {
     if(u.hp<=0)return;
     const cloth=palette[u.side],active=s.selected===u.id;
     const rider=u.mounted??(u.n===1||u.n===6);
@@ -422,10 +422,19 @@
     if(captain)path(ink,.044,[.08,0,-.21,-.12,-.58,-.09,-.77,.05,-.21,.09],'#ffd884');
     if(u.hit>0)oval(0,0,.43,.47,'#fff8e499');
     c.restore();
-    // Keep health visible independently of the bearing.
-    c.save();c.translate(u.x,-u.y-z-(rider?1.63:1.27));
-    const bar=Math.max(captain?1.22:.84,12/zoom),h=Math.max(.14,2.7/zoom);
-    rect(-bar/2-.04,-.04,bar+.08,h+.08,'#171b20e8');
+  }
+  // Health comes last, so that a nearer horse or sword cannot hide it.
+  function health(u,s,zoom) {
+    const captain=s.commanders[u.side]===u.id, active=s.selected===u.id;
+    const rider=u.mounted??(u.n===1||u.n===6);
+    const cloth=palette[u.side];
+    c.save();c.translate(u.x,-u.y-(rider?2.9:2.02));
+    const bar=Math.max(captain?1.22:.84,10/zoom),h=Math.max(.14,2.7/zoom);
+    const border=Math.max(.04,.95/zoom);
+    if(active) {
+      rect(-bar/2-2*border,-2*border,bar+4*border,h+4*border,'#effff8');
+    }
+    rect(-bar/2-border,-border,bar+2*border,h+2*border,'#101924');
     rect(-bar/2,0,bar*Math.min(1,u.hp/u.maxHp),h,cloth[0]);
     if(captain){
       const k=Math.max(.15,2.3/zoom);
@@ -434,14 +443,68 @@
     }
     c.restore();
   }
+  // Only this projection is passed to the tactical drawing functions. An
+  // unseen unit cannot cause a gate cutaway or shorten the archer's guide.
+  // The plaza timer is a public objective in all three modes.
+  function observed(s) {
+    const seen=Battle.sight(s);
+    const point=p=>Battle.visiblePoint(s,p.x,p.y,p.layer??0);
+    return {
+      selected:s.selected,commanders:s.commanders,zone:s.zone,result:s.result,
+      units:s.units.filter(u=>seen.has(u.id)),
+      horses:s.horses.filter(point),arrows:s.arrows.filter(point)
+    };
+  }
+  // Emit rays on both sides of each corner so that even the narrowest
+  // part of the opening stays accurately aligned. The cache is independent
+  // of enemies, map zoom, view position and frame rate.
+  let fieldCache=null;
+  function visibilityPolygon(viewer) {
+    if(!viewer)return [];
+    const {x,y}=viewer, radius=Battle.sightRadius;
+    if(fieldCache?.x===x && fieldCache.y===y && fieldCache.radius===radius)
+      return fieldCache.points;
+    const angles=[];
+    for(let n=0;n<180;n++)angles.push(TAU*n/180);
+    for(const [l,b,r,t] of Battle.sightWalls) {
+      for(const u of [l,r])for(const v of [b,t]){
+        const angle=Math.atan2(v-y,u-x);
+        for(const shift of [-.00001,0,.00001])angles.push((angle+shift+TAU)%TAU);
+      }
+    }
+    const points=[];
+    for(const a of angles.sort((a,b)=>a-b)){
+      const dx=Math.cos(a)*radius,dy=Math.sin(a)*radius;
+      const f=Math.min(1,Battle.wallHit(viewer,{x:x+dx,y:y+dy}));
+      points.push(x+dx*f,-y-dy*f);
+    }
+    fieldCache={x,y,radius,points};
+    return points;
+  }
+  function contour(points,offset=0) {
+    if(!points.length)return;
+    c.moveTo(points[0],points[1]+offset);
+    for(let i=2;i<points.length;i+=2)c.lineTo(points[i],points[i+1]+offset);
+    c.closePath();
+  }
+  function shade(points,zoom) {
+    c.save();
+    c.beginPath();c.rect(-8,-30,28,56);c.clip();
+    c.beginPath();c.rect(-40,-60,88,120);contour(points);
+    c.fillStyle='#10293e78'; c.fill('evenodd');
+    c.beginPath();contour(points);
+    c.strokeStyle='#b7eee76b';c.lineWidth=Math.max(.044,1/zoom);c.stroke();
+    c.restore();
+  }
   // A snapshot of the first contact along the current aim. This does not
   // predict future motion or claim that a hit will bypass a raised shield.
-  function sight(s,zoom) {
+  function sight(s,zoom,tactical) {
     const u=s.units.find(unit=>unit.id===s.selected);
     const rules=globalThis.Battle;
     if(!u || u.hp<=0 || u.n!==5 || !u.ammo || u.block || s.result ||
        u.cool>0 || !rules?.firstHit)return;
-    const len=u.draw ? rules.arrowRange(u.draw) : 6;
+    const range=u.draw ? rules.arrowRange(u.draw) : 6;
+    const len=tactical?Math.min(range,rules.sightRadius):range;
     const dx=Math.cos(u.dir)*len,dy=Math.sin(u.dir)*len;
     const {t,target}=rules.firstHit(s,u,{x:u.x+dx,y:u.y+dy},u.id,.045);
     const blocked=t<=1 && (!target || u.side===target.side);
@@ -468,7 +531,7 @@
     let gate=0,short=0;
     for(const u of s.units.concat(s.horses)){
       if(u.hp<=0)continue;
-      gate=Math.max(gate,Math.min(1,(u.y+2.6)*.85,(7-u.y)*.6,9.4-Math.abs(u.x)));
+      gate=Math.max(gate,Math.min(1,(u.y+2.6)*.85,(5.65-u.y)*.36,9.4-Math.abs(u.x)));
       short=Math.max(short,Math.min(1,u.y+6.5,-u.y-1.8,2.4-Math.abs(u.x+1.875)));
     }
     function floorPlan(x,y,w,h){
@@ -492,10 +555,14 @@
     }
     c.restore();
   }
-  function draw(ctx,s,v) {
+  function draw(ctx,state,v) {
     if(!city)city=bake();
     c=ctx;
-    const timer=v.time??s.t;
+    const tactical=state.scenario==='open'||state.scenario==='bend';
+    const s=tactical?observed(state):state;
+    const viewer=s.units.find(u=>u.id===s.selected);
+    const polyline=tactical?visibilityPolygon(viewer):null;
+    const timer=v.time??state.t;
     c.save();
     c.lineCap='round';c.lineJoin='round';
     rect(0,0,v.w,v.h,'#202a2a');
@@ -504,17 +571,28 @@
 
     c.drawImage(city,-36,-56,84,112);
     cutaway(s);
+    if(tactical)shade(polyline,v.scale);
     control(s,timer);
     for(const [side,sign] of [['A',1],['B',-1]]){
       const y=sign>0?21:-23;
-      for(const x of [-6.9,18.8])banner(x,y,3.1,palette[side],timer);
+      for(const x of [-6.9,18.8]){
+        if(tactical && side!==viewer?.side && !Battle.visiblePoint(state,x,-y))continue;
+        banner(x,y,3.1,palette[side],timer);
+      }
     }
     for(const h of s.horses) {
       c.save();c.translate(h.x,-h.y);horse(h,1.21,palette[h.side]||palette.A,0);c.restore();
     }
-    const sorted=s.units.slice().sort((a,b)=>b.y-a.y);
-    for(const u of sorted)actor(u,s,timer,v.scale);
-    sight(s,v.scale);
+    const sorted=s.units.filter(u=>u.hp>0).sort((a,b)=>b.y-a.y);
+    for(const u of sorted)if(u!==viewer)actor(u,s,timer);
+    if(viewer)actor(viewer,s,timer);
+    c.save();
+    // Keep arrow trails and guidance inside the battlefield at shaft height.
+    c.beginPath();c.rect(-8,-30-.78,28,56);c.clip();
+    sight(s,v.scale,tactical);
+    if(tactical){
+      c.beginPath();contour(polyline,-.78);c.clip();
+    }
     for(const a of s.arrows) {
       c.save();c.translate(a.x,-a.y-.78);
       c.rotate(-Math.atan2(a.vy,a.vx));
@@ -522,6 +600,9 @@
       line('#fff8c8',.034,-1.8,0,-.58,0);
       poly('#15212a',.12,0,-.16,-.084,-.16,.084);c.restore();
     }
+    c.restore();
+    for(const u of sorted)if(u!==viewer)health(u,s,v.scale);
+    if(viewer && viewer.hp>0)health(viewer,s,v.scale);
     c.restore();
   }
   globalThis.World=Object.freeze({draw,project,unproject});

@@ -38,3 +38,17 @@ node --test tests.js ui-tests.js
 - `tests.js` qaydaları və bütöv qarşılaşmaları yoxlayır. `ui-tests.js` yığılmış HTML-in skriptlərini sadələşdirilmiş DOM mühitində işlədir. Canlı brauzer və cihaz ayrıca sınanmalıdır.
 
 Bu, taktikanı yuxarıdan görünüşdə yoxlayan ilkin sınaqdır. Hədəf PC mühərriki üzrə qərar açıqdır. [Qərarlar](../../docs/decisions/M0.md) · [M0 yoxlaması](../../docs/qa/M0_QA_Decision_v1.md) · [Sınaq nəticələri və davam](DAVAM.md)
+
+## Taktiki vəziyyətlər
+
+Başlanğıc ekranında üç seçim var. Esc ilə fasilə verib ssenarilərə qayıtmaq və ya eyni vəziyyəti yenidən başlatmaq olar.
+
+| Ssenari | Oyunçunun gördüyü məlumat |
+| --- | --- |
+| Qala qapısı | İlk təlim meydanında hər iki ordu görünür. |
+| Açıq yol | Geniş yoldakı süvari sərkərdənin görmə sahəsindədir. Oxçuya keçmədən də qərar verə bilərsən. |
+| Dar döngə | Qapının yanındakı divar sərkərdənin qarşısını kəsir. Tab ilə oxçuya keç. Sağ yolu və dostun qalxanının atış xəttinə təsirini yoxla. |
+
+Son iki ssenaridə xəritə yalnız seçilən döyüşçünün görə bildiyi rəqibləri göstərir. “Görünən rəqib” həmin andakı saydır. Meydanın vəziyyəti və saat açıqdır. Müşahidənin yanındakı vaxt hadisənin son görünmə anıdır. Komandirə qayıdanda gizli rəqibin sonrakı mövqeyi yenilənmir. Döyüşün sonunda son hadisələri, əmr və keçid sayını, sərf edilən oxları görəcəksən.
+
+`node --test render-tests.js` ilə ayrıca görüntü sınaqlarını işə salmaq olar. Mühitdə `@napi-rs/canvas` yoxdursa, bu qrup açıq şəkildə buraxılır. Oynamaq üçün həmin paket tələb edilmir.

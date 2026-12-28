@@ -15,9 +15,9 @@ kbd{font:600 12px/1.2 system-ui,Arial,sans-serif;border:1px solid #bdd8d04d;colo
 .panel{width:min(426px,88vw);margin:auto 0 auto clamp(32px,7vw,142px);padding:26px 0}
 .seal{display:flex;align-items:center;gap:15px;color:var(--gold);font-size:12px;font-weight:750;letter-spacing:.22em}
 .seal i{width:34px;height:1px;background:currentColor}
-#topic{color:var(--turq);font-size:12px;font-weight:700;letter-spacing:.19em;margin:clamp(28px,7vh,78px) 0 2px}
+#topic{color:var(--turq);font-size:12px;font-weight:700;letter-spacing:.19em;margin:clamp(18px,3.8vh,50px) 0 2px}
 h1{font:normal clamp(46px,5.6vw,92px)/1.13 Georgia,'Times New Roman',serif;letter-spacing:-.045em;margin:0 0 18px}
-#brief{font-size:clamp(16px,1.25vw,20px);line-height:1.54;color:#e7e7d9;margin:0 0 26px;max-width:370px}
+#brief{font-size:clamp(16px,1.25vw,20px);line-height:1.54;color:#e7e7d9;margin:0 0 18px;max-width:370px}
 #brief b{color:var(--gold)}
 #guide{border-top:1px solid var(--edge);padding:15px 0;border-bottom:1px solid var(--edge);max-width:355px}
 #guide>div{display:flex;align-items:center;padding:4px 0;min-height:30px}
@@ -67,3 +67,23 @@ h1{font:normal clamp(46px,5.6vw,92px)/1.13 Georgia,'Times New Roman',serif;lette
 @media(max-width:950px){.team{width:135px;gap:6px;font-size:12px}.tools{right:7px}.tools kbd{display:none}.player,.swapBox{padding:8px}.tag{display:none}.bottom{gap:4px}.player .body{min-width:110px}.actions button{padding:5px}.swapBox small{display:none}.actions button,.swapBox button{font-size:12px}.team b{font-size:16px}}
 @media(max-width:700px){#cover{background:#08181fc9}.panel{margin:auto;padding:22px 0}.teamName,.flag{display:none}.team{width:auto}.tools{top:76px}.tools button{font-size:11px}.bottom{display:grid;grid-template-columns:1fr 1fr;align-items:stretch;bottom:4px}.actions{grid-column:span 2;grid-row:2}.swapBox{justify-content:center}.player strong{font-size:13px}.bottom kbd{font-size:10px}.team.left,.team.right{padding:10px 18px}#zone{top:123px}.actions button{padding:6px 4px}#guide span{font-size:12px}}
 @media(max-height:680px){.panel{padding:14px 0}#topic{margin:14px 0 0}h1{font-size:50px;margin-bottom:6px}#guide{padding:6px 0}#guide>div{padding:2px 0;min-height:24px}#buttons{margin-top:16px}#brief{margin-bottom:12px;font-size:16px}#foot{margin-top:8px}}
+
+#scenarios{max-width:355px;margin:0 0 18px}
+#scenarios>div{display:flex;gap:5px}
+#scenarios button{flex:1;padding:9px 7px;font-size:14px}
+#explain{font-size:14px;line-height:1.5;margin:10px 0 0;color:#c3d5ce;min-height:3em}
+#home{margin-top:12px;font-size:14px;background:transparent;color:var(--soft);border:0;padding:6px 0;text-decoration:underline;text-underline-offset:4px}
+#home:hover{color:var(--paper);outline:0}
+#observations{position:absolute;top:21px;left:20px;width:min(248px,25vw);padding:13px 15px 14px;border-radius:4px;background:var(--shade);border:1px solid var(--edge);border-left:3px solid var(--gold);font-size:14px}
+#observations small{display:block;letter-spacing:.14em;color:var(--gold);font-weight:650;text-transform:uppercase}
+#observations strong{display:block;margin:5px 0 2px}
+#clue{font-size:13px;color:#d1ddd9}
+@media(max-width:1030px){#observations{top:85px;left:10px;font-size:12px;width:210px;padding:10px}#clue{font-size:12px}}
+@media(max-width:700px){#observations{top:6px;left:5px;width:calc(100% - 10px);padding:4px 8px;text-align:center}#observations small{display:none}#observations strong{display:inline;margin-right:6px}#hud:has(#observations:not([hidden])) .top{top:65px}#hud:has(#observations:not([hidden])) .tools{top:72px}#hud:has(#observations:not([hidden])) #zone{top:134px}.tools button{font-size:10px;padding:7px 5px}}
+@media(max-height:720px){#scenarios{margin-bottom:8px}#scenarios button{padding:6px}#explain{font-size:13px;min-height:2.6em;margin-top:4px}#guide{padding:5px 0}#guide>div{padding:2px;min-height:22px}#topic{margin-top:12px}#buttons{margin-top:12px}}
+
+#summary{max-width:366px;border-top:1px solid var(--edge);padding:12px 0}
+#summary h2{font-size:16px;font-weight:600;color:var(--gold);margin:0 0 10px}
+#timeline{font-size:14px;color:var(--paper);white-space:pre-line;font-variant-numeric:tabular-nums;line-height:1.75;margin:0}
+#totals{margin:12px 0 0;color:var(--turq);font-size:14px}
+@media(min-width:950px){#enemyTitle{font-size:13px}}

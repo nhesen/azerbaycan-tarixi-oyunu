@@ -3,6 +3,8 @@
   "use strict";
   const EPS = 1e-8;
   const walls = [[-8,-1,-1.6,1], [1.6,-1,8,1], [-3,-6,-.75,-5]];
+  const sightWalls = Object.freeze(walls.map(w=>Object.freeze(w)));
+  const sightRadius = 22;
   const court = [-5,5,5,13];
   const startA = [[-4,-18],[-1,-13],[0,-13],[1,-13],[2,-16],[14,-15]];
   const startB = [[-4,25],[1,20],[0,20],[-1,20],[-2,22],[14,21]];
@@ -19,10 +21,17 @@
     if (s.events.length>48) s.events.shift();
   };
 
-  function create({bots=true}={}) {
+  // C3 variants share the same formation. Only the player's commander
+  // moves between the two perspectives. Both roads and the plaza stay fixed.
+  function create({bots=true,scenario='classic'}={}) {
+    if (scenario!=='open' && scenario!=='bend') scenario='classic';
+    const formationA=scenario==='classic'?startA:[
+      scenario==='bend'?[-5.8,-3]:[8.8,-8],[-4,-3],[0,-4],[4,-3],[-.15,-8.6],[14,-9]
+    ];
+    const formationB=scenario==='classic'?startB:[startB[0],startB[1],[0,4],startB[3],startB[4],[14,2]];
     const units = [];
     for (const side of ['A','B']) {
-      (side==='A'?startA:startB).forEach(([x,y],i) => {
+      (side==='A'?formationA:formationB).forEach(([x,y],i) => {
         const n = i+1, mounted = n===1 || n===6;
         const maxHp = [140,94,94,94,78,112][i];
         units.push({id:side+'0'+n,side,n,x,y,mounted,r:mounted ? .61 : .39,
@@ -30,15 +39,18 @@
           order:'hold',ammo:n===5?8:0,draw:0,block:false,attack:0,hit:0,cool:0});
       });
     }
-    return {id:1,t:0,paused:false,bots,units,selected:'A01',commanders:{A:'A01',B:'B01'},
+    const s={id:1,t:0,paused:false,bots,scenario,units,
+      intel:{road:null,shield:null,seen:{}},selected:'A01',commanders:{A:'A01',B:'B01'},
       zone:{side:null,time:0,contested:false},arrows:[],horses:[],owner:'B',result:null,
       events:[],serial:0,ownershipChanges:0,planStarted:false};
+    observe(s);
+    return s;
   }
 
   // A restart always uses the original scenario, not the territory from a past battle.
   function restart(s,expectedId) {
     if (expectedId!==s.id) return false;
-    Object.assign(s,create({bots:s.bots}),{id:expectedId+1});
+    Object.assign(s,create({bots:s.bots,scenario:s.scenario}),{id:expectedId+1});
     return true;
   }
 
@@ -56,6 +68,7 @@
     s.selected=next;
     cancel(s);
     event(s,'swap',{id:next});
+    observe(s);
     return true;
   }
 
@@ -93,6 +106,49 @@
       if (t) first=Math.min(first,t[0]);
     }
     return first;
+  }
+
+  // Observation and physical contact are different. A shield may interrupt
+  // an arrow even while the target's head is visible above it. The camera,
+  // allied scouts and the minimap never extend a player's own sight.
+  function canSeePoint(observer,p) {
+    return !!live(observer) && (observer.layer||0)===(p.layer||0)
+      && distance(observer,p)<=sightRadius+EPS && wallHit(observer,p)===Infinity;
+  }
+
+  function visiblePoint(s,x,y,layer=0) {
+    return canSeePoint(unit(s,s.selected),{x,y,layer});
+  }
+
+  function visible(s,viewer,target) {
+    const from=typeof viewer==='string'?unit(s,viewer):viewer;
+    const to=typeof target==='string'?unit(s,target):target;
+    return !!(live(from) && live(to) && (from.side===to.side || canSeePoint(from,to)));
+  }
+
+  function sight(s) {
+    const from=unit(s,s.selected);
+    return new Set(s.units.filter(u=>visible(s,from,u)).map(u=>u.id));
+  }
+
+  // This is the player's last observation, never a reference to mutable
+  // enemy state. Bots only use their own local perception and cannot read it.
+  function observe(s) {
+    if (s.scenario==='classic') return;
+    const from=unit(s,s.selected);
+    if (!live(from) || from.side!=='A') return;
+    const sensed=sight(s);
+    for (const u of s.units) {
+      if (u.side===from.side || !sensed.has(u.id)) continue;
+      const note={x:u.x,y:u.y,t:s.t,viewer:from.id};
+      s.intel.seen[u.id]=note;
+      if (u.id==='B06' && contains(u,[8,-22,20,23])) s.intel.road={...note};
+      if (from.n===5 && u.id==='B03') {
+        const hit=firstHit({units:s.units.filter(v=>sensed.has(v.id))},from,u,from.id,.045).target;
+        if (hit && hit.side===from.side && hit.n>=2 && hit.n<=4)
+          s.intel.shield={id:hit.id,t:s.t,viewer:from.id};
+      }
+    }
   }
 
   // Use the first intersection, not the distance to an object's centre.
@@ -133,7 +189,7 @@
     for (const u of s.units) {
       if (live(u) || u.fallen) continue;
       u.fallen=true; u.draw=0; u.block=false;
-      if (u.mounted) s.horses.push({x:u.x,y:u.y,dir:u.dir,id:u.id,side:u.side});
+      if (u.mounted) s.horses.push({x:u.x,y:u.y,dir:u.dir,id:u.id,side:u.side,layer:u.layer});
       event(s,'loss',{id:u.id});
     }
     for (const side of ['A','B']) {
@@ -200,6 +256,7 @@
     }
     if (frame.cancel) cancel(s);
     zoneUpdate(s,dt,s.units.filter(inZone));
+    observe(s);
     verdict(s);
   }
 
@@ -241,6 +298,7 @@
     if (x < -8+r || x > 20-r || y < -26+r || y > 30-r) return false;
     if (walls.some(w=>x>=w[0]-r && x<=w[2]+r && y>=w[1]-r && y<=w[3]+r)) return false;
     return !s.horses.some(h=>{
+      if ((h.layer||0)!==u.layer) return false;
       // QA §5.3. A centred loose horse leaves just 1 m on each side
       // in the 3.2 m gate. Require the passing clearance, not only body width.
       const narrow=Math.abs(h.x)<=1.6 && Math.abs(h.y)<=1;
@@ -274,7 +332,7 @@
     for (const v of s.units) {
       if (!live(v) || u.side===v.side || u.layer!==v.layer) continue;
       const d=distance(u,v);
-      if (d>range || wallHit(u,v)!==Infinity) continue;
+      if (d>range || !visible(s,u,v)) continue;
       enemy=v; range=d;
     }
     return enemy;
@@ -284,12 +342,18 @@
   function bot(s,u) {
     const bow=u.n===5 && u.ammo>0;
     const advancing=u.order==='advance' || (u.id===s.commanders.B && s.planStarted);
-    const threat=nearest(s,u,bow?19:advancing?6:2.7);
+    // In the tactical exercises the held A05 waits for the player's
+    // fire decision. A local defensive strike is still possible.
+    const guard=bow && u.side==='A' && !advancing && s.scenario!=='classic';
+    const threat=nearest(s,u,guard?1.65:bow?19:advancing?6:2.7);
     let goal=null, attack=false, block=false, aim;
     if (threat) {
       const d=distance(u,threat);
       aim=Math.atan2(threat.y-u.y,threat.x-u.x);
-      const clear=firstHit(s,u,threat,u.id,.06).target===threat;
+      // Forecast only through this fighter's knowledge. Physical contacts
+      // in combat() still use every body, including unexpected obstructions.
+      const perceived=s.scenario==='classic'?s:{units:s.units.filter(v=>visible(s,u,v))};
+      const clear=firstHit(perceived,u,threat,u.id,.06).target===threat;
       if (bow && d>2 && clear) {
         attack=u.draw<.72;
       } else if (d<=reach(u) && clear) {
@@ -315,8 +379,9 @@
       let ang=Math.atan2(point.y-u.y,point.x-u.x);
       // Slide around a grounded rider's mount instead of pushing through it.
       for (const h of s.horses) {
+        if ((h.layer||0)!==u.layer) continue;
         const span=distance(u,h);
-        if (span>u.r+1.6) continue;
+        if (span>u.r+1.6 || (s.scenario!=='classic' && !canSeePoint(u,h))) continue;
         const delta=Math.atan2(h.y-u.y,h.x-u.x)-ang;
         if(Math.cos(delta)>0 && Math.abs(Math.sin(delta))*span<u.r+.8)
           ang+=(Math.sin(delta)>=0?-1:1)*1.14;
@@ -421,7 +486,7 @@
   }
 
   function tick(s,dt,input) {
-    if (s.bots && !s.planStarted && s.t>=2.2) {
+    if (s.bots && !s.planStarted && s.t>=(s.scenario==='classic'?2.2:8)) {
       s.planStarted=true;
       order(s,'advance','all',s.commanders.B);
     }
@@ -446,5 +511,6 @@
     }
   }
 
-  globalThis.Battle={create,step,settle,order,swap,cancel,restart,inZone,firstHit,arrowRange};
+  globalThis.Battle={create,step,settle,order,swap,cancel,restart,inZone,firstHit,arrowRange,
+    visible,sight,visiblePoint,sightRadius,sightWalls,wallHit};
 })();
