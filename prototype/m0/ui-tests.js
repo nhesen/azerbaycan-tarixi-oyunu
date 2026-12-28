@@ -384,3 +384,83 @@ test('QA-102 · həmin addımda atıcının itkisi oxu kəsir, daha gec itki sah
     assert.equal(s.arrows.filter(a=>a.owner==='A05').length,late?1:0);
   }
 });
+
+test('QA-101 · Tab və göstərici itkisi sabit addımın vaxtını silmir',()=>{
+  for(const interval of [16,39]){
+    for(const action of ['Tab','pointercancel','none']){
+      const {el,tick,tap,s}=host();
+      el('go').onclick();
+      for(let i=0;i<21;i++){
+        if(i && action==='Tab')tap('Tab');
+        if(i && action==='pointercancel'){
+          el('field').pointerdown({button:0,pointerId:i,clientX:10,clientY:10});
+          el('field').pointercancel({pointerId:i});
+        }
+        tick(interval);
+      }
+      assert.equal(s.selected,'A01');
+      assert.equal(s.t,interval===16?.32:.8);
+    }
+  }
+});
+
+test('QA-114 · addım həddində eyni vaxt, həddən əvvəl sıfır addım',()=>{
+  for(const [count,ms,expected] of [[1,19.999,0],[1,80,.08],[4,20,.08],
+    [10,100,1],[50,20,1],[1,1000,1],[130,16,2.08]]){
+    const {tick,el,s,tap}=host();
+    el('go').onclick();
+    for(let i=1;i<=count;i++){
+      if(count===130 && i%13===0)tap('Tab');
+      tick(ms);
+    }
+    assert.equal(s.t,expected);
+  }
+});
+
+test('QA-101/110 · məcburi keçid həmin kadrda canı göstərir və qalan vaxtı saxlayır',()=>{
+  for(const frames of [[900],Array(45).fill(20),[100,800]]){
+    const g=host();
+    g.el('bend').onclick();g.el('go').onclick();g.tick(0);
+    g.tap('KeyQ');g.tap('Tab');g.press('KeyW');
+    for(let i=0;i<6;i++)g.tick(800);
+    assert.equal(g.s.t,4.8);assert.equal(g.s.selected,'A05');
+    for(const delta of frames){
+      g.tick(delta);
+      if(g.s.selected==='A01'){
+        const u=g.s.units.find(x=>x.id==='A01');
+        assert.equal(g.el('unitTag').textContent,'A01');
+        assert.equal(g.el('stats').textContent,u.hp+' / '+u.maxHp);
+      }
+    }
+    assert.equal(g.s.t,5.7);assert.equal(g.s.selected,'A01');
+  }
+});
+
+test('QA-104 · P və Esc davam edir, təkrarlanan düymə və fasilə vaxtı sayılmır',()=>{
+  const {tick,tap,event,s,el}=host();
+  el('go').onclick();
+  for(const code of ['KeyP','Escape']){
+    tick(16);tap(code);const t=s.t;
+    event('keydown',{code,repeat:true,preventDefault(){}});
+    tick(500);assert.equal(s.t,t);assert.equal(s.paused,true);
+    tap(code);tick(4);
+    assert.equal(s.paused,false);
+    assert.equal(s.t,t+.02);
+  }
+  tick(16);tap('KeyP');el('reset').onclick();tick(4);
+  assert.equal(s.t,0);
+});
+
+test('QA-107 · ekrandakı vaxt həqiqi nəzarəti qabaqlamır',()=>{
+  const {tick,el,s,tap}=host();
+  el('go').onclick();s.bots=false;
+  Object.assign(s.units[1],{x:0,y:9});
+  tick(20);
+  s.zone.time=29.96;
+  tap('KeyM');
+  assert.equal(el('hold').textContent,'29,9 / 30 s');
+  assert.equal(s.result,null);
+  tick(40);
+  assert.equal(s.result?.reason,'control');
+  assert.equal(s.zone.time,30);
+});

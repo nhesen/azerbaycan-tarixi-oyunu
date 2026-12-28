@@ -53,3 +53,13 @@
 **Yoxlama.** Təmiz qovluqda `node check.js` və `node check.js --release` 187/187, buraxılan 0. Chromium 141-də buraxılış və Tab arasında 0 və 20 ms olanda hər iki halda 7 ox qaldı, 1 ox uçdu. Basılı halda keçid, blok, fasilə və eyni addımda atıcının itkisi 8/0, gec itki 7/1 verdi. Komandir itiriləndə A02 səlahiyyəti aldı, A05-in bir oxu uçdu. Sol və sağ düymələr birlikdə, qəfil tutma itkisi və ondan sonrakı adi klik ayrıca sınandı. Səhifə xətası olmadı.
 
 **Qalan iş.** Girişin təmizlənməsi zamanı itən saat qalığı, panelin gec yenilənməsi və taymerin yuvarlaqlaşdırılması ayrıca düzəliş tələb edir.
+
+## 29 dekabr · QA-101, QA-104, QA-107, QA-110, QA-114 · Vaxt və idarəetmə
+
+**Əsas.** `m0-game 23ad30b` və `m0-night 3b9165e`. Dəyişənlər `app.js`, `ui-tests.js` və bu qeyd.
+
+**Problem.** Təkrarlanan Tab keçidində, seçilmiş oxçunun itkisində və P ilə davamda vaxt itirdi. Yuvarlaqlaşdırma 80 ms-də üç addım emal edir, 29,96 s-də isə 30,0 göstərirdi. Beş yeni sınağın beşi də əvvəlcə uğursuz oldu.
+
+**Düzəliş.** Toplanmış vaxt yalnız yeni döyüşdə sıfırlanır. 20 ms həddində üzən nöqtə xətası üçün 0,0000000001 s dözümlülük var. 19,999 ms addım yaratmır. 80 ms və 4 × 20 ms eyni nəticəni verir. 130 × 16 ms-də hər 13-cü kadrda Tab ilə 2,08 s alınır. Məcburi keçiddə 900 ms və 45 × 20 ms eyni 5,70 s nəticəsini verir, panel dərhal A01-ə keçir. P və Esc fasiləni açıb bağlayır. Nəzarət vaxtı aşağıya doğru onda birə kəsilir. 29,96 s-də 29,9 görünür, rəqib daxil olarsa vaxt sıfırlanır.
+
+**Yoxlama.** Təmiz qovluqda `node check.js` və `node check.js --release` 207/207, buraxılan 0. Əlavə `qa-visual.test.js` dəstinin 5/6 sınağı keçdi, qalanı QA-109-dur. Chromium 141-də oxun buraxılması üçün doqquz nümunə və iki düzülüşün klaviatura gedişləri təkrarlandı, səhifə xətası olmadı. Növbəti iş bərabər təmasda sıra asılılığı və əmr panelidir.
