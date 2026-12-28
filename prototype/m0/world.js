@@ -92,7 +92,15 @@
     const pales=['#ccb690','#cbaf84','#d4bc92','#dfc69a','#cdb78d','#c8b089'];
     paving(-2.8,-31,5.6,59,.52,pales);
     paving(-5.6,-13.6,11.2,9.2,.7,['#c8ab7d','#d9bf90','#ccaf80','#d0b98b']);
-    for(const x of [-3.08,2.8,-8,19.77]) paving(x,-30,.28,56,.75,['#f2d9a4','#d1b686','#ebcb94']);
+    for(const x of [-3.08,2.8,-8,19.77]){
+      // The road edge stones stop at the square, never cross its mosaic.
+      c.save();
+      if(Math.abs(x)<4){
+        c.beginPath();c.rect(x,-31,.28,17.4);c.rect(x,-4.4,.28,31);c.clip();
+      }
+      paving(x,-30,.28,56,.75,['#f2d9a4','#d1b686','#ebcb94']);
+      c.restore();
+    }
     for(const x of [12,15.7]) {
       for(let i=0;i<4;i++) {
         const k=x+i*.12;
@@ -110,16 +118,107 @@
       const x=-12+rnd()*35,y=-34+rnd()*64,size=.023+rnd()**4*.105;
       rect(x,y,size*1.5,size,pick(['#70442126','#ffefd138','#4b271821']));
     }
-    // Interlocking eight-point stone medallion on the control square.
-    c.save(); c.translate(0,-9);
-    for(const r of [2.89,2.72,1.74,1.16,.88])oval(0,0,r,r,null,'#78573583',.045);
-    for(let i=0;i<8;i++){
-      c.rotate(TAU/8);
-      path('#8463378a',.05,[0,-2.71,.67,-1.65,0,-.89,-.67,-1.65],'#e4c99191');
-      star(0,-1.78,.26,'#947143c7');
+    // Dry grasses and compressed wheel ruts distinguish the open cavalry
+    // lane from the paved approach. These marks never track live actors.
+    function verge(){
+      let seed=309;
+      const next=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
+      c.save();
+      c.beginPath();c.rect(-8,-30,28,56);c.clip();
+      const roadTone=gradient(7.6,0,19.8,0,'#6e773810','#8a8d3a49','#a3754274',
+        '#d2985667','#edd0934d','#c081496b','#858e4847','#94984d12');
+      rect(7.6,-30,12.2,56,roadTone);
+      // A dispersed stony shoulder, with no raised curb or false barrier.
+      for(let i=0;i<980;i++){
+        const v=next()*56-30;
+        const u=(i%2?10.76:16.96)+Math.sin(v*.4)*.36+(next()-.5)*1.4;
+        const d=.017+.098*next()**3;
+        oval(u+.033,v+.021,d*1.36,d*.74,'#56392448');
+        oval(u,v,d*1.14,d*.71,i%3?'#caab79':'#988457');
+        line('#fff2af6e',.028,u-.58*d,v-.3*d,u+.18*d,v-.37*d);
+      }
+      for(let i=0;i<122;i++){
+        const y=next()*55-30;
+        const edge=[-3.48,3.4,9.3,18.1][i%4],x=edge+(next()-.5)*.91;
+        if(Math.abs(x)<6&&y>-14&&y<1.6)continue;
+        const size=.28+.93*next();
+        glow(x,y,size,size*.68,'#64703257');
+        for(let j=0;j<10;j++){
+          const u=x+(next()-.5)*size,v=y+(next()-.5)*size*.76;
+          const h=size*(.08+next()*.19);
+          oval(u+h*.48,v+.045,h*.74,h*.29,'#492b1738');
+          for(const k of [-1,0,1]){
+            const end=u+k*h*.63;
+            poly(k===0?'#a6a44a':k===1?'#646b32':'#83883c',
+              u-.04,v,end,v-h*(.65+.52*next()),u+.041,v);
+          }
+          if(i%6===0&&j%2===0){
+            oval(u,v-h,.055,.047,i%12?'#b04f2a':'#fee28e');
+            oval(u-.013,v-h-.011,.024,.021,'#ffe8a0');
+          }
+        }
+      }
+      // Warm light catches the lane centre while cool foliage shadows
+      // frame the play field. Nothing here depends on a moving entity.
+      rect(-8,-30,28,56,gradient(-8,0,20,0,'#272f423d','#3648560f','#eed77b12','#ffdb860c','#2f344b3c'));
+      c.restore();
     }
-    star(0,0,.84,'#9d7648');star(0,0,.57,'#f8dfa8');c.restore();
-
+    verge();
+    // Quiet, mineral-toned inlays on the square. The bright zone boundary,
+    // control progress and the banner remain independent dynamic overlays.
+    function mosaic(){
+      c.save();c.translate(0,-9);
+      const umber='#73533787',cream='#ead6a9',lapis='#4557576d';
+      const stroke=(w,h,size,ink)=>{
+        c.lineWidth=size;c.strokeStyle=ink;c.strokeRect(-w,-h,w*2,h*2);
+      };
+      stroke(5.35,4.35,.22,'#8c64373f');
+      stroke(5.45,4.45,.05,'#f6e0ac');
+      stroke(5.23,4.23,.036,umber);
+      for(let i=0;i<4;i++){
+        const w=i%2?4:5,v=i%2?5.34:4.34;
+        for(let j=-w;j<=w;j+=.5){
+          poly('#e9cea6ce',j-.199,v,j,v-.106,j+.199,v,j,v+.106);
+        }
+        c.rotate(Math.PI/2);
+      }
+      // Small recessed panels are quadrants of the same star lattice.
+      for(const side of [-1,1]){
+        c.save();c.scale(side,1);
+        for(const v of [-2.97,2.97]){
+          const u=4.02;
+          poly(umber,u-.62,v,u,v-.62,u+.62,v,u,v+.62);
+          poly(cream,u-.54,v,u,v-.54,u+.54,v,u,v+.54);
+          poly('#95683b91',u-.342,v,u,v-.342,u+.342,v,u,v+.342);
+          poly(cream,u-.165,v,u,v-.165,u+.165,v,u,v+.165);
+        }
+        c.restore();
+      }
+      oval(0,0,2.91,2.91,'#b69b7396',umber,.05);
+      oval(0,0,2.84,2.84,null,'#f6dda7b0',.071);
+      oval(0,0,2.73,2.73,'#b39769b0',umber,.052);
+      // Each kite is paired with an interlocking eight-point rosette.
+      for(let i=0;i<8;i++){
+        c.rotate(TAU/8);
+        path(umber,.049,[0,-2.72,.683,-1.65,0,-.83,-.683,-1.65,0,-2.72],cream);
+        path('#786548b3',.034,[0,-2.44,.498,-1.65,0,-1.03,-.498,-1.65,0,-2.44],lapis);
+        star(0,-1.74,.291,'#f1d5a4');star(0,-1.74,.13,'#966d44');
+        c.save();c.rotate(TAU/16);
+        poly('#f0c47ea6',0,-2.64,.343,-2.33,0,-1.84,-.343,-2.33);
+        line('#9264409a',.055,-.26,-2.32,0,-2.07,.26,-2.32);
+        c.restore();
+      }
+      oval(0,0,.97,.97,'#edcf96',umber,.044);
+      star(0,0,.92,'#785840');star(0,0,.67,'#edc686');star(0,0,.44,'#f7e6c0');
+      // Local wear softens the inlay and removes any glossy UI appearance.
+      for(let i=0;i<32;i++){
+        c.rotate(TAU/32);
+        line('#5c3a244a',.034,0,-2.87,0,-2.74);
+        line('#fff6c974',.04,.044,-2.87,.044,-2.74);
+      }
+      c.restore();
+    }
+    mosaic();
     // A low afternoon sun casts a single coherent shadow to the southeast.
     function wall(x,y,w,h,z,merlons) {
       const rise=z*.75,top=y-rise;
@@ -531,11 +630,48 @@
       }
     }
     function tree(x,y,r) {
+      const slender=Math.floor(Math.abs(y*3+x*2))%4===0;
+      if(x<0){
+        // Afternoon cast shadows from the western row reach the shoulder.
+        c.save();
+        c.beginPath();c.rect(-8,-30,7,24.6);c.rect(-8,1.3,7,24.7);c.clip();
+        c.translate(x+r*1.47,y+r*.61);
+        if(slender){c.rotate(.51);c.scale(r*1.27,r*.48);}
+        else c.scale(r,r*.77);
+        c.beginPath();
+        for(let i=0;i<31;i++){
+          const a=i*TAU/31, d=.92+Math.sin(i*2.71)*.107+Math.cos(i*3.93)*.096;
+          const u=d*Math.cos(a),v=d*Math.sin(a);
+          if(!i)c.moveTo(u,v);else c.lineTo(u,v);
+        }
+        c.closePath();c.fillStyle='#29323a35';c.fill();
+        for(let i=0;i<36;i++){
+          const a=i*TAU/36, d=.95+.11*Math.sin(i*2.58);
+          oval(Math.cos(a)*d,Math.sin(a)*d,.09,.095,'#2f382622');
+        }
+        c.restore();
+      }
       glow(x+r*.8,y+r*.65,r*1.45,r*1.4,'#24190ace');
       rect(x-.12,y-1,.24,1,'#483421');
       const colors=pick([['#213c2c','#445d32','#66793c','#93a150','#b2b960'],
         ['#283c2b','#3b572e','#617534','#87934a','#a1a359'],
         ['#424728','#6a6d29','#96913a','#b2a142','#d9bf53']]);
+      // Slender cypresses alternate with broader olive-green crowns. Use
+      // the same random stream for either silhouette so adjacent trees stay put.
+      if(slender){
+        poly('#112e28',x-r*.43,y-r*.41,x-r*.51,y-r*1.17,x,y-r*2.6,
+          x+r*.49,y-r*1.17,x+r*.29,y-r*.35,x,y-r*.14);
+        for(let i=0;i<140;i++){
+          const a=rnd(),b=rnd(),d=rnd(),shine=rnd();
+          const u=(a-.5)*(.13+.91*Math.sin(b*2.73)), v=.44+b*2.09;
+          const size=r*(.105+.17*d)*(1-.63*b);
+          const color=u>.2?'#1d3930':u>0?'#325138':shine>.56?'#718648':'#496637';
+          oval(x+u*r,y-v*r,size,size*1.31,color);
+          if(shine>.57)oval(x+u*r-size*.35,y-v*r-size*.51,size*.61,size*.62,
+            u>.05?'#57753e':'#9ca352');
+        }
+        return;
+      }
       for(let j=0;j<9;j++){
         const a=j*TAU/8,u=x+Math.cos(a)*r*.62,v=y-r+Math.sin(a)*r*.6;
         oval(u,v,r*.48,r*.48,colors[0]);
