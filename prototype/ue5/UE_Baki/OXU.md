@@ -2,13 +2,22 @@
 
 **U** şəhəri eyni Unreal prosesində açır. **F10** əsas menyuya qaytarır. Bakı piyada gəzinti üçündür. Döyüş qala həyətində qalır. Xəritəsiz əsas layihə **Enter**, **B** və **V** seçimlərini saxlayır.
 
-## Nə lazımdır
+## Windows-da ilk açılış
+
+1. [UE 5.8 və Visual Studio C++ mühitini](../BASLAT.md) hazırla. Unreal quraşdırmasında Templates və Python 3 olmalıdır. Proyekti qısa, yazıla bilən yerli NTFS yolunda saxla. Mühərrikdən əlavə ən azı 53 GB boş yer, üstəlik şeyder keşi üçün ehtiyat saxla.
+2. **Baki-Qos.cmd** faylını aç. Y seçdikdə GitHub-dan yoxlanılan mənbələr və [v1 tərtibatçı paketləri](https://github.com/orzazade/baku-drive/releases/tag/v1) alınır. 8 şəhər və 3 model hissəsi cəmi 19 585 259 520 baytdır. Hazır oyunun arxivi və treylerlər endirilmir. Hər hissənin ölçüsü və SHA-256 dəyəri [buraxılış siyahısı](packs.json) ilə tutuşdurulur. Şəbəkə kəsilərsə, əmri təkrarla. Uyğun hissələr .cache-city qovluğundan davam edir. Fayllar dəyişibsə yoxlamanı söndürmə.
+3. Skript şəhər və model məzmununu müvəqqəti qovluğa açır, tərtibatçı kodunu, UE şablonlarını, avtobus və metro fayllarını yoxlayır. Sonra **Runtime** qovluğundakı birləşdirilmiş layihəni yığmağa başlayır. Hazır Runtime varsa həmin layihəni açır. Köhnə nüsxəni yeniləmək üçün əvvəlcə onu başqa yerdə saxla. Bu repo ilə birlikdə paylaşma.
+4. Əsas menyuda **K** yerli xəritəni, **1–5** giriş məntəqəsini seçir. **U** ilə şəhərə keç. Qız qalası, Şirvanşahlar sarayı, Fəvvarələr meydanı, Filarmoniya və Olimpiya stadionunun yanında 400 metrədək məsafədə uyğun yol axtarılır. Yer tapılmasa standart başlanğıc qalır. **F10** menyuya qaytarır. **Enter** qala həyətində döyüşdür.
+
+**Sınaq vəziyyəti.** Quraşdırma axını sınaq arxivləri və orijinal mənbə kodu ilə yoxlanıb. Real 19,6 GB paket açılmayıb, mühərrikdə yığma və oyun sınağı gözləyir. Yığmadan sonra oyunu bağlayıb UE layihəsinin ilkin qovluğunda `python -B Tests/CityRun.py` işlət. Lazım olsa `--engine "D:\Epic Games\UE_5.8"` əlavə et. Sınaq yalnız işəsalmaya, ilk məntəqəyə, yer səthinə, nəqliyyat jurnallarına və qayıdışa baxır. Real görüntü, avtobusa və metroya minmə ayrıca yoxlanmalıdır.
+
+## Artıq hazır tərtibatçı xəritən varsa
 
 - [Baku Drive tərtibatçı mənbəyi](https://github.com/orzazade/baku-drive/tree/6a50df41aa42acbf262da17757cb0d3e80486e2b), həmin versiyaya uyğun və istifadəsinə hüququn olan tərtibatçı Content qovluğu, Python 3, UE 5.8 və [C++ mühiti](../BASLAT.md).
 - BakuDrive.uproject, Source, Config və Content eyni qovluqda olmalıdır. Content daxilində City/Baku.umap, sıfırdan başlayaraq ardıcıl City/Ground_*.umap, City/Data, Metro/Data, Night, Bike, VehicleTemplate, Input, Vehicles, Characters və VehicleTemplate/Blueprints/BP_VehicleAdvGameMode.uasset gözlənilir. Bütün asılılıqlar da yerində olmalıdır. Açıq kodun özü, Git LFS göstəricisi və hazır oyunun EXE faylı kifayət etmir.
-- Şəhərin tərtibatçı xəritəsi bu repoda yoxdur. Skript şəbəkədən heç nə endirmir. Musiqi və film qovluqlarını daxil etmə. Əlavə yerli nüsxə və mühərrikin yığma keşi üçün diskdə yer saxla.
+- Şəhərin tərtibatçı xəritəsi bu repoda yoxdur. Aşağıdakı adapter.py və connected.py şəbəkədən heç nə endirmir. Musiqi və film qovluqlarını daxil etmə. Əlavə yerli nüsxə və mühərrikin yığma keşi üçün diskdə yer saxla.
 
-## Windows-da hazırlıq
+## Əl ilə yerli hazırlıq
 
 Əsas layihənin QalaQapisi.uproject olan qovluğunda PowerShell aç. Nümunədəki yolu öz mənbə qovluğunla əvəz et. Birinci əmr yalnız kodu yoxlayır. İkinci əmr xəritəni yoxlayıb hər iki modulu ayrıca yerli qovluqda birləşdirir.
 
@@ -30,7 +39,7 @@ Baslat.cmd birləşdirilmiş layihəni yığır. Mac üçün Runtime daxilində 
 
 Mənbə qovluğuna yazılmır. Mövcud Runtime qovluğu da əvəz edilmir. Yeniləmədən əvvəl onu ayrı yerdə saxla. Runtime və müvəqqəti Combined qovluqlarını GitHub-a göndərmə.
 
-Skript 171 giriş faylını yoxlayır. Beş fayla tətbiq olunan düzəlişlər avtomobilləri süzgəcdən keçirmək və piyada başlamaq üçündür. Avtobus, metro və motosiklet saxlanır. Birləşmə zamanı BakuDrive.cpp əlavə oyun modulu kimi qeyd olunur. QalaQapisi əsas moduldur. Xəritə faylları olduğu kimi köçürülür. [Sınaqlar](../Tests/OXU.md) qovluq quruluşu, giriş faylları və filtri yoxlayır. Real şəhərin görüntüsü, keçid və avtomobillərin faktiki yoxluğu mühərrikdə təsdiqlənməyib.
+Skript 171 giriş faylını yoxlayır. Beş fayla tətbiq olunan düzəlişlər avtomobilləri süzgəcdən keçirmək və piyada başlamaq üçündür. Avtobus, metro və motosiklet saxlanır. Birləşmə zamanı BakuDrive.cpp əlavə oyun modulu kimi qeyd olunur. QalaQapisi əsas moduldur. Metro, işıq və gecə sistemi yalnız Bakı səviyyəsində başlayır. Birləşmiş nüsxədə bu üç mənbəyə ayrıca səviyyə yoxlaması əlavə edilir. Xəritə faylları olduğu kimi köçürülür. [Sınaqlar](../Tests/OXU.md) qovluq quruluşu, giriş faylları və filtri yoxlayır. Real şəhərin görüntüsü, keçid və avtomobillərin faktiki yoxluğu mühərrikdə təsdiqlənməyib.
 
 Baku Drive by orzazade, https://github.com/orzazade/baku-drive
 

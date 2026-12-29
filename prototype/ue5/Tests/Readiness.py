@@ -1,0 +1,139 @@
+"""Synthetic city sidecar checks. No art, real level, networking or editor."""
+import json
+from pathlib import Path
+import struct
+import sys
+from tempfile import TemporaryDirectory
+import unittest
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'UE_Baki'))
+from readiness import inspect_city
+
+
+def make_fixture(content):
+    """Create only minimal synthetic layout fixtures in the test's own temporary tree."""
+    marker = bytes.fromhex('c1832a9e') + b'TEST ONLY, NOT A REAL PACKAGE' * 6
+
+    def put(key, data):
+        path = content / key
+        path.parent.mkdir(parents=True, exist_ok=True)
+        with path.open('xb') as f:
+            f.write(data)
+
+    for name in ['City/Kits/Cars/CityBus', 'Metro/HeadCar', 'Metro/MiddleCar',
+                 'Night/M_Lamps', 'Bike/Rough', 'Metro/Paint/M_MetroSign', 'People/Test']:
+        put(name + '.uasset', marker)
+    points = struct.pack('<6f', 0, 0, 0, 50, 0, 0)
+    put('City/Data/traffic.bin', struct.pack('<4s6I2f', b'BTRF', 2, 1, 2, 1, 1, 1, 30, 2)
+        + struct.pack('<7i4f', 0, 2, 0, 1, 0, 1, 3, 10, 1, 0, 2)
+        + points + struct.pack('<ifi', 0, 1, 0))
+    put('City/Data/walks.bin', struct.pack('<4ifii', 1, 2, 0, 2, 1, -1, -1) + points)
+    put('City/Data/people.json', b'{"people":[{"name":"Test"}]}')
+    for name in ['map.png', 'city.json', 'map.json', 'FiraSans-Bold.ttf']:
+        put('City/Data/' + name, b'{}')
+    rail = {'points': [[0, 0, 0, 0], [30, 0, 0, 30]]}
+    train = {'HeadCar': {}, 'MiddleCar': {}}
+    put('Metro/Data/metro.json', json.dumps({
+        'stations': [{'at': [0, 0, 0], 'inside': {}}],
+        'lines': [{'name': 'X', 'there': rail, 'back': rail}],
+        'parts': train, 'train': {'cars': train},
+        'services': [{'name': 'X', 'loop': 10, 'trains': 1, 'tick': 0.1, 'places': [0, 1],
+                      'speeds': [1, 1], 'stops': [{'station': 0, 'way': 0}]}],
+    }).encode('ascii'))
+
+
+class Check(unittest.TestCase):
+    def setUp(self):
+        tmp = TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.content = Path(tmp.name) / 'Content'
+        make_fixture(self.content)
+        self.traffic = self.content / 'City/Data/traffic.bin'
+        self.metro = self.content / 'Metro/Data/metro.json'
+
+    def issue(self, key, kind='errors'):
+        report = inspect_city(self.content)
+        self.assertTrue(any(key in message for message in report[kind]), report)
+        if kind == 'warnings':
+            self.assertFalse(report['errors'])
+
+    def patch_traffic(self, field, value, kind='<i'):
+        data = bytearray(self.traffic.read_bytes())
+        struct.pack_into(kind, data, field, value)
+        self.traffic.write_bytes(data)
+        self.issue('traffic.bin')
+
+    def patch_service(self, **fields):
+        data = json.loads(self.metro.read_bytes())
+        data['services'][0].update(fields)
+        self.metro.write_text(json.dumps(data), encoding='utf-8')
+        self.issue('metro.json')
+
+    def test_complete(self):
+        self.assertEqual(inspect_city(self.content), {'errors': [], 'warnings': []})
+
+    def test_missing_bus(self):
+        (self.content / 'City/Kits/Cars/CityBus.uasset').unlink()
+        self.issue('CityBus')
+
+    def test_traffic_truncated(self):
+        self.traffic.write_bytes(self.traffic.read_bytes()[:-1])
+        self.issue('traffic.bin')
+
+    def test_traffic_version(self):
+        self.patch_traffic(4, 1)
+
+    def test_traffic_bad_segment(self):
+        self.patch_traffic(40, 3)
+
+    def test_traffic_lanes(self):
+        self.patch_traffic(60, 2)
+
+    def test_traffic_nan(self):
+        self.patch_traffic(80, float('nan'), '<f')
+
+    def test_traffic_link(self):
+        self.patch_traffic(104, -1)
+
+    def test_traffic_crossing(self):
+        self.patch_traffic(112, 1)
+
+    def test_absent_list(self):
+        self.metro.unlink()
+        self.issue('metro.json')
+
+    def test_truncated_json(self):
+        self.metro.write_bytes(b'{')
+        self.issue('metro.json')
+
+    def test_metro_mesh_pointer(self):
+        (self.content / 'Metro/HeadCar.uasset').write_bytes(b'version https://git-lfs.github.com/spec/v1')
+        self.issue('HeadCar')
+
+    def test_metro_stop(self):
+        self.patch_service(stops=[{'station': 1, 'way': 0}])
+
+    def test_metro_line(self):
+        self.patch_service(name='Y')
+
+    def test_metro_samples(self):
+        self.patch_service(speeds=[1])
+
+    def test_metro_clock(self):
+        self.patch_service(tick=0)
+
+    def test_optional_map(self):
+        (self.content / 'City/Data/map.png').unlink()
+        self.issue('map.png', 'warnings')
+
+    def test_optional_crowd(self):
+        (self.content / 'People/Test.uasset').unlink()
+        self.issue('people.json', 'warnings')
+
+    def test_optional_walks(self):
+        (self.content / 'City/Data/walks.bin').write_bytes(b'')
+        self.issue('walks.bin', 'warnings')
+
+
+if __name__ == '__main__':
+    unittest.main()

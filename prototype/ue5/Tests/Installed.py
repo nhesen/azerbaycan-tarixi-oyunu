@@ -1,0 +1,204 @@
+"""Offline installation tests. Run with a local, pinned developer checkout.
+
+All map files and engine templates are intentionally synthetic. The real HTTP
+client, archive downloads, Unreal Editor and game executable are never used.
+"""
+from contextlib import redirect_stdout
+import hashlib
+import io
+import json
+import os
+from pathlib import Path
+import shutil
+import sys
+import tempfile
+import unittest
+from unittest.mock import Mock, patch
+from Readiness import make_fixture
+
+PROJECT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(PROJECT / 'UE_Baki'))
+import install_city as city
+
+
+def marker(path):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(bytes.fromhex('c1832a9e') + b'LAYOUT TEST ONLY' * 10)
+
+
+def hashes(base):
+    return {p.relative_to(base): hashlib.sha256(p.read_bytes()).digest()
+            for p in base.rglob('*') if p.is_file()}
+
+
+class Install(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.source, _ = city.validate(REFERENCE)
+
+    def setUp(self):
+        area = tempfile.TemporaryDirectory()
+        self.addCleanup(area.cleanup)
+        self.project = Path(area.name) / 'Test Qala'
+        self.root = self.project / 'UE_Baki'
+        self.cache = self.root / '.cache-city'
+        self.output = self.root / 'Runtime'
+        self.pinned = self.cache / city.lock['commit']
+        self.cache.mkdir(parents=True)
+        (self.cache / 'keep').write_bytes(b'untouched')
+        self.engine = Path(area.name) / 'UE 5.8'
+        version = self.engine / 'Engine/Build/Build.version'
+        version.parent.mkdir(parents=True)
+        version.write_bytes(b'{"MajorVersion":5,"MinorVersion":8}')
+        layout = city.templates(self.engine, self.root / 'Absent')
+        for folder in layout.values():
+            marker(folder / 'Sample.uasset')
+        self.mode = layout['VehicleTemplate'] / 'Blueprints/BP_VehicleAdvGameMode.uasset'
+        marker(self.mode)
+        self.engine_before = hashes(self.engine)
+        self.free = shutil.disk_usage(self.root)._replace(free=200 * city.GIB)
+        net = patch('urllib.request.urlopen', side_effect=self.local_file)
+        self.http = net.start()
+        self.addCleanup(net.stop)
+        self.install = Mock(side_effect=self.fixture)
+        self.bad_code = False
+
+    def local_file(self, url, **kwargs):
+        prefix = 'https://raw.githubusercontent.com/orzazade/baku-drive/' + city.lock['commit'] + '/unreal/'
+        self.assertTrue(url.startswith(prefix), url)
+        key = url[len(prefix):]
+        return io.BytesIO(b'wrong' if self.bad_code and key == 'BakuDrive.uproject' else self.source[key])
+
+    def fixture(self, cache, dev):
+        self.assertEqual(cache, self.cache)
+        self.stage = dev / 'unreal/Content'
+        make_fixture(self.stage)
+        for level in ['Baku', 'Ground_0', 'Ground_1']:
+            marker(self.stage / 'City' / (level + '.umap'))
+        self.original = hashes(self.stage)
+
+    def prepare(self):
+        with patch.object(shutil, 'disk_usage', return_value=self.free), redirect_stdout(io.StringIO()):
+            return city.prepare(self.root, self.engine, self.cache, self.output, self.install)
+
+    def tearDown(self):
+        self.assertEqual((self.cache / 'keep').read_bytes(), b'untouched')
+        self.assertFalse(list(self.root.glob('CityTemp-*')))
+        self.assertFalse(list(self.root.glob('Combined-*')))
+
+    def test_no_space(self):
+        self.free = self.free._replace(free=0)
+        with self.assertRaises(OSError):
+            self.prepare()
+        self.http.assert_not_called()
+        self.install.assert_not_called()
+        self.assertFalse(self.output.exists())
+
+    def test_missing_engine_template(self):
+        self.mode.unlink()
+        with self.assertRaises(FileNotFoundError):
+            self.prepare()
+        self.http.assert_not_called()
+        self.install.assert_not_called()
+
+    def test_modified_source_response(self):
+        self.bad_code = True
+        with self.assertRaises(ValueError):
+            self.prepare()
+        self.install.assert_not_called()
+        self.assertFalse(self.pinned.exists())
+        self.assertFalse(self.output.exists())
+
+    def test_modified_cache(self):
+        city.mirror_files(self.pinned, self.source)
+        changed = self.pinned / 'BakuDrive.uproject'
+        changed.write_bytes(b'local edit')
+        with self.assertRaises(ValueError):
+            self.prepare()
+        self.http.assert_not_called()
+        self.install.assert_not_called()
+        self.assertEqual(changed.read_bytes(), b'local edit')
+
+    def test_bad_dependency(self):
+        self.stage_project()
+        def incomplete(cache, dev):
+            self.fixture(cache, dev)
+            (self.stage / 'Metro/Data/metro.json').write_bytes(b'{}')
+
+        self.install.side_effect = incomplete
+        with self.assertRaisesRegex(ValueError, 'metro.json'):
+            self.prepare()
+        self.assertFalse(self.stage.exists())
+        self.assertFalse(self.output.exists())
+
+    def stage_project(self):
+        # Use the real Qala configuration and code with tiny stand-ins for its large binary inputs.
+        for path in PROJECT.iterdir():
+            if path.is_file():
+                shutil.copyfile(path, self.project / path.name)
+        for directory in ('Config', 'Source', 'Notices', 'Atlas'):
+            if (PROJECT / directory).is_dir():
+                shutil.copytree(PROJECT / directory, self.project / directory)
+        (self.project / 'Tools').mkdir()
+        shutil.copyfile(PROJECT / 'Tools/Scenes.py', self.project / 'Tools/Scenes.py')
+        for actor in ('rider', 'enemy', 'horse'):
+            for suffix in ('.qgm', '.anim'):
+                marker(self.project / 'Content/Scene' / (actor + suffix))
+
+    def test_assembly(self):
+        self.stage_project()
+        # Fail after one link. A partial project must not survive, and the verified
+        # source cache must remain reusable without any more HTTP requests.
+        real_link = os.link
+        linked = []
+
+        def broken_link(src, dst, **kwargs):
+            if linked:
+                raise OSError('simulated link error')
+            real_link(src, dst, **kwargs)
+            linked.append(Path(dst))
+
+        with patch.object(os, 'link', side_effect=broken_link):
+            with self.assertRaisesRegex(OSError, 'simulated link error'):
+                self.prepare()
+        self.assertTrue(linked and not linked[0].exists())
+        self.assertFalse(self.output.exists())
+        self.assertFalse(self.stage.exists())
+        self.assertGreater(self.http.call_count, 0)
+        self.http.reset_mock()
+        pinned_before = hashes(self.pinned)
+        with patch.object(os, 'link', wraps=real_link) as links:
+            self.assertEqual(self.prepare(), 2)
+        self.http.assert_not_called()
+        self.assertGreaterEqual(links.call_count, len(self.original))
+        self.assertFalse(self.stage.exists())
+        self.assertEqual(hashes(self.engine), self.engine_before)
+        self.assertEqual(hashes(self.pinned), pinned_before)
+        result = self.output / 'Content'
+        for path, digest in self.original.items():
+            stored = result / path
+            self.assertEqual(hashlib.sha256(stored.read_bytes()).digest(), digest)
+            self.assertEqual(stored.stat().st_nlink, 1)
+        game = json.loads((self.output / 'QalaQapisi.uproject').read_bytes())
+        self.assertEqual([item['Name'] for item in game['Modules']], ['QalaQapisi', 'BakuDrive'])
+        self.assertTrue((self.output / 'Baslat.cmd').is_file())
+        self.assertTrue((result / 'Scene/rider.qgm').is_file())
+        self.assertTrue((result / 'Characters/Mannequins/Sample.uasset').is_file())
+        self.assertFalse(os.path.samefile(self.mode, result / 'VehicleTemplate/Blueprints' / self.mode.name))
+        with redirect_stdout(io.StringIO()):
+            city.check(self.output)
+        (self.output / 'LocalEdit').write_bytes(b'keep me')
+        prior = hashes(self.output)
+        with self.assertRaises(FileExistsError):
+            self.prepare()
+        self.assertEqual(hashes(self.output), prior)
+        (self.output / 'Qala.source').write_bytes(b'wrong source')
+        with self.assertRaises(ValueError):
+            city.check(self.output)
+
+
+if __name__ == '__main__':
+    REFERENCE = Path(sys.argv.pop(1)).resolve()
+    if (REFERENCE / 'unreal/BakuDrive.uproject').is_file():
+        REFERENCE /= 'unreal'
+    unittest.main()

@@ -5,6 +5,9 @@
 #include "Engine/Font.h"
 #include "Engine/GameViewportClient.h"
 #include "HAL/PlatformMisc.h"
+#include "HAL/PlatformProcess.h"
+#include "GameFramework/Character.h"
+#include "GameFramework/CharacterMovementComponent.h"
 #include "Kismet/GameplayStatics.h"
 #include "Misc/PackageName.h"
 #include "Modules/ModuleManager.h"
@@ -30,6 +33,19 @@ struct FQalaSession
     bool ShowInfo=true;
     bool Streaming=false;
     FString CityStatus;
+    int32 Site=1;
+    FString Location() const
+    {
+        const TCHAR* Names[]={TEXT("Qız qalası"),TEXT("Şirvanşahlar sarayı"),TEXT("Fəvvarələr meydanı"),TEXT("Filarmoniya"),TEXT("Olimpiya stadionu")};
+        return FString::Printf(TEXT("1–5   %d · %s"),Site,Names[Site-1]);
+    }
+    void Atlas()
+    {
+        if(Streaming){CityStatus=TEXT("Xəritəni öz kompüterində Atlas/Baki.html ilə aç.");return;}
+        const FString File=FPaths::ConvertRelativePathToFull(FPaths::ProjectDir()/TEXT("Atlas/Baki.html"));
+        if(!FPaths::FileExists(File)){CityStatus=TEXT("Atlas/Baki.html tapılmadı.");return;}
+        FPlatformProcess::LaunchFileInDefaultExternalApplication(*File);
+    }
     void OpenCity()
     {
         CityStatus=TEXT("Xəritə qoşulmayıb. UE_Baki/OXU.md faylına bax.");
@@ -46,7 +62,7 @@ struct FQalaSession
         // Its own native world subsystem supplies streaming, day/night, crowds and transit.
         CityStatus=TEXT("Bakı yüklənir. F10 ilə menyuya qayıt.");
         UGameplayStatics::OpenLevel(World,FName(TEXT("/Game/City/Baku")),true,
-            TEXT("game=/Game/VehicleTemplate/Blueprints/BP_VehicleAdvGameMode.BP_VehicleAdvGameMode_C"));
+            FString::Printf(TEXT("game=/Game/VehicleTemplate/Blueprints/BP_VehicleAdvGameMode.BP_VehicleAdvGameMode_C?QalaSite=%d"),Site));
     }
     bool InStreet() const {return Screen==EQalaView::Lane || Screen==EQalaView::Quarter;}
     bool Pressed(APlayerController& PC, const FKey& Key) const {return PC.WasInputKeyJustPressed(Key);}
@@ -163,6 +179,9 @@ struct FQalaSession
             return;
         }
         if(Screen==EQalaView::Title){
+            const FKey Keys[]={EKeys::One,EKeys::Two,EKeys::Three,EKeys::Four,EKeys::Five};
+            for(int32 i=0;i<5;++i)if(Hit(Keys[i])){Site=i+1;CityStatus.Reset();}
+            if(Hit(EKeys::K)){Atlas();return;}
             if(Hit(EKeys::U)){OpenCity();return;}
             if(Hit(EKeys::Enter))Reset(true);
             else if(Hit(EKeys::B)||Hit(EKeys::V)){Street(Hit(EKeys::V));return;}
@@ -267,6 +286,14 @@ void AQalaController::BeginPlay()
         UE_LOG(LogTemp,Error,TEXT("QALA_LOAD_FAILED. Check source files and materials."));
     }
     if(Session->View)SetViewTarget(Session->View);
+    if(FParse::Param(FCommandLine::Get(),TEXT("QalaCitySmoke"))){
+        if(!Ready || !FModuleManager::Get().IsModuleLoaded(FName(TEXT("BakuDrive")))){
+            UE_LOG(LogTemp,Error,TEXT("QALA_CITY_MISSING")); FPlatformMisc::RequestExit(false);
+        }else if(GetWorld()->URL.GetOption(TEXT("QalaReturned="),nullptr)){
+            UE_LOG(LogTemp,Display,TEXT("QALA_CITY_RETURN_OK")); FPlatformMisc::RequestExit(false);
+        }else {Session->OpenCity();}
+        return;
+    }
     if(FParse::Param(FCommandLine::Get(),TEXT("QalaSmoke"))){
         if(Ready && Session->Smoke()){UE_LOG(LogTemp,Display,TEXT("QALA_SMOKE_PASS"));}
         else {UE_LOG(LogTemp,Error,TEXT("QALA_SMOKE_FAILED"));}
@@ -318,12 +345,14 @@ void AQalaHUD::DrawHUD()
     }
     if(S.Screen==EQalaView::Title){
         const float Panel=W-530.f;
-        Rect(Panel,H-277,494,257,Ink);Rect(Panel,H-277,3,257,Gold);
-        Label(TEXT("BAKI     /     QALA MEYDANI"),Panel+28,H-255,.94f,Gold);
-        Label(TEXT("Qala qapısı"),Panel+28,H-224,2.65f,Paper);
-        Label(TEXT("ENTER      Döyüşə başla"),Panel+28,H-148,1.22f,Paper);
-        Label(TEXT("B               İçərişəhəri gəz"),Panel+28,H-109,1.04f,Soft);
-        Label(TEXT("V               OldCity küçəsi"),Panel+28,H-79,1.04f,Soft);
+        Rect(Panel,H-339,494,319,Ink);Rect(Panel,H-339,3,319,Gold);
+        Label(TEXT("BAKI     /     QALA MEYDANI"),Panel+28,H-317,.94f,Gold);
+        Label(TEXT("Qala qapısı"),Panel+28,H-286,2.65f,Paper);
+        Label(TEXT("ENTER      Döyüşə başla"),Panel+28,H-210,1.22f,Paper);
+        Label(TEXT("B               İçərişəhəri gəz"),Panel+28,H-171,1.04f,Soft);
+        Label(TEXT("V               OldCity küçəsi"),Panel+28,H-141,1.04f,Soft);
+        Label(TEXT("K               Bakı xəritəsi"),Panel+28,H-111,1.04f,Soft);
+        Label(S.Location(),Panel+28,H-79,.96f,Gold);
         Label(S.CityStatus.IsEmpty()?FString(TEXT("U               Bakı şəhəri   ·   F10 ilə geri qayıt")):S.CityStatus,Panel+28,H-48,.81f,Soft);
         return;
     }
@@ -397,8 +426,15 @@ void UQalaReturnSubsystem::Tick(float)
     UWorld* Active = GetWorld();
     if (!Active || !Active->IsGameWorld()) return;
     APlayerController* Owner=Active->GetFirstPlayerController();
-    if (!Owner || !Owner->IsLocalController() || !Owner->WasInputKeyJustPressed(EKeys::F10)) return;
+    if (!Owner || !Owner->IsLocalController()) return;
+    const bool Testing=FParse::Param(FCommandLine::Get(),TEXT("QalaCitySmoke"));
+    if (!Testing && !Owner->WasInputKeyJustPressed(EKeys::F10)) return;
     if (UGameplayStatics::GetCurrentLevelName(Active,true)!=TEXT("Baku"))return;
+    if (Testing) {
+        ACharacter* Walker=Cast<ACharacter>(Owner->GetPawn());
+        if(!Walker || !Walker->GetCharacterMovement()->IsMovingOnGround() || Active->GetTimeSeconds()<12.f)return;
+        UE_LOG(LogTemp,Display,TEXT("QALA_CITY_ON_GROUND"));
+    }
     UGameplayStatics::OpenLevel(Active,FName(TEXT("/Engine/Maps/Entry")),true,
-        TEXT("game=/Script/QalaQapisi.QalaGameMode"));
+        Testing ? TEXT("game=/Script/QalaQapisi.QalaGameMode?QalaReturned=1") : TEXT("game=/Script/QalaQapisi.QalaGameMode"));
 }

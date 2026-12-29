@@ -2,6 +2,7 @@
 from pathlib import Path
 import hashlib, tempfile, sys, json, shutil
 from unittest.mock import patch
+from Readiness import make_fixture
 
 project=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(project/'UE_Baki'))
@@ -29,6 +30,7 @@ with tempfile.TemporaryDirectory() as tmp:
     for folder in ['City/Data','Metro/Data','Night','Bike','VehicleTemplate','Input','Vehicles','Characters']:
         path=content/folder;path.mkdir(parents=True)
         (path/'test-only').write_bytes(b'directory lookup test only')
+    make_fixture(content)
     def marker(path):
         path.parent.mkdir(parents=True,exist_ok=True)
         path.write_bytes(bytes.fromhex('c1832a9e')+b'FILE LAYOUT TEST ONLY'*10)
@@ -72,7 +74,14 @@ with tempfile.TemporaryDirectory() as tmp:
     config=(target/'Config/DefaultEngine.ini').read_text()
     ok('GlobalDefaultGameMode=/Script/QalaQapisi.QalaGameMode' in config and 'GameDefaultMap=/Engine/Maps/Entry' in config,'start')
     ok('r.Shadow.Virtual.Enable=1' in config and '[CoreRedirects]' in config,'renderer')
-    ok(all((target/'Source/BakuDrive'/p.name).read_bytes()==p.read_bytes() for p in (project/'UE_Baki/visual').glob('*')),'visual sources')
+    guards={'BakuNight.cpp','BakuLight.cpp','BakuMetro.cpp'}
+    ok(all((target/'Source/BakuDrive'/p.name).read_bytes()==p.read_bytes() for p in (project/'UE_Baki/visual').glob('*') if p.name not in guards),'unchanged visual sources')
+    ok(all(b'UWorld::RemovePIEPrefix(' in (target/'Source/BakuDrive'/name).read_bytes() for name in guards),'environment isolation')
+    ok((target/'Source/BakuDrive/BakuNight.cpp').read_bytes().count(b'UWorld::RemovePIEPrefix(')==2,'night update isolation')
+    ok('-BakuNoRest' in (target/'Baslat-Brauzer.cmd').read_text(),'browser keeps city running')
+    ok((target/'Atlas/Baki.html').read_bytes()==(project/'Atlas/Baki.html').read_bytes(),'same offline map')
+    ok('QalaSite=' in (target/'Source/BakuDrive/BakuDrivePawn.cpp').read_text() and 'Help->RoadNear(QalaTarget' in (target/'Source/BakuDrive/BakuDrivePawn.cpp').read_text(),'walkable entry')
+
     controller=(target/'Source/QalaQapisi/QalaPlay.cpp').read_text()
     ok('CreateProc(' not in controller and 'FName(TEXT("/Game/City/Baku"))' in controller and 'FName(TEXT("/Engine/Maps/Entry"))' in controller and 'EKeys::F10' in controller,'same-process return')
     ok('PixelStreamingURL=' in controller and '&& !Streaming && World->GetGameViewport()' in controller,'browser focus guard')

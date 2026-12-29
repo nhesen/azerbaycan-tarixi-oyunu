@@ -1,0 +1,176 @@
+"""Offline checks for the city data used by the pinned Baku modules.
+
+These are checks of file layout and selected reader invariants, not an Unreal
+deserializer or a guarantee that the city loads. No downloads or writes.
+"""
+import json
+import math
+from pathlib import Path
+from struct import Struct
+
+TRAFFIC = Struct('<4s6I2f')
+PATH = Struct('<7i4f')
+WALK = Struct('<iifii')
+UE_TAG = bytes.fromhex('c1832a9e')
+
+
+def _header(path, size=128):
+    if path.is_symlink() or not path.is_file():
+        raise ValueError('fayl yoxdur və ya keçiddir')
+    with path.open('rb') as f:
+        start = f.read(size)
+    if not start or start.startswith(b'version https://git-lfs.github.com/spec/'):
+        raise ValueError('boş fayl və ya Git LFS göstəricisi')
+    return start
+
+
+def _package(path):
+    data = _header(path)
+    if len(data) < 128 or not data.startswith(UE_TAG):
+        raise ValueError('Unreal tərtibatçı paketi gözlənilir')
+
+
+def _json(path):
+    _header(path)
+    with path.open(encoding='utf-8-sig') as f:
+        obj = json.load(f)
+    if not isinstance(obj, dict):
+        raise ValueError('JSON obyekti gözlənilir')
+    return obj
+
+
+def _number(value):
+    return type(value) in (float, int) and math.isfinite(value)
+
+
+def _records(f, fmt, count):
+    while count:
+        batch = min(count, 4096)
+        data = f.read(fmt.size * batch)
+        if len(data) != fmt.size * batch:
+            raise ValueError('natamam məlumat')
+        yield from fmt.iter_unpack(data)
+        count -= batch
+
+
+def _traffic(path):
+    # UBakuTraffic::Read and the bus rank check in UBakuTraffic::Add.
+    raw = _header(path, TRAFFIC.size)
+    if len(raw) != TRAFFIC.size:
+        raise ValueError('trafik başlığı natamamdır')
+    magic, version, paths, points, nexts, clash, lanes, cycle, amber = TRAFFIC.unpack(raw)
+    if magic != b'BTRF' or version != 2:
+        raise ValueError('bu kod yalnız BTRF 2 oxuyur')
+    if path.stat().st_size != TRAFFIC.size + paths * PATH.size + points * 12 + nexts * 8 + clash * 4:
+        raise ValueError('trafik faylının ölçüsü yanlışdır')
+    if not (0 < lanes <= paths and math.isfinite(cycle) and cycle > 1 and math.isfinite(amber) and amber >= 0):
+        raise ValueError('yol və işıqfor göstəriciləri yanlışdır')
+    bus_lane = False
+    with path.open('rb') as f:
+        f.seek(TRAFFIC.size)
+        for i, row in enumerate(_records(f, PATH, paths)):
+            start, n, link, k, crossing, m, rank, speed, wait, shift, green = row
+            if (min(start, link, k, crossing, m) < 0 or n < 2 or start + n > points
+                    or link + k > nexts or crossing + m > clash or speed <= 0
+                    or not all(map(math.isfinite, (speed, wait, shift, green)))):
+                raise ValueError('yanlış yol qeydi ' + str(i))
+            bus_lane |= i < lanes and rank >= 3
+        if not bus_lane:
+            raise ValueError('avtobus üçün uyğun yol yoxdur')
+        for xyz in _records(f, Struct('<3f'), points):
+            if not all(abs(v) < 100000 for v in xyz):
+                raise ValueError('yol koordinatı yanlışdır')
+        for index, weight in _records(f, Struct('<if'), nexts):
+            if not 0 <= index < paths or not math.isfinite(weight):
+                raise ValueError('yol bağlantısı yanlışdır')
+        for (index,) in _records(f, Struct('<i'), clash):
+            if not 0 <= index < paths:
+                raise ValueError('kəsişmə indeksi yanlışdır')
+
+
+def _metro(path):
+    # FBakuMetroData::Read, FService::When and the stop indices used in MetroRide.
+    data = _json(path)
+    for key in ('stations', 'lines', 'services'):
+        if not isinstance(data.get(key), list) or not data[key]:
+            raise ValueError('metro siyahısı çatışmır — ' + key)
+    for name in ('HeadCar', 'MiddleCar'):
+        if not isinstance(data['parts'][name], dict) or not isinstance(data['train']['cars'][name], dict):
+            raise ValueError('vaqon məlumatı yanlışdır — ' + name)
+    for station in data['stations']:
+        if not isinstance(station['inside'], dict) or len(station['at']) < 3:
+            raise ValueError('stansiya məlumatı yanlışdır')
+    lines = {line['name']: line for line in data['lines']}
+    for service in data['services']:
+        route = lines[service['name']]
+        for side in ('there', 'back'):
+            points = route[side]['points']
+            if len(points) < 2 or any(not isinstance(p, list) or len(p) < 4 or
+                                      not all(map(_number, p[:4])) for p in points):
+                raise ValueError('metro xətti yanlışdır — ' + side)
+        if (any(not _number(service[k]) or service[k] <= 0 for k in ('trains', 'loop', 'tick'))
+                or not service['places'] or len(service['places']) != len(service['speeds'])
+                or not service['stops']):
+            raise ValueError('metro cədvəli yanlışdır')
+        for stop in service['stops']:
+            i = stop['station']
+            if type(i) is not int or not 0 <= i < len(data['stations']) or stop['way'] not in (0, 1):
+                raise ValueError('metro dayanacağı yanlışdır')
+
+
+def _walks(path):
+    head = Struct('<2i')
+    raw = _header(path, head.size)
+    if len(raw) != head.size:
+        raise ValueError('piyada məlumatı natamamdır')
+    num, total = head.unpack(raw)
+    if min(num, total) <= 0 or path.stat().st_size != head.size + num * WALK.size + total * 12:
+        raise ValueError('piyada məlumatının ölçüsü yanlışdır')
+    with path.open('rb') as f:
+        f.seek(head.size)
+        for first, n, busy, _, _ in _records(f, WALK, num):
+            if first < 0 or n < 2 or first + n > total or not math.isfinite(busy):
+                raise ValueError('piyada yolu yanlışdır')
+
+
+def _people(path):
+    people = _json(path)['people']
+    if not isinstance(people, list) or not people:
+        raise ValueError('piyada siyahısı boşdur')
+    names = {p['name'] for p in people if isinstance(p, dict)}
+    if not any(p.stem in names for p in (path.parents[2] / 'People').glob('*.uasset')):
+        raise ValueError('uyğun piyada modelləri yoxdur')
+
+
+def inspect_city(content: Path) -> dict:
+    """Check transit dependencies, reporting optional layers separately."""
+    content = Path(content)
+    result = {'errors': [], 'warnings': []}
+
+    def check(key, test, optional=False):
+        try:
+            test(content / key)
+        except (OSError, ValueError, TypeError, KeyError, IndexError, OverflowError, RecursionError) as exc:
+            result['warnings' if optional else 'errors'].append(f'{key} — {exc}')
+
+    check('City/Data/traffic.bin', _traffic)
+    check('City/Kits/Cars/CityBus.uasset', _package)
+    check('Metro/Data/metro.json', _metro)
+    for name in ('HeadCar', 'MiddleCar'):
+        check('Metro/' + name + '.uasset', _package)
+    check('City/Data/walks.bin', _walks, True)
+    check('City/Data/people.json', _people, True)
+    for name in ('city.json', 'map.json', 'map.png', 'FiraSans-Bold.ttf'):
+        check('City/Data/' + name, _header, True)
+    for path in ('Night/M_Lamps', 'Bike/Rough', 'Metro/Paint/M_MetroSign'):
+        check(path + '.uasset', _package, True)
+    return result
+
+
+if __name__ == '__main__':
+    import argparse
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('content', type=Path)
+    report = inspect_city(parser.parse_args().content)
+    print(json.dumps(report, ensure_ascii=False, indent=2))
+    raise SystemExit(1 if report['errors'] else 0)

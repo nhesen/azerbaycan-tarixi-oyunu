@@ -1,6 +1,7 @@
 """Compose the two local modules in an isolated user-owned development project."""
 from pathlib import Path
-import json, re, shutil
+import json, os, re, shutil
+from readiness import inspect_city
 from adapter import base, once, mirror_files, MOD, lock, validate, check_content
 
 def replace_ini(source, edits):
@@ -25,6 +26,17 @@ def compose_files(overlay, project):
         'IMPLEMENT_PRIMARY_GAME_MODULE( FDefaultGameModuleImpl, BakuDrive, "BakuDrive" );',
         'IMPLEMENT_GAME_MODULE(FDefaultGameModuleImpl, BakuDrive);').encode()
     # Keep the original module name used by serialized city classes, redirects and materials.
+    # Suppress the city's lighting clock and underground trains on the independent duel map.
+    for name,world in [('BakuMetro','World'),('BakuLight','City'),('BakuNight','City')]:
+        k=MOD+name+'.cpp'
+        body=out[k].decode('utf8')
+        anchor='Super::OnWorldBeginPlay('+world+');'
+        body=once(body,anchor,anchor+'\n\tif (UWorld::RemovePIEPrefix('+world+'.GetOutermost()->GetName()) != TEXT("/Game/City/Baku")) { return; }')
+        if name=='BakuNight':
+            body=once(body,'Super::Tick(Delta);','Super::Tick(Delta);\n\tif (UWorld::RemovePIEPrefix(GetWorld()->GetOutermost()->GetName()) != TEXT("/Game/City/Baku")) { return; }')
+        if '#include "Engine/World.h"' not in body:
+            body=once(body,'#include "'+name+'.h"','#include "'+name+'.h"\n#include "Engine/World.h"')
+        out[k]=body.encode('utf8')
     external=json.loads(overlay['BakuDrive.uproject'])
     game=json.loads((project/'QalaQapisi.uproject').read_bytes())
     if external['EngineAssociation']!=game['EngineAssociation']: raise ValueError('Incompatible editor versions')
@@ -95,7 +107,7 @@ def ground(content,vehicle=None):
         valid_package(path)
     return len(parts)
 
-def connect(source, target, project,engine=None):
+def connect(source, target, project,engine=None, *, private_stage=False):
     source=source.resolve()
     if (source/'unreal/BakuDrive.uproject').exists():source=source/'unreal'
     target=target.resolve()
@@ -108,7 +120,12 @@ def connect(source, target, project,engine=None):
     check_content(content,supplied)
     count=ground(content,supplied.get('VehicleTemplate'))
     if (content/'Qala').exists() or (content/'Scene').exists():raise ValueError('Content path collision')
-    folders=[(content,'Content'),(project/'Tools','Tools'),(project/'Notices','Notices')]
+    report=inspect_city(content)
+    if report['errors']:raise ValueError('\n'.join(report['errors']))
+    for item in report['warnings']:print('!',item)
+    if private_stage and (source.name!='unreal' or source.parent.name!='developer' or not source.parents[1].name.startswith('CityTemp-') or source.parents[2]!=target.parent):
+        raise ValueError('Only an isolated, temporary download may be linked')
+    folders=[(content,'Content'),(project/'Tools','Tools'),(project/'Notices','Notices'),(project/'Atlas','Atlas')]
     for name,path in supplied.items():
         folders.append((path,'Content/'+('Characters/Mannequins' if name=='Characters' else name)))
     for key in ['Plugins','Build']:
@@ -118,7 +135,7 @@ def connect(source, target, project,engine=None):
         if path.is_symlink():raise ValueError('Symlink '+str(path))
         for p in path.rglob('*'):
             if p.is_symlink():raise ValueError('Symlink '+str(p))
-            if p.is_file():total+=p.stat().st_size
+            if p.is_file() and not (private_stage and path==content):total+=p.stat().st_size
     if shutil.disk_usage(target.parent).free<total+8*1024**3:raise OSError('Insufficient space for private copy and build cache')
     import tempfile
     with tempfile.TemporaryDirectory(prefix='Combined-',dir=target.parent) as temp:
@@ -130,7 +147,9 @@ def connect(source, target, project,engine=None):
             if dest=='Content/VehicleTemplate':
                 # Engine's offroad example is not a dependency of the city's game mode.
                 ignore=shutil.ignore_patterns('OffroadCar')
-            shutil.copytree(path,staged/dest,ignore=ignore)
+            # A private installation has no source to preserve after successful assembly.
+            copy=os.link if private_stage and path==content else shutil.copy2
+            shutil.copytree(path,staged/dest,ignore=ignore,copy_function=copy)
         check_content(staged/'Content')
         # Omit only generated copies of the Qala environments. They regenerate on first run.
         scene=staged/'Content/Scene';scene.mkdir()
@@ -139,6 +158,7 @@ def connect(source, target, project,engine=None):
                 p=project/'Content/Scene'/(name+suffix)
                 shutil.copyfile(p,scene/p.name)
         if ground(staged/'Content')!=count:raise ValueError('Staging mismatch')
+        (staged/'Qala-check.json').write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding='utf-8')
         (staged/'Qala.source').write_text(lock['commit'],encoding='ascii')
         staged.rename(target)
     return count

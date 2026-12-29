@@ -6,7 +6,7 @@ Azərbaycan tarixindən ilham alan PC oyunu layihəsi. Oyunçu eyni döyüşdə 
 
 [Layihə və idarəetmə](prototype/ue5/README.md) · [İşəsalma](prototype/ue5/BASLAT.md) · [Bakı xəritəsi](prototype/ue5/UE_Baki/OXU.md) · [Yerli brauzer sınağı](prototype/ue5/Brauzer.md) · [Yoxlamalar](prototype/ue5/Tests/OXU.md)
 
-C++ prototipinin mənbəyində qala döyüşü, məhəllə və OldCity küçəsi var. Tam Bakı üçün ayrıca tərtibatçı xəritəsi tələb olunur. Unreal-da yığma və brauzer yayımı hələ təsdiqlənməyib.
+C++ prototipinin mənbəyində qala döyüşü, məhəllə və OldCity küçəsi var. [Oflayn Bakı xəritəsi](prototype/ue5/Atlas/ODbL.md) üçün Atlas/Baki.html faylını Chrome-da aç. Windows-da 3D şəhəri hazırlamaq üçün [Baki-Qos.cmd](prototype/ue5/Baki-Qos.cmd) rəsmi tərtibatçı mənbələrini və təxminən 19,6 GB əlavə məlumatı ala bilir. UE 5.8-də real şəhərin açılması və brauzer yayımı hələ sınaq gözləyir.
 
 [Modellərin Blender-də önbaxışı](prototype/ue5/Tests/Blender/Qala_Baki_UE_Data_Blender.jpg)
 

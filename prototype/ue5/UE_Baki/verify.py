@@ -30,6 +30,8 @@ assert 'SetActorHiddenInGame(true)' not in src('DrivePawn')
 assert 'GetMesh()->SetHiddenInGame(true, false)' in src('DrivePawn')
 assert 'PutOut(Hand, Safe, Facing, Facing)' in src('DrivePawn') and 'Traffic->Leave(' not in src('DrivePawn')
 assert 'SetTimer(FlipCheckTimer' not in src('DrivePawn') and 'SetTimer(SeaCheckTimer' not in src('DrivePawn')
+assert src('DrivePawn').index('Help->RoadNear(QalaTarget') < src('DrivePawn').index('Bike = GetWorld()->SpawnActor<ABakuBike>')
+assert 'QALA_SITE_FALLBACK' in src('DrivePawn')
 assert '->Enter(' not in src('Walker')
 for part in ['UBakuMetroRide::Offer','UBakuMetroRide::Use','UBakuMetroRide::Rescue','Car->OntoTheBike()', 'Car->GetStory()->Use']:
     assert part in src('Walker'),part

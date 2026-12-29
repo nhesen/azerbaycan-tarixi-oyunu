@@ -18,8 +18,20 @@ Yerli UE 5.8 mühitində Baslat.cmd --smoke və ya bash Baslat.command --smoke s
 ## Fayllar və keçid
 
 - python3 -B Tests/Archive.py üç səhnənin eyni məzmunla bərpasını, təkrar işi, çatışmayan və korlanmış hissələrin rəddini, yerli dəyişikliyin qorunmasını yoxlayır.
-- python3 -B Tests/Connected.py /yol/baku-drive əmri 32 yoxlamadan keçib. Tərtibatçı kodu və xəritə əvəzinə müvəqqəti sınaq faylları ilə işləyir. İki modul, bir əsas giriş, ilkin səviyyə, yerli UE şablonları, mənbənin qorunması, çatışmayan fayllar və yerli brauzer rejimində fokus şərti yoxlanır. Əlavə modulun qeydiyyatı adapterdəki beş filtr dəyişikliyindən sonra tətbiq edilir.
+- python3 -B Tests/Connected.py /yol/baku-drive əmri 37 yoxlamadan keçib. Tərtibatçı kodu və xəritə əvəzinə müvəqqəti sınaq faylları ilə işləyir. İki modul, bir əsas giriş, ilkin səviyyə, yerli UE şablonları, mənbənin qorunması, çatışmayan fayllar və yerli brauzer rejimində fokus şərti yoxlanır. Əlavə modulun qeydiyyatı adapterdəki beş filtr dəyişikliyindən sonra tətbiq edilir.
 - Real Pixel Streaming sessiyası, U və F10 keçidləri mühərrikdə sınaq gözləyir.
+
+## Şəhər və xəritə sınaqları
+
+| Əmr | Nəticə | Sərhəd |
+|---|---:|---|
+| python3 -B Tests/Packs.py | 12/12 | Süni hissələr, ötürmənin bərpası, arxiv və SHA-256 xətaları |
+| python3 -B Tests/Readiness.py | 19/19 | Süni metro, avtobus və əlavə giriş məlumatlarının yoxlanması |
+| python3 -B Tests/Installed.py /yol/baku-drive | 6/6 | 171 mənbə, süni səhnə və UE şablonları ilə yerli hazırlıq |
+| python3 -B Tests/CityRun.py --test | 12/12 | Yalnız jurnal oxuyucusu, süni məlumat |
+| python3 -B Tests/AtlasBrowser.py | keçdi | Chromium-da 5 məkan, axtarış, ölçü, sürüşdürmə, böyütmə, telefon ölçüsü və oflayn rejim |
+
+Son sınaq üçün Playwright və Chromium lazımdır. QALA_CHROMIUM ilə mövcud brauzerin yolunu, QALA_ATLAS ilə təkfayllı nüsxəni seçmək olar. Qala mənbəyi və təkfayllı nüsxə ayrıca yoxlanıb. Tests/CityRun.py əmrini --test olmadan işlətmək üçün qurulmuş UE 5.8 və yığılmış [yerli şəhər](../UE_Baki/OXU.md) lazımdır. Mühərrikdə işləyən sınaq bu mühitdə aparılmayıb.
 
 ## Model önbaxışı
 

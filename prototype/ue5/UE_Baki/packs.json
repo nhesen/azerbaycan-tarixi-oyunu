@@ -1,0 +1,83 @@
+{
+  "city": [
+    {
+      "name": "city.tar.a",
+      "size": 1992294400,
+      "sha256": "422dab39e27c9050e2f22df42d01f848bd1318e243db1b317fb8f559bc2aed7e",
+      "url": "https://github.com/orzazade/baku-drive/releases/download/v1/city.tar.a",
+      "id": 962573275
+    },
+    {
+      "name": "city.tar.b",
+      "size": 1992294400,
+      "sha256": "3033963eeb559d2c9a773608f6449978ee05f37b78124982679256db5931ddb2",
+      "url": "https://github.com/orzazade/baku-drive/releases/download/v1/city.tar.b",
+      "id": 962602159
+    },
+    {
+      "name": "city.tar.c",
+      "size": 1992294400,
+      "sha256": "f6da4529150237478f5c724d132786ec410c1ee8963ec6f00f1206f11a6bc365",
+      "url": "https://github.com/orzazade/baku-drive/releases/download/v1/city.tar.c",
+      "id": 962624358
+    },
+    {
+      "name": "city.tar.d",
+      "size": 1992294400,
+      "sha256": "76f58cfe44ec54e2c912eea06386596ed7c20c93cce4af0a620f189194eaed67",
+      "url": "https://github.com/orzazade/baku-drive/releases/download/v1/city.tar.d",
+      "id": 962639693
+    },
+    {
+      "name": "city.tar.e",
+      "size": 1992294400,
+      "sha256": "32fa79a37c6f56f1cce3afe06eb17b3901967b9904e052362f4ec63b2917d887",
+      "url": "https://github.com/orzazade/baku-drive/releases/download/v1/city.tar.e",
+      "id": 962659637
+    },
+    {
+      "name": "city.tar.f",
+      "size": 1992294400,
+      "sha256": "5f64c675efadb4e65ce51a80d4550b161fc593f90407e2243010079195d19f3c",
+      "url": "https://github.com/orzazade/baku-drive/releases/download/v1/city.tar.f",
+      "id": 962672471
+    },
+    {
+      "name": "city.tar.g",
+      "size": 1992294400,
+      "sha256": "c6c9e41bc660d4f79d6ac9eea17350336af00f33ecc66785485f4c8527737e38",
+      "url": "https://github.com/orzazade/baku-drive/releases/download/v1/city.tar.g",
+      "id": 962688893
+    },
+    {
+      "name": "city.tar.h",
+      "size": 209346560,
+      "sha256": "13796d6c3d62edd0d5b30cb76dbfef24c2f0f87921c9af23a795c66237ed464e",
+      "url": "https://github.com/orzazade/baku-drive/releases/download/v1/city.tar.h",
+      "id": 962703183
+    }
+  ],
+  "models": [
+    {
+      "name": "models.tar.a",
+      "size": 1992294400,
+      "sha256": "ecae529aeb65d90d023a62ae9a45b79474aac5aa3d383960db50fe07133761b6",
+      "url": "https://github.com/orzazade/baku-drive/releases/download/v1/models.tar.a",
+      "id": 962530548
+    },
+    {
+      "name": "models.tar.b",
+      "size": 1992294400,
+      "sha256": "f92680c0c7d808093e30fb8d56694740a4ea7c86cf2801d660b0e2af71d8bfe4",
+      "url": "https://github.com/orzazade/baku-drive/releases/download/v1/models.tar.b",
+      "id": 962545922
+    },
+    {
+      "name": "models.tar.c",
+      "size": 1445263360,
+      "sha256": "e4a5867da348270226d2debcd5b16bdbbf8780a9a19ead2e1785a51d37346c5c",
+      "url": "https://github.com/orzazade/baku-drive/releases/download/v1/models.tar.c",
+      "id": 962561043
+    }
+  ]
+}

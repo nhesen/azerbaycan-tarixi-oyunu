@@ -79,6 +79,32 @@ def edit(key,s):
 		Car->GetHelp()->Offer(!Tells.IsEmpty() ? Tells : WantsBike(1.0e9, 1.0e9) ? TEXT("F  ride the motorcycle") : FString());
 ''')
     elif key=='BakuDrivePawn.cpp':
+        s=once(s,'#include "BakuDrivePawn.h"','#include "BakuDrivePawn.h"\n#include "Engine/World.h"')
+        # Locate the nearby road before the optional bike tests its parking spaces.
+        anchor='\t// The motorcycle stands beside the car.'
+        s=once(s,anchor,"""	// Five fixed geographic anchors in metres relative to Baku's east/south origin.
+	// Use the original lane height and the walker clearance probe, never roof height.
+	if (Help)
+	{
+		const int32 QalaSite = FCString::Atoi(GetWorld()->URL.GetOption(TEXT("QalaSite="), TEXT("0")));
+		const FVector2D QalaSites[] = { {-447.67,428.18}, {-767.86,424.73}, {-494.81,-88.61}, {-949.11,633.94}, {6540.47,-6665.73} };
+		if (QalaSite >= 1 && QalaSite <= 5)
+		{
+			const FVector2D Site = QalaSites[QalaSite - 1];
+			const FVector QalaTarget(Site.X * 100.0, Site.Y * 100.0, 0.0);
+			FTransform Nearby;
+			FVector Room;
+			if (Help->RoadNear(QalaTarget, float(GetActorRotation().Yaw), Nearby) &&
+				FVector::Dist2D(QalaTarget, Nearby.GetLocation()) < 40000.0 &&
+				RoomBeside(Nearby, FVector::ZeroVector, Room))
+			{
+				SetActorTransform(Nearby, false, nullptr, ETeleportType::TeleportPhysics);
+				UE_LOG(LogBakuDrive, Log, TEXT("QALA_SITE_READY %d"), QalaSite);
+			}
+			else { UE_LOG(LogBakuDrive, Warning, TEXT("QALA_SITE_FALLBACK %d"), QalaSite); }
+		}
+	}
+"""+anchor)
         # Keep the component owner. Deleting this pawn triggers an automatic vehicle respawn.
         s=span(s,'\tGetWorld()->GetTimerManager().SetTimer(FlipCheckTimer,','\n','')
         s=span(s,'\tGetWorld()->GetTimerManager().SetTimer(SeaCheckTimer,','\n}', '''	// Only the vehicle is dormant. Metro, pedestrians, buses, time, map and air keep ticking.

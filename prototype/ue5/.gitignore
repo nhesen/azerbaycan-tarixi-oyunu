@@ -17,3 +17,5 @@ __pycache__/
 /Content/Scene/lane.qgm
 /.idea/
 /UE_Baki/Combined-*/
+/UE_Baki/.cache-city/
+/UE_Baki/CityTemp-*/
