@@ -186,6 +186,10 @@ Təmiz yığım `node check.js --release` üzrə **447/447**, buraxılan **0** v
 
 Təmiz `node check.js --release` nəticəsi **449/449**, buraxılan **0** oldu. HTML SHA-256 `16b399553ecda8e7086e6d676430488d43773bad1c6ccbcac5aa040098a62177`.
 
+## 29 dekabr 2026 · 04:32 Bakı · Canlı at irəliləyişi
+
+`m0-game f2b38d616b891304698984b4cba2501808876b81` QA-133/134 üçün canlı at irəliləyiş sınağını (`game-live-mount.test.js`) əlavə etdi. Hazır mənbədə `node check.js --release` **457/457**, buraxılan **0** keçdi. Bu kod və sınaq təhvilidir; əvvəlki test sayı ilə toplanmır.
+
 ## 29 dekabr 2026 · 04:30 Bakı · QA qeydinin son təsdiqi
 
 `m0-qa a1e23029c4e417274c82beec3f8c41900f3ca51d` yalnız son qəbul qeydini yenilədi (`QA.md`, 04:27 Bakı); kod dəyişməyib. `m0-game 25ac2082151400328c2a2fc70d15befdc72f869b`, `m0-world 1273b95577001eb07a50261e7d2e62e0321d40ea`, `m0-ai 9fba0cb1426a44a48e804eabb90c1b525f932408` sabit qaldı. Əvvəlki 449/449 test nəticəsi bu sənəd-only təhvil üçün təkrar yaradılmadı.

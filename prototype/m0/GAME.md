@@ -340,3 +340,21 @@
 **Sınaq.** Yeni DOM sınaqları əvvəl 0/2, sonra 2/2. Chromium 141-də 3 ölçü və 8 giriş variantı ilə 4/24-dən 24/24-ə keçdi. Hər iki Shift, sağ düymə, klaviatura ilə siçanın qarışıq istifadəsi və düymələri fərqli sıra ilə buraxmaq yoxlandı. Əlavə vaxt göstəricisi 8/8. Düymə üst-üstə düşməsi və brauzer xətası qeydə alınmadı.
 
 **Yığım.** Tək oyun qolu 264/264, inteqrasiya ilə `node check.js` və `node check.js --release` 463/463, 0 buraxılan. 12 ümumi brauzer qrupu və taktika cütü keçdi. QA-133/134 üçün canlı müşahidə aralıqlarını ayrıca yoxlayıram.
+
+## 29 dekabr · QA-133 və QA-134 · Sağ döyüşçünün irəliləyişini ölçən qəbul
+
+**Baza.** Oyun `25ac208`, inteqrasiya `4e8b912`, QA `a1e2302`, AI `9fba0cb`, WG `1273b95`. Dəyişənlər `game-live-mount.test.js` və `GAME.md`. Bu commit əvvəlki yayınma düzəlişinin təkrar sübutudur. Ölmüş döyüşçü və bitmiş oyun hərəkət sınağını keçirə bilməz. 40–50-ci saniyələrdə artıq B04 sağ qalmır. 500 addımı hər iki atın yanında təhlükəsiz keçən ilk andan hesabladım.
+
+| Canlı gediş, 20 ms | Müşahidə | Yol, ilk nöqtədən ən böyük məsafə, kəskin dönüş | Meydanda |
+|---|---|---|---|
+| B04, 4,24 / 5,90 / 22,56 s | 14,98–24,98 s | 5,589 m, 3,679 m, 1 | 447/500 |
+| B04, hamısı 60 ms tez və gec | 14,92–24,92 və 15,04–25,04 s | hər ikisi 5,589 m, 3,679 m, 1 | hər biri 447/500 |
+| B06, ehtiyat, 3,20 / 4,38 / 27,24 s | 32,80–35,80 s | 3,540 m, 0,927 m, 13 | 63/150 |
+| B06, 60 ms tez | 34,20–37,20 s | 1,416 m, 1,416 m, 0 | 150/150 |
+| B06, 60 ms gec | 7,80–10,80 s | 2,832 m, 2,811 m, 0 | 123/150 |
+
+**Məhdudiyyət.** Əsas B06 34,20-də iki atın yanındadır, 34,56-da yenidən meydana qayıdır, 35,88-ə yaxın döyüşdən çıxır. Gec gedişdə 10,94-də itirildiyindən yalnız ilkin yürüş ölçülür. Buna görə ilkin maneələri, atları və varisliyi saxlayıb döyüş təsirini ayıran iki ayrıca sınaq da var. Orada B04 447/500, B06 133/150 addım meydandadır. Əvvəlki qeyddəki ilk giriş ifadəsini dəqiqləşdirirəm. Hazırkı əsas gedişdə ilk girişlər 4,32 və 8,36, atlardan sonra qayıdışlar 16,06 və 34,56 saniyədir.
+
+**Mənfi nəzarət.** Yayınmanı söndürəndə 2/8, aktiv olanda 8/8. Tək oyun qolundakı köhnə komandir B06-ya 13,02-də dayanma əmri verir. Test əvvəlcə yürüşü və bu əmrin icrasını yoxlayır, sonra ayrıca gedişdə 34,20-də B05-dən irəli əmri verir. Cari inteqrasiyada əlavə əmr verilmir. Chromium 141-də 2, 3, 4 və E düymələri ilə cədvəldəki altı gediş 6/6, brauzer xətası 0.
+
+**Yığım.** Tək oyun qolu 272/272. İnteqrasiya ilə `node check.js` və `node check.js --release` 471/471, buraxılan 0. 12 ümumi brauzer qrupu və taktika cütü keçdi. QA-dan ayrıca qəbul gözlənilir. PM üçün `4e8b912` üzərinə oyun qolundan son `game-facing.test.js` və `game-bow-reload.test.js` də götürülməlidir. Onların 14 əlavə yoxlaması inteqrasiyanın 447 sınağına daxil deyildi. Növbəti risk nişanı çevirəndə əvvəlki atış xəttinə aid xəbərin qalmasıdır.
