@@ -4,7 +4,7 @@
 
 ## Cari qəbul · 05:41 Bakı
 
-**Yeni faktiki dəyişikliklər — m0-game a69060e7? və 22129cebddbe8064d7f470b4c194a9ad560ceb1d.** Birinci commit ardıcıl varislərin hadisə vaxtını və icmal sırasını düzəldir. İkinci commit qısa ekranlarda yekun, hadisələr və təkrar düymələrini eyni görünən paneldə yerləşdirir.
+**Yeni faktiki dəyişikliklər — m0-game a69060e432c227e5d799e86ecb50f0c51ed04ca0 və 22129cebddbe8064d7f470b4c194a9ad560ceb1d.** Birinci commit ardıcıl varislərin hadisə vaxtını və icmal sırasını düzəldir. İkinci commit qısa ekranlarda yekun, hadisələr və təkrar düymələrini eyni görünən paneldə yerləşdirir.
 
 | Prioritet | Reproduksiya və nəticə | Qəbul şərti |
 |---|---|---|
