@@ -12,7 +12,7 @@
     open:{title:'Açıq yol',hint:'Sərkərdənin mövqeyindən geniş yolu yoxla. Yalnız gördüyün rəqiblər xəritədə görünəcək.'},
     bend:{title:'Dar döngə',hint:'Süvarinin yeri dəyişə bilər. Tab ilə oxçuya keç, sağdakı döngəni yoxla və əmr ver.'}
   };
-  const keys = new Set(), mouse = {id:null,owner:null,left:false,right:false,x:0,y:0};
+  const keys = new Set(), mouse = {id:null,owner:null,left:false,right:false,x:0,y:0,releaseAim:null};
   let s = Battle.create();
   const view={w:0,h:0,x:0,y:0,scale:1,time:0};
   const unit = id => s.units.find(u=>u.id===id);
@@ -108,6 +108,7 @@
   }
   let mouseAim=false, pointerPulse=false, rightPulse=false, shiftPulse=false, bowCancelled=false;
   function clearPointer(){
+    mouse.releaseAim=null;
     mouse.id=mouse.owner=null;
     mouse.left=mouse.right=mouseAim=pointerPulse=rightPulse=false;
   }
@@ -388,17 +389,26 @@
     }
   }
   function cancelAim(owner){
+    mouse.releaseAim=null;
     Battle.cancel(s,owner);
     lastHud=-1;
   }
   function releaseBow(byPointer){
-    if(mode!=='play' || mouse.left || down('Space') || mouse.right || rightPulse ||
+    if(mode!=='play' || mouse.left || mouse.right || rightPulse ||
        shiftPulse || down('ShiftLeft','ShiftRight'))return;
     const u=chosen();
     if(!u?.draw)return;
-    const p=byPointer?World.unproject(mouse.x,mouse.y,view):null;
+    // If Space outlasts the mouse by less than one step, both releases
+    // belong to the same draw. Capture the world direction before a map
+    // toggle or a resize can reinterpret the mouse coordinates.
+    if(byPointer){
+      const p=World.unproject(mouse.x,mouse.y,view);
+      mouse.releaseAim=Math.atan2(p.y-u.y,p.x-u.x);
+    }
+    if(down('Space'))return;
     // Releasing changes the visible bow before the next 20 ms step.
-    if(Battle.acceptRelease(s,p?Math.atan2(p.y-u.y,p.x-u.x):u.dir))lastHud=-1;
+    if(Battle.acceptRelease(s,mouse.releaseAim??u.dir))lastHud=-1;
+    mouse.releaseAim=null;
   }
   addEventListener('keyup',e=>{
     if(!keys.has(e.code) || !activeAtInput())return;
@@ -449,6 +459,7 @@
   field.addEventListener('pointercancel',losePointer);
   field.addEventListener('lostpointercapture',losePointer);
   function advance(){
+    mouse.releaseAim=null;
     const u=chosen(), aiming=mouse.left||mouse.right||pointerPulse||u.draw>0 && !down('Space') && mouseAim;
     const block=mouse.right||rightPulse||shiftPulse||down('ShiftLeft','ShiftRight');
     const held=mouse.left||down('Space');

@@ -492,3 +492,13 @@
 **Sınaq.** Əvvəl 0/2, sonra 2/2. Chromium 141-də 9/9 ekran ölçüsündə əmr, seçmə, itki, düymənin vəziyyəti və panelin örtülməməsi yoxlandı. Tək oyun qolu 347/347. İnteqrasiya ilə `node check.js` və `node check.js --release` 546/546, buraxılan 0. 12 brauzer qrupu və taktika cütü keçdi. `551fd1c` üçün əlavə 4 096 gedişdə 9 290 830 addım və 48 085 keçid keçdi.
 
 **İnteqrasiya.** PM `99a4e35` üçün 519, eyni oyun kodunu tam sınaqlarla yığanda 542 nəticə var. Çatışmayan 23 sınaq üçün `game-facing.test.js` (+8), `game-bow-reload.test.js` (+6), `game-sword-aim.test.js` (+5), `game-archer-melee.test.js` (+2) və `game-archer-choice.test.js` (+2) son nüsxələri lazımdır. Növbəti risk siçan və Space ilə birgə gərilən yayın buraxılma istiqamətidir.
+
+## 29 dekabr · Yayın iki düymə ilə buraxılması
+
+**Baza.** Oyun `0bf92cc`, PM `6b3127c`, QA `7998e33`, AI `9fba0cb`, WG `1273b95`. Fayllar `app.js`, `ui-tests.js`, `GAME.md`.
+
+**Qüsur.** Space və sol düymə ilə yayı gərib nişanı B06-ya çevirəndə növbəti 20 ms addımdan qabaq hansı düyməni əvvəl buraxmağımıza görə ox ya əvvəlki 180°, ya da seçilən 36,837° istiqamətinə gedirdi. İndi siçan birinci buraxılarsa son istiqamət yalnız həmin addımın qalan hissəsinə saxlanır. Növbəti addımdan etibarən Space tək işləyir. Keçid, fokus itkisi və ləğv köhnə nişanı təmizləyir. Buraxılması artıq qəbul edilmiş ox saxlanır.
+
+**Sınaq.** Əvvəl DOM sınağı xətanı təkrarladı, düzəlişdən sonra yeni iki sınaq keçdi. Chromium 141-də 1366 piksel enində 33/43 nəticə 43/43 oldu, 320 piksel enində də 43/43. M, pauza, Tab, Shift və ikinci düyməni buraxana qədər keçən vaxt ayrıca yoxlandı. Oyun qolu `node check.js` 349/349. Tam sınaqlarla inteqrasiya `node check.js` və `node check.js --release` hər biri 548/548, buraxılan 0. 12 brauzer qrupu və Dar döngə cütü keçdi. HTML SHA-256 `55b3732c6e448f0a735d0348b79de7561513e400e37dd6272729a3c347f4bc5e`. Əvvəlki qeyddəki 23 sınaq PM yığımına hələ daxil edilməyib.
+
+**Növbəti risk.** Sıxlıqda döyüşçü siyahısının emal sırası son hökmü dəyişə bilir. QA-133/134 ilkin müşahidə pəncərələri açıq qalır.

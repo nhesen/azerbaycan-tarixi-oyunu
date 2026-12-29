@@ -1381,3 +1381,53 @@ test('Dəstə seçimi · varis, boş dəstə, son döyüşçü və yenidən baş
   assert.doesNotMatch(note(),/Əmr alan yoxdur/);
   tap('Digit1');assert.equal(note(),'Hamı · Saxla 5 · İrəli 0');
 });
+
+test('Yay · Space və siçan eyni gərmədə son buraxılış istiqamətini saxlayır',()=>{
+  for(const start of ['both','latePointer','lateSpace'])for(const first of ['mouse','key'])
+  for(const variant of ['now','19ms','map']){
+    const g=bowInput(),{press,release,tap,tick,send,s,bow,project,view}=g;
+    s.bots=false;
+    const east=project(bow.x+8,bow.y,view).x,west=project(bow.x-4,bow.y,view).x;
+    if(start!=='latePointer')send('pointerdown',1,0,4,west);
+    if(start!=='lateSpace')press('Space');
+    tick(240);
+    if(start==='latePointer')send('pointerdown',1,0,4,west);
+    if(start==='lateSpace')press('Space');
+    send('pointermove',1,-1,4,east);
+    if(first==='mouse')send('pointerup',0,0,4,east);else release('Space');
+    assert.equal(s.pendingRelease,null);
+    if(variant==='19ms')tick(19);
+    if(variant==='map' && first==='mouse'){tap('KeyM');tick(0);}
+    if(first==='mouse')release('Space');else send('pointerup',0,0,4,east);
+    assert.ok(s.pendingRelease && Math.abs(s.pendingRelease.aim)<1e-8,JSON.stringify({first,start,variant,shot:s.pendingRelease}));
+    tick(20);
+    assert.equal(bow.ammo,7);assert.equal(s.arrows.length,1);
+    assert.ok(s.arrows[0].vx>0 && Math.abs(s.arrows[0].vy)<1e-8);
+  }
+});
+
+test('Yay · klaviaturanın növbəti addımı və ləğv edilmiş atış siçan bucağını daşımır',()=>{
+  for(const action of ['continue','block','pause','swap','cancel']){
+    const {s,bow,press,release,tap,send,el,tick,view,project}=bowInput();
+    s.bots=false;
+    for(const v of s.units)if(v.side==='B')v.layer=1;
+    const target=s.units.find(u=>u.id==='B02');
+    Object.assign(target,{x:bow.x,y:bow.y+6,layer:0});
+    press('Space');send('pointerdown',1,0);tick(200);
+    const west=project(bow.x-4,bow.y,view).x;
+    if(action==='cancel')send('pointercancel',0,-1,4,west);
+    else send('pointerup',0,0,4,west);
+    if(action==='swap'){tap('Tab');tap('Tab');}
+    if(action==='block')tap('ShiftLeft');
+    if(action==='pause'){tap('Escape');el('go').onclick();}
+    if(action==='continue'||action==='cancel')tick(20);
+    release('Space');tick(20);
+    if(!['continue','cancel'].includes(action)){
+      assert.equal(bow.ammo,8);
+      press('Space');tick(200);release('Space');tick(20);
+    }
+    assert.equal(s.arrows.length,1);
+    assert.equal(bow.ammo,7);
+    assert.ok(s.arrows[0].vy>0 && Math.abs(s.arrows[0].vx)<1e-8,action);
+  }
+});
