@@ -938,3 +938,39 @@ test('QA-114 · kəsrli vaxt başlanğıcından düz 1000 ms gecikmə fasilə de
     assert.equal(g.s.t,gap>1000 ? (split ? .5 : 0) : 1);
   }
 });
+
+test('Oxçu · növbəti oxun vaxtı geniş və kiçik ekranda atışdan dərhal sonra görünür',()=>{
+  for(const [width,height] of [[1366,768],[1030,768],[1031,620],[320,568],[568,320]]){
+    const g=bowInput();g.resize(width,height);g.s.bots=false;
+    const stats=()=>g.el('stats').textContent, tip=()=>g.el('tip').textContent;
+    const visible=()=>width<=1030 || height<=620?stats():tip();
+    g.press('Space');g.tick(320);g.release('Space');g.tick(20);
+    g.press('Space');
+    for(const [ms,left] of [[0,'0,86 s'],[440,'0,42 s'],[400,'0,02 s']]){
+      g.tick(ms);assert.match(stats(),/7 ox/);
+      assert.ok(visible().includes(left),visible());
+      assert.doesNotMatch(tip(),/Yayı gər/);
+      assert.equal(g.bow.draw,0);
+    }
+    g.tick(20);assert.doesNotMatch(visible(),/\d,\d/);assert.match(tip(),/Yayı gər/);
+    g.tick(20);assert.match(visible(),/2%/);
+    g.release('Space');g.tick(20);
+    assert.equal(g.bow.ammo,6);assert.ok(visible().includes('0,86 s'));
+  }
+});
+
+test('Oxçu · gözləmə vaxtı blok, idarə keçidi və boş oxqabı məlumatını örtmür',()=>{
+  const g=bowInput();g.s.bots=false;g.resize(320,568);
+  const stats=()=>g.el('stats').textContent;
+  g.press('Space');g.tick(200);g.release('Space');g.tick(20);
+  assert.match(stats(),/0,86 s/);
+  g.press('ShiftLeft');g.tick(240);assert.match(stats(),/Blok/);
+  g.release('ShiftLeft');g.tick(20);assert.match(stats(),/0,60 s/);
+  g.tap('Tab');g.tick(20);assert.doesNotMatch(stats(),/ox|0,58 s/);
+  g.tap('Tab');g.tick(20);assert.match(stats(),/0,56 s/);
+  g.tick(560);
+  g.bow.ammo=1;
+  g.press('Space');g.tick(200);g.release('Space');g.tick(20);
+  assert.equal(g.bow.ammo,0);assert.doesNotMatch(stats(),/0,86 s/);
+  assert.match(g.el('tip').textContent,/Zərbə/);
+});

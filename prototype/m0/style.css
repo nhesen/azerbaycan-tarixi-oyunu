@@ -97,7 +97,7 @@ h1{font:normal clamp(46px,5.6vw,92px)/1.13 Georgia,'Times New Roman',serif;lette
   .bottom{bottom:6px;gap:4px}
   .player,.swapBox{padding:7px}
   .tag,.swapBox small{display:none}
-  .player .body{min-width:104px}
+  .player .body{min-width:114px}
   .actions button,.swapBox button{font-size:12px;padding:5px}
 }
 @media(max-width:840px){

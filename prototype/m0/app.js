@@ -194,9 +194,14 @@
     const strength=Math.round(100*u.draw)+'%';
     const health=u.hp+' / '+u.maxHp;
     const ammo=archer?' · '+u.ammo+' ox':'';
-    const action=u.block?' · Blok':drawing && compact?' · '+strength:'';
+    const waiting=archer && u.ammo && !drawing && u.cool>1e-8;
+    const left=waiting?(Math.ceil(u.cool*100-1e-7)/100).toFixed(2).replace('.',',')+' s':'';
+    const detail=drawing?strength:left;
+    const action=u.block?' · Blok':compact && detail?' · '+detail:'';
     set('stats',health+ammo+action);
-    set('tip',archer && u.ammo?(drawing?'Gərilmə '+strength+' · Burax':'Boşluq · Yayı gər və burax'):'Boşluq · Zərbə　 Shift · Blok');
+    if(!archer || !u.ammo)set('tip','Boşluq · Zərbə　 Shift · Blok');
+    else if(waiting)set('tip','Yay hazırlanır · '+left);
+    else set('tip',drawing?'Gərilmə '+strength+' · Burax':'Boşluq · Yayı gər və burax');
   }
   function updateHud(){
     lastHud=s.t;
