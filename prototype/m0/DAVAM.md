@@ -231,3 +231,9 @@ Təmiz yığımda `node check.js` və `node check.js --release` hərəsi **578/5
 
 `m0-qa d44f85aa662d77b1f486402a6b1680cedecc9801` başlığı əvvəlki QA qeydlərini iki sənəd-only commitlə tamamladı (`e3c9ec10e513`, `d44f85aa662d`). Kod dəyişməyib; `m0-game e044585975042d9e643536284b3557ad08db70ef`, `m0-world 1273b95577001eb07a50261e7d2e62e0321d40ea`, `m0-ai 9fba0cb1426a44a48e804eabb90c1b525f932408` və `main a2b30de0f6a698ff7421dd568276bb1b315dba8d` sabitdir. Əvvəlki **578/578** və ayrıca **12/12** nəticələri bu sənəd-only dəyişiklik üçün təkrar yaradılmadı; oflayn HTML dəyişmədiyi üçün əvvəlki HTML SHA-256 `58943bfa25a597f08c69a9c4d8f6fd9459a29cef92e71e026d948e01771249ad` qüvvədədir.
 
+## 29 dekabr 2026 · 07:00 Bakı · Süvari keçidi və meydan yaxınlaşmasının qəbulu
+
+Son başlıqlar: `m0-game c6db25a111601cfdc76b2bb0ccce10661d40cb2a`, `m0-qa efa5d7502b3bbf75e30cba76ff80eebdf68c9f32`; `m0-world 1273b95577001eb07a50261e7d2e62e0321d40ea`, `m0-ai 9fba0cb1426a44a48e804eabb90c1b525f932408` və `main a2b30de0f6a698ff7421dd568276bb1b315dba8d` sabitdir. İki Game commit-i qəbul edildi: boş atların yanından süvarilərin keçidi və meydanda görünən rəqibə yol verən döyüşçünün yaxınlaşması. QA qolu üç sənəd-only qeyd yenilədi; kod dəyişməyib.
+
+Təmiz inteqrasiyada əvvəlki HTML yenidən yığıldı. `node check.js` və `node check.js --release` hərəsi **588/588**, buraxılan **0**; ayrıca `node --test game-rider-passage.test.js game-court-contact.test.js` **12/12** və `qa-handoff.test.js` + `qa-ai-origin.test.js` **12/12** keçdi. Yeni HTML SHA-256 `8c71d809868b01056adcf5a2a63259101965792c6bff870a0e25c3c2506a028f`. QA-194-DOC-da upstream GAME.md-nin 611/611 sayının təmiz qolda 412/412 ilə uyğunsuzluğu sənəd riski kimi qalır; qəbul dəlili faktiki 588/588-dir. QA-133/134 və fiziki cihaz/render yoxlamaları açıqdır.
+
