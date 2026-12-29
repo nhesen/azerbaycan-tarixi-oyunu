@@ -24,6 +24,23 @@
   let previous=null, roundForReset=s.id, lastHud=-1, snap=true, pulse=false;
   let cameraTarget=null, frozenFrame=false, previousFrame=null;
   let notes=[], orders=0, swaps=0, learnedRoad=false, learnedShield=false, checkedBend=false, sawElsewhere=false;
+  const bestHold={A:0,B:0};
+  const holdText=t=>(Math.floor(t*10)/10).toFixed(1).replace('.',',');
+  // A challenge can reset the timer between two steps. Account for the
+  // final fraction from public zone transitions, never from unit positions.
+  function completedHolds(previous,side,start){
+    if(s.events.at(-1)===previous)return;
+    for(let i=s.events.lastIndexOf(previous)+1;i<s.events.length;i++){
+      const e=s.events[i];
+      if(e.type!=='zone')continue;
+      if(side){
+        const length=Math.round((e.t-start)*1e10)/1e10;
+        bestHold[side]=Math.max(bestHold[side],Math.min(30,length));
+      }
+      side=e.side;
+      start=e.t;
+    }
+  }
   function logNote(note,t=s.t){
     const stamp=clock(Math.floor(t));
     if(notes.length>0 && notes.at(-1).note===note && notes.at(-1).stamp===stamp)return;
@@ -31,6 +48,10 @@
     if(notes.length>7)notes.shift();
   }
   function observe(){
+    // The publicly visible timer resets on a challenge. Sample it at
+    // every simulation step, even when a frame contains many steps.
+    const {side,time}=s.zone;
+    if(side && time>bestHold[side])bestHold[side]=time;
     const {road,shield,bendCheck}=s.intel;
     if(bendCheck && !checkedBend){
       checkedBend=true;
@@ -51,10 +72,19 @@
   }
   function beginLog(){
     notes=[]; orders=swaps=0; learnedRoad=learnedShield=checkedBend=sawElsewhere=false;
+    bestHold.A=bestHold.B=0;
+    showRecords();
     logNote(scenarios[s.scenario].title+' · Başlanğıc');
     observe();
   }
+  function showRecords(){
+    for(const side of ['A','B']){
+      set('record'+side,holdText(bestHold[side])+' s');
+      $('track'+side).style.width=(bestHold[side]/30*100)+'%';
+    }
+  }
   function review(){
+    showRecords();
     const rows=notes.map(e=>e.stamp+'   '+e.note);
     set('timeline',rows.join('\n'));
     set('totals',orders+' əmr   ·   '+swaps+' keçid   ·   '+(8-unit('A05').ammo)+' ox sərf edildi');
@@ -110,6 +140,7 @@
     Battle.cancel(s);
     clear();
     $('cover').hidden=mode==='play';
+    if(mode!=='play')$('cover').scrollTop=0;
     $('summary').hidden=mode!=='end';
     $('hud').hidden=mode!=='play';
     $('guide').hidden=mode==='end';
@@ -256,7 +287,7 @@
     }
     // Meydanın sahibi və vaxtı hər iki ordu üçün açıq məlumatdır.
     set('status',s.zone.contested?'Meydan uğrunda mübarizə':s.zone.side==='A'?'Meydan səndədir':s.zone.side==='B'?'Meydan rəqibdədir':'Meydan boşdur');
-    set('hold',s.zone.side?(Math.floor(s.zone.time*10)/10).toFixed(1).replace('.',',')+' / 30 s':'');
+    set('hold',s.zone.side?holdText(s.zone.time)+' / 30 s':'');
     $('progress').style.width=(s.zone.time/30*100)+'%';
     $('progress').style.background=s.zone.side==='B'?'#ed6543':'#63e4d3';
     set('unitTag',u.id);
@@ -410,7 +441,9 @@
     mouseAim=mouse.left||pointerPulse;
     pulse=pointerPulse=rightPulse=shiftPulse=false;
     const before=s.commanders.A, allies=count('A');
+    const event=s.events.at(-1),control=s.zone.side,since=s.t-s.zone.time;
     Battle.step(s,fixed,input);
+    completedHolds(event,control,since);
     observe();
     if(before!==s.commanders.A && s.commanders.A)logNote('Yeni komandir · '+s.commanders.A);
     if(s.result)panel('end');

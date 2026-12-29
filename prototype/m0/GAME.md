@@ -436,3 +436,11 @@
 **Baza.** Oyun `9d658da`, inteqrasiya `7da8624`, QA `3d01dfc`, AI `9fba0cb`, WG `1273b95`. Fayllar `style.css`, `GAME.md`. 320, 390, 568 və 619 piksel enində oxçuya keç, 4 düyməsinin sağ kənarından 2 piksel içəridə siçanı bas, Tab ilə komandirə qayıt, həmin nöqtədə burax. Əvvəl seçilmiş qrup Hamı qalırdı. Dar ekranda alt panelin eni mətn uzunluğundan asılı idi. İndi iki sütun mövcud eni bərabər bölür.
 
 **Yoxlama.** Chromium 141-də həqiqi klaviatura və siçan girişi ilə əvvəl 8/12, indi 12/12. Düymələr keçid zamanı 0 piksel sürüşdü. Zərbə və son ox zamanı kənar nöqtələrdə 36/36 klik, varis və oxçu itkisi üzrə 16/16 gediş keçdi. Tək oyun qolu 312/312. İnteqrasiya ilə `node check.js` və `node check.js --release` 511/511, buraxılan 0. 12 brauzer qrupu və taktika cütü keçdi. Sınaqlar fiziki telefon və Windows üzərində aparılmayıb. Növbəti məsələ oyunçuya 30 saniyəlik məqsədə nə qədər yaxınlaşdığını döyüşdən sonra göstərməkdir.
+
+## 29 dekabr · Döyüşün yekununda meydan uğrunda mübarizə
+
+**Baza.** Oyun `4687ef2`, inteqrasiya `7da8624`, QA `3d01dfc`, AI `9fba0cb`, WG `1273b95`. Fayllar `app.js`, `index.html`, `style.css`, `ui-tests.js`, `GAME.md`. Hər iki tərəfin ən uzun fasiləsiz nəzarət müddəti indi 30 saniyəlik hədəflə yanaşı rəqəmlə və zolaqla göstərilir. Yalnız hər iki tərəfə açıq meydan vaxtı və nəzarətin dəyişmə hadisələri oxunur. Müxtəlif yürüşlər toplanmır. Fasilə, son 48 hadisənin dəyişməsi və təkrar döyüş ayrı yoxlanıb.
+
+**Sınaq.** Birinci variant yalnız addımın sonunu görürdü. Ehtiyat süvari ilə gec əmrdə 4,0275980771–4,6312133431 arasındakı nəzarəti 0,5 s yazırdı. Hadisə vaxtı ilə düzgün nəticə 0,6 s-dir. 29,999 saniyə 30 kimi göstərilmir. Kiçik ekranda əvvəlki panelin sürüşmə mövqeyi nəticə başlığını gizlədirdi. İndi hər yeni panel yuxarıdan açılır. 1366×768-də 7 hadisə, hər iki müddət, təkrar və menyu tam görünür.
+
+**Yığım.** 4 yeni DOM sınağı keçdi. Chromium 141-də vəziyyətin müstəqil hadisə jurnalı ilə müqayisəsi, rəng, zolaqlar, sürüşdürmə, menyu, yeni döyüş və 3 ölçüdə 5 gediş 7/15-dən 15/15-ə yüksəldi. Tək oyun qolu 316/316. İnteqrasiya ilə `node check.js` və `node check.js --release` 515/515, buraxılan 0. 12 brauzer qrupu və taktika cütü keçdi. Varis 330-cu saniyədə meydanın sərhədində idarəyə keçəndə əvvəlki hərəkətinin qalan hissəsi hökmü dəyişə bilir. Bu, növbəti düzəlişdir.

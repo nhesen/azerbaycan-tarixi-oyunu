@@ -1233,3 +1233,67 @@ test('Zərbəyə qalan vaxt · sərkərdə, blok, fasilə və oxçuya keçid',()
   assert.match(tip.textContent,/Boşluq · Zərbə/);
   assert.ok(!tip.classList.strike);
 });
+
+test('Nəzarət rekordu · tam döyüş və yenidən başlanğıc',()=>{
+  const g=host(),{el,tick}=g;el('go').onclick();
+  for(let i=0;i<100 && !g.s.result;i++)tick(500);
+  assert.equal(g.s.result.reason,'control');
+  assert.equal(g.s.result.winner,'B');
+  assert.equal(el('recordA').textContent,'0,0 s');
+  assert.equal(el('recordB').textContent,'30,0 s');
+  assert.equal(el('trackB').style.width,'100%');
+  assert.equal(el('trackA').style.width,'0%');
+  el('go').onclick();tick(0);
+  assert.equal(el('summary').hidden,true);
+  assert.equal(el('recordB').textContent,'0,0 s');
+  assert.equal(el('trackB').style.width,'0%');
+});
+
+test('Nəzarət rekordu · fasilə, mübahisəli meydan və son 48 hadisə əvvəlki seriyanı silmir',()=>{
+  const g=host(),{el,tick,tap,s}=g;el('go').onclick();s.bots=false;
+  const move=(id,x,y)=>Object.assign(s.units.find(v=>v.id===id),{x,y});
+  move('A02',0,9);tick(20);tick(860);
+  tap('Escape');tick(4500);tap('Escape');tick(900);
+  move('B02',3,9);tick(20);assert.ok(s.zone.contested);
+  for(let i=0;i<56;i++)tap(i%2?'KeyE':'KeyQ');
+  assert.equal(s.events.length,48);
+  move('B02',3,20);tick(20);tick(800);
+  move('A02',0,-13);move('B02',3,9);tick(20);tick(900);
+  s.t=359.96;tick(40);
+  assert.equal(s.result.reason,'time');
+  assert.equal(el('recordA').textContent,'1,7 s');
+  assert.equal(el('recordB').textContent,'0,9 s');
+  assert.equal(el('summary').hidden,false);
+  assert.match(el('totals').textContent,/56 əmr/);
+});
+
+test('Nəzarət rekordu · 30-a çatmayan vaxt 30 kimi göstərilmir',()=>{
+  const {s,tick,el}=host();el('go').onclick();s.bots=false;
+  Object.assign(s.units[1],{x:0,y:9});tick(20);
+  s.zone.time=29.979;s.t=359.98;tick(20);
+  assert.equal(s.result.reason,'time');
+  assert.equal(el('recordA').textContent,'29,9 s');
+  assert.ok(parseFloat(el('trackA').style.width)<100);
+  assert.equal(el('recordB').textContent,'0,0 s');
+});
+
+test('Nəzarət rekordu · addımın ortasında kəsilən müddət və nəticənin ilk sətri',()=>{
+  const g=host(()=>.75),{el,tap,tick}=g;
+  el('bend').onclick();el('go').onclick();tick(0);
+  const s=g.s;
+  tick(500);tap('Tab');tick(500);tap('Tab');
+  tap('Digit2');tap('KeyE');
+  for(let i=0;i<5;i++)tick(1000);
+  tap('Digit3');tap('KeyE');
+  const seen=s.events.filter(e=>e.type==='zone');
+  const from=seen.findIndex(e=>e.side==='B');
+  assert.ok(from>=0 && seen[from+1]);
+  const length=seen[from+1].t-seen[from].t;
+  assert.ok(length>.6 && length<.61);
+  el('cover').scrollTop=163;
+  for(let i=0;i<360 && !s.result;i++)tick(1000);
+  assert.equal(el('recordB').textContent,'0,6 s');
+  assert.equal(el('cover').scrollTop,0);
+  el('cover').scrollTop=96;el('home').onclick();
+  assert.equal(el('cover').scrollTop,0);
+});
