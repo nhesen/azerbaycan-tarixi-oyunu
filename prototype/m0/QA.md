@@ -1,8 +1,18 @@
 # Qala qapısı · QA qüsur dəftəri
 
-**29 dekabr 2026, 05:54 Bakı · QA təhvili bitdi, M0 qəbulu açıqdır.** Bu sənəd müstəqil yoxlamadır. Başlıqdakı vaxt son sübutun vaxtıdır. Sıra P0, P1, P2, P3-dür. P0 əsas qaydanı pozur, P1 prototipin qəbulunu saxlayır, P2 inkişaf zamanı düzəlir, P3 təkmilləşdirmədir. Tapıntılar aşağıdakı konkret versiyalara aiddir.
+**29 dekabr 2026, 05:58 Bakı · QA təhvili bitdi, M0 qəbulu açıqdır.** Bu sənəd müstəqil yoxlamadır. Başlıqdakı vaxt son sübutun vaxtıdır. Sıra P0, P1, P2, P3-dür. P0 əsas qaydanı pozur, P1 prototipin qəbulunu saxlayır, P2 inkişaf zamanı düzəlir, P3 təkmilləşdirmədir. Tapıntılar aşağıdakı konkret versiyalara aiddir.
 
-## Cari qəbul · 05:54 Bakı
+## Cari qəbul · 05:58 Bakı
+
+**Yeni faktiki dəyişiklik — m0-game 595fe20e13697ad76ef52457cd598dd6d3ee8f91.** Sərkərdə və varis öz aktiv yürüş qərarı ilə boş atların yanından keçə bilir. Keçmiş tabelik əmri artıq sərkərdənin cari qərarını bloklamır, lakin yeni Saxla qərarı marşrutu dayandırır.
+
+| Prioritet | Reproduksiya və nəticə | Qəbul şərti |
+|---|---|---|
+| P1 · QA-182 · GAME · bağlandı | Təmiz nüsxədə `node check.js --release` və `node check.js` 389/389 keçdi. `node --test game-leader-route.test.js` 4/4 keçdi. Dar döngədə B01-in iki boş atın yanından 150 canlı addımı, tərs sıra, piyada/süvari varis, keçmiş İrəli/Saxla və yeni həqiqi Saxla qərarı yoxlandı. Köhnə `u.order !== advance` məhdudiyyətini qaytaran mənfi nüsxə 4 sınaqdan 3-nü uğursuz etdi. | Sərkərdənin öz aktiv planı köhnə tabelik əmri ilə bloklanmamalı, boş atların yanından stabil keçid olmalı, varis eyni qaydanı saxlamalı, yeni həqiqi Saxla qərarı isə irəliləyişi dayandırmalıdır. Bu SHA-da sınaqlarla ödənir. |
+
+**Açıq risk.** Oxçusuz B05 və Q1 sırası üzrə əvvəlki əmrdən asılılıq, QA-133/134 və m0-night inteqrasiyası açıq qalır.
+
+## Əvvəlki qəbul · 05:54 Bakı
 
 **Yeni faktiki dəyişiklik — m0-game 6000ed903f203bd2817b42cb0af7f82176c037af.** Nəticə paneli üçün CSS mətn böyüməsində başlıq, nəticə zolaqları və təkrar düymələrinin sıxılmasını yaxşılaşdırır, çox dar ekranlarda zolaqları ayrıca sətrə keçirir və overflow-wrap əlavə edir.
 
