@@ -392,3 +392,11 @@
 **Sərhəd.** Hərəkət, sağ qalma və meydanda olma ayrı ölçülür. 150 canlı addımın müşahidəsi maneə anının hər iki tərəfinə bərabər bölünüb. Köhnə və ilkin aralıqlar döyüş itkisinə görə tam keçmir. Gec gedişdə yalnız ilkin yürüş ölçülür. QA-157 üzrə yekun hökm QA-ya aiddir.
 
 **Yoxlama.** Yeni tələblərlə əvvəl 8/10, sonra 10/10. Tək oyun qolu 290/290. İnteqrasiya ilə `node check.js` və `node check.js --release` 489/489, buraxılan 0. 5 324 taktiki gediş, Chromium 141-də 12 ümumi qrup, taktika cütü, ±60 ms daxil altı gediş və ayrıca B04 qayıdışı keçdi. Növbəti qüsur xəritənin xarici kənarında tez dayanma və yanlış silah təmasıdır.
+
+## 29 dekabr · R06 · Sahənin xarici sərhədində düz hərəkət
+
+**Baza.** Oyun `009ab0e`, inteqrasiya `7da8624`, QA `3d01dfc`, AI `9fba0cb`, WG `1273b95`. Fayllar `battle.js`, `game-field-stop.test.js`, `GAME.md`. Sağ kənara 11 sm qaldıqda A01 20 ms-lik addımın hamısını itirirdi. 5 ms-lik addımlarla başqa yerdə dayanırdı. İndi döyüşçü sərhədə qədər gedir və qalan müddətdə yerində qalır. Yolunu əvvəl sahibsiz at və ya divar kəsirsə, birinci maneə nəzərə alınır.
+
+**Sınaq.** Dörd kənar, süvari və piyada, sərbəst və bloklu hərəkət, 20/13/5/1 ms. 6 400 yaxınlaşmada erkən dayanma 6 400-dən 0-a endi. Sahədən çıxma, ilişmə və artıq sürət 0. Beş sınaq əvvəl 0/5, indi 5/5. Chromium 141-də dörd halın hamısı keçdi. Uzaq ox və qılınc dəymədi. Yaxın ox 0,1343360855 s-də 64, qılınc 0,04 s-də 39 zərər verdi.
+
+**Yığım.** Tək oyun qolu 295/295. İnteqrasiya ilə `node check.js` və `node check.js --release` 494/494, buraxılan 0. 12 brauzer qrupu və taktika cütü keçdi. Çəp gedişdə iki istiqamət eyni anda basılanda sərhəddə əlavə fərq tapıldı. Digər açıq məsələ ox qalmadığı halda Tab bildirişinin yay gərməyi məsləhət görməsidir.

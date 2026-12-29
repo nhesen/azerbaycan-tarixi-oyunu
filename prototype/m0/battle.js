@@ -7,6 +7,7 @@
   const walls = [[-8,-1,-1.6,1], [1.6,-1,8,1], [-3,-6,-.75,-5]];
   const sightWalls = Object.freeze(walls.map(w=>Object.freeze(w)));
   const sightRadius = 22;
+  const field = [-8,-26,20,30];
   const court = [-5,5,5,13];
   const startA = [[-4,-18],[-1,-13],[0,-13],[1,-13],[2,-16],[14,-15]];
   const startB = [[-4,25],[1,20],[0,20],[-1,20],[-2,22],[14,21]];
@@ -415,7 +416,7 @@
 
   function onGround(u,x,y) {
     const r=u.r;
-    if (x < -8+r || x > 20-r || y < -26+r || y > 30-r) return false;
+    if (x < field[0]+r || x > field[2]-r || y < field[1]+r || y > field[3]-r) return false;
     return !walls.some(w=>x>=w[0]-r && x<=w[2]+r && y>=w[1]-r && y<=w[3]+r);
   }
   // A diagonal can enter and leave an expanded wall in one step.
@@ -466,12 +467,13 @@
     // Keep the clear part of a straight player step. Stay a few floating
     // point units off the closed stone face so lateral motion stays legal.
     if (path && u.id===s.selected && (!dx || !dy) && !onGround(u,u.x+dx,u.y+dy)) {
-      const hit=wallHit(u,{x:u.x+dx,y:u.y+dy},u.r);
-      if (hit<=1) {
-        const stop=hit-64*Number.EPSILON/Math.hypot(dx,dy);
-        if (stop>EPS) approach(s,u,dx,dy,path,stop);
-        return;
-      }
+      const end={x:u.x+dx,y:u.y+dy};
+      const stone=wallHit(u,end,u.r)-64*Number.EPSILON/Math.hypot(dx,dy);
+      // The fighter's centre may reach the exact edge of the inset field.
+      const edge=clip(u,end,field,-u.r)?.[1]??0;
+      const stop=Math.min(stone,edge);
+      if (stop>EPS) approach(s,u,dx,dy,path,stop);
+      return;
     }
     if (path && s.horses.length && clearStep(u,u.x+dx,u.y+dy))
       return approach(s,u,dx,dy,path);
@@ -819,7 +821,7 @@
       if (s.arrows.length) s.arrows=s.arrows.filter(a=>{
         if (spent.has(a)) return false;
         a.x+=elapsed*a.vx; a.y+=elapsed*a.vy; a.life-=elapsed;
-        return a.life>0 && contains(a,[-8,-26,20,30]);
+        return a.life>0 && contains(a,field);
       });
       const priorMounts=s.horses.length, controlled=s.selected;
       resolveBoundary(s,elapsed,last?{releases}:{},last);
