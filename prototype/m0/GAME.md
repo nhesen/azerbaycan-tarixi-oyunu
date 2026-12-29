@@ -308,3 +308,11 @@
 **Sınaq.** Altı yeni sınaq 2/6-dan 6/6-ya keçdi. Dəyişən addımda meydan sərhədi, oxla təmas, rəqib oxçunun ölümü və hər iki tərəfin gərməsi yoxlandı. Chromium 141-də Tab, Space və D ilə 860 ms-də sursat 7-də qalır. 900 ms-də 40 ms gərmə ilə ikinci oxun sürəti 18,4 m/s, zərəri 35 oldu. Səhifə xətası qeydə alınmadı.
 
 **Yığım.** Tək oyun qolu 254/254. İnteqrasiya ilə `node check.js` və `node check.js --release` 453/453, buraxılan 0. `game-cross-plan.test.js --dense` daxilində 5 324 gedişdə taktika cütü qorundu. 12 brauzer qrupu və ilkin taktika keçdi. Növbəti iş meydan sərhədində uzaqdakı oxun nəzarəti kəsməsini aradan qaldırmaqdır.
+
+## 29 dekabr · R01a və R06 · Meydan sərhədində nəzarət
+
+**Baza.** Oyun `27bd32c`, inteqrasiya `03ba464`, QA `2296956`, AI `9fba0cb`, WG `1273b95`. Dəyişənlər `battle.js`, `game-guard-stop.test.js`, `GAME.md`. Yıxılan atın önündə dayanmış A01-in x koordinatı 5,000000000000001 ola bilirdi. Mövqe yoxlaması onu meydanda sayırdı, amma yol hesablaması kənarda görürdü. Kənarda B02-yə dəyən ox A01-in 29,99 saniyəlik vaxtını sıfırlayırdı. İndi meydan kənarı iki hesablamada eyni dəqiqliklə götürülür. Daş maneələrin ölçüsü və əsgərin mövqeyi dəyişmir.
+
+**Sınaq.** Üç sınaq 0/3-dən 3/3-ə keçdi. Birinci sınaq 640 gedişdə hərəkət, maneə, ox və sipərin vaxtını müqayisə edir. Digərləri nəzarətin fasiləsizliyini, dörd kənarı, küncləri, dəqiq həddi və həddən kənar nöqtələri ayırır. İlk düzəliş həddin özündə bir küncü qaçırdı, müqayisəni mövqe yoxlamasına uyğunlaşdırdım. `game-horse-sweep.test.js --dense` və `game-cross-plan.test.js --batch` keçdi.
+
+**Yığım.** Tək oyun qolu 257/257. İnteqrasiya ilə `node check.js` və `node check.js --release` 456/456, 0 buraxılan. Brauzerdə 12 ümumi qrup və taktika cütü keçdi. Növbəti işlər gecikən brauzer kadrının vaxtı və QA-133/134 üçün ayrıca qəbul nümunələridir.

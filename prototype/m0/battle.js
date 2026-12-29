@@ -111,12 +111,23 @@
     return true;
   }
 
+  // Use the same closed court as inZone, including round-off at a stop.
+  // Do not expand the walls or move the actual fighter.
+  function courtEdge(v,min,max) {
+    if (v>=min-EPS && v<=min+EPS) return min;
+    return v>=max-EPS && v<=max+EPS?max:v;
+  }
   // Fractional entrance and exit of a sweep through a closed rectangle.
   function clip(a,b,r,pad=0) {
     let lo=0, hi=1;
     for (let i=0; i<2; ++i) {
-      const v=i?a.y:a.x, d=(i?b.y:b.x)-v;
       const min=r[i]-pad, max=r[i+2]+pad;
+      let v=i?a.y:a.x, end=i?b.y:b.x;
+      if (r===court) {
+        v=courtEdge(v,min,max);
+        end=courtEdge(end,min,max);
+      }
+      const d=end-v;
       if (Math.abs(d)<EPS) { if(v<min || v>max) return null; continue; }
       const q=(min-v)/d, h=(max-v)/d;
       lo=Math.max(lo,Math.min(q,h)); hi=Math.min(hi,Math.max(q,h));
