@@ -49,4 +49,5 @@ if __name__ == "__main__":
     results = [run(name) for name in ("GodotPhysics3D", "Jolt Physics")]
     if args.scene:
         results.append(verify(SOURCE.parent, "scene_memory.gd", ("M1 AI SCENE PASS 11",)))
+        results.append(verify(SOURCE.parent, "arch_sight.gd", ("M2 AI ARCH PASS 18",)))
     raise SystemExit(0 if all(results) else 1)
