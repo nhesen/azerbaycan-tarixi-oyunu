@@ -618,3 +618,13 @@
 **Sınaq.** Yeni DOM sınaqları 0/2 → 2/2. Hər iki döngə, kəşfsiz gediş, dəyişməyən əmr və 48 hadisəlik buferin dolması yoxlanıb. Chromium 141-də 1366×768 və 320×568, hər iki döngə variantında 58 əmr və 2 keçiddən sonra düzgün 7 sətir, təkrarda təmiz icmal, 4/4 gediş və 4/4 təkrar. Tək oyun qolu 373/373. İnteqrasiya `node check.js` və `node check.js --release` hərəsi 572/572, buraxılan 0. 12 brauzer qrupu və Dar döngə cütü keçdi. HTML SHA-256 `92f9f9f0132ac21cca60332c7cf5cc9e7419ab9055a3d89e7129d39e8a1fbecb`.
 
 **Növbəti risk.** Eyni addımda iki ardıcıl komandan itkisi baş verdikdə aralıq varis yekunda itir. Qısa ekranlarda yekun düymələrinə çatmaq üçün sürüşdürmək lazım gəlir.
+
+## 29 dekabr · Ardıcıl varislərin düzgün vaxtı
+
+**Baza.** Oyun `619999a`, PM `dab058a`, QA `4ce6a3a`, AI `9fba0cb`, WG `1273b95`. Fayllar `app.js`, `ui-tests.js`, `GAME.md`.
+
+**Qüsur.** 359,995 s-də oxla A01 və 360 s-də qılıncla A02 itiriləndə ilk varis yekunda görünmürdü. A02 sağ qaldıqda da vəzifəyə keçdiyi vaxt 05:59 əvəzinə 06:00 və öz müşahidəsindən sonra yazılırdı. İndi bütün müttəfiq komandan dəyişiklikləri birbaşa döyüşün vaxtlı hadisələrindən alınır. Rəqibin gizli varisi icmala daxil edilmir. Eyni anda iki itki olduqda mövcud olmayan aralıq varis yaradılmır.
+
+**Qəbul.** Yeni mənfi sınaq vaxt fərqini göstərdi. Ardıcıl, eynianlı və ilk varisin sağ qaldığı üç hal, sonra icmal və nəzarət sınaqları 7/7 keçdi. Tək oyun qolu 374/374, inteqrasiya `node check.js` və `node check.js --release` hərəsi 573/573, buraxılan 0. Chromium 141-də 12 qrup və Dar döngə cütü keçdi. Son 5 ms ayrıca idarə olunan DOM sınağıdır. HTML SHA-256 `8edd13d75c617323b78bf5c7ce5fbe25a58b401c75e62acc4acbb197dd58184e`.
+
+**Növbəti iş.** Kiçik ekranda yekun düymələrini görünən sahəyə gətirmək. Sursat bitəndən sonra yaranan yeni atış xəbərini ayrıca yoxlamaq.

@@ -1617,3 +1617,33 @@ test('Yekun · kəşf yoxdursa və ya əmr dəyişməyibsə olmayan əlaqə əla
     assert.match(el('totals').textContent,/11 əmr/);
   }
 });
+
+// Only the incoming arrow's distance changes between the two loss timings.
+// A simultaneous loss has no intermediate commander.
+test('İcmal · varisin vaxtı, iki ardıcıl itki və eynianlı itki',()=>{
+  for(const [delay,second] of [[.015,false],[.015,true],[.020,true]]){
+    const g=host(),{el,tick}=g;
+    el('bend').onclick();el('go').onclick();tick(0);
+    const s=g.s;
+    const put=(id,x,y,hp)=>Object.assign(s.units.find(u=>u.id===id),{x,y,hp});
+    const leader=put('A01',-5,-19,64);
+    put('A02',12,-3,second?29:94);
+    put('B02',13.2,-3,94);
+    s.arrows.push({id:++s.serial,owner:'B05',x:leader.x+leader.r+.045+28*delay,
+      y:leader.y,vx:-28,vy:0,life:1,damage:64,layer:0});
+    s.t=359.98;
+    tick(20);
+    assert.equal(s.result.reason,'time');
+    const commands=Array.from(s.events).filter(e=>e.type==='command'&&e.id[0]==='A');
+    assert.deepEqual(commands.map(e=>[e.id,e.t]),delay===.02?[['A03',360]]:
+      second?[['A02',359.995],['A03',360]]:[['A02',359.995]]);
+    const lines=el('timeline').textContent.split('\n');
+    const officers=lines.filter(t=>t.includes('Yeni komandir'));
+    assert.deepEqual(officers.map(t=>t.slice(0,5)+' '+t.slice(-3)),
+      commands.map(e=>(e.t===360?'06:00':'05:59')+' '+e.id));
+    if(!second){
+      const report=lines.findIndex(t=>t.includes('A02 süvarini yolda gördü'));
+      assert.ok(report>lines.indexOf(officers[0]));
+    }
+  }
+});

@@ -29,10 +29,13 @@
   const holdText=t=>(Math.floor(t*10)/10).toFixed(1).replace('.',',');
   // A challenge can reset the timer between two steps. Account for the
   // final fraction from public zone transitions, never from unit positions.
-  function completedHolds(previous,side,start){
+  function recordEvents(previous,side,start){
     if(s.events.at(-1)===previous)return;
     for(let i=s.events.lastIndexOf(previous)+1;i<s.events.length;i++){
       const e=s.events[i];
+      // An arrow and a later sword can cause two handovers in one tick.
+      // Use the actual time of each allied command before end-step sight.
+      if(e.type==='command' && e.id[0]==='A')logNote('Yeni komandir · '+e.id,e.t);
       if(e.type!=='zone')continue;
       if(side){
         const length=Math.round((e.t-start)*1e10)/1e10;
@@ -506,9 +509,8 @@
     const before=s.commanders.A, allies=count('A');
     const event=s.events.at(-1),control=s.zone.side,since=s.t-s.zone.time;
     Battle.step(s,fixed,input);
-    completedHolds(event,control,since);
+    recordEvents(event,control,since);
     observe();
-    if(before!==s.commanders.A && s.commanders.A)logNote('Yeni komandir · '+s.commanders.A);
     if(s.result)panel('end');
     else {
       if(u.id!==s.selected){clear();snap=true;flash('İdarə komandirə keçdi · '+s.commanders.A);}
