@@ -1,8 +1,18 @@
 # Qala qapısı · QA qüsur dəftəri
 
-**29 dekabr 2026, 05:36 Bakı · QA təhvili bitdi, M0 qəbulu açıqdır.** Bu sənəd müstəqil yoxlamadır. Başlıqdakı vaxt son sübutun vaxtıdır. Sıra P0, P1, P2, P3-dür. P0 əsas qaydanı pozur, P1 prototipin qəbulunu saxlayır, P2 inkişaf zamanı düzəlir, P3 təkmilləşdirmədir. Tapıntılar aşağıdakı konkret versiyalara aiddir.
+**29 dekabr 2026, 05:38 Bakı · QA təhvili bitdi, M0 qəbulu açıqdır.** Bu sənəd müstəqil yoxlamadır. Başlıqdakı vaxt son sübutun vaxtıdır. Sıra P0, P1, P2, P3-dür. P0 əsas qaydanı pozur, P1 prototipin qəbulunu saxlayır, P2 inkişaf zamanı düzəlir, P3 təkmilləşdirmədir. Tapıntılar aşağıdakı konkret versiyalara aiddir.
 
-## Cari qəbul · 05:36 Bakı
+## Cari qəbul · 05:38 Bakı
+
+**Yeni faktiki dəyişiklik — m0-game 619999ad2367bd69e34bcce7bccfae654946c61b.** Yeddi sətirlik döyüş icmalında ilk etibarlı kəşf və ondan sonra baş verən ilk real əmr dəyişikliyi qorunur. Eyni əmrin təkrarı dəyişiklik kimi sayılmır, yeni döyüşdə yaddaş sıfırlanır və fərziyyə əlavə edilmir.
+
+| Prioritet | Reproduksiya və nəticə | Qəbul şərti |
+|---|---|---|
+| P2 · QA-174 · GAME · bağlandı | Təmiz nüsxədə `node check.js --release` 373/373 və `node check.js` 373/373 keçdi. Mənbə yığımından sonra `node --test ui-tests.js` 87/87 keçdi. İki döngə, kəşfsiz gediş, dəyişməyən əmr, 48 hadisəlik bufer, 4 gediş və 4 təkrar ssenarisi yoxlandı. Yaddaşı ləğv edib sadə `shift()` istifadə edən mənfi nüsxə 87 sınaqdan 2-ni uğursuz etdi, qaytarılmış kod 1. | İlk kəşf və ilk həqiqi əmr dəyişikliyi xronoloji ardıcıllıqla qalmalı, təkrar əmr dəyişiklik kimi ayrılmamalı, yeni döyüşdə əvvəlki icmal daşınmamalıdır. Bu SHA-da DOM və inteqrasiya sınaqları ilə ödənir. |
+
+**Açıq risk.** Eyni addımda iki komandan itkisi zamanı aralıq varisin icmalda itməsi və qısa ekranlarda yekun düymələrinə sürüşdürmə ehtiyacı ayrıca həll edilməyib. QA-133/134 və m0-night inteqrasiyası açıqdır.
+
+## Əvvəlki qəbul · 05:36 Bakı
 
 **Yeni faktiki dəyişiklik — m0-game ce13d0ff5dfe585ac6f80ba46ac72135fdd77895.** Başlanğıc və fasilə ekranlarında sol/sağ klik, 1–4, Q/E, Tab, Space, Shift, M və Esc idarələri göstərilir. Qısa üfüqi ekranlarda panel iki sütuna keçir və əsas düymə görünən sahədə saxlanılır. Fasilə mətni istiqamətli müdafiəni izah edir.
 
