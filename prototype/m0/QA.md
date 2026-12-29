@@ -1,8 +1,18 @@
 # Qala qapısı · QA qüsur dəftəri
 
-**29 dekabr 2026, 04:00 Bakı · QA təhvili bitdi, M0 qəbulu açıqdır.** Bu sənəd müstəqil yoxlamadır. Başlıqdakı vaxt son sübutun vaxtıdır. Sıra P0, P1, P2, P3-dür. P0 əsas qaydanı pozur, P1 prototipin qəbulunu saxlayır, P2 inkişaf zamanı düzəlir, P3 təkmilləşdirmədir. Tapıntılar aşağıdakı konkret versiyalara aiddir.
+**29 dekabr 2026, 04:02 Bakı · QA təhvili bitdi, M0 qəbulu açıqdır.** Bu sənəd müstəqil yoxlamadır. Başlıqdakı vaxt son sübutun vaxtıdır. Sıra P0, P1, P2, P3-dür. P0 əsas qaydanı pozur, P1 prototipin qəbulunu saxlayır, P2 inkişaf zamanı düzəlir, P3 təkmilləşdirmədir. Tapıntılar aşağıdakı konkret versiyalara aiddir.
 
-## Cari qəbul · 04:00 Bakı
+## Cari qəbul · 04:02 Bakı
+
+**Yeni faktiki dəyişiklik — m0-game 797765cec5b85f7aa82b3eb47e834001931c42bd.** Commit maili hərəkətdə atın sərhədini və xətt üzrə ilk toxunma nöqtəsini hesablayır. Təmiz m0-game nüsxəsində node check.js --release və node check.js ayrı-ayrılıqda 228/228 keçdi. Yeni game-horse-sweep.test.js 6/6 keçdi, 0 buraxılan.
+
+| Prioritet | Reproduksiya və nəticə | Qəbul şərti |
+|---|---|---|
+| P1 · QA-142 · GAME · bağlandı | Sağ və sol güzgü ssenarilərində 20, 5 və 1 ms addımlar yoxlandı. Maili yol meydan sərhədinə atdan əvvəl çatdıqda, atla təmasdan yayınanda və ayrı qatdakı atda nəticələr sabit qaldı. Yeni yol alqoritmini müvəqqəti söndürən mənfi nəzarət game-horse-sweep.test.js-də 1 uğursuzluq verdi. | 6 həndəsə ssenarisi hər iki istiqamətdə və üç zaman addımında keçməli, atın daxilindən keçid olmamalı, sərhəd qərarı addım ölçüsündən asılı qalmamalıdır. Şərt bu SHA-da ödənir. |
+
+**Sınaq sərhədi.** Həndəsə və Node Canvas sınaqları keçirilib. Real Windows, RTX 3050 Ti, fiziki klaviatura və tam 3D səhnə ölçülməyib.
+
+## Əvvəlki qəbul · 04:00 Bakı
 
 **Yeni faktiki dəyişiklik — m0-game d9ff5a77ce9f93a424df4b687f342b795b2a59f6.** Commit fasilə menyusunda basılı Space, Enter və NumpadEnter düymələrinin təkrar siqnalının yeni döyüş açmasını dayandırır. Təmiz m0-game nüsxəsində əvvəl node check.js --release, sonra node check.js işlətdim. Hər iki dəst 222/222 keçdi, 0 uğursuz, 0 buraxılan. node --test ui-tests.js 44/44 keçdi.
 
