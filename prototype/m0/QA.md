@@ -1,8 +1,16 @@
 # Qala qapısı · QA qüsur dəftəri
 
-**29 dekabr 2026, 10:56 Bakı · QA təhvili bitdi, M0 qəbulu açıqdır.** Bu sənəd müstəqil yoxlamadır. Başlıqdakı vaxt son sübutun vaxtıdır. Sıra P0, P1, P2, P3-dür. P0 əsas qaydanı pozur, P1 prototipin qəbulunu saxlayır, P2 inkişaf zamanı düzəlir, P3 təkmilləşdirmədir. Tapıntılar aşağıdakı konkret versiyalara aiddir.
+**29 dekabr 2026, 11:59 Bakı · QA təhvili bitdi, M0 qəbulu açıqdır.** Bu sənəd müstəqil yoxlamadır. Başlıqdakı vaxt son sübutun vaxtıdır. Sıra P0, P1, P2, P3-dür. P0 əsas qaydanı pozur, P1 prototipin qəbulunu saxlayır, P2 inkişaf zamanı düzəlir, P3 təkmilləşdirmədir. Tapıntılar aşağıdakı konkret versiyalara aiddir.
 
-## Cari qəbul · 10:56 Bakı
+## Yekun təkrar · QA-198 · 11:59 Bakı
+
+**P2 · QA-195-DOC · fayl fərqi aradan qalxıb, tam icra açıqdır.** `m0-night 2b42d7e1d12df68f868ca4603470d209e86b6fc4` ilə `bd514e793b15d78234f1decb8568af940cd80fac` arasında dəyişən beş oyun sınağı faylını `m0-game c6db25a111601cfdc76b2bb0ccce10661d40cb2a` ilə müqayisə et. `game-archer-choice` (+2), `game-bow-reload` (+6), `game-sword-aim` (+5), `game-facing` (+8), `game-archer-melee` (+2) üçün bütün `.test.js` fayllarının Git blob SHA-ları artıq GAME ilə eynidir. 23 ssenari bərpa edilib. PM bir əlavə nəzarət sınağı daxil edib. 588/588 əvvəlki koda aiddir. Təmiz nüsxədə `timeout 13 node check.js --release` vaxt həddində dayandı (124). PM-in 612/612 nəticəsi müstəqil təsdiqlənmədi. Mənbə, QA və mənfi nəzarət bu SHA-da təkrarlanmadı.
+
+Qəbul üçün hazır HTML ilə `node check.js --release`, ayrıca təmiz mənbədə `node check.js` və QA reqressiyaları buraxılmadan keçməli, sınaq sayı azaldılan mənfi nüsxə rədd edilməlidir. QA-133/134, fiziki Windows/RTX, toxunma, beş oyunçu və 3D render açıqdır.
+
+**P2 · QA qeydinin düzəlişi.** GAME.md 769–787 tək qol və yerli birləşməni ayırır. 605/611 yerli nəticələrdir, müstəqil təsdiqlənməyib. QA-192/194 üçün ümumi test jurnalları 218/218 və 224/224 göstərir. GAME-də hər iki çağırış mənbəni yenidən yığır. QA-195-də iki əmr eyni qovluqda paralel başladığından ilkin paketin ayrıca təsdiqi yoxdur.
+
+## Əvvəlki qəbul · QA-197
 
 **Yeni faktiki dəyişiklik — m0-night 2b42d7e1d12df68f868ca4603470d209e86b6fc4.** Commit yalnız DAVAM.md və QA.md sənədlərini dəyişir; mənbə, test faylları və HTML əvvəlki 162ba8d inteqrasiyası ilə eynidir.
 
@@ -21,7 +29,7 @@
 | Prioritet | Reproduksiya və nəticə | Qəbul şərti |
 |---|---|---|
 | P1 · QA-195 · NIGHT · təsdiqləndi | node check.js --release 588/588, node check.js 588/588; node --test '*.test.js' 400/400; node --test qa-*.test.js 129/129; node --test game-*.test.js 175/175; node --test game-rider-passage.test.js game-court-contact.test.js 12/12; node --test qa-handoff.test.js qa-ai-origin.test.js 12/12. Mənfi nüsxədə closing dəyişəni müvəqqəti false edildi: hədəf 12 sınaqdan 8-i keçdi, 4-ü uğursuz oldu, çıxış kodu 1 verdi. HTML SHA-256 8c71d809868b01056adcf5a2a63259101965792c6bff870a0e25c3c2506a028f. | İnteqrasiya release/source və bütün əsas reqressiya qruplarını sıfır uğursuzluqla keçməli; süvari keçidi, meydan yaxınlaşması, handoff və mənfi nəzarət inteqrasiyada davranış göstərməlidir. Bu SHA-da avtomatik sınaqlarla ödənir. Real Windows, RTX 3050 Ti, fiziki touch və tam 3D render ölçülməyib. |
-| P2 · QA-195-DOC · NIGHT/GAME · açıq | GAME.md-də əvvəlki 611/611 iddiası qalır, lakin eyni inteqrasiyada faktiki təmiz komanda nəticəsi 588/588-dir. DAVAM.md 588/588-i sənədləşdirir. 611 nəticəsi bu son SHA-da da müstəqil reproduksiya olunmadı. | GAME.md test sayını 588/588 ilə uyğunlaşdırmalı və ya 611-in hansı əlavə test fayllarından yarandığını commitlə göstərməlidir. |
+| P2 · QA-195-DOC · geri götürüldü | GAME.md nəticələri ayırır. | QA-198-ə bax. |
 
 **İnteqrasiya sərhədi yeniləndi.** QA-193-də açıq olan m0-night/game sinxronluğu bu SHA-da bağlandı: m0-night artıq c6db25a düzəlişlərini daşıyır. QA-133/134, fiziki cihaz/render, touch və tam 3D yoxlamaları hələ açıqdır.
 
@@ -29,8 +37,8 @@
 
 | Prioritet | Reproduksiya və nəticə | Qəbul şərti |
 |---|---|---|
-| P1 · QA-194 · GAME · təsdiqləndi | node check.js --release 412/412, node check.js 412/412; node --test '*.test.js' 412/412; node --test game-court-contact.test.js 8/8; node --test game-*.test.js 198/198; node --test ui-tests.js 94/94. Hər iki commander sırası, iki atışdan sonrakı görünən oxçu, başqa qat və meydandan çıxan rəqib, sağa/irəli hərəkət, 6 m görünüş sərhədi, blok/atış və 150 addımlıq hərəkətsizlik yoxlandı. closing dəyişənini müvəqqəti false edən mənfi nüsxədə hədəf sınaq 4/8 keçdi, 4/8 uğursuz oldu və çıxış kodu 1 verdi. HTML SHA-256 4b4ba5fdaa827ea353aa96096b799e4adf5bccd744bb8069e5c627127013bb6e. | Görünən və eyni qatda olan rəqibə yol verən döyüşçü üç saniyədən sonra yaxınlaşmalı, gizli/başqa qatda/meydandan çıxmış rəqibə yönəlməməli, maneədən keçid və insan idarəsi saxlanmalı, düzəlişi söndürən mənfi nəzarət uğursuz olmalıdır. Bu SHA-da avtomatik sınaqlarla ödənir; real brauzer/touch və RTX ölçülməyib. |
-| P2 · QA-194-DOC · GAME · açıq | GAME.md bu təhvil üçün node check.js və node check.js --release nəticəsini 611/611 kimi göstərir. Eyni təmiz m0-game c6db25a klonunda hər iki komanda 412/412 verdi; 611 nəticəsi bu branch/SHA-da müstəqil reproduksiya olunmadı. | 611-in hansı əlavə fayl və sınaqlardan yarandığı commitə bağlanmalı, ya da GAME.md faktiki təmiz-branch nəticəsi olan 412/412 ilə düzəldilməlidir. |
+| P1 · QA-194 · GAME · təsdiqləndi | node check.js 412/412 (mənbə), node --test '*.test.js' 224/224; node --test game-court-contact.test.js 8/8; node --test game-*.test.js 198/198; node --test ui-tests.js 94/94. Hər iki commander sırası, iki atışdan sonrakı görünən oxçu, başqa qat və meydandan çıxan rəqib, sağa/irəli hərəkət, 6 m görünüş sərhədi, blok/atış və 150 addımlıq hərəkətsizlik yoxlandı. closing dəyişənini müvəqqəti false edən mənfi nüsxədə hədəf sınaq 4/8 keçdi, 4/8 uğursuz oldu və çıxış kodu 1 verdi. HTML SHA-256 4b4ba5fdaa827ea353aa96096b799e4adf5bccd744bb8069e5c627127013bb6e. | Görünən və eyni qatda olan rəqibə yol verən döyüşçü üç saniyədən sonra yaxınlaşmalı, gizli/başqa qatda/meydandan çıxmış rəqibə yönəlməməli, maneədən keçid və insan idarəsi saxlanmalı, düzəlişi söndürən mənfi nəzarət uğursuz olmalıdır. Bu SHA-da avtomatik sınaqlarla ödənir; real brauzer/touch və RTX ölçülməyib. |
+| P2 · QA-194-DOC · geri götürüldü | GAME.md nəticələri ayırır. | QA-198-ə bax. |
 
 **İnteqrasiya sərhədinin yenilənməsi — m0-night 7d156f4357fc716a3f094e16dc75b8dd70011a1e.** Bu başlıq yalnız sənəd dəyişir və m0-game c6db25a kodunu daşımır. QA-193-də qeyd olunan inteqrasiya açığı hələ bağlanmayıb; m0-night-ın 2174eb3a mənbəsi ilə əvvəlki 578/578 yoxlamaları son mənbə üçün deyil, yalnız həmin köhnə kod üçün keçərlidir. c6db25a düzəlişi night-a qəbul edilənə qədər yeni night sınağı keçilmiş sayılmır.
 
@@ -40,8 +48,8 @@
 
 | Prioritet | Reproduksiya və nəticə | Qəbul şərti |
 |---|---|---|
-| P1 · QA-192 · GAME · təsdiqləndi | node check.js --release 406/406, node check.js 406/406; node --test '*.test.js' 406/406; node --test game-rider-passage.test.js 4/4; node --test game-*.test.js 192/192; node --test ui-tests.js 94/94. Yeni ssenarilər tərs roster, başqa qat, açıq keçid, yaxın/gizli rəqib, 60 ms gecikmə və geri qayıdan süvarini əhatə edir. passing dəyişənini müvəqqəti false edən mənfi nüsxədə hədəf sınaq 2/4 keçdi, 2/4 uğursuz oldu və çıxış kodu 1 verdi. HTML SHA-256 63b2b9a4e330a69404be1fd6b9618460fd0e6ce2d19173982d5b32602a6def91. | İki süvari boş atların yanında bir-birini titrətmədən yolunu davam etdirməli, təmas məsafəsi qorunmalı, gecikmə və tərs sıra nəticəni pozmamalı, düzəlişi söndürən mənfi nəzarət uğursuz olmalıdır. Bu SHA-da avtomatik sınaqlarla ödənir; real brauzer/touch və RTX ölçülməyib. |
-| P2 · QA-192-DOC · GAME · açıq | GAME.md bu commit üçün node check.js və node check.js --release nəticəsini 605/605 kimi yazır. Eyni təmiz nüsxədə həmin iki rəsmi komanda 406/406 verdi; 605 nəticəsi bu müstəqil icrada reproduksiya olunmadı. Bu, kodun keçdiyini yox, sənəd-sınaq sayının uyğunsuz olduğunu göstərir. | Sənəddəki test sayı eyni SHA-da eyni komanda ilə təkrar olunmalı və ya 605-ə hansı əlavə testlərin daxil olduğu açıq göstərilməlidir. |
+| P1 · QA-192 · GAME · təsdiqləndi | node check.js 406/406 (mənbə), node --test '*.test.js' 218/218; node --test game-rider-passage.test.js 4/4; node --test game-*.test.js 192/192; node --test ui-tests.js 94/94. Yeni ssenarilər tərs roster, başqa qat, açıq keçid, yaxın/gizli rəqib, 60 ms gecikmə və geri qayıdan süvarini əhatə edir. passing dəyişənini müvəqqəti false edən mənfi nüsxədə hədəf sınaq 2/4 keçdi, 2/4 uğursuz oldu və çıxış kodu 1 verdi. HTML SHA-256 63b2b9a4e330a69404be1fd6b9618460fd0e6ce2d19173982d5b32602a6def91. | İki süvari boş atların yanında bir-birini titrətmədən yolunu davam etdirməli, təmas məsafəsi qorunmalı, gecikmə və tərs sıra nəticəni pozmamalı, düzəlişi söndürən mənfi nəzarət uğursuz olmalıdır. Bu SHA-da avtomatik sınaqlarla ödənir; real brauzer/touch və RTX ölçülməyib. |
+| P2 · QA-192-DOC · geri götürüldü | GAME.md nəticələri ayırır. | QA-198-ə bax. |
 
 **Yeni faktiki dəyişiklik — m0-night 7d156f4357fc716a3f094e16dc75b8dd70011a1e.** Son commit yalnız DAVAM.md və QA.md sənədlərini dəyişir; m0-night mənbə ağacı 2174eb3ab9f3ffbd5e93abd1416369648698aede ilə eynidir. Buna görə 578/578 release/source, 390/390 ümumi, 129/129 QA və 165/165 game nəticələri əvvəlki kod üçün qüvvədə saxlanıldı, bu sənəd-only commit üçün sınaq təkrarını keçilmiş kimi yazmıram.
 
@@ -65,7 +73,7 @@
 
 | Prioritet | Reproduksiya və nəticə | Qəbul şərti |
 |---|---|---|
-| P2 · QA-190 · GAME · qismən təsdiqləndi | Təmiz nüsxədə node check.js --release və node check.js 402/402 keçdi. node --test ui-tests.js 94/94 keçdi. 284×160, 301×213, 378×213 və 429×320 ölçülərində xəritə/nişan nöqtələri yan relslərin arasında qaldı, M xəritəsi və 568×400→401 miqyas sərhədi yoxlandı. sides=false mənfi nüsxəsi UI sınaqlarında uğursuz oldu. | Çox alçaq görünüşdə nişan, xəritə və seçilmiş döyüşçü yan panellər tərəfindən örtülməməli, kamera miqyası 1 px hündürlük dəyişməsində kəskin pozulmamalıdır. Deterministik viewport sınağı keçdi, fiziki cihaz/touch renderi ölçülməyib. Qəbul qismən təsdiqlənir. |
+| P2 · QA-190 · GAME · qismən təsdiqləndi | Təmiz nüsxədə node check.js --release və node check.js 402/402 keçdi. node --test ui-tests.js 94/94 keçdi. 284×160, 301×213, 378×213 və 429×320 ölçülərində xəritə/nişan nöqtələri yan relslərin arasında qaldı, M xəritəsi və 568×400→401 miqyas sərhədi yoxlandı. 2174eb3a inteqrasiyasında mənbə və HTML birlikdə dəyişəndə sides=false ilə 94/94 keçib. Yan panel yoxlamasının bu dəyişikliyi tutması açıqdır. | Çox alçaq görünüşdə nişan, xəritə və seçilmiş döyüşçü yan panellər tərəfindən örtülməməli, kamera miqyası 1 px hündürlük dəyişməsində kəskin pozulmamalıdır. Deterministik viewport sınağı keçdi, fiziki cihaz/touch renderi ölçülməyib. Qəbul qismən təsdiqlənir. |
 
 **Açıq risk.** 284×160-də düymələr çox sıxdır, fiziki touch/insan qarşılaşması, QA-133/134 və m0-night inteqrasiyası açıqdır.
 
