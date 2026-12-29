@@ -40,6 +40,7 @@ var _player_dir := Vector3.FORWARD
 var _foe_dir := Vector3.FORWARD
 var _riding_attack := false
 var _arrows: Array[Shot] = []
+var shot_path := preload("res://game/shot_path.gd").new()
 
 
 class Shot:
@@ -253,7 +254,7 @@ func _fly(dt: float) -> int:
 		var arrow := _arrows[i]
 		var step := minf(arrow.remaining, dt)
 		var end := arrow.tip + arrow.velocity * step + Vector3.DOWN * (0.5 * GRAVITY * step * step)
-		var hit := _ray(arrow.tip, end, OBSTACLES | BODIES)
+		var hit := shot_path.cast(_hero, arrow.tip, end, OBSTACLES | BODIES)
 		if not hit.is_empty():
 			if hit.collider == _foe:
 				if _guard(_foe, arrow.velocity, enemy_block):

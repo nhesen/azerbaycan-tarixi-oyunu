@@ -80,6 +80,7 @@ func _ready() -> void:
 	duel.name="Combat"
 	add_child(duel)
 	duel.setup(hero,foe)
+	duel.shot_path.bind(arena)
 	duel.feedback.connect(_feedback)
 	camera.name="ThirdPerson"
 	camera.near=.055
@@ -271,8 +272,7 @@ func _follow_arm(dt: float,distance: float) -> void:
 func _aim_point() -> Vector3:
 	var pos := camera.global_position
 	var far := pos-camera.global_basis.z*60.
-	var query := PhysicsRayQueryParameters3D.create(pos,far,7,[hero.get_rid()])
-	var hit := get_world_3d().direct_space_state.intersect_ray(query)
+	var hit := duel.shot_path.cast(hero,pos,far,Combat.OBSTACLES | Combat.BODIES,false)
 	return hit.get("position",far)
 
 func _animate(dt: float, resting: bool) -> void:
