@@ -452,3 +452,25 @@
 **Sınaq.** A01→A02 və A02→A03. Ox 9, 10 və 11 ms-də dəyir. İdarə 9 və 10 ms-də keçəndə varis meydanda qalır, 11 ms-də artıq çıxıb. Hər ssenaridə 20/13/10/5/1 ms ilə eyni hökm verilir. Yaralanma, başqa süvari itkisi, tərs sıra, düz və çəp dayanma, blok və son millisaniyədə meydandan çıxma ayrıca sınaqdan keçdi. 4 əsas və 10 əlavə sınaq, o cümlədən 225 çıxış müqayisəsi. Əlavə gedişləri sınaq sayına qatmadım.
 
 **Yığım.** Tək oyun qolu 330/330. İnteqrasiya ilə `node check.js` və `node check.js --release` 529/529, buraxılan 0. 5 324 taktiki gediş, 12 ümumi brauzer qrupu və taktika cütü keçdi. Növbəti risk əl ilə nişan alınmadıqda eyni məsafədəki iki hədəfdən hansının seçiləcəyinin siyahının sırasına bağlı olmasıdır.
+
+## 29 dekabr · R06 · Sabit avtomatik nişan və oxsuz qılınc
+
+**Baza.** Oyun `48c39ba`, inteqrasiya `7da8624`, QA `3d01dfc`, AI `9fba0cb`, WG `1273b95`. Fayllar `battle.js`, `game-sword-aim.test.js`, `game-archer-melee.test.js`, `GAME.md`. Eyni məsafədə qərbdə və şərqdə iki rəqib olanda siyahı sırası Space zərbəsinin hədəfini dəyişirdi. İndi məsafə tam bərabərdirsə kiçik sabit nömrə seçilir. İkinci qüsur bir rəqibin 6,9 sm irəliləməsindən sonra baş verirdi. Avtomatik nişan hamının addımın əvvəlindəki mövqeyinə əsaslanır, təmas faktiki toqquşmaya görə həll olunur. Əllə nişan üstün qalır.
+
+**Oxçu.** Dar döngədə 8 atışdan sonra A05 W+Space ilə 11,83 m uzaqdakı B06-ya sarı dönürdü. Ox bitəndə avtomatik hədəf seçimi piyada kimi 2,40 m ilə məhdudlaşır. Həqiqi qılınc məsafəsi dəyişmədi. Bir ox qalırsa uzaq nişan hələ mümkündür.
+
+**Yoxlama.** İlk 4 sınaqdan 3-ü uğursuz idi. Təkcə bərabərlik düzəlişi hərəkətli rəqibdə yetmədi. Yekunda əlaqəli 32/32 və Chromium 141-də iki ölçüdə 34/34 istiqamət, 16/16 hərəkətli hədəf, ayrıca 14/14 qılınc və yay sınağı keçdi. Əvvəlki `48c39ba` üzrə əlavə brauzer yoxlamasında 17/17 varislik gedişi keçdi. Başlanğıc vəziyyətlər idarə olunub, düymələr brauzerdən verilib.
+
+**Yığım.** Tək oyun qolu 337/337. İnteqrasiya ilə `node check.js` və `node check.js --release` 536/536, buraxılan 0. 5 324 taktiki gediş, 12 brauzer qrupu və taktika cütü keçdi. Ayrı tapıntı bot oxçunun seçdiyi silahın yaxınlaşan piyadadan asılı olaraq eyni addımda dəyişməsidir.
+
+## 29 dekabr · R06 · Oxçunun silah qərarı
+
+**Baza.** Oyun `93100a6`, inteqrasiya `7da8624`, QA `3d01dfc`, AI `9fba0cb`, WG `1273b95`. Fayllar `battle.js`, `game-archer-choice.test.js`, `GAME.md`. Piyada addımın əvvəlində 2,02 m məsafədədirsə, 20 ms ərzində 1,951 m-ə yaxınlaşır. Oxçu yay gərməyi seçsə də, piyada əvvəl hərəkət edəndə səbəbsiz qılınc zərbəsi 21 zərər verirdi. İndi hər iki tərəfdə birinci seçilən silah qüvvədə qalır. Növbəti addım üçün vəziyyət təzədən qiymətləndirilir.
+
+**Sınaq.** A05 və B05, iki sıra, addımı bölən və bölməyən at itkisi, yaxınlaşan və dayanmış piyada, boş və dolu oxqabı. Hər iki yeni sınaq əvvəl uğursuz idi. İndi əlaqəli 13/13, tək oyun qolu 339/339. İnteqrasiya ilə `node check.js` və `node check.js --release` 538/538, buraxılan 0. 12 ümumi brauzer qrupu və taktika cütü keçdi. Əvvəlki `93100a6` inteqrasiyası üzrə əlavə 4 096 təsadüfi gedişdə 9 378 940 addım, 53 199 əmr, 47 670 keçid, 4 096 təkrar keçdi. Bu ölçü balans hökmü vermir. Növbəti risk idarə keçidindən sonraya qalmış bot hücumudur.
+
+## 29 dekabr · R02 · İdarə dəyişəndə son ox və qılınc
+
+**Baza.** Oyun `f711375`, inteqrasiya `7da8624`, QA `3d01dfc`, AI `9fba0cb`, WG `1273b95`. Fayllar `battle.js`, `game-weapon-handoff.test.js`, `GAME.md`. A01 0,730 s-də itirilir, yeni idarə olunan A05 0,740 s-də oyunçunun girişi olmadan son oxunu xərcləyirdi. A05 itiriləndə A01 də əvvəlki bot qərarı ilə 1,240 s-də ölümcül zərbə vura bilirdi. İndi idarə keçəndən sonraya qalan bot atışı ləğv edilir. Hələ dəyməmiş bot zərbəsi və ona aid gözləmə silinir. Artıq dəymiş və eyni andakı zərbələr, əvvəlki hücumun bərpa müddəti, oyunçunun buraxdığı və uçuşdakı oxlar saxlanılır.
+
+**Yoxlama.** 4 əsas hal əvvəl 2/4, indi 4/4. Beş addım ölçüsü, hər iki sıra, varisin öz hücumu, köhnə komandirin əmri və 1 canla sağ qalma yoxlandı. Əlaqəli 26/26, tək oyun qolu 343/343. İnteqrasiya ilə `node check.js` və `node check.js --release` 542/542, buraxılan 0. 12 ümumi brauzer qrupu, taktika cütü və 5 324 əlavə taktiki gediş keçdi. Növbəti risk oxçu və ya maneə olan piyada itirildikdən sonra köhnə atış xəbərinin əmri örtməsidir.

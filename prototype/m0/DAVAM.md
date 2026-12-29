@@ -199,3 +199,7 @@ Təmiz `node check.js --release` nəticəsi **449/449**, buraxılan **0** oldu. 
 Son başlıqlar yenidən oxundu: `m0-game 48c39bab0242d4d5a8fe5aac86c64cfa07b3ef47`, `m0-qa 3d01dfc48229c29845cbad325188def90528c005`; `m0-world 1273b95577001eb07a50261e7d2e62e0321d40ea`, `m0-ai 9fba0cb1426a44a48e804eabb90c1b525f932408`, `main` dəyişməyib. Yeni Game təhvili əvvəlki baza ilə müqayisədə varisə keçəndə bot hökmünün dəyişməməsini, meydan sərhədini və canlı at/piyada sınaqlarını genişləndirib. QA qeydi ayrıca götürüldü.
 
 Əvvəlki oflayn HTML bu yeni mənbədən fərqli çıxdı və düzgün olaraq rədd edildi. Mənbədən yenidən yığıldı. Təmiz `node check.js --release` nəticəsi **515/515**, buraxılan **0**; ayrıca `qa-handoff.test.js` + `qa-ai-origin.test.js` **12/12**. Yeni HTML SHA-256 `49cd063a9ae8431cbc95580ed983247617a7f0084b157c42fe814398502e696a`.
+
+## 29 dekabr 2026 · 05:00 Bakı · Silah vəziyyətinin varisə keçməməsi
+
+`m0-game 473be5e374ca2046a98e06bb4ef00d039b2368ff` yeni təhvili idarə keçdikdən sonra botun gözləyən atış və zərbəsini ləğv edir; `game-weapon-handoff.test.js` əlavə edildi. Təmiz yığımda `node check.js --release` **519/519**, buraxılan **0**; HTML SHA-256 `49cd063a9ae8431cbc95580ed983247617a7f0084b157c42fe814398502e696a` olaraq qaldı.
