@@ -1,5 +1,7 @@
 # Bakı qapısı · Oyun kamerasında görünən tarix
 
+**Yenilənmiş M2 baxışı** — [Yeni məhəllə, üç düzəliş və təkrar sınaq](MAHALLA.md). Tək giriş və müxtəlif dərinlikdə damlar indi işləyir. Qapı ilə piştaxta arasındakı təmas, qabların yerləşdirilməsi və küçənin sonu açıqdır. Əvvəlki fon ölçüləri aşağıda müqayisə üçün saxlanıb.
+
 ## World üçün ilk üç qərar
 
 | Kadr və baxış | Modeldə qərar | Dəlil, dövr və səhv riski |
@@ -28,7 +30,7 @@
 
 **Tarixlər üst-üstə düşmür.** Qoruq ikinci girişin yaranmasını XIX əsrin ortaları ilə ümumi əlaqələndirir. İbrahimov söküntü icazəsini 1870, qərarı 1886, qoşa girişin istifadəsini 1887 ilə tarixləndirir. Eyni müəllif iç divarın bugünkü dişlərini 1950-ci illərin bərpası ilə bağlayır. XV əsr üçün bu dişləri dəqiq tarixi sübut kimi göstərmə. Şəhərin bütün müdafiə xətlərinin sayı [Bakı kataloqunda](BAKU.md#sonrakı-qatları-necə-ayırmalı) açıq saxlanır.
 
-## Tağdan nə qədər fon görünür
+## Əvvəlki fon · 66231d30 ilə müqayisə
 
 **Ölçmə bazası** [66231d30](https://github.com/nhesen/azerbaycan-tarixi-oyunu/tree/66231d30259aeb94653c9cdc50a4ea544b41f8d2/prototype/m1). [Kamera marşrutu](../../../prototype/m1/world/check_entry.gd) 60 Hz, şaquli baxış bucağı 61°. Aşağıdakı rəqəmlər səhnə metrləridir. Tarixi inşaat göstərişi kimi işlətməyin.
 
@@ -42,7 +44,7 @@ Kameradan `z = −25,18` müstəvisinə üç xətt üzrə şüalar göndərildi.
 | K4 astana · 231 | 0,72 / 3,05 / 4,94 | 4,0–8,3 | 4,0–7,2 | 4,0–4,8 |
 | K4 · 251 | 0,97 / 3,05 / 4,19 | 4,0–8,5 | 4,0–6,9 | bağlı |
 
-**Nəticə.** Bu beş nümunənin ortaq açıq sahəsi mərkəzdə 4,3–5,2 m-dir. İlk sınaqda 4,6–4,9 m yaxınlığında qırılan dam xəttini yoxla. Bu kiçik ehtiyat **bədii seçimdir**. Soldakı və sağdakı həcmlər fərqli anlarda açıla bilər. Divar arxasındakı aşağı damı yalnız rənglə fərqləndirmək onu görünən etməyəcək.
+**İlkin nəticə.** Bu beş nümunənin ortaq açıq sahəsi mərkəzdə 4,3–5,2 m idi. Yeni məhəllədə [ön həndəsə açıq sayılan 390 istiqamətdən 289-nu daha tez kəsir](MAHALLA.md). Köhnə dam hündürlüyü tövsiyəsi qüvvədən düşür. Soldakı və sağdakı həcmlər fərqli anlarda açıla bilər. Divar arxasındakı aşağı damı yalnız rənglə fərqləndirmək onu görünən etməyəcək.
 
 **Təkrar üsulu.** `check_entry.gd` daxilində `snap` çağırılan anda `scene.camera.global_position` başlanğıcından `Vector3(x, y, -25.18)` nöqtəsinə `PhysicsRayQueryParameters3D.create` ilə maska 1 seçib `intersect_ray` nəticəsinin boşluğunu yoxla. 5 × 3 × 61 = 915 şüa. Örtük yoxlaması aktyorları, parça və toqquşmasız bəzəyi, ekran kənarını və HUD-u nəzərə almır. K4-də at keçsə də kamera hələ z = +4,19-dadır. Şüa sınağı ilə görünən pikseli və ya rəqibin görməsini təsdiqləmək olmaz. Qarovulçunun öz gözü, hədəfi və maskası ayrıdır.
 
@@ -78,7 +80,7 @@ Bu iki təklif hərəkət üzrə qəbul sayılmır. K2-də görünməyən o biri
 | [CBL T 401][divan], Chester Beatty, Dublin · [19b][atli] və [38b][piyada] | Əlyazmanın kartı və hər iki vərəqin rəngli reproduksiyası yoxlanıb. Commons hər iki faylı Public Domain kimi işarələyir. Burada yalnız baxış üçün keçid verilir. |
 | Metropolitan Museum Journal 18 (1983), [Alexander, şək. 3][met3] · The Met, [zireh][zireh], [qalxan][qalxan], [üzəngi][uzengi], [yəhər][yeher] | 5911 fotosu L. Kalusundur. Jurnaldan şəkil çıxarılmayıb. Met kartında xüsusi olaraq Public Domain göstərilən təsvirin işarəsini başqa əşyaya, jurnal fotosuna və kataloq mətninə şamil etməyin. Hamısı yalnız vizual istinaddır. |
 
-Yeni model, tekstura, foto, musiqi və ya üçüncü tərəf faylı götürülməyib. K1, K3 və K4-də üç yerli əlamətin HUD-suz oxunması və hərəkətdə dərinlik ayrıca təsdiqlənməlidir.
+Yeni model, tekstura, foto, musiqi və ya üçüncü tərəf faylı götürülməyib. K1, K3 və K4-də HUD-suz oxunan əlamətlər, onların tarixi hədləri və hərəkətdə dərinlik [məhəllə yoxlamasında](MAHALLA.md) göstərilib.
 
 [qalalar]: https://icherisheher.gov.az/uploads/literature/pdf/icerisehertarixde_tarix-iceriseherde1544605536.pdf#page=129
 [kuce]: https://icherisheher.gov.az/uploads/literature/pdf/icerisehertarixde_tarix-iceriseherde1544605536.pdf#page=144

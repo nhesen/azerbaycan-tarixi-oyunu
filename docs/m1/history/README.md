@@ -7,6 +7,8 @@ Döyüşçülərin adları, qarşılaşma və meydanın ölçüləri oyun üçü
 
 ## World & Graphics üçün ilk baxış
 
+[Yeni Bakı məhəlləsi və model ölçüləri](MAHALLA.md) üzrə əvvəlcə piştaxtanın səthini, qabların bir-birinə keçməsini, yolun bitdiyi qapını və üst mərtəbənin pəncərələrini yoxlayın.
+
 [Bakı qapısı · kamera üzrə üç model qərarı və ölçülmüş baxış xətləri](BAKI_KADR.md) sənədində K1–K5 kadrlarını tarixi nümunələrlə tutuşdurun. K6 hələ plandır.
 
 | Kadr | Açılacaq istinad | Modeldə yoxlanacaq detal | Dəlilin həddi |
