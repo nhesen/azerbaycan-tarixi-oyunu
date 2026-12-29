@@ -1,8 +1,18 @@
 # Qala qapısı · QA qüsur dəftəri
 
-**29 dekabr 2026, 05:44 Bakı · QA təhvili bitdi, M0 qəbulu açıqdır.** Bu sənəd müstəqil yoxlamadır. Başlıqdakı vaxt son sübutun vaxtıdır. Sıra P0, P1, P2, P3-dür. P0 əsas qaydanı pozur, P1 prototipin qəbulunu saxlayır, P2 inkişaf zamanı düzəlir, P3 təkmilləşdirmədir. Tapıntılar aşağıdakı konkret versiyalara aiddir.
+**29 dekabr 2026, 05:47 Bakı · QA təhvili bitdi, M0 qəbulu açıqdır.** Bu sənəd müstəqil yoxlamadır. Başlıqdakı vaxt son sübutun vaxtıdır. Sıra P0, P1, P2, P3-dür. P0 əsas qaydanı pozur, P1 prototipin qəbulunu saxlayır, P2 inkişaf zamanı düzəlir, P3 təkmilləşdirmədir. Tapıntılar aşağıdakı konkret versiyalara aiddir.
 
-## Cari qəbul · 05:44 Bakı
+## Cari qəbul · 05:47 Bakı
+
+**Yeni faktiki dəyişiklik — m0-game eac28e5d3adb07cc50705ff022c9d78c905088d3.** Oyun kodu dəyişmədən QA-133/134 üçün ayrıca canlı addım və təmas sübut testi əlavə olunub. Test yalnız üç oyunçu əmri verir, 20 ms intervalın hər iki ucunda döyüşçünü canlı sayır və hərəkət, meydan, təmas və itki vaxtını ayırır.
+
+| Prioritet | Reproduksiya və nəticə | Qəbul şərti |
+|---|---|---|
+| P1 · QA-179 · GAME · qismən təsdiqləndi | Təmiz nüsxədə `node check.js --release` və `node check.js` 382/382 keçdi. `node --test game-mount-evidence.test.js` 6/6 keçdi. B04 üç ±60 ms variantında 447/500 meydan addımı və 81 hərəkət verdi. B06 əsas pəncərədə 76/150 canlı, 40 hərəkət, 70 meydan addımı və 35,7251778321 s təmas verdi; erkən pəncərə 150/150-dir. Hərəkəti `B.step(s,0)` ilə sıfırlayan mənfi nüsxə sınaqları uğursuz oldu. | Canlı addım, meydanda olma, təmas və itki vaxtı ayrı ölçülməli, hərəkətsizlik və yerində titrəmə qəbul edilməməlidir. Test bunu təsdiqləyir. Lakin əsas B04/B06 pəncərələri əvvəlki tam qəbul hədəflərinə çatmadığı üçün QA-133/134 bağlanmır. |
+
+**Açıq hökm.** Bu commit ölçmə keyfiyyətini artırır, oyun davranışını düzəltmir. QA-133 və QA-134 açıqdır. m0-night inteqrasiyası son game SHA-sına çatmayıb.
+
+## Əvvəlki qəbul · 05:44 Bakı
 
 **Yeni faktiki dəyişikliklər — m0-game d7a9dd23baeac9485738acb23a78dc959d8c934f və ceede1b91c1607536b52a148871c0120b06cf917.** Oxçu bütün sursatını bitirdikdən sonra yeni atış-xətti xəbərdarlığı yaranmır, əvvəlki qanuni müşahidə qalır. Enter və NumpadEnter menyuda eyni başlat/davam/yenidən başlat davranışına qoşulub.
 
