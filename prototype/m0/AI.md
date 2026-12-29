@@ -1,5 +1,7 @@
 # M0 · AI və tarix üzrə təhvil
 
+**Bitdi · 29 dekabr 2026.** Yekun təhvil və təkrar addımları §13-dədir. `m0-ai` qolunun özündə 175/175 sınaq keçdi. Dörd digər qoldan uyğun fayllar əlavə edilən yerli nüsxədə 420/420 sınaq keçdi. Əvvəlki bölmələr hər mərhələdə istifadə edilən versiyaların gündəliyidir.
+
 ## 01 · 29 dekabr 2026 · Döyüşlərin təkrarlana bilən ilkin ölçüsü
 
 Əsas AI və QA `c679ce3b3be74f39ca7b2000580a6c3c6c168f92`, təmiz inteqrasiya `839e3d72a438059060dd3ed4ba68ecbf047760de`. QA.md ilkin baxışda mövcud deyildi. Yeni fayllar `ai-battles.test.js` və bu qeyddir. Hər iki ssenaridə oyunun öz Battle.step və Commander modulları işləyir. “Klassik” rejimdə interfeys uyğunlaşan sərkərdəni açmadığı üçün həmin rejim hesablanmır.
@@ -164,9 +166,9 @@ AI `d891fe24`, GD `439d6365`, QA `a5f7d5f1`, inteqrasiya `c2de54af`. Yalnız bu 
 | Düzgün yenidən başlatma | 4 096 |
 | A, B və heç-heçə | 38, 4 042, 16 |
 
-Saat, əvvəlki döyüşün ID-si, meydanın tutulması, itki və varis, ox uçotu, yekun hökm və sıfırlama qaydalarından heç biri bu girişlərdə pozulmadı. Altı ardıcıl addımda 0,10 m-dən çox gövdə örtüşməsi qeydə alınmadı. Oyunçu təsadüfi, çox vaxt zidd əmrlər verir. Klassik rejim də var. B qələbələrinin çoxluğu rəqibin insanlara qarşı balansını göstərmir.
+Saat, əvvəlki döyüşün ID-si, meydanın tutulması, itki və varis, ox uçotu, yekun hökm və sıfırlama qaydalarından heç biri bu girişlərdə pozulmadı. Örtüşmə hər beşinci 20 ms-lik oyun addımında, yəni 100 ms aralı ölçüldü. Eyni cüt üçün 0,10 m-dən çox gövdə örtüşməsi altı ardıcıl müşahidədə qeydə alınmadı. Birinci və altıncı ölçü arasında 500 ms var. Aradakı bütün oyun addımlarında örtüşmənin davam edib-etmədiyini bu ölçmə göstərmir. Oyunçu təsadüfi, çox vaxt zidd əmrlər verir. Klassik rejim də var. B qələbələrinin çoxluğu rəqibin insanlara qarşı balansını göstərmir.
 
-**Ayrı hədəfli yoxlama.** `node --test qa-bow-infantry.test.js qa-bow-path.test.js qa-mount-path.test.js qa-horse-path.test.js game-cross-plan.test.js game-archer-melee.test.js` 16/21. Nəticəyə QA-137 və QA-138 sınaqları daxildir və hər ikisi keçir. Qalan beş uğursuz sınaq üç problemə aiddir. QA-136-da üç hərəkət sərhədi, QA-133-də piyada və QA-134-də süvari. Təsadüfi girişlərin bu halları tutmaması onların düzəldiyini göstərmir.
+**Əvvəlki birgə yoxlama.** GD `439d6365` və QA `a5f7d5f1` faylları ilə §13-də göstərilən altı xarici fayl üzrə 16/21 sınaq keçdi. Bu fayllar `m0-ai` qoluna daxil deyil. Nəticəyə QA-137 və QA-138 sınaqları daxildir və hər ikisi keçir. Qalan beş uğursuz sınaq üç problemə aiddir. QA-136-da üç hərəkət sərhədi, QA-133-də piyada və QA-134-də süvari. Təsadüfi girişlərin bu halları tutmaması onların düzəldiyini göstərmir.
 
 ## 12 · Şərur · Sikkələr və tarixi coğrafiya
 
@@ -174,4 +176,57 @@ Saat, əvvəlki döyüşün ID-si, meydanın tutulması, itki və varis, ox uço
 
 Üçüncü redaktədə 11 kart, 24 mənbə açarı var. MATM907, NF 55579, hicri 907 ilə HCR18187, hicri 928 ayrı gümüş şahilərdir. Sikkə döyüşün miladi gününü təsdiqləmir. Müəllifin yazılı mənbəyə əsaslanan tarixləndirməsi ayrıca göstərilir. Rəsmi muzey kataloqu və nəşrin mətn nüsxəsi oxundu, muzey PDF-inin görüntüsü açılmadı. HG221 Şərur adının coğrafi sərhədi üçün, BAR66 at və süvari zirehləri arasındakı müqayisə üçün əlavə edildi. Həsən Rumlunun Seddon nəşrindəki səhifə fərqi açıq saxlanılıb.
 
-İki məzmun testi əvvəlki paketlə 0/2, yenisi ilə 2/2. `node --test ai-history.test.js qa-history.test.js` 6/6. İki sikkənin təsvirini eyniləşdirən sınaq nüsxəsi rədd olunur. Son inteqrasiyaya həmin GD və QA-nın iki oxçu, iki məlumat sınaq faylını əlavə etdikdə `node check.js` və `node check.js --release` 354/354, buraxılan 0. Sonrakı GD dəyişiklikləri ilə bütün QA paketinin nəticəsi ayrıca ölçülür.
+İki məzmun testi əvvəlki paketlə 0/2, yenisi ilə 2/2. Ayrıca `m0-ai` qolunda `node --test ai-history.test.js` 2/2. İki sikkənin təsvirini eyniləşdirən sınaq nüsxəsi rədd olunur. QA-dan `qa-history.test.js` də əlavə olunanda 6/6. Əvvəlki yerli inteqrasiya nüsxəsində GD `439d6365` və QA-nın 17 sınaq faylı ilə 354/354 sınaq keçmişdi. Həmin aralıq ölçünü aşağıdakı tam yoxlama əvəz edir.
+
+## 13 · AI & History · Yekun təhvil
+
+**Vəziyyət — Bitdi.** AI & History üzrə açıq iş qalmayıb. Bu təhvil yalnız `AI.md` sənədini dəyişir. QA-139 üzrə §11-də vaxt vahidi düzəldildi. QA-140 üzrə qolun öz nəticəsi ilə birgə nəticənin mənbələri ayrıldı. QA qeydləri müvafiq olaraq `223f8869` və `c7c82376` nüsxələrindən oxundu.
+
+### Yalnız m0-ai
+
+`1320b7e2eaf111c08ce00d8b22a790f4651fc422` nüsxəsinin `prototype/m0` qovluğunda Node.js 24.24.0 ilə yoxlanıldı. Sərkərdənin son kod dəyişikliyi `d891fe2475ccb3e4a0261fe51e410da81649590e` nüsxəsindədir.
+
+| Əmr | Nəticə | Əhatə |
+|---|---:|---|
+| `node check.js` | 175/175 | Yerli HTML yığılır, mövcud sınaqlar işləyir |
+| `node check.js --release` | 175/175 | Bu qoldakı skript əlavə arqumenti ayırmır, eyni yığımı və yoxlamanı təkrarlayır |
+| `node --test ai-history.test.js` | 2/2 | Yuxarıdakı 175 sınağa daxildir |
+
+Bu qolda hazır HTML-in mənbəyə uyğunluğu ayrıca təsdiqlənmir. Hədəfli QA əmri üçün aşağıdakı fayllar tələb olunur. Təkcə AI qolunda sınaq bu şərti yoxlayıb ilk çatışmayan faylda çıxış kodu 1 verdi.
+
+### Yerli inteqrasiya nüsxəsi
+
+Boş müvəqqəti qovluqda aşağıdakı ardıcıllıqla hər SHA-nın `prototype/m0` qovluğundan göstərilən faylları köçürün. Eyni adlı fayl varsa sonrakı nüsxə onu əvəz edir. Git qollarını birləşdirməyə ehtiyac yoxdur.
+
+| Qol | SHA | Fayllar |
+|---|---|---|
+| m0-night | `c2de54af254b814f2236045bf058bf79625bd89b` | İnteqrasiya əsası, o cümlədən bu qolun `check.js` və `build.js` faylları |
+| m0-game | `9789243cc6ee6da548e86107ceb6acb4ffc3dc06` | `app.js`, `battle.js`, `index.html`, `style.css`, `ui-tests.js`, 11 `game-*.test.js` |
+| m0-world | `1273b95577001eb07a50261e7d2e62e0321d40ea` | `world.js`, `render-tests.js`, `world-aim.test.js`, `world-obstacles.test.js` |
+| m0-ai | `1320b7e2eaf111c08ce00d8b22a790f4651fc422` | `commander.js`, 10 `ai-*.test.js`, `history/` |
+| m0-qa | `a5f7d5f13a4e351c4e49b44e6919a0831e679a61` | 27 `qa-*.test.js` |
+
+Əvvəl `node check.js`, sonra `node check.js --release` işlədildi. Hər ikisində eyni 420 sınağın hamısı keçdi, buraxılan 0. İnteqrasiya skripti təzə yığımı yerli HTML ilə müqayisə etdi. Fayl 153 229 bayt, SHA-256 `5a08a52143761540a20f8e22df886217aae913f37ed9a37a7570b4f3267c8310`. Bu nəticə PM-in yayımladığı versiyaya aid deyil.
+
+Altı fayl üzrə təkrar üçün ayrıca müvəqqəti nüsxədə bu əmrlər işlədildi. Faylın olmaması, boş olması, test xətası və sıfır test uğursuz nəticə verir.
+
+```sh
+set -eu
+set -- qa-bow-infantry.test.js qa-bow-path.test.js qa-mount-path.test.js qa-horse-path.test.js game-cross-plan.test.js game-archer-melee.test.js
+for f in "$@"; do
+  test -s "$f" || { echo "Çatışmayan və ya boş fayl — $f" >&2; exit 1; }
+done
+node --test --test-reporter=tap "$@" > targeted.tap || { cat targeted.tap; exit 1; }
+grep -E '^# tests [1-9][0-9]*$' targeted.tap
+grep -E '^# (pass|fail|skipped) ' targeted.tap
+```
+
+Yeni tərkibdə **22/22** keçdi. Əvvəlki 21 sınağa bir hal əlavə olunub. QA-133 və QA-134-də ilişən piyada və süvari üzrə B04 meydançaya 15,48 saniyədə 65 canla, B06 isə 34,58 saniyədə 5 canla daxil oldu. QA-136, QA-137 və QA-138 üzrə də hədəfli sınaqlar keçdi. Bu nəticələr GD-nin yuxarıda göstərilən hərəkət kodundan asılıdır.
+
+`node game-cross-plan.test.js --dense` ilə 5 324 döyüşdə §10-dakı hər iki taktiki seçim qorundu. Üç əmrin hər biri üçün ±100 ms aralıqda 11 vaxt seçildi. Bunlar bir avtomatik sınağın daxilindəki döyüşlərdir. §11-dəki 4 096 qarışıq gediş ayrıca ölçüdür. QA-139 üçün ölçmə qaydası `qa-campaign.test.js` faylının 34, 52, 54 və 61-ci sətirlərindədir.
+
+### Məhdudiyyətlər və təhvil sərhədi
+
+- Hərəkətli oyunçu ilə `reserve` altqrupunda rəqibin qələbələri 256 gedişdə 194-dən 191-ə düşdü. Digər qruplardakı artım insanla oynanış sınağını əvəz etmir.
+- “Cəbanidən Şərura” üçün 11 kart və 24 mənbə açarı təhvil verildi. 1500-cü il Cəbani hadisəsi ilə Şirvanşahların 1538-ci ilədək davam edən hakimiyyəti ayrılıb. Şərur üçün 1501 əsas, 1502 alternativ tarix kimi qeyd olunub. İki sikkənin kataloq məlumatı və tarixi ayrıdır.
+- Kartlar redaksiya layihəsidir. Tarix redaktorunun təsdiqi, səhnədə göstərilmə, tam 3D və real cihazda performans bu ölçüyə daxil deyil. PM-in qəbuluna və digər qollara dəyişiklik edilməyib.
