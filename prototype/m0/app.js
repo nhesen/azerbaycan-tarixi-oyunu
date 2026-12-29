@@ -31,6 +31,7 @@
   // final fraction from public zone transitions, never from unit positions.
   function recordEvents(previous,side,start){
     if(s.events.at(-1)===previous)return;
+    let interruption;
     for(let i=s.events.lastIndexOf(previous)+1;i<s.events.length;i++){
       const e=s.events[i];
       // An arrow and a later sword can cause two handovers in one tick.
@@ -40,10 +41,14 @@
       if(side){
         const length=Math.round((e.t-start)*1e10)/1e10;
         bestHold[side]=Math.max(bestHold[side],Math.min(30,length));
+        // Preserve the full interval even if a simultaneous challenge or
+        // casualty resets the timer before the verdict at this boundary.
+        if(length>=30 && e.t===s.t && s.result)interruption=e;
       }
       side=e.side;
       start=e.t;
     }
+    return interruption;
   }
   function logNote(note,t=s.t,kind=''){
     const stamp=clock(Math.floor(t));
@@ -146,7 +151,7 @@
     if(!Battle.restart(s,roundForReset))return;
     group='all';overview=false;panel('welcome');pick(scenario);
   }
-  function panel(next){
+  function panel(next,interruption){
     frozenFrame=false;
     if(next==='play' && mode==='welcome')beginLog();
     mode=next;
@@ -195,10 +200,18 @@
       set('topic','DÖYÜŞ '+s.id+'   /   '+clock(Math.floor(s.t)));
       set('title',winner==='A'?'Qələbə':winner==='B'?'Məğlubiyyət':'Heç-heçə');
       const who=winner==='A'?'Sənin ordun':'Rəqib';
-      set('brief',({time:'Altı dəqiqə başa çatdı. Meydanın sahibi dəyişmədi.',
+      const summary={time:'Altı dəqiqə başa çatdı. Meydanın sahibi dəyişmədi.',
         double:'Hər iki ordu eyni anda sıradan çıxdı.',
         control:who+' meydanı 30 saniyə fasiləsiz nəzarətdə saxladı.',
-        loss:who+' qarşı tərəfin bütün döyüşçülərini sıradan çıxardı.'})[reason]);
+        loss:who+' qarşı tərəfin bütün döyüşçülərini sıradan çıxardı.'};
+      if(interruption){
+        summary.time=interruption.contested?'30 saniyə tamamlananda hər iki tərəf meydanda idi.':
+          'Nəzarət 30-cu saniyənin sonunda kəsildi. Vaxt bitdi.';
+        summary.double='Nəzarət 30-cu saniyədə kəsildi. Hər iki ordu tükəndi.';
+        summary.loss='Nəzarət 30-cu saniyədə kəsildi. '+
+          (winner==='A'?'Rəqib son əsgərini itirdi.':'Son əsgərini itirdin.');
+      }
+      set('brief',summary[reason]);
       $('go').innerHTML='Yenidən başla <span>→</span>';
       set('foot','Sağ qalanlar   ·   Sənin ordun '+count('A')+'   /   Rəqib '+count('B'));
     }
@@ -510,9 +523,9 @@
     const before=s.commanders.A, allies=count('A');
     const event=s.events.at(-1),control=s.zone.side,since=s.t-s.zone.time;
     Battle.step(s,fixed,input);
-    recordEvents(event,control,since);
+    const interruption=recordEvents(event,control,since);
     observe();
-    if(s.result)panel('end');
+    if(s.result)panel('end',interruption);
     else {
       if(u.id!==s.selected){clear();snap=true;flash('İdarə komandirə keçdi · '+s.commanders.A);}
       if(before!==s.commanders.A)flash('Yeni komandir · '+s.commanders.A);

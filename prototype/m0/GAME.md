@@ -737,3 +737,11 @@ Bu ölçmələr portret görünüşünə aiddir. Çox alçaq üfüqi ekranda xə
 Yeni nişan məsafəsi sınağı 0/1 → 1/1, proyeksiya ilə 3/3. Chromium 141-də altı ölçü və iki düzülüşlə 12/12 nişan gedişi, dörd ölçüdə iki ssenari ilə 1 456 hərəkət nümunəsi və 128 düymə yoxlaması keçdi. Tək qol 397/397. Yerli inteqrasiyada `node check.js` və `--release` hərəsi 596/596, buraxılan 0. 12 brauzer qrupu və Dar döngə cütü keçdi. HTML SHA-256 `b999c145ef2a7ce38b180b20fad2a839c503b8ebbef6bbe391346d21d5595f60`.
 
 430 pikseldən dar və 256 pikseldən alçaq üfüqi görünüş, fiziki cihaz, QA-133/134 və son inteqrasiya hələ açıqdır. Növbəti düzəliş yekunda tam 30 saniyədə kəsilən nəzarətin səbəbidir.
+
+## 29 dekabr · Nəzarət rekordu ilə qələbənin ayrılması
+
+Əsas `0da1ae9`, inteqrasiya `dab058a`, QA `9d11a59`. `app.js` və `ui-tests.js`. 330 s-dən tək tərəfin saxladığı meydana rəqib düz 360 s-də girəndə 30,0 s rekord və tam zolaqla yanaşı heç-heçə görünürdü. Nəzarətin kəsilməsi aydın deyildi. İndi yekun mətn yalnız həmin son anda 30 saniyəlik müddəti kəsən real meydan hadisəsi varsa dəqiqləşir. Meydanda iki tərəfin olması, son əsgərin itirilməsi və qarşılıqlı itki ayrılır. 30 s tamamlananda qalib meydanı saxlamaqda davam edirsə kəsilmə yazılmır. Qayda, rekord, zolaq və qalib dəyişməyib.
+
+İki yeni sınaq köhnə paketdə 0/2, yenidə 2/2. Hər iki tərəf, son ox, ±1 ms, iki atlı, sağ qalan və sıfırlanma yoxlandı. Üç ölçüdə dörd idarə olunan brauzer quruluşu 12/12. Son yarım dəqiqə 20 ms addımlarla simulyasiya edildi. Tək qol 399/399. Yerli inteqrasiyada `node check.js` və `--release` hərəsi 598/598, buraxılan 0. Chromium 141-də 12 qrup və Dar döngə cütü keçdi. HTML SHA-256 `d31fa0c51c71f8eb6776f54c909ecb1b5fa4c9f92fa9cc2231424a6e414620c1`.
+
+R01-in düz 360 s-də rəqibin daxil olması hissəsi yenə işçi variantdır. QA-133/134 açıqdır. Növbəti iş meydandakı iki dost döyüşçünün bir-birini təkrar itələməsidir.

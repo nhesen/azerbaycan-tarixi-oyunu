@@ -1725,3 +1725,72 @@ test('Menyu · hər iki Enter oyunu başlayır, davam etdirir və fokuslanmış 
     assert.equal(el('summary').hidden,true);
   }
 });
+
+// Advance all 30 seconds using the regular 20 ms simulation. Only the
+// starting distance changes. The archer fires with the real Space control.
+test('R01 · 30 saniyənin sonundakı giriş və son itki üzrə hökm və rekord',()=>{
+  for(const mode of ['enterA','enterB','arrow'])for(const late of [-.001,0,.001]){
+    const g=host(),{s,el,tick,press,release}=g;
+    el('go').onclick();s.bots=false;s.t=329.98;
+    const shot=mode==='arrow',side=mode==='enterB'?'A':'B';
+    const a=s.units.find(v=>v.id===(shot?'A05':'A01'));
+    const b=s.units.find(v=>v.id===(shot?'B05':'B02'));
+    for(const u of s.units)if(u!==a&&u!==b)u.hp=0;
+    if(shot){
+      Object.assign(a,{x:0,y:9-.435-28*(.2+late)});
+      Object.assign(b,{x:0,y:9,hp:64});
+    }else{
+      Object.assign(a,{x:-1.6,y:side==='A'?9:5-5.9*(.02+late)});
+      Object.assign(b,{x:-1.6,y:side==='B'?9:5-3.45*(.02+late)});
+    }
+    tick(20);
+    assert.equal(s.t,330);assert.equal(s.zone.side,side);assert.equal(s.zone.time,0);
+    for(let n=0;n<28;n++)tick(1000);
+    if(shot){
+      tick(780);press('Space');tick(1000);release('Space');tick(20);
+      assert.equal(s.arrows.length,1);assert.equal(s.t,359.8);
+      tick(200);
+    }else{
+      tick(1000);tick(980);
+      if(side==='B')press('KeyW');else s.bots=true;
+      tick(20);
+    }
+    const reason=late>0?'control':shot?'loss':'time';
+    const winner=late>0?side:shot?'A':null;
+    assert.equal(s.result.reason,reason);assert.equal(s.result.winner,winner);
+    assert.equal(s.events.filter(e=>e.type==='result').length,1);
+    const change=s.events.find(e=>e.type==='zone'&&e.t>330);
+    if(late<=0){
+      assert.equal(change.t,360+late);
+      assert.equal(change.contested,!shot);
+      assert.equal(s.zone.time,0);
+    }else assert.equal(change,undefined);
+    assert.equal(el('title').textContent,winner==='A'?'Qələbə':winner==='B'?'Məğlubiyyət':'Heç-heçə');
+    assert.equal(el('record'+side).textContent,late<0?'29,9 s':'30,0 s');
+    assert.equal(el('track'+side).style.width==='100%',late>=0);
+    if(shot)assert.match(el('totals').textContent,/1 ox/);
+    if(late===0)assert.match(el('brief').textContent,shot?/30.*kəsildi.*Rəqib/:/30.*hər iki tərəf/);
+    else assert.doesNotMatch(el('brief').textContent,/kəsildi|hər iki tərəf/);
+  }
+});
+
+test('R01 · 30 s tamamlananda son zərbənin nəzarəti kəsib-kəsmədiyi ayrılır',()=>{
+  for(const mutual of [false,true]){
+    const {s,el,tick,press}=host();
+    el('go').onclick();s.bots=false;s.t=329.98;
+    const a=s.units.find(u=>u.id==='A01'),b=s.units.find(u=>u.id==='B01');
+    for(const u of s.units)if(u!==a && u!==b)u.hp=0;
+    Object.assign(a,{x:0,y:5,hp:mutual?39:140});
+    Object.assign(b,{x:0,y:3.5,hp:39});
+    tick(20);
+    for(let n=0;n<29;n++)tick(1000);
+    tick(980);press('Space');s.bots=true;tick(20);
+    assert.equal(s.t,360);
+    assert.equal(s.result.reason,mutual?'double':'loss');
+    assert.equal(el('recordA').textContent,'30,0 s');
+    if(mutual)assert.match(el('brief').textContent,/30.*kəsildi.*Hər iki/);
+    else assert.doesNotMatch(el('brief').textContent,/kəsildi/);
+    el('go').onclick();
+    assert.equal(el('recordA').textContent,'0,0 s');
+  }
+});
