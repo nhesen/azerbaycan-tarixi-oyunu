@@ -172,4 +172,4 @@ Ani dönüşdə zərbə və buraxılmış ox istiqaməti düzəlişi, `game-faci
 
 Son təhvil başlıqları: `m0-game 308d5f179c433b63ca07975b8d80341cea52d6a3`, `m0-qa 2296956fc8f0c8182fbd5a45a7b6b36fb070832d`; `m0-world 1273b95577001eb07a50261e7d2e62e0321d40ea` və `m0-ai 9fba0cb1426a44a48e804eabb90c1b525f932408` dəyişməyib. Uzaq oxun meydan kənarında nəzarət vaxtını səhvən sıfırlaması düzəldildi, `game-guard-stop.test.js` əlavə edildi və QA qeydi qəbul olundu.
 
-Təmiz yığımda `node check.js --release` **439/439**, buraxılan **0**; HTML SHA-256 `984bc002ea8936023346a805148261415e541a523e813ceb6af07de59ef1a0df` olaraq qaldı. Bu yeni bütöv saydır, əvvəlki nəticəyə əlavə deyil.
+Təmiz yığımda `node check.js --release` **439/439**, buraxılan **0**; HTML SHA-256 `d78977d7e24d87ef532a2d11b476644a06b82f3f23c49f825fa7e9fcb40cb2e3` oldu. Bu yeni bütöv saydır, əvvəlki nəticəyə əlavə deyil.
