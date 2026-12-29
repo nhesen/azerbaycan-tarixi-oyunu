@@ -1,8 +1,18 @@
 # Qala qapısı · QA qüsur dəftəri
 
-**29 dekabr 2026, 05:22 Bakı · QA təhvili bitdi, M0 qəbulu açıqdır.** Bu sənəd müstəqil yoxlamadır. Başlıqdakı vaxt son sübutun vaxtıdır. Sıra P0, P1, P2, P3-dür. P0 əsas qaydanı pozur, P1 prototipin qəbulunu saxlayır, P2 inkişaf zamanı düzəlir, P3 təkmilləşdirmədir. Tapıntılar aşağıdakı konkret versiyalara aiddir.
+**29 dekabr 2026, 05:25 Bakı · QA təhvili bitdi, M0 qəbulu açıqdır.** Bu sənəd müstəqil yoxlamadır. Başlıqdakı vaxt son sübutun vaxtıdır. Sıra P0, P1, P2, P3-dür. P0 əsas qaydanı pozur, P1 prototipin qəbulunu saxlayır, P2 inkişaf zamanı düzəlir, P3 təkmilləşdirmədir. Tapıntılar aşağıdakı konkret versiyalara aiddir.
 
-## Cari qəbul · 05:22 Bakı
+## Cari qəbul · 05:25 Bakı
+
+**Yeni faktiki dəyişikliklər — m0-game 97698b590ea253211b5a0e7724b21d36b0c8e9cb və 85178dee8da6ce36beb8bda47daaf79d687707b6.** Birinci commit ayrı döyüşçü sıralarının itələnməsini təcrid edir və süvari sıxlığını azaldır. İkinci commit bir addımdan qısa klikdə yay, qılınc və boş oxçunun dünya istiqamətini xəritə/ölçü dəyişikliyindən qoruyur.
+
+| Prioritet | Reproduksiya və nəticə | Qəbul şərti |
+|---|---|---|
+| P1 · QA-168 · GAME · bağlandı | Təmiz m0-game nüsxəsində `node check.js --release` 362/362 və `node check.js` 362/362 keçdi. `node --test game-crowd-isolation.test.js game-rider-crowd.test.js` 5/5, `node --test game-horse-push.test.js game-horse-live-push.test.js` 2/2 keçdi. Mənbə yığımından sonra `node --test ui-tests.js` 81/81 keçdi. Qısa klik bucağını silən mənfi nüsxə 81 sınaqdan 2-ni uğursuz etdi, qaytarılmış kod 1. | Ayrı sıralardakı sıxlıq son hökmü və meydan vaxtını dəyişməməli, başqa qatdakı və uzaq sıxlıq təsir etməməli, qısa klikdən sonra silah istiqaməti xəritə/resize ilə dönməməlidir. Bu SHA-da sınaqlarla ödənir. |
+
+**Açıq risk.** GAME.md-də sağ kliklə qısa blok zamanı seçilən tərəfə çevrilməmə riski qeyd olunur. Bu sessiyada həmin risk ayrıca müstəqil ölçülməyib və bağlanmayıb. QA-133/134 də açıqdır. m0-night son yoxlanmış SHA `dab058ac26b9cb49c60877b90de00f259ecb3697` olaraq qalır, bu iki m0-game commitini hələ ehtiva etmir.
+
+## Əvvəlki qəbul · 05:22 Bakı
 
 **Yeni faktiki dəyişikliklər — m0-game 77824fcfc00a98c0b07e13df8d25ca5d0c03d346 və 1c74e59c2e951a3368d9d5961df571aa98001c1e.** Birinci commit təkan zamanı bütün aralıq trayektoriyanı sahibsiz atın dairəsinə qarşı yoxlayır. İkinci commit iki kadr arasındakı qısa siçan klikinin dünya bucağını xəritə və ölçü dəyişikliyindən sonra da saxlayır.
 
