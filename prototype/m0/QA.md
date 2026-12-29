@@ -1,8 +1,19 @@
 # Qala qapısı · QA qüsur dəftəri
 
-**29 dekabr 2026, 04:23 Bakı · QA təhvili bitdi, M0 qəbulu açıqdır.** Bu sənəd müstəqil yoxlamadır. Başlıqdakı vaxt son sübutun vaxtıdır. Sıra P0, P1, P2, P3-dür. P0 əsas qaydanı pozur, P1 prototipin qəbulunu saxlayır, P2 inkişaf zamanı düzəlir, P3 təkmilləşdirmədir. Tapıntılar aşağıdakı konkret versiyalara aiddir.
+**29 dekabr 2026, 04:24 Bakı · QA təhvili bitdi, M0 qəbulu açıqdır.** Bu sənəd müstəqil yoxlamadır. Başlıqdakı vaxt son sübutun vaxtıdır. Sıra P0, P1, P2, P3-dür. P0 əsas qaydanı pozur, P1 prototipin qəbulunu saxlayır, P2 inkişaf zamanı düzəlir, P3 təkmilləşdirmədir. Tapıntılar aşağıdakı konkret versiyalara aiddir.
 
-## Cari qəbul · 04:23 Bakı
+## Cari qəbul · 04:24 Bakı
+
+**Yeni faktiki dəyişiklik — m0-night 6b3ad7e5b3bda3b8f96709745f8a3ab6c81e7fb9.** İnteqrasiya qolu game-facing.test.js və yekun təhvil qeydlərini əlavə edir. Təmiz nüsxədə node check.js --release 436/436, node check.js 436/436 və node --test game-facing.test.js 3/3 keçdi. Zərbə və ox istiqaməti qorumasını müvəqqəti çıxaran mənfi nəzarət 3 test uğursuzluğu verdi.
+
+| Prioritet | Reproduksiya və nəticə | Qəbul şərti |
+|---|---|---|
+| P1 · QA-152 · NIGHT · inteqrasiya təsdiqləndi | Qılınc zərbəsindən sonra ani əks nişan, zərbə zamanı hərəkət və idarə keçidi, buraxılmış oxun istiqaməti təkrarlandı. Release və mənbə dəstləri eyni 436 nəticəsini verdi. | Zərbə və buraxılmış ox animasiyası ilkin istiqaməti saxlamalı, yeni nişan yalnız animasiya bitəndən sonra qəbul edilməlidir. Şərt bu SHA-da ödənir. |
+| P1/P2 · QA-133 və QA-134 · açıq | Bu inteqrasiya commitinin istiqamət dəyişiklikləri piyadanın klassik at ilişməsini və süvarinin dar döngə titrəməsini ayrıca qəbul etmir. Əvvəlki qəbul meyarları açıq qalır. | Hər iki konkret ssenari ayrıca hərəkət və zaman sabitliyi testi ilə bağlanmalıdır. |
+
+**Sınaq sərhədi.** Node, Canvas və deterministik DOM testləri keçirilib. Real Windows, RTX 3050 Ti, tam 3D renderer və fiziki insan oynanışı ölçülməyib.
+
+## Əvvəlki qəbul · 04:23 Bakı
 
 **Yeni faktiki dəyişiklik — m0-game 308d5f179c433b63ca07975b8d80341cea52d6a3.** Commit meydan sərhədində üzən nöqtə fərqini eyni qaydaya salır və uzaq oxun 30 saniyəlik nəzarəti sıfırlamasının qarşısını alır. Təmiz m0-game nüsxəsində node check.js --release 257/257, node check.js 257/257 və node --test game-guard-stop.test.js 3/3 keçdi.
 
