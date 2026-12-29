@@ -1,6 +1,6 @@
 # M1 · Bir rəqib üçün Godot 4 modulu
 
-**Oyun səhnəsi ilə əlaqə.** Aşağıdakı mətn ayrıca modulun ilkin təhvilidir. İndi `m1-game` səhnəsi bu modulu 0,20 saniyəlik gecikmə, 22 m görmə həddi və maneələr üçün ayrıca marşrut hesabı ilə işlədir. [Oyunda qoşulma və balans sınaqları](../../../docs/m1/INTEGRATION.md#6-ai-inteqrasiyası-və-maneələr) sənədinə baxın.
+**Oyun səhnəsi ilə əlaqə.** Aşağıdakı mətn ayrıca modulun ilkin təhvilidir. İndi `m1-integration` qolundakı `main.tscn` səhnəsi bu modulu 0,20 saniyəlik gecikmə, 22 m görmə həddi və maneələr üçün ayrıca marşrut hesabı ilə işlədir. [Oyunda qoşulma və balans sınaqları](../../../docs/m1/INTEGRATION.md#6-ai-inteqrasiyası-və-maneələr) sənədinə baxın.
 
 Giriş nöqtəsi [opponent.gd](opponent.gd) faylındakı `tick()` metodudur. Eyni modul piyada keşikçini və atlı rəqibi idarə edir. Hər duel üçün yeni instansiya yaradın. [Vizual və tarixi kataloq](../../../docs/m1/history/README.md) personaj və meydan üçün istinadları verir.
 
@@ -14,7 +14,7 @@ python3 prototype/m1/ai/tests/run.py
 
 Windows-da `py -3 prototype/m1/ai/tests/run.py` işlədin. Proqram `godot4` və ya `godot` adı ilə tapılmırsa, `GODOT` mühit dəyişənində icra faylının tam yolunu verin. Windows üçün konsol versiyası uyğundur.
 
-[İşəsalma faylı](tests/run.py) hər fizika mühərriki üçün ayrıca müvəqqəti layihə qurur. `GodotPhysics3D` və `Jolt Physics` üzrə hərəsi bir dəfə `M1 AI PASS 76` verməli, proses 0 kodu ilə bitməlidir. Təmiz qovluqda `project.godot` olmadan birbaşa `--script` çağırışı bu quruluşda redaktor rejimi açır və sınaq cisimlərinin yeri fizika serverində yenilənmir. Yoxlayıcı buna görə həmin rejimi qəbul etmir.
+[İşəsalma faylı](tests/run.py) hər fizika mühərriki üçün ayrıca müvəqqəti layihə qurur. `GodotPhysics3D` və `Jolt Physics` üzrə hərəsi bir dəfə `M1 AI PASS 81` verməli, proses 0 kodu ilə bitməlidir. Təmiz qovluqda `project.godot` olmadan birbaşa `--script` çağırışı bu quruluşda redaktor rejimi açır və sınaq cisimlərinin yeri fizika serverində yenilənmir. Yoxlayıcı buna görə həmin rejimi qəbul etmir.
 
 ## Oyuna qoşulma
 
@@ -37,7 +37,7 @@ func request_action(delta: float, player: PhysicsBody3D, visible_pose: Callable,
 |---|---|
 | `body`, `subject` | Rəqibin öz `CharacterBody3D` gövdəsi və oyunçunun toqquşma gövdəsi. Təkcə vizual model kifayət etmir. Oyunçu görünməyəndə eyni gövdəni saxlayın. Hədəfi dəyişmək və ya silmək əvvəlki müşahidələri və öyrənilmiş meyilləri təmizləyir. |
 | `pose` | Görünən hazırlıq `windup`, zərbə `strike`, qalxan `guard`, zərbədən sonrakı fasilə `recover`. Digər hallarda boş sətir. Hədəf divar arxasındadırsa funksiya çağırılmır. |
-| `own.health`, `own.stamina` | Yalnız rəqibin öz canı və dözümü, 0–1 aralığı. Hər ikisinin ilkin qiyməti 1-dir. Can sıfırdırsa hərəkət dayandırılır. |
+| `own.health`, `own.stamina` | Yalnız rəqibin öz canı və dözümü, 0–1 aralığı. Hər ikisinin ilkin qiyməti 1-dir. Can sıfırdırsa hərəkət dayanır, müşahidələr və növbədəki siqnallar silinir. Fasiləni canı sıfırlamaqla bildirməyin. |
 | `own.mounted`, `own.shield` | İlkin dəyərlər `false` və `true`. Birincisi AI-nin atlı olmasını, ikincisi qalxan daşımasını göstərir. |
 | `own.ready`, `own.busy` | İlkin dəyərlər `true` və `false`. Silah hazır deyilsə `ready=false` verin. Sərsəmləmə kimi bütün hərəkəti bağlayan halda `busy=true` verin. |
 | `own.blocked` | Oyun rəqibin öz qalxanı ilə zərbəni saxladığını təsdiq etdiyi addımda `true` verin. Düymənin basılı qalması yeni hadisə yaratmır. |
@@ -56,7 +56,7 @@ func request_action(delta: float, player: PhysicsBody3D, visible_pose: Callable,
 
 ## Təkrar sınağın nəticəsi
 
-Godot 4.8 stable `6b1d9928d`, Linux x86-64, Python 3.12.16. Hər iki fizika mühərrikində **76/76**. Eyni yoxlamalar iki dəfə sayılmır.
+Godot 4.8 stable `6b1d9928d`, Linux x86-64, Python 3.12.16. Hər iki fizika mühərrikində **81/81**. Eyni yoxlamalar iki dəfə sayılmır.
 
 | Yoxlama | Müşahidə |
 |---|---|
@@ -67,4 +67,8 @@ Godot 4.8 stable `6b1d9928d`, Linux x86-64, Python 3.12.16. Hər iki fizika müh
 | [Cüt qərar ssenariləri](tests/scenarios.gd) | Toxum 1478, 30/60/120 Hz, 1 024 cüt × 3 s. 214 920 addım cütündə gizli sahələr dəyişdirildi. Qərar fərqi 0, məsafə, sürət, vaxt və eyni anda blok-zərbə pozuntusu 0. Bunlar sadələşdirilmiş qərar sınaqlarıdır. |
 | Əlavə müqayisə | Başlanğıc `bd514e79` versiyasındakı M0 JavaScript seçimi ilə ayrıca 4 096 girişdə eyni plan alındı. Müvəqqəti nüsxədə şüanın hədəfə dəyməsi şərtini siləndə hər iki mühərrikdə dörd yoxlama uğursuz oldu. |
 
-**Ən böyük məhdudiyyət.** Yayınma yerli istiqamət axtarışıdır. U şəkilli dalan və ya uzun labirint üçün tam marşrut zəmanəti yoxdur. Tək şüa qismən görünən hədəfi ötürə bilər. Sınaq qutuları real atın toqquşma formasını əvəz etmir. Təhvil zamanı `m1-game` qolunda M1 səhnəsi mövcud deyildi. Buna görə oyunun yekun zərbə animasiyası, zərər hesabı, real modellər və kadr sürəti bu nəticə ilə təsdiqlənmir.
+### Əsas səhnə ilə əlavə sınaq
+
+`prototype/m1` daxilində təmiz idxaldan sonra `python3 ai/tests/run.py --scene` işlədin. Bu, eyni 81 yoxlamanı hər iki mühərrikdə işlədir, sonra bir dəfə layihənin öz fizikasında [11 səhnə yoxlamasını](tests/scene_memory.gd) icra edir. Nəticə `M1 AI SCENE PASS 11` olmalıdır. Real rəqib `game/combat.gd` daxilində 0,20 s gecikmə və 22 m məsafə ilə yaradılır. Divar ləğv ediləndən 12 fizika addımı sonra qalxanla qaçışın fərqini görür. Nəticə ekranında Enter səhnəni yenidən yükləyir. Eyni obyektin təkrar istifadəsi ayrıca modul sınağıdır.
+
+**Modul sınağının məhdudiyyəti.** Yayınma yerli istiqamət axtarışıdır. U şəkilli dalan və ya uzun labirint üçün tam marşrut zəmanəti yoxdur. Tək şüa qismən görünən hədəfi ötürə bilər. Sınaq qutuları real atın toqquşma formasını əvəz etmir. Səhnə sınağı oyun sürətini və animasiyanın bədii keyfiyyətini ölçmür.

@@ -73,6 +73,7 @@ func _run() -> void:
 	await physics_frame
 	await _first_duel()
 	await _visibility()
+	await _defeat()
 	await _gate()
 	await _block_duel()
 	await _movement()
@@ -159,6 +160,45 @@ func _visibility() -> void:
 		clean = clean and result.action == "idle"
 	check(clean, "new duel subject cannot inherit queued strike")
 	other.queue_free()
+
+
+func _defeat() -> void:
+	# End the observer's life with a report still in flight. Reuse both bodies
+	# behind cover: no expired life may supply a strike for the next one.
+	_place(Vector3.FORWARD * 1.5)
+	var ai := Opponent.new(0.20)
+	await physics_frame
+	for i in 12:
+		ai.tick(DT, bot, player, _pose, {})
+	check(seen == 6 and not ai.brain.memory.visible and ai.brain.memory._queue.size() == 6,
+		"contact sampled but still pending at defeat")
+	var idle := ai.tick(DT, bot, player, _pose, {"health": 0.0})
+	check(idle.action == "idle" and seen == 6 and ai.brain.memory._queue.is_empty(),
+		"defeat discards the queue without sampling")
+	player.hide()
+	var first := ""
+	for i in 24:
+		var cmd := ai.tick(DT, bot, player, _pose, {})
+		if cmd.action != "idle" and first == "":
+			first = cmd.action
+	print("hidden after defeat: first=", first, " pose_reads=", seen)
+	check(first == "" and seen == 6 and not ai.brain.memory.known,
+		"reusing the observer cannot hit a hidden subject from old reports")
+	player.show()
+	cue = "windup"
+	var reaction := -1
+	for frame in 16:
+		var cmd := ai.tick(DT, bot, player, _pose, {})
+		if cmd.guard and reaction < 0:
+			reaction = frame
+	check(reaction == 12 and ai.brain.memory.attacks > 0.0,
+		"fresh visible windup still earns a delayed guard")
+	ai.tick(DT, bot, player, _pose, {"health": 0.0})
+	var memory := ai.brain.memory
+	ai.tick(DT, bot, player, _pose, {"health": 0.0})
+	check(not memory.known and not memory.visible and memory.attacks == 0.0
+		and memory.pose == "" and memory.point == Vector3.ZERO and memory == ai.brain.memory,
+		"defeat clears learned cues and repeated dead ticks keep one empty memory")
 
 
 func _gate() -> void:

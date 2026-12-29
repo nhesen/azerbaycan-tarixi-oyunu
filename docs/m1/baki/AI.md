@@ -1,0 +1,41 @@
+# Bakı · AI və tarix
+
+M1 | AI | HAZIR | 4870bc392900f08d804d0e91efa84c49135ac3c0 | Məğlub qarovulçunun müşahidələri silinir | GodotPhysics3D 81/81, Jolt 81/81, əsas səhnə 11/11, tarix 20/20 | [Modul](../../../prototype/m1/ai/tests/run.gd) · [Səhnə](../../../prototype/m1/ai/tests/scene_memory.gd) | Ortaq M1 üzrə [Game](GAME.md) minik göstərişini hələ açıq saxlayır. [World](WORLD.md) K1–K5 bazasını təqdim edib.
+
+## Yaddaş və görünmə
+
+**Təkrar.** Hədəf 1,5 m qabaqda ikən 60 Hz-də 12 addım gözlə. Qarovulçunun canını sıfırla, hədəfi gizlət, eyni obyektləri yenidən işlət. Hər iki mühərrikdə əvvəl altı gecikmiş müşahidə qalırdı. Növbəti ilk əmr `attack` idi. Beş yeni yoxlamanın üçü pozulurdu. İndi [Opponent.tick](../../../prototype/m1/ai/opponent.gd) müşahidəni məğlubiyyət anında bir dəfə silir. 24 gizli addımda hücum yoxdur. Görünən hazırlığa 12 addımdan sonra qalxanla cavab verir. Hədəfi dəyişəndə əvvəlki zərbənin daşınmaması da yoxlanır.
+
+**Oyundakı sərhəd.** Eyni obyekti təkrar işlətmək modul sınağıdır. [Combat.tick](../../../prototype/m1/game/combat.gd) məğlubiyyətdən sonra dayanır. [Duel.menu](../../../prototype/m1/game/duel.gd) nəticə ekranında Enter ilə səhnəni yenidən yükləyir. Adi yenidən başlamada köhnə məlumat sızması müşahidə edilmədi. Hərəkət, zərər, nəticə və balans dəyişməyib.
+
+**Real iz.** `Combat.setup` piyada qarovulçu üçün 22 m, 120° görmə sahəsi, 0,20 s gecikmə və `GuardSteering` seçir. Modulun standartları 24 m və 0,25 s-dir. `_visible_pose` yalnız şüa oyunçuya çatanda çağırılır. 60 addımda canlı görünən hədəf üçün 30, örtük və ölü müşahidəçi üçün 0 oxuma. Sahibsiz at baxışı bağlamır. Hərəkət və silah üçün maneədir.
+
+| Əsas səhnə, sıfırdan sayılan addım | Qarovulçunun aldığı məlumat | Qərar |
+|---|---|---|
+| 0–35, divarın arxasında qalxan və ya qaçış | Hədəf məlum deyil | Hər iki gedişdə gözləyir |
+| 36–47, divar götürülür | Yeni siqnal hələ yoldadır | İlk 48 addımın qərarı, mövqeyi və dönüşü eynidir |
+| 48, qalxan | 0,200 s əvvəlki `guard`, hədəfə 15,956 m | Yaxınlaşır, müdafiə müşahidəsini saxlayır |
+| 48, məğlubiyyətdən və Enter-dən sonrakı qaçış | 0,200 s əvvəlki açıq mövqe, 13,106 m | Yeni nöqtəyə yaxınlaşır, əvvəlki qalxanı xatırlamır |
+
+Məsafə addımın sonunda qarovulçudan son çatdırılmış nöqtəyədək ölçülüb. Əlavə nəzarət sınağında (`qa_guard_gate`) 90-cı addımda keçid açıldı, 102-də yaxınlaşma, 429-da ilk zərər oldu. Bu üç anı eyniləşdirməyin.
+
+## Təkrar yoxlama
+
+`prototype/m1` daxilində Godot 4.8 stable ilə təmiz idxaldan sonra işlədin.
+
+```sh
+godot --headless --path . --import
+python3 tests/history_test.py
+python3 ai/tests/run.py --scene
+godot --headless --path . --fixed-fps 60 --script res://tests/game_baki_journey.gd
+```
+
+- Eyni 81 modul yoxlaması iki mühərrikdə keçdi. 1 024 cüt qərar ssenarisində 214 920 addım cütü, 0 fərq, 0 qayda pozuntusu. Əsas səhnədəki 11 yoxlama ayrıca bir dəfə GodotPhysics3D ilə aparılır.
+- `qa_pose_rate`, `qa_guard_gate`, `qa_slope` və `qa_slope -- --host`, `guard_ground` keçdi. Düz yol, +5° və −5° üzrə hücum addımları 162, 164, 161 oldu. Divara və uçuruma doğru yol rədd edildi. `pursuit_test` 16/16, `navigation_test` 12/12, `balance_test` 27/27.
+- `scene_test` 54/54, `actors` 363/363, `game_baki_input` 11/11, `game_baki_result` 8/8, `game_baki_journey` 25/25. Keçid 148, enmə 213, blok 413, ox 553, qələbə 619-cu addımda, can 82/0. Bu ölçülər sabit fizika addımlarıdır. Cihazın FPS göstəricisi ölçülməyib.
+
+## Aktiv tarix və kadr sübutu
+
+[Kataloqdakı](../history/README.md) 20 kodun hər biri bir sətrə bağlanır. Bu say internetdə açılan mənbələrin sayı deyil. [Qoruğun divar təsviri](https://icherisheher.gov.az/monuments/show/qala-divarlari) və [UNESCO 958](https://whc.unesco.org/en/list/958/) müxtəlif dövrlərin tikililərini ayırmağa imkan verir. K3-də tək giriş uyğundur. [Met, s. 99, sağda şək. 3 və qeyd 9](https://resources.metmuseum.org/resources/metpublications/pdf/Two_Aspects_of_Islamic_Arms_and_Armor_The_Metropolitan_Museum_Journal_v_18_1983.pdf#page=3) üzrə 5911 nömrəsi İstanbul nümunəsidir. K2-də onu hökmdarla əlaqəli müqayisə kimi saxlayın. Yazının oxunuşu mübahisəlidir. [Z1](https://www.metmuseum.org/art/collection/search/22011) və [Z2](https://www.metmuseum.org/art/collection/search/24296) regional müqayisələrdir. [B1, inv. 158](https://azhistorymuseum.gov.az/uploads/books/files/2022/04/azhistorymuseum.gov.az_361_Tarix_toplu_2015.pdf#page=62) üzrə 62-ci səhifənin indekslənmiş mətnində süvari və dəyirmi qalxan təsviri var. B1-in skanını və R1–R2 vərəqlərini birbaşa aça bilmədim. Geyim rəngi bədii seçimdir. Muzey şəkilləri köçürülməyib.
+
+[K1–K5 başlanğıc kadrları](../../../prototype/m1/world/proof/entry_17cb.jpg) ilə `world/check_entry.gd` gedişini tutuşdurdum. Keçid 251-ci, qələbə 483-cü addımda, can 53/0, xəta 0. K1 və K4-də damların aşağısını düz divar örtür. K3-də təkrarlanan rozetlər, K5-də isə arxa sədd və boş yamac seçilir. Minik döyüşü üçün mövcud `M1_Doyus_15s.mp4` (1280×720, 24 kadr/s) və [oyun kamerasının təkrarı](../../../prototype/m1/tests/capture_battle.gd) əsas götürüldü. 24 Hz `probe` gedişi 17cb0086, 7e9c4e52 və 7ccee7df üzərində eyni mövqelər və 82/0 verdi. Görüntülər layihənin əvvəlki çəkilişləridir. Bu mühitdə yeni qrafik çəkiliş və HUD-suz vizual qəbul aparılmadı.

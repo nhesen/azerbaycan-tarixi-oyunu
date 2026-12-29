@@ -18,6 +18,11 @@ func tick(dt: float, body: CharacterBody3D, subject: PhysicsBody3D,
 	# Do not inspect the subject while this brain cannot advance its sight clock.
 	var hp: float = own.get("health", 1.0)
 	var stamina: float = own.get("stamina", 1.0)
+	# A defeated observer must not deliver sightings after that body is reused.
+	# Keep the brain object: the game's steering adapter shares this reference.
+	if is_finite(hp) and hp <= 0.0 and _subject_id != 0:
+		brain.forget_subject()
+		_subject_id = 0
 	if not is_finite(hp) or hp <= 0.0 or not is_finite(stamina) or not is_finite(dt) or dt <= 0.0:
 		var idle := brain.step(dt, body.global_position, -body.global_basis.z, own, {})
 		idle.obstructed = false
