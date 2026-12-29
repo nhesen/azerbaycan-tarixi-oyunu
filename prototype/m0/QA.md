@@ -1,8 +1,14 @@
 # Qala qapısı · QA qüsur dəftəri
 
-**29 dekabr 2026, 07:31 Bakı · QA təhvili bitdi, M0 qəbulu açıqdır.** Bu sənəd müstəqil yoxlamadır. Başlıqdakı vaxt son sübutun vaxtıdır. Sıra P0, P1, P2, P3-dür. P0 əsas qaydanı pozur, P1 prototipin qəbulunu saxlayır, P2 inkişaf zamanı düzəlir, P3 təkmilləşdirmədir. Tapıntılar aşağıdakı konkret versiyalara aiddir.
+**29 dekabr 2026, 10:56 Bakı · QA təhvili bitdi, M0 qəbulu açıqdır.** Bu sənəd müstəqil yoxlamadır. Başlıqdakı vaxt son sübutun vaxtıdır. Sıra P0, P1, P2, P3-dür. P0 əsas qaydanı pozur, P1 prototipin qəbulunu saxlayır, P2 inkişaf zamanı düzəlir, P3 təkmilləşdirmədir. Tapıntılar aşağıdakı konkret versiyalara aiddir.
 
-## Cari qəbul · 07:31 Bakı
+## Cari qəbul · 10:56 Bakı
+
+**Yeni faktiki dəyişiklik — m0-night 2b42d7e1d12df68f868ca4603470d209e86b6fc4.** Commit yalnız DAVAM.md və QA.md sənədlərini dəyişir; mənbə, test faylları və HTML əvvəlki 162ba8d inteqrasiyası ilə eynidir.
+
+| Prioritet | Reproduksiya və nəticə | Qəbul şərti |
+|---|---|---|
+| P2 · QA-197 · NIGHT · sənəd-only təsdiq | Fərq yoxlamasında yalnız iki sənəd dəyişdi. Əvvəlki 588/588 release/source, 400/400 ümumi, 129/129 QA, 175/175 game, 12/12 hədəf və 12/12 handoff nəticələri 162ba8d koduna aid olaraq qüvvədə saxlanıldı; bu SHA üçün testlər təkrar keçilmiş kimi yazılmadı. | Sənəd-only qəbul mənbə kodunu dəyişməməli və əvvəlki sübutun SHA-sını dəqiq göstərməlidir. Şərt diff yoxlaması ilə ödənir. |
 
 **Yeni faktiki dəyişiklik — m0-night 999cf0273b90a608244d4214b0ff9d55322abf39.** Bu commit yalnız DAVAM.md və QA.md sənədlərini dəyişir; mənbə, test faylları və yığılmış HTML əvvəlki 162ba8d inteqrasiyası ilə eynidir.
 
