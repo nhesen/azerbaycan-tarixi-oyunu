@@ -1,7 +1,16 @@
 # M1 · Müstəqil QA qəbul meyarları
 
 **Başlanğıc** · `bd514e793b15d78234f1decb8568af940cd80fac` · 29 dekabr 2026  
-**İlkin vəziyyət** · İlk tutuşdurmada `m1-world`, `m1-game`, `m1-ai`, `m1-integration` eyni başlanğıc SHA-da idi. Bu qeyddə M1 sınaq nəticəsi, ekran görüntüsü və cihaz ölçməsi yoxdur. M0 sınaqlarının sayı M1-in vizual qəbuluna təsir etmir.
+**Son yoxlama · M1 vizual qəbulu açıqdır.** [P2 · M1-QA-001](M1-QA-001/README.md) · İxracı yoxlayan alət səhv ilk animasiya kadrını qəbul edir. Təklif olunan düzəliş ayrıca yerli nüsxədə yoxlanıb.
+
+| Qol | Son görünən SHA | Müstəqil nəticə |
+|---|---|---|
+| m1-integration | `298aa959d827f10cf68e9dafa2064e2f2706c129` | Bu SHA-da P01 icra edildi. Orijinal nümunə keçdi, beş mənfi nəzarətin dördü düzgün rədd edildi. Daha əvvəl `976c591d35253930fe83c5b7585b1456eade9d4c` yalnız TEAM.md tələblərini gətirdi. |
+| m1-world | `bd514e793b15d78234f1decb8568af940cd80fac` | Yeni model, material və lisenziya təhvili yox idi. |
+| m1-game | `bd514e793b15d78234f1decb8568af940cd80fac` | Yeni səhnə və Windows paketi yox idi. |
+| m1-ai | `bd514e793b15d78234f1decb8568af940cd80fac` | Yeni rəqib təhvili yox idi. |
+
+**Asılılıqlar** · Real oyun kadrları və eyni bucaq müqayisəsi, oyun modellərinin idxalı, mexanika, kamera, AI, Windows, RTX 3050 Ti 4 GB, FPS, RAM və VRAM yoxlanmayıb. Üç nişanla texniki idxal sınağı bu sahələri bağlamır. M0 sınaqlarının sayı M1-in vizual qəbuluna təsir etmir.
 
 [M1 üzrə ortaq tələblər](https://github.com/nhesen/azerbaycan-tarixi-oyunu/blob/298aa959d827f10cf68e9dafa2064e2f2706c129/docs/m1/TEAM.md) · [Praktik sınaq kartları](../../../prototype/m1/tests/QA_ACCEPTANCE.md) · [Əvvəlki oyun qərarları](../../decisions/M0.md) · [Əvvəlki performans protokolu, §6](../../qa/M0_QA_Decision_v1.md)
 
