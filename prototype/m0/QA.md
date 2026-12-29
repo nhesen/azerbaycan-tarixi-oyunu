@@ -1,8 +1,24 @@
 # Qala qapısı · QA qüsur dəftəri
 
-**29 dekabr 2026, 04:27 Bakı · QA təhvili bitdi, M0 qəbulu açıqdır.** Bu sənəd müstəqil yoxlamadır. Başlıqdakı vaxt son sübutun vaxtıdır. Sıra P0, P1, P2, P3-dür. P0 əsas qaydanı pozur, P1 prototipin qəbulunu saxlayır, P2 inkişaf zamanı düzəlir, P3 təkmilləşdirmədir. Tapıntılar aşağıdakı konkret versiyalara aiddir.
+**29 dekabr 2026, 04:33 Bakı · QA təhvili bitdi, M0 qəbulu açıqdır.** Bu sənəd müstəqil yoxlamadır. Başlıqdakı vaxt son sübutun vaxtıdır. Sıra P0, P1, P2, P3-dür. P0 əsas qaydanı pozur, P1 prototipin qəbulunu saxlayır, P2 inkişaf zamanı düzəlir, P3 təkmilləşdirmədir. Tapıntılar aşağıdakı konkret versiyalara aiddir.
 
-## Cari qəbul · 04:27 Bakı
+## Cari qəbul · 04:33 Bakı
+
+**Yeni faktiki dəyişiklik — m0-game f2b38d616b891304698984b4cba2501808876b81.** Commit QA-133 və QA-134 üçün canlı hərəkət ölçümü əlavə edir. Təmiz m0-game nüsxəsində node check.js --release 272/272, node check.js 272/272 və node --test game-live-mount.test.js 8/8 keçdi. Əmr tətbiqini qəsdən yalnız hold-a çevirən mənfi nəzarət bütün 8 canlı sınağı uğursuz etdi.
+
+| Prioritet | Reproduksiya və nəticə | Qəbul şərti |
+|---|---|---|
+| P1 · QA-133 · GAME · açıq, qismən sübut | B04 üçün üç vaxt sürüşməsi ilə 500 addımlıq pəncərə 447/500 meydanda qaldı. İlkin maneələri təcrid edən tam canlı sınaq keçdi, amma əsas döyüşdə at itkisi və sonrakı qarşılaşma pəncərəni kəsir. Bu commit klassik əsas ssenarini tam qəbul etmir. | Əsas klassik ssenaridə piyada canlı qalmalı və 500 addımlıq pəncərənin hamısında maneədən yan keçməlidir. |
+| P1 · QA-134 · GAME · açıq, qismən sübut | B06 üçün 60 ms erkən pəncərə 150/150, əsas pəncərə 63/150, gec pəncərə 123/150 verdi. Ayrı təcrid edilmiş maneə sınağında 133/150 keçdi. Əsas döyüşdə at itkisi və döyüş nəticəsi ölçməyi qısaldır. | Ehtiyat süvari əsas canlı döyüş pəncərəsində atların yanından dayanmadan və kəskin titrəmədən keçməlidir. |
+| P3 · QA-155 · GAME · test qoruması təsdiqləndi | `game-live-mount.test.js` ilkin yürüşü, canlılıq, sürət həddi, at yaxınlığı, meydan girişi və 500/150 addımlıq pəncərələri yoxlayır. Mənfi nəzarət əmr tətbiqini `hold` etdikdə 8/8 uğursuz oldu. | Testlər real hərəkət dayanmasını və yalnış keçidi tutmalıdır. Şərt bu SHA-da ödənir, amma QA-133/134 qəbul meyarları hələ açıqdır. |
+
+**Yeni faktiki dəyişiklik — m0-night 2bfb3611cc0291be255366ccce0d899f8cf12405.** Yalnız DAVAM.md və QA.md-də son QA təhvil qeydləri yenilənib. Bu commit üçün kod dəyişikliyi yoxdur. Əvvəlki m0-night mənbə yoxlaması qüvvədədir.
+
+| Prioritet | Reproduksiya və nəticə | Qəbul şərti |
+|---|---|---|
+| P3 · QA-156 · NIGHT · sənədləşmə təsdiqləndi | Təhvil başlıqları və son açıq QA-133/134 vəziyyəti sənəddə saxlanılıb. Kod dəyişmədiyi üçün yeni release nəticəsi əvvəlki 449/449 ilə eynidir. | Sənəd son branch başlıqlarını və açıq qəbul meyarlarını düzgün göstərməlidir. |
+
+## Əvvəlki qəbul · 04:27 Bakı
 
 **Yeni faktiki dəyişiklik — m0-game d62fdac0781708f861eb7d3e9ac5237ab266a0da.** Commit oxçunun növbəti atışına qalan vaxtı geniş və yığcam ekranda göstərir. Təmiz m0-game nüsxəsində node check.js --release 262/262, node check.js 262/262 və node --test ui-tests.js 57/57 keçdi. Gözləmə göstəricisini müvəqqəti söndürən mənfi nəzarət 1 test uğursuzluğu verdi.
 
