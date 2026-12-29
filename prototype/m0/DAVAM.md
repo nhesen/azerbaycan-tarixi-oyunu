@@ -241,3 +241,7 @@ Təmiz inteqrasiyada əvvəlki HTML yenidən yığıldı. `node check.js` və `n
 
 `m0-qa ed4753a817d355cfa05ac69a0f46e78821290ebb` yalnız `QA.md`-də `m0-night 162ba8d` inteqrasiyasının **588/588** nəticəsini sənədləşdirdi; kod dəyişməyib. `m0-game c6db25a111601cfdc76b2bb0ccce10661d40cb2a`, `m0-world 1273b95577001eb07a50261e7d2e62e0321d40ea`, `m0-ai 9fba0cb1426a44a48e804eabb90c1b525f932408` və `main a2b30de0f6a698ff7421dd568276bb1b315dba8d` sabitdir. Əvvəlki `node check.js` / `--release` **588/588** və ayrıca QA sınaqları qüvvədədir; bu sənəd-only dəyişiklik üçün test təkrarı aparılmadı. Yeni HTML və mənbə ZIP-i tələb olunmur.
 
+## 29 dekabr 2026 · 09:00 Bakı · QA sənəd-only qəbul qeydi
+
+`m0-qa 9e7c34e8b665f8bc3e21d4ca1a3b83da8cc47045` yalnız `QA.md`-də `m0-night 999cf027` sənəd-only qəbulunu qeyd etdi; kod və HTML dəyişməyib. `m0-game c6db25a111601cfdc76b2bb0ccce10661d40cb2a`, `m0-world 1273b95577001eb07a50261e7d2e62e0321d40ea`, `m0-ai 9fba0cb1426a44a48e804eabb90c1b525f932408` və `main a2b30de0f6a698ff7421dd568276bb1b315dba8d` sabitdir. Əvvəlki **588/588**, **12/12** və HTML SHA-256 `8c71d809868b01056adcf5a2a63259101965792c6bff870a0e25c3c2506a028f` qüvvədədir; qənaət üçün sınaq və artefakt təkrarı aparılmadı.
+

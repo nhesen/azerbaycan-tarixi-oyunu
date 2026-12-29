@@ -1,8 +1,14 @@
 # Qala qapısı · QA qüsur dəftəri
 
-**29 dekabr 2026, 06:03 Bakı · QA təhvili bitdi, M0 qəbulu açıqdır.** Bu sənəd müstəqil yoxlamadır. Başlıqdakı vaxt son sübutun vaxtıdır. Sıra P0, P1, P2, P3-dür. P0 əsas qaydanı pozur, P1 prototipin qəbulunu saxlayır, P2 inkişaf zamanı düzəlir, P3 təkmilləşdirmədir. Tapıntılar aşağıdakı konkret versiyalara aiddir.
+**29 dekabr 2026, 07:31 Bakı · QA təhvili bitdi, M0 qəbulu açıqdır.** Bu sənəd müstəqil yoxlamadır. Başlıqdakı vaxt son sübutun vaxtıdır. Sıra P0, P1, P2, P3-dür. P0 əsas qaydanı pozur, P1 prototipin qəbulunu saxlayır, P2 inkişaf zamanı düzəlir, P3 təkmilləşdirmədir. Tapıntılar aşağıdakı konkret versiyalara aiddir.
 
-## Cari qəbul · 06:03 Bakı
+## Cari qəbul · 07:31 Bakı
+
+**Yeni faktiki dəyişiklik — m0-night 999cf0273b90a608244d4214b0ff9d55322abf39.** Bu commit yalnız DAVAM.md və QA.md sənədlərini dəyişir; mənbə, test faylları və yığılmış HTML əvvəlki 162ba8d inteqrasiyası ilə eynidir.
+
+| Prioritet | Reproduksiya və nəticə | Qəbul şərti |
+|---|---|---|
+| P2 · QA-196 · NIGHT · sənəd-only təsdiq | Commit fərqi yalnız iki sənəddir. Buna görə əvvəlki 588/588 release/source, 400/400 ümumi, 129/129 QA, 175/175 game, 12/12 hədəf və 12/12 handoff nəticələri 162ba8d koduna aiddir və qüvvədə saxlanıldı; bu sənəd-only SHA üçün testlər təkrar keçilmiş kimi yazılmadı. | Sənəd-only qəbul mənbə kodunu dəyişməməli və əvvəlki sübutun SHA-sını dəqiq göstərməlidir. Bu şərt diff yoxlaması ilə ödənir. |
 
 **Yeni faktiki dəyişiklik — m0-night 162ba8d21912874910ab67735cf19bb90421b742.** İnteqrasiya qolu m0-game c6db25a və m0-qa efa5d75 qəbulunu birləşdirir; mənbə və yığılmış HTML ayrıca təmiz klonda yoxlanıldı.
 
