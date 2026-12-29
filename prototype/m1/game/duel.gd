@@ -34,6 +34,7 @@ var _look_delay := 0.
 var _capture_pending := false
 var _end_time := 0.
 var _can_mount := false
+var _can_dismount := false
 var _visible_foe := false
 
 func _ready() -> void:
@@ -230,11 +231,17 @@ func _physics_process(dt: float) -> void:
 	if _next_weapon!=weapon and not duel.player_swing:
 		weapon=_next_weapon
 		duel.cancel()
+	# Consume a repeated tap without reversing the body mid-vault or buffering another F.
+	if _mount and own.boarding < 1.:
+		_mount=false
 	if _mount:
 		if duel.player_swing or duel.draw>0.:
 			hud.toast("Əvvəl hücumu bitir")
 		elif not hero.toggle_mount():
-			hud.toast("Atı saxla və boş yer seç" if hero.mounted else "Ata yaxınlaş")
+			if not hero.mounted: hud.toast("Ata yaxınlaş")
+			elif not hero.is_on_floor(): hud.toast("At yerə ensin",.45)
+			elif not hero.stopped_for_dismount(): hud.toast("Əvvəl atı saxla",.55)
+			else: hud.toast("Enmək üçün boş yer yoxdur",.8)
 		else:
 			_clear_controls()
 			yaw=hero.rotation.y
@@ -257,7 +264,6 @@ func _physics_process(dt: float) -> void:
 	_look_delay=maxf(0.,_look_delay-dt)
 	if hero.mounted and absf(move.x)>.05 and _look_delay==0. and weapon!=2:
 		yaw=lerp_angle(yaw,hero.rotation.y,1.-exp(-dt*5.))
-	_can_mount=hero.can_mount()
 	_update_camera(dt)
 	duel.tick(dt,attack,_block,weapon,_aim_point() if weapon==2 else Vector3.ZERO,hero.mounted)
 	_latched=false
@@ -271,6 +277,10 @@ func _physics_process(dt: float) -> void:
 		_visible_foe = get_world_3d().direct_space_state.intersect_ray(sight).get("collider") == foe
 	rules.advance(duel.player_hp>0,duel.enemy_hp>0,Rules.inside(hero.position),Rules.inside(foe.position))
 	_animate(dt,false)
+	# Query the physics space here, never from the HUD. F always rechecks before moving.
+	var ready := own.boarding>=1. and duel.player_swing<=0. and duel.draw<=0.
+	_can_mount=ready and hero.can_mount()
+	_can_dismount=ready and hero.can_dismount()
 	if not rules.result.is_empty():
 		duel.discard_arrows()
 		_set_state(State.OVER)

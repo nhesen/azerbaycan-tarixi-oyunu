@@ -111,6 +111,15 @@ func _bar(x: float,y: float,label: String,value: int,maximum: int,color: Color) 
 	draw_rect(Rect2(x+70,y+46,229,9),Color("455355"))
 	if value>0: draw_rect(Rect2(x+70,y+46,229.*value/maximum,9),color)
 
+func action_hint() -> String:
+	var hint := ""
+	if game._can_dismount: hint="F    Atdan düş"
+	elif game._can_mount: hint="F    Ata min"
+	if game.duel.player_block: hint="Qalxan qaldırılıb"
+	if game.weapon==2 and game.duel.reload>.01: hint="Ox hazırlanır"
+	if note_time>0: hint=note
+	return hint
+
 func _draw() -> void:
 	if not game: return
 	var c:=size*.5
@@ -156,15 +165,12 @@ func _draw() -> void:
 		_text("1    Qılınc",Vector2(63,y-57),20,GOLD if game.weapon==1 else MUTED)
 		_text("2    Yay     × %d"%game.duel.ammo,Vector2(206,y-57),20,GOLD if game.weapon==2 else MUTED)
 		draw_rect(Rect2(51 if game.weapon==1 else 198,y-38,132,3),GOLD)
-		var hint := ""
-		if game.hero.mounted: hint="F    Atdan düş"
-		elif game._can_mount: hint="F    Ata min"
-		if game.duel.player_block: hint="Qalxan qaldırılıb"
-		if game.weapon==2 and game.duel.reload>.01: hint="Ox hazırlanır"
-		if note_time>0: hint=note
+		var hint := action_hint()
 		if not hint.is_empty():
-			draw_rect(Rect2(c.x-183,y-104,366,52),INK)
-			_text(hint,Vector2(c.x,y-71),20,PAPER,true)
+			# Keep the path under the horse clear, including on narrow windows.
+			var hint_at := Vector2(210,y-129) if game.hero.mounted else Vector2(c.x,y-78)
+			draw_rect(Rect2(hint_at-Vector2(172,26),Vector2(344,52)),INK)
+			_text(hint,hint_at+Vector2(0,7),20,PAPER,true)
 		_text("Esc    Menyu",Vector2(x-164,y-52),18,PAPER)
 		return
 	var title:="Fasilə"

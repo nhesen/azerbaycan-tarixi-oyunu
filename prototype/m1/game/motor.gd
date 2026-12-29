@@ -100,7 +100,17 @@ func can_mount() -> bool:
 		_clear(_query(_ride_shape, at + Vector3.UP * (0.5 * RIDER_HEIGHT + 0.025)))
 
 
+func stopped_for_dismount() -> bool:
+	return mounted and is_on_floor() and absf(_speed) <= 0.8
+
+
+func can_dismount() -> bool:
+	return _dismount_spot() != null
+
+
 func _dismount_spot() -> Variant:
+	if not stopped_for_dismount():
+		return null
 	# Check both flanks first. If walled in, try the rear, then the front.
 	for offset in [Vector3.RIGHT * 1.32, Vector3.LEFT * 1.32, Vector3.BACK * 1.85, Vector3.FORWARD * 1.85]:
 		var at: Vector3 = global_position + global_basis * offset
@@ -121,8 +131,6 @@ func toggle_mount() -> bool:
 		horse.collision_mask = 0
 		global_transform = horse.global_transform
 	else:
-		if not is_on_floor() or absf(_speed) > 0.8:
-			return false
 		var next: Variant = _dismount_spot()
 		if next == null:
 			return false

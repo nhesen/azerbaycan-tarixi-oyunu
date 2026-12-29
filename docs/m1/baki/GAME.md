@@ -11,3 +11,15 @@ M1 | Game | QİSMƏN | 17cb0086df3a825b19121c2337c09f02550a6713 | Yayın buraxı
 M1 | Game | QİSMƏN | 7e9c4e525b26b5e731651abf06a0a99d951b3df8 | Nəticə müəyyənləşəndə uçuşda qalan oxlar silinir | game_baki_result 7/8 → 8/8, təsirlənən 10 skript keçdi | Son hücumda yuxarı atış, Esc ilə 100 addım fasilə, davam və məğlubiyyət | Minik göstərişi və K1–K5 üzrə görüntü yoxlaması qalır.
 
 `game_baki_result.gd` sınağında 733-cü addımda uçan ox fasilədə eyni yerdə qalır, davam edəndə hərəkət edir. 738-ci addımdakı məğlubiyyətdən 180 addım sonra əvvəlcə görünən ox qalırdı. İndi nəticə ilə eyni addımda aktiv ox sayı sıfırdır, qalan sursat 7-dir. Təkrar başlananda 8 ox və tam can bərpa olunur. Qələbə sınağında da fasilə, həqiqi təmas və təkrar başlanğıc işləyir.
+
+M1 | Game | HAZIR | 66231d30259aeb94653c9cdc50a4ea544b41f8d2 | Minmə və enmə zamanı ikinci F eyni keçidi geri çevirmir. Göstəriş yalnız mümkün enişdə görünür | game_baki_mount 9/13 → 13/13, game_baki_journey 25/28 → 28/28 | 23 skript, check_entry, check_approach, scene_memory və capture_battle | Windows və hədəf GPU ölçülməyib. Arxa divar, şəhərin dərinliyi və enişdə yaxın plan M2 üçün açıqdır.
+
+İki F arasında 8 fizika addımı saxla. Əvvəl bədən 1,32 m yer dəyişdiyi halda görünən süvari yalnız 0,037 m və ya 0,068 m hərəkət edirdi. İndi keçid fazası 0,190-dan 0,214-ə davam edir, əlavə sıçrayış 0,000 m-dir. Hər addımda bir at görünür. Keçid bitəndə F yenə işləyir.
+
+Əvvəl 8,08 m/s sürətdə eniş təklif edilirdi. İndi atın yerdə olması, 0,8 m/s həddi, eniş yeri və hərəkətin başa çatması nəzərə alınır. F basılanda yer yenidən yoxlanır. Minikdə göstəriş silah panelinin üstünə keçir. Atın arxa ayaqlarının altındakı zolaq boş qalır.
+
+Təmiz idxaldan sonra əsas marşrutda tağdan 148-ci addımda keçildi, 213-cü addımda eniş təsdiqləndi. 413-də blok, 428-də qılınc təması, 553-də atış, 555-də ox təması, 619-da qələbə oldu. Son can 82/0, sursat 7, yeni başlanğıcda 140/94 və 8. [World marşrutu](../../../prototype/m1/world/check_entry.gd) 251-ci addımda keçid, 483-də qələbə və 0 xəta verdi. [AI səhnəsi](../../../prototype/m1/ai/tests/scene_memory.gd) 11/11 keçdi.
+
+[K1–K5 bazası](../../../prototype/m1/world/proof/entry_17cb.jpg) ilə [yenilənmiş tağ](../../../prototype/m1/world/proof/portal.jpg) ayrıdır. K1-də yol aydın görünür, ancaq sədd damların altını örtür. K2-də əvvəlki mərkəzi qeyd dırnaqların üstünə düşür. K3–K4-də yaxın daş və tağ seçilir. Enəndə kamera zirehə çox yaxınlaşır. K5-də süvari ilə qarovulçunun silahları bəzi bucaqlarda üst-üstə düşür. Standart 24 Hz döyüş təkrarında mövqe, zərbələr və nəticə ilkin gedişlə eynidir. Bu, texniki M1 yoxlamasıdır. Bədii qəbul açıqdır.
+
+K2-də eyni bucaqdan əvvəl və sonra çəkiliş üçün `374aadcc` nüsxəsinin tağı, eyni 24 Hz girişləri və 1280×720 WebGL görüntüsü işlədildi. `capture_battle.gd` gedişinin 7-ci kadrında kamera (−0,962, 2,917, 11,219) m-dir. Yalnız ilkin menyu gözləməsi qısaldıldı. Mərkəzi yazı əvvəllər həm atın arxa ayaqlarını, həm də çəkmələri örtürdü. Yeni sağ və sol ayaq sahəsi açıqdır. Yeni yol səthindən sonra fizika və səhnə yoxlamaları təkrar keçdi. Şəkillər masaüstü videokart ölçüsü deyil.

@@ -106,11 +106,14 @@ func _ride() -> void:
 	var peak := 0.0
 	for i in 145:
 		if i == 95:
+			print("moving at %.2f m/s, hint '%s'" % [hero.velocity.length(), game.hud.action_hint()])
+			_check(game.hud.action_hint().find("Atdan düş") == -1, "no unusable F prompt")
 			_tap(KEY_F)
 		await physics_frame
 		peak = maxf(peak, hero.velocity.length())
 		if i == 95:
 			_check(hero.mounted and hero.velocity.length() > 6.2, "no dismount at speed")
+			_check(game.hud.action_hint() == "Əvvəl atı saxla", "explain unsafe speed")
 		if hero.position.z < -1.2:
 			break
 	_key(KEY_W, false)
@@ -125,6 +128,8 @@ func _ride() -> void:
 	_key(KEY_S, false)
 	await _ticks(5)
 	_check(hero.velocity.length() < 0.1 and hero.mounted, "brake")
+	_check(game.hud.action_hint().begins_with("F") and game.hud.action_hint().contains("Atdan düş"),
+		"offer dismount after braking")
 	_tap(KEY_F)
 	await _ticks(3)
 	_check(not hero.mounted and game.parked.visible and hero.is_on_floor(), "dismount")
