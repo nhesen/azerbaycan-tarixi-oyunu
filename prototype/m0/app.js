@@ -24,6 +24,23 @@
   let previous=null, roundForReset=s.id, lastHud=-1, snap=true, pulse=false;
   let cameraTarget=null, frozenFrame=false, previousFrame=null;
   let notes=[], orders=0, swaps=0, learnedRoad=false, learnedShield=false, checkedBend=false, sawElsewhere=false;
+  const bestHold={A:0,B:0};
+  const holdText=t=>(Math.floor(t*10)/10).toFixed(1).replace('.',',');
+  // A challenge can reset the timer between two steps. Account for the
+  // final fraction from public zone transitions, never from unit positions.
+  function completedHolds(previous,side,start){
+    if(s.events.at(-1)===previous)return;
+    for(let i=s.events.lastIndexOf(previous)+1;i<s.events.length;i++){
+      const e=s.events[i];
+      if(e.type!=='zone')continue;
+      if(side){
+        const length=Math.round((e.t-start)*1e10)/1e10;
+        bestHold[side]=Math.max(bestHold[side],Math.min(30,length));
+      }
+      side=e.side;
+      start=e.t;
+    }
+  }
   function logNote(note,t=s.t){
     const stamp=clock(Math.floor(t));
     if(notes.length>0 && notes.at(-1).note===note && notes.at(-1).stamp===stamp)return;
@@ -31,6 +48,10 @@
     if(notes.length>7)notes.shift();
   }
   function observe(){
+    // The publicly visible timer resets on a challenge. Sample it at
+    // every simulation step, even when a frame contains many steps.
+    const {side,time}=s.zone;
+    if(side && time>bestHold[side])bestHold[side]=time;
     const {road,shield,bendCheck}=s.intel;
     if(bendCheck && !checkedBend){
       checkedBend=true;
@@ -51,10 +72,19 @@
   }
   function beginLog(){
     notes=[]; orders=swaps=0; learnedRoad=learnedShield=checkedBend=sawElsewhere=false;
+    bestHold.A=bestHold.B=0;
+    showRecords();
     logNote(scenarios[s.scenario].title+' · Başlanğıc');
     observe();
   }
+  function showRecords(){
+    for(const side of ['A','B']){
+      set('record'+side,holdText(bestHold[side])+' s');
+      $('track'+side).style.width=(bestHold[side]/30*100)+'%';
+    }
+  }
   function review(){
+    showRecords();
     const rows=notes.map(e=>e.stamp+'   '+e.note);
     set('timeline',rows.join('\n'));
     set('totals',orders+' əmr   ·   '+swaps+' keçid   ·   '+(8-unit('A05').ammo)+' ox sərf edildi');
@@ -110,6 +140,7 @@
     Battle.cancel(s);
     clear();
     $('cover').hidden=mode==='play';
+    if(mode!=='play')$('cover').scrollTop=0;
     $('summary').hidden=mode!=='end';
     $('hud').hidden=mode!=='play';
     $('guide').hidden=mode==='end';
@@ -173,7 +204,10 @@
       clear(); snap=true; overview=false;
       swaps++; logNote('İdarə '+s.selected+' döyüşçüsünə keçdi');
       observe();
-      flash(s.selected===s.commanders.A?'Komandirə qayıtdın':'Oxçu · Yayı gər və burax');
+      // The notice outlives a quick shot. Only combatReadout knows when
+      // the next draw is available.
+      flash(s.selected===s.commanders.A?'Komandirə qayıtdın':
+        chosen().ammo?'İdarə oxçuya keçdi':'Ox qalmayıb · Yaxın döyüş');
     } else if(s.commanders.A===s.selected && s.selected==='A05'){
       flash('Komandir sənsən. Kamera yerində qalır.');
     } else flash('Oxçu sıradan çıxıb');
@@ -194,17 +228,32 @@
     const strength=Math.round(100*u.draw)+'%';
     const health=u.hp+' / '+u.maxHp;
     const ammo=archer?' · '+u.ammo+' ox':'';
-    const waiting=archer && u.ammo && !drawing && u.cool>1e-8;
+    const melee=!archer || !u.ammo;
+    const waiting=!drawing && u.cool>1e-8;
     const left=waiting?(Math.ceil(u.cool*100-1e-7)/100).toFixed(2).replace('.',',')+' s':'';
     const resetAttack=archer && u.ammo && bowCancelled;
     const detail=resetAttack?'Burax':drawing?strength:left;
-    const action=u.block?' · Blok':compact && detail?' · '+detail:'';
+    const action=u.block?' · Blok':compact && !melee && detail?' · '+detail:'';
     set('stats',health+ammo+action);
-    if(!archer || !u.ammo)set('tip','Boşluq · Zərbə　 Shift · Blok');
-    else if(resetAttack)set('tip','Hücum düyməsini burax');
+    $('tip').classList.toggle('strike',melee && waiting);
+    if(melee && waiting)set('tip','Zərbəyə '+left);
+    else if(melee)set('tip',u.block?'Bloku burax':compact?'Boşluq · Zərbə':'Boşluq · Zərbə　 Shift · Blok');
+    else if(resetAttack)set('tip',compact?'Hücumu burax':'Hücum düyməsini burax');
     else if(u.block)set('tip','Bloku burax');
-    else if(waiting)set('tip','Yay hazırlanır · '+left);
+    else if(waiting)set('tip',compact?'Yay hazırlanır':'Yay hazırlanır · '+left);
+    else if(compact)set('tip',drawing?'Atmaq üçün burax':'Boşluq · Yayı gər');
     else set('tip',drawing?'Gərilmə '+strength+' · Burax':'Boşluq · Yayı gər və burax');
+  }
+  function aimClue(u,visible){
+    // Match the tactical guide. A clear visible segment says nothing about
+    // the rest of the trajectory or where a moving fighter will be later.
+    const length=Math.min(Battle.sightRadius,Battle.arrowRange(u.draw));
+    const end={x:u.x+length*Math.cos(u.dir),y:u.y+length*Math.sin(u.dir)};
+    const units=s.units.filter(v=>visible.has(v.id));
+    const {t,target}=Battle.firstHit({units},u,end,u.id,.045);
+    if(t>1)return 'Nişan · Hədəf görünmür';
+    if(!target)return 'Nişan · Divar';
+    return target.side===u.side?'Nişan · Dost '+target.id:'Nişan · Rəqib';
   }
   function updateHud(){
     lastHud=s.t;
@@ -228,7 +277,8 @@
       const elsewhere=bendCheck?.elsewhere?'. Başqa yerdə göründü.':'';
       set('road',checked?stamp(bendCheck)+' · Döngədə süvari görünmədi'+elsewhere:
         road?stamp(road)+' · Yolda süvari göründü':'Geniş yolu yoxla');
-      set('clue',shield?stamp(shield)+' · '+shield.id+' atış xəttini kəsdi':
+      const aiming=archer && u.draw>0 && u.ammo && !u.block;
+      set('clue',aiming?aimClue(u,visible):shield?stamp(shield)+' · '+shield.id+' atış xəttini kəsdi':
         checked?'M ilə xəritəyə bax.':!road && !archer && canScout?'Tab ilə oxçunun mövqeyindən bax.':
         road && canOrderHorse?'3 ilə süvarini seç. Q ilə saxla, E ilə irəli göndər.':
         road?'M ilə xəritədə meydanı yoxla.':'Qapı və sağ yolu müşahidə et.');
@@ -237,7 +287,7 @@
     }
     // Meydanın sahibi və vaxtı hər iki ordu üçün açıq məlumatdır.
     set('status',s.zone.contested?'Meydan uğrunda mübarizə':s.zone.side==='A'?'Meydan səndədir':s.zone.side==='B'?'Meydan rəqibdədir':'Meydan boşdur');
-    set('hold',s.zone.side?(Math.floor(s.zone.time*10)/10).toFixed(1).replace('.',',')+' / 30 s':'');
+    set('hold',s.zone.side?holdText(s.zone.time)+' / 30 s':'');
     $('progress').style.width=(s.zone.time/30*100)+'%';
     $('progress').style.background=s.zone.side==='B'?'#ed6543':'#63e4d3';
     set('unitTag',u.id);
@@ -299,7 +349,7 @@
     if(key==='Space')pulse=true;
     if(key==='ShiftLeft' || key==='ShiftRight'){
       shiftPulse=true;
-      if(chosen()?.n===5)Battle.cancel(s);
+      if(chosen()?.n===5)cancelAim();
     }
     if(key==='Escape' || key==='KeyP')panel('pause');
     else if(key==='Tab')swap();
@@ -314,13 +364,18 @@
       lastHud=-1;
     }
   }
+  function cancelAim(owner){
+    Battle.cancel(s,owner);
+    lastHud=-1;
+  }
   function releaseBow(byPointer){
     if(mode!=='play' || mouse.left || down('Space') || mouse.right || rightPulse ||
        shiftPulse || down('ShiftLeft','ShiftRight'))return;
     const u=chosen();
     if(!u?.draw)return;
     const p=byPointer?World.unproject(mouse.x,mouse.y,view):null;
-    Battle.acceptRelease(s,p?Math.atan2(p.y-u.y,p.x-u.x):u.dir);
+    // Releasing changes the visible bow before the next 20 ms step.
+    if(Battle.acceptRelease(s,p?Math.atan2(p.y-u.y,p.x-u.x):u.dir))lastHud=-1;
   }
   addEventListener('keyup',e=>{
     if(!keys.has(e.code) || !activeAtInput())return;
@@ -336,7 +391,7 @@
     if(left && !mouse.left)pointerPulse=true;
     if(right && !mouse.right){
       rightPulse=true;
-      if(chosen()?.n===5)Battle.cancel(s);
+      if(chosen()?.n===5)cancelAim();
     }
     mouse.left=left;mouse.right=right;
     if(released)releaseBow(true);
@@ -366,7 +421,7 @@
     if(!ownsPointer(e))return;
     const owner=mouse.owner;
     clearPointer(); rearm();
-    if(!down('Space'))Battle.cancel(s,owner);
+    if(!down('Space'))cancelAim(owner);
   }
   field.addEventListener('pointercancel',losePointer);
   field.addEventListener('lostpointercapture',losePointer);
@@ -386,7 +441,9 @@
     mouseAim=mouse.left||pointerPulse;
     pulse=pointerPulse=rightPulse=shiftPulse=false;
     const before=s.commanders.A, allies=count('A');
+    const event=s.events.at(-1),control=s.zone.side,since=s.t-s.zone.time;
     Battle.step(s,fixed,input);
+    completedHolds(event,control,since);
     observe();
     if(before!==s.commanders.A && s.commanders.A)logNote('Yeni komandir · '+s.commanders.A);
     if(s.result)panel('end');

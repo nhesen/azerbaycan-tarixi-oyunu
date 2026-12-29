@@ -1,8 +1,54 @@
 # Qala qapısı · QA qüsur dəftəri
 
-**29 dekabr 2026, 04:27 Bakı · QA təhvili bitdi, M0 qəbulu açıqdır.** Bu sənəd müstəqil yoxlamadır. Başlıqdakı vaxt son sübutun vaxtıdır. Sıra P0, P1, P2, P3-dür. P0 əsas qaydanı pozur, P1 prototipin qəbulunu saxlayır, P2 inkişaf zamanı düzəlir, P3 təkmilləşdirmədir. Tapıntılar aşağıdakı konkret versiyalara aiddir.
+**29 dekabr 2026, 04:37 Bakı · QA təhvili bitdi, M0 qəbulu açıqdır.** Bu sənəd müstəqil yoxlamadır. Başlıqdakı vaxt son sübutun vaxtıdır. Sıra P0, P1, P2, P3-dür. P0 əsas qaydanı pozur, P1 prototipin qəbulunu saxlayır, P2 inkişaf zamanı düzəlir, P3 təkmilləşdirmədir. Tapıntılar aşağıdakı konkret versiyalara aiddir.
 
-## Cari qəbul · 04:27 Bakı
+## Cari qəbul · 04:37 Bakı
+
+**Yeni faktiki dəyişiklik — m0-game 20422c4a3cd7cb94e7bb050378a5b1ab6cd112ff.** Commit maili divar küncünü kəsən diaqonal addımı rədd edir və düz qapı yanaşmasında ilk maneəyə qədər hərəkəti saxlayır. Təmiz m0-game nüsxəsində node check.js --release 288/288, node check.js 288/288 və node --test game-wall-stop.test.js game-wall-sweep.test.js 13/13 keçdi. Divar süpürmə yoxlamasını qəsdən boşaldan mənfi nəzarət 2 test uğursuzluğu verdi.
+
+| Prioritet | Reproduksiya və nəticə | Qəbul şərti |
+|---|---|---|
+| P1 · QA-159 · GAME · bağlandı | D1–D3 küncləri, Q1 keçid boşluğu, 4 addım ölçüsü, at itkisi, blok, 7 məsafə və 4 vaxt nöqtəsi yoxlandı. Ox təması divar sərhədində düzgün vaxtda qaldı, qılınc artıq məsafədən dəymədi, erkən dayanma və divara batma təkrar olunmadı. | Qanuni xətt divarın küncünü kəsməməli, toxunma sərbəst qalmalı, divar qarşısında dayanma ilk maneədə olmalı və nəticə addım ölçüsündən asılı qalmamalıdır. Şərt bu SHA-da ödənir. |
+
+**Sınaq sərhədi.** Deterministik Battle.js həndəsə sınaqları keçirilib. Real Canvas, Windows, RTX 3050 Ti və fiziki insan oynanışı ölçülməyib.
+
+## Əvvəlki qəbul · 04:36 Bakı
+
+**Yeni faktiki dəyişiklik — m0-game 56ef20a3f7107664b80e2979f2efea71ef944599.** Commit oxçu gərilərkən nişan xəttindəki ilk görünən dostu, rəqibi və divarı göstərir, köhnə müşahidə xəbərini cari nişanla qarışdırmır. Təmiz m0-game nüsxəsində node check.js --release 275/275, node check.js 275/275 və node --test ui-tests.js 62/62 keçdi. aimClue nəticəsini qəsdən həmişə “Hədəf görünmür” edən mənfi nəzarət 1 test uğursuzluğu verdi.
+
+| Prioritet | Reproduksiya və nəticə | Qəbul şərti |
+|---|---|---|
+| P2 · QA-158 · GAME · bağlandı | Açıq yol və Dar döngədə A03, A06, divar, rəqib, görünməyən hədəf, başqa qat və itki ssenariləri yoxlandı. Atış və ləğvdən sonra əvvəlki nişan və gərilmə faizi aralıq kadrda qalmadı. | Cari görünən ilk maneə düzgün rəng və mətnlə göstərilməli, gələcək nəticə proqnozlaşdırılmamalı, gizli və ya ölü hədəf göstərilməməlidir. Şərt bu SHA-da ödənir. |
+
+**Sınaq sərhədi.** DOM və deterministik UI simulyasiyası keçirilib. Real brauzer piksel müqayisəsi, Windows və RTX 3050 Ti performansı ölçülməyib.
+
+## Əvvəlki qəbul · 04:34 Bakı
+
+**Yeni faktiki dəyişiklik — m0-night 7da8624120dc2ef08a44a7d137bc08d90800dfa4.** İnteqrasiya qolu game-live-mount.test.js canlı hərəkət sınağını və son təhvil qeydlərini əlavə edir. Təmiz nüsxədə node check.js --release 457/457, node check.js 457/457 və node --test game-live-mount.test.js 8/8 keçdi.
+
+| Prioritet | Reproduksiya və nəticə | Qəbul şərti |
+|---|---|---|
+| P1 · QA-157 · NIGHT · qismən təsdiqləndi | B04 və B06 üçün canlılıq, sürət, at yaxınlığı, kəskin dönüş, meydan girişi və 500/150 addımlıq pəncərələr inteqrasiyada da keçdi. Əsas B04 447/500, B06 əsas pəncərə 63/150, erkən pəncərə 150/150 verdi. | QA-133 və QA-134 əsas döyüş ssenarisində tam qəbul meyarını keçməlidir. Bu commit testin inteqrasiyaya daxil olmasını təsdiqləyir, açıq qüsurları bağlamır. |
+
+**Sınaq sərhədi.** Deterministik canlı simulyasiya keçirilib. Real Windows, RTX 3050 Ti, tam 3D və insan oynanışı ölçülməyib.
+
+## Əvvəlki qəbul · 04:33 Bakı
+
+**Yeni faktiki dəyişiklik — m0-game f2b38d616b891304698984b4cba2501808876b81.** Commit QA-133 və QA-134 üçün canlı hərəkət ölçümü əlavə edir. Təmiz m0-game nüsxəsində node check.js --release 272/272, node check.js 272/272 və node --test game-live-mount.test.js 8/8 keçdi. Əmr tətbiqini qəsdən yalnız hold-a çevirən mənfi nəzarət bütün 8 canlı sınağı uğursuz etdi.
+
+| Prioritet | Reproduksiya və nəticə | Qəbul şərti |
+|---|---|---|
+| P1 · QA-133 · GAME · açıq, qismən sübut | B04 üçün üç vaxt sürüşməsi ilə 500 addımlıq pəncərə 447/500 meydanda qaldı. İlkin maneələri təcrid edən tam canlı sınaq keçdi, amma əsas döyüşdə at itkisi və sonrakı qarşılaşma pəncərəni kəsir. Bu commit klassik əsas ssenarini tam qəbul etmir. | Əsas klassik ssenaridə piyada canlı qalmalı və 500 addımlıq pəncərənin hamısında maneədən yan keçməlidir. |
+| P1 · QA-134 · GAME · açıq, qismən sübut | B06 üçün 60 ms erkən pəncərə 150/150, əsas pəncərə 63/150, gec pəncərə 123/150 verdi. Ayrı təcrid edilmiş maneə sınağında 133/150 keçdi. Əsas döyüşdə at itkisi və döyüş nəticəsi ölçməyi qısaldır. | Ehtiyat süvari əsas canlı döyüş pəncərəsində atların yanından dayanmadan və kəskin titrəmədən keçməlidir. |
+| P3 · QA-155 · GAME · test qoruması təsdiqləndi | `game-live-mount.test.js` ilkin yürüşü, canlılıq, sürət həddi, at yaxınlığı, meydan girişi və 500/150 addımlıq pəncərələri yoxlayır. Mənfi nəzarət əmr tətbiqini `hold` etdikdə 8/8 uğursuz oldu. | Testlər real hərəkət dayanmasını və yalnış keçidi tutmalıdır. Şərt bu SHA-da ödənir, amma QA-133/134 qəbul meyarları hələ açıqdır. |
+
+**Yeni faktiki dəyişiklik — m0-night 2bfb3611cc0291be255366ccce0d899f8cf12405.** Yalnız DAVAM.md və QA.md-də son QA təhvil qeydləri yenilənib. Bu commit üçün kod dəyişikliyi yoxdur. Əvvəlki m0-night mənbə yoxlaması qüvvədədir.
+
+| Prioritet | Reproduksiya və nəticə | Qəbul şərti |
+|---|---|---|
+| P3 · QA-156 · NIGHT · sənədləşmə təsdiqləndi | Təhvil başlıqları və son açıq QA-133/134 vəziyyəti sənəddə saxlanılıb. Kod dəyişmədiyi üçün yeni release nəticəsi əvvəlki 449/449 ilə eynidir. | Sənəd son branch başlıqlarını və açıq qəbul meyarlarını düzgün göstərməlidir. |
+
+## Əvvəlki qəbul · 04:27 Bakı
 
 **Yeni faktiki dəyişiklik — m0-game d62fdac0781708f861eb7d3e9ac5237ab266a0da.** Commit oxçunun növbəti atışına qalan vaxtı geniş və yığcam ekranda göstərir. Təmiz m0-game nüsxəsində node check.js --release 262/262, node check.js 262/262 və node --test ui-tests.js 57/57 keçdi. Gözləmə göstəricisini müvəqqəti söndürən mənfi nəzarət 1 test uğursuzluğu verdi.
 

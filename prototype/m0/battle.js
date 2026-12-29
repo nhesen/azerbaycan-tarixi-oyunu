@@ -7,6 +7,7 @@
   const walls = [[-8,-1,-1.6,1], [1.6,-1,8,1], [-3,-6,-.75,-5]];
   const sightWalls = Object.freeze(walls.map(w=>Object.freeze(w)));
   const sightRadius = 22;
+  const field = [-8,-26,20,30];
   const court = [-5,5,5,13];
   const startA = [[-4,-18],[-1,-13],[0,-13],[1,-13],[2,-16],[14,-15]];
   const startB = [[-4,25],[1,20],[0,20],[-1,20],[-2,22],[14,21]];
@@ -415,8 +416,19 @@
 
   function onGround(u,x,y) {
     const r=u.r;
-    if (x < -8+r || x > 20-r || y < -26+r || y > 30-r) return false;
+    if (x < field[0]+r || x > field[2]-r || y < field[1]+r || y > field[3]-r) return false;
     return !walls.some(w=>x>=w[0]-r && x<=w[2]+r && y>=w[1]-r && y<=w[3]+r);
+  }
+  // A diagonal can enter and leave an expanded wall in one step.
+  // A single tangent point is safe. Keep the existing face slide.
+  function clearStep(u,x,y,from=u) {
+    if (!onGround(u,x,y)) return false;
+    if (x===from.x || y===from.y) return true;
+    const end={x,y};
+    return !walls.some(w=>{
+      const span=clip(from,end,w,u.r);
+      return span && span[1]-span[0]>EPS;
+    });
   }
   // A centred loose horse leaves only 1 m per side in the 3.2 m gate.
   const horseRadius=(u,h)=>u.r+(inGate(h) ? gateClearance : .75);
@@ -441,9 +453,9 @@
   // Preserve the original walking speed until the first blocked point.
   // Using the shortened displacement over the entire tick would delay
   // court entry and change relative arrow contacts.
-  function approach(s,u,dx,dy,path) {
-    if (!onGround(u,u.x+dx,u.y+dy)) return;
-    const limit=walkLimit(s,u,dx,dy);
+  function approach(s,u,dx,dy,path,wall=1) {
+    if (!clearStep(u,u.x+dx*wall,u.y+dy*wall)) return;
+    const limit=Math.min(wall,walkLimit(s,u,dx,dy));
     if (limit<=EPS) return;
     u.x+=dx*limit;u.y+=dy*limit;
     if (limit<1-EPS) {
@@ -451,24 +463,71 @@
       path.stopX=u.x;path.stopY=u.y;
     }
   }
-  function move(s,u,dx,dy,path) {
-    if (path && s.horses.length && onGround(u,u.x+dx,u.y+dy))
+  // A face slide only applies where the normal points at actual stone.
+  // The extended corners keep their own sweep and tangency rules.
+  function faceStop(a,da,b,db,face,lo,hi) {
+    const gap=face-a,t=gap/da;
+    // (face-a)/da can round above one even when a+da === face.
+    if (t<0 || t>1+EPS || b+t*db<lo || b+t*db>hi) return Infinity;
+    // Stay on the existing parallel path when already flush to 1 μm.
+    if (Math.abs(gap)<=1e-6+EPS) return 0;
+    return Math.min(t,1)-64*Number.EPSILON/Math.abs(da);
+  }
+
+  function move(s,u,dx,dy,path,origin) {
+    // Reach the edge at the original diagonal speed. Only the component
+    // parallel to it survives. Preview the final position for separation.
+    if (path && u.id===s.selected && dx && dy && !onGround(u,u.x+dx,u.y+dy)) {
+      let tx=((dx>0?field[2]-u.r:field[0]+u.r)-u.x)/dx;
+      let ty=((dy>0?field[3]-u.r:field[1]+u.r)-u.y)/dy;
+      for (const [l,b,r,h] of walls) {
+        tx=Math.min(tx,faceStop(u.x,dx,u.y,dy,dx>0?l-u.r:r+u.r,b,h));
+        ty=Math.min(ty,faceStop(u.y,dy,u.x,dx,dy>0?b-u.r:h+u.r,l,r));
+      }
+      const t=Math.min(tx,ty);
+      if (t<1 && t>=0 && clearStep(u,u.x+dx*t,u.y+dy*t)) {
+        const sx=tx>ty?dx*(1-t):0, sy=ty>tx?dy*(1-t):0;
+        if (t<=EPS) return move(s,u,sx,sy,path);
+        approach(s,u,dx,dy,path,t);
+        if (path.stop===t && (sx || sy)) {
+          move(s,u,sx,sy,{});
+          path.slide={dx:sx,dy:sy,x:u.x,y:u.y};
+        }
+        return;
+      }
+    }
+    // Keep the clear part of a straight player step. Stay a few floating
+    // point units off the closed stone face so lateral motion stays legal.
+    if (path && u.id===s.selected && (!dx || !dy) && !onGround(u,u.x+dx,u.y+dy)) {
+      const end={x:u.x+dx,y:u.y+dy};
+      const stone=wallHit(u,end,u.r)-64*Number.EPSILON/Math.hypot(dx,dy);
+      // The fighter's centre may reach the exact edge of the inset field.
+      const edge=clip(u,end,field,-u.r)?.[1]??0;
+      const stop=Math.min(stone,edge);
+      if (stop>EPS) approach(s,u,dx,dy,path,stop);
+      return;
+    }
+    if (path && s.horses.length && clearStep(u,u.x+dx,u.y+dy))
       return approach(s,u,dx,dy,path);
-    const clear=(x,y)=>onGround(u,u.x+x,u.y+y) && (!s.horses.length || walkLimit(s,u,x,y)===1);
+    // The contact resolver sees a single segment from the tick origin.
+    // A body push must also keep this composed segment out of stone.
+    const clear=(x,y)=>clearStep(u,u.x+x,u.y+y) &&
+      (!origin || clearStep(u,u.x+x,u.y+y,origin)) &&
+      (!s.horses.length || walkLimit(s,u,x,y)===1);
     if (clear(dx,dy)) {u.x+=dx; u.y+=dy;}
     else if (dx && clear(dx,0)) u.x+=dx;
     else if (dy && clear(0,dy)) u.y+=dy;
   }
 
-  function separate(s,alive) {
+  function separate(s,alive,paths) {
     for (let i=0;i<alive.length;i++) for(let j=i+1;j<alive.length;j++) {
       const u=alive[i], v=alive[j], d=distance(u,v);
       const overlap=u.r+v.r-d;
       if (overlap<=0 || u.layer!==v.layer) continue;
       const dx=d>EPS?(v.x-u.x)/d:1, dy=d>EPS?(v.y-u.y)/d:0;
       const a=u.id===s.selected ? .18 : v.id===s.selected ? .82 : .5;
-      move(s,u,-dx*overlap*a,-dy*overlap*a);
-      move(s,v,dx*overlap*(1-a),dy*overlap*(1-a));
+      move(s,u,-dx*overlap*a,-dy*overlap*a,null,paths[i]);
+      move(s,v,dx*overlap*(1-a),dy*overlap*(1-a),null,paths[j]);
     }
   }
 
@@ -549,7 +608,7 @@
   }
 
   const reach = u => u.mounted?2.22:1.65;
-  function bot(s,u) {
+  function bot(s,u,dt) {
     const bow=u.n===5 && u.ammo>0;
     const leader=u.id===s.commanders.B;
     const directive=leader && s.adaptive ? dispatchers.get(s)?.active : null;
@@ -610,7 +669,32 @@
         if(Math.cos(delta)>0 && Math.abs(Math.sin(delta))*span<u.r+.8)
           ang+=(Math.sin(delta)>=0?-1:1)*1.14;
       }
-      dx=Math.cos(ang); dy=Math.sin(ang);
+      // Two nearby mounts can reverse the last steering correction.
+      // Before turning back, try a continuous route around both of them.
+      const turn=u.mounted && stalled.get(u);
+      if(turn && !detour && Math.cos(ang-u.dir)<0){
+        const seen=s.horses.filter(h=>canSeePoint(u,h));
+        if(seen.filter(h=>!inGate(h) && distance(u,h)<u.r+1.8).length>=2){
+          const path=escapeRoute(u,goal,seen);
+          if(path){
+            Object.assign(turn,{path,x:u.x,y:u.y,t:s.t,last:s.t,turning:true});
+            goal=path[0];
+            ang=Math.atan2(goal.y-u.y,goal.x-u.x);
+          }
+        }
+      }
+      let pace=1;
+      if(turn?.turning && turn.path){
+        // Limit yaw by the riding speed around a loose horse. Shorten the
+        // stride during the arc to avoid overshooting a nearby waypoint.
+        const arc=Math.atan2(Math.sin(ang-u.dir),Math.cos(ang-u.dir));
+        const clearance=u.r+.75,maxTurn=5.9*dt/clearance;
+        if(Math.abs(arc)>maxTurn){
+          ang=u.dir+Math.sign(arc)*maxTurn;
+          pace=Math.min(u.r,distance(u,goal))/(2*clearance);
+        }else turn.turning=false;
+      }
+      dx=pace*Math.cos(ang); dy=pace*Math.sin(ang);
       aim=ang;
     }
     // A full draw still needs a visible, unobstructed target at release.
@@ -769,12 +853,13 @@
       if (s.arrows.length) s.arrows=s.arrows.filter(a=>{
         if (spent.has(a)) return false;
         a.x+=elapsed*a.vx; a.y+=elapsed*a.vy; a.life-=elapsed;
-        return a.life>0 && contains(a,[-8,-26,20,30]);
+        return a.life>0 && contains(a,field);
       });
       const priorMounts=s.horses.length, controlled=s.selected;
       resolveBoundary(s,elapsed,last?{releases}:{},last);
       if (s.result || last) return;
-      if (s.selected!==controlled) {
+      const handoff=s.selected!==controlled;
+      if (handoff) {
         // A successor no longer follows the bot's pending guard or turn.
         const next=paths.find(p=>p.u.id===s.selected);
         if (next?.turn) {
@@ -782,16 +867,26 @@
           next.turn.dir=next.u.dir;
         }
       }
-      if (s.horses.length!==priorMounts || k===horizon) {
+      if (handoff || s.horses.length!==priorMounts || k===horizon) {
         // Each split consumes a stop, speed change or mounted loss. Recheck the
         // untravelled path without restarting attacks or spending cooldown.
         const remaining=[];
-        for (const {u,endX,endY,stop=1,turn,pace,travel} of paths) if (live(u)) {
+        for (const {u,endX,endY,stop=1,turn,pace,travel,slide} of paths) if (live(u)) {
+          // At the instant of succession the player takes over here. Keep
+          // recovery timing but retire the rest of the bot's walking plan.
+          if (handoff && u.id===s.selected) {
+            remaining.push({u,x:u.x,y:u.y,turn});
+            continue;
+          }
           const tail={u,x:u.x,y:u.y,turn,pace};
           remaining.push(tail);
-          if (stop*travel<=k+EPS) continue;
+          if (stop*travel<=k+EPS) {
+            if (slide) move(s,u,slide.dx,slide.dy,tail);
+            continue;
+          }
           if (stop<1) tail.stop=(stop*travel-k)/(travel-k);
           approach(s,u,endX-u.x,endY-u.y,tail);
+          if (slide && u.x===endX && u.y===endY) tail.slide=slide;
           if (tail.stop) {tail.stopX=u.x;tail.stopY=u.y;}
         }
         return resolveTick(s,(1-k)*dt,remaining,swings,releases);
@@ -847,10 +942,15 @@
         const move=u.id===s.selected?input:{};
         return {dx:move.dx,dy:move.dy,aim:accepted.aim};
       }
-      return u.id===s.selected?input:s.bots?bot(s,u):{cancel:true};
+      return u.id===s.selected?input:s.bots?bot(s,u,dt):{cancel:true};
     });
     for(let i=0;i<alive.length;i++) drive(s,alive[i],dt,intents[i],alive[i].id===s.selected,releases,swings,paths[i]);
-    separate(s,alive); separate(s,alive);
+    separate(s,alive,paths); separate(s,alive,paths);
+    // Replay the first leg unless another body changed the preview.
+    for (const p of paths) if (p.slide) {
+      if (p.u.x===p.slide.x && p.u.y===p.slide.y) {p.u.x=p.stopX;p.u.y=p.stopY;}
+      else p.slide=null;
+    }
     resolveTick(s,dt,paths,swings,releases);
   }
 

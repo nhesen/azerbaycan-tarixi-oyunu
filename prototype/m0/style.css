@@ -54,6 +54,7 @@ h1{font:normal clamp(46px,5.6vw,92px)/1.13 Georgia,'Times New Roman',serif;lette
 .tag{font-weight:800;font-size:13px;color:var(--turq);border:1px solid #4d918b;border-radius:50%;display:grid;place-items:center;width:43px;height:43px}
 .player .body{min-width:125px}
 .player small,.swapBox small{font-size:12px;color:#c4d0c6}
+.swapBox small.strike{display:block;color:var(--gold);font-variant-numeric:tabular-nums}
 .hp{height:5px;border-radius:2px;background:#fff2;margin:6px 0 2px;overflow:hidden}
 .hp i{display:block;background:var(--turq);height:100%}
 .actions,.swapBox{display:flex;flex-direction:column;padding:6px;gap:5px}
@@ -61,7 +62,7 @@ h1{font:normal clamp(46px,5.6vw,92px)/1.13 Georgia,'Times New Roman',serif;lette
 .actions button{font-size:13px;flex:1;padding:6px 10px}
 #groups button{padding:4px 6px;border-color:transparent;font-size:12px}
 #groups kbd{border:0;padding:1px;min-width:10px;color:var(--gold)}
-.swapBox{padding:8px 12px}
+.swapBox{padding:8px 12px;width:216px}
 .swapBox button{width:100%;font-size:14px;padding:7px 12px}
 #target{margin-left:6px}
 @media(max-height:680px){.panel{padding:14px 0}#topic{margin:14px 0 0}h1{font-size:50px;margin-bottom:6px}#guide{padding:6px 0}#guide>div{padding:2px 0;min-height:24px}#buttons{margin-top:16px}#brief{margin-bottom:12px;font-size:16px}#foot{margin-top:8px}}
@@ -96,7 +97,9 @@ h1{font:normal clamp(46px,5.6vw,92px)/1.13 Georgia,'Times New Roman',serif;lette
   #notice{top:46px;right:8px;justify-content:center}
   .bottom{bottom:6px;gap:4px}
   .player,.swapBox{padding:7px}
-  .tag,.swapBox small{display:none}
+  .tag{display:none}
+  .swapBox{width:150px;gap:2px}
+  .swapBox small{font-size:11px}
   .player .body{min-width:114px}
   .actions button,.swapBox button{font-size:12px;padding:5px}
 }
@@ -129,12 +132,19 @@ h1{font:normal clamp(46px,5.6vw,92px)/1.13 Georgia,'Times New Roman',serif;lette
   #hud:has(#observations:not([hidden])) #zone{top:97px}
   #notice{top:81px;left:50%;right:auto;transform:translateX(-50%);padding:4px 6px;width:max-content;max-width:calc(100% - 10px);font-size:11px}
   #hud:has(#observations:not([hidden])) #notice{top:128px}
-  .bottom{display:grid;grid-template-columns:1fr 1fr;align-items:stretch;bottom:4px}
+  /* Keep group targets still when a longer label replaces the swap prompt. */
+  .bottom{display:grid;width:min(370px,calc(100% - 8px));grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch;bottom:4px}
   .player,.swapBox{padding:4px 7px}
   .hp{margin:2px 0 0}
   .actions{grid-column:span 2;grid-row:2;padding:4px;gap:3px}
   .actions button,#groups button{padding:3px 4px}
-  .swapBox{justify-content:center}
+  .swapBox{width:auto;justify-content:center}
+}
+@media(max-width:365px){
+  .swapBox{padding-inline:3px}
+  .swapBox button{font-size:11px;padding-inline:2px}
+  #target{margin-left:2px}
+  .player small{font-size:11px}
 }
 @media(max-height:720px){#scenarios{margin-bottom:8px}#scenarios button{padding:6px}#explain{font-size:13px;min-height:2.6em;margin-top:4px}#guide{padding:5px 0}#guide>div{padding:2px;min-height:22px}#topic{margin-top:12px}#buttons{margin-top:12px}}
 
@@ -142,6 +152,14 @@ h1{font:normal clamp(46px,5.6vw,92px)/1.13 Georgia,'Times New Roman',serif;lette
 #summary h2{font-size:16px;font-weight:600;color:var(--gold);margin:0 0 10px}
 #timeline{font-size:14px;color:var(--paper);white-space:pre-line;font-variant-numeric:tabular-nums;line-height:1.75;margin:0}
 #totals{margin:12px 0 0;color:var(--turq);font-size:14px}
+#records{margin-top:14px;border-top:1px solid var(--edge);padding-top:12px}
+#records h2{display:flex;justify-content:space-between;align-items:baseline;gap:6px;flex-wrap:wrap;font-size:15px}
+#records small{font-size:12px;color:var(--soft);font-weight:400}
+#records div{display:grid;grid-template-columns:79px 1fr 53px;align-items:center;gap:8px;margin-top:5px;font-size:13px}
+#records span{height:6px;border-radius:4px;overflow:hidden;background:#fff2}
+#records i{display:block;height:100%;background:var(--turq)}
+#records #trackB{background:#ed6543}
+#records b{text-align:right;font-variant-numeric:tabular-nums}
 @media(min-width:950px){#enemyTitle{font-size:13px}}
 
 .commands button:disabled{flex:0 0 auto;cursor:default;background:transparent;outline:0}
@@ -149,3 +167,15 @@ h1{font:normal clamp(46px,5.6vw,92px)/1.13 Georgia,'Times New Roman',serif;lette
 .commands button:disabled kbd{margin-right:0}
 #orderReason{align-self:center;flex:1;text-align:center;font-size:12px;color:var(--gold)}
 @media(max-width:700px){#orderReason{font-size:11px}}
+
+/* Keep a seven-entry review and both restart controls together on a laptop. */
+@media(min-width:950px) and (max-height:900px){
+  .panel:has(#summary:not([hidden])){padding:12px 0}
+  .panel:has(#summary:not([hidden])) #topic{margin-top:12px}
+  .panel:has(#summary:not([hidden])) h1{font-size:56px;margin-bottom:8px}
+  .panel:has(#summary:not([hidden])) #brief{font-size:16px;margin-bottom:10px}
+  #timeline{line-height:1.5}
+  #summary{padding:9px 0}
+  #summary:not([hidden])+#buttons{margin-top:12px}
+  #summary:not([hidden])~#foot{margin-top:6px}
+}

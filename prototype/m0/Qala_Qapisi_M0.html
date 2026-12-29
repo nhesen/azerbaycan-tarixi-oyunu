@@ -61,6 +61,7 @@ h1{font:normal clamp(46px,5.6vw,92px)/1.13 Georgia,'Times New Roman',serif;lette
 .tag{font-weight:800;font-size:13px;color:var(--turq);border:1px solid #4d918b;border-radius:50%;display:grid;place-items:center;width:43px;height:43px}
 .player .body{min-width:125px}
 .player small,.swapBox small{font-size:12px;color:#c4d0c6}
+.swapBox small.strike{display:block;color:var(--gold);font-variant-numeric:tabular-nums}
 .hp{height:5px;border-radius:2px;background:#fff2;margin:6px 0 2px;overflow:hidden}
 .hp i{display:block;background:var(--turq);height:100%}
 .actions,.swapBox{display:flex;flex-direction:column;padding:6px;gap:5px}
@@ -68,7 +69,7 @@ h1{font:normal clamp(46px,5.6vw,92px)/1.13 Georgia,'Times New Roman',serif;lette
 .actions button{font-size:13px;flex:1;padding:6px 10px}
 #groups button{padding:4px 6px;border-color:transparent;font-size:12px}
 #groups kbd{border:0;padding:1px;min-width:10px;color:var(--gold)}
-.swapBox{padding:8px 12px}
+.swapBox{padding:8px 12px;width:216px}
 .swapBox button{width:100%;font-size:14px;padding:7px 12px}
 #target{margin-left:6px}
 @media(max-height:680px){.panel{padding:14px 0}#topic{margin:14px 0 0}h1{font-size:50px;margin-bottom:6px}#guide{padding:6px 0}#guide>div{padding:2px 0;min-height:24px}#buttons{margin-top:16px}#brief{margin-bottom:12px;font-size:16px}#foot{margin-top:8px}}
@@ -103,7 +104,9 @@ h1{font:normal clamp(46px,5.6vw,92px)/1.13 Georgia,'Times New Roman',serif;lette
   #notice{top:46px;right:8px;justify-content:center}
   .bottom{bottom:6px;gap:4px}
   .player,.swapBox{padding:7px}
-  .tag,.swapBox small{display:none}
+  .tag{display:none}
+  .swapBox{width:150px;gap:2px}
+  .swapBox small{font-size:11px}
   .player .body{min-width:114px}
   .actions button,.swapBox button{font-size:12px;padding:5px}
 }
@@ -136,12 +139,19 @@ h1{font:normal clamp(46px,5.6vw,92px)/1.13 Georgia,'Times New Roman',serif;lette
   #hud:has(#observations:not([hidden])) #zone{top:97px}
   #notice{top:81px;left:50%;right:auto;transform:translateX(-50%);padding:4px 6px;width:max-content;max-width:calc(100% - 10px);font-size:11px}
   #hud:has(#observations:not([hidden])) #notice{top:128px}
-  .bottom{display:grid;grid-template-columns:1fr 1fr;align-items:stretch;bottom:4px}
+  /* Keep group targets still when a longer label replaces the swap prompt. */
+  .bottom{display:grid;width:min(370px,calc(100% - 8px));grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch;bottom:4px}
   .player,.swapBox{padding:4px 7px}
   .hp{margin:2px 0 0}
   .actions{grid-column:span 2;grid-row:2;padding:4px;gap:3px}
   .actions button,#groups button{padding:3px 4px}
-  .swapBox{justify-content:center}
+  .swapBox{width:auto;justify-content:center}
+}
+@media(max-width:365px){
+  .swapBox{padding-inline:3px}
+  .swapBox button{font-size:11px;padding-inline:2px}
+  #target{margin-left:2px}
+  .player small{font-size:11px}
 }
 @media(max-height:720px){#scenarios{margin-bottom:8px}#scenarios button{padding:6px}#explain{font-size:13px;min-height:2.6em;margin-top:4px}#guide{padding:5px 0}#guide>div{padding:2px;min-height:22px}#topic{margin-top:12px}#buttons{margin-top:12px}}
 
@@ -149,6 +159,14 @@ h1{font:normal clamp(46px,5.6vw,92px)/1.13 Georgia,'Times New Roman',serif;lette
 #summary h2{font-size:16px;font-weight:600;color:var(--gold);margin:0 0 10px}
 #timeline{font-size:14px;color:var(--paper);white-space:pre-line;font-variant-numeric:tabular-nums;line-height:1.75;margin:0}
 #totals{margin:12px 0 0;color:var(--turq);font-size:14px}
+#records{margin-top:14px;border-top:1px solid var(--edge);padding-top:12px}
+#records h2{display:flex;justify-content:space-between;align-items:baseline;gap:6px;flex-wrap:wrap;font-size:15px}
+#records small{font-size:12px;color:var(--soft);font-weight:400}
+#records div{display:grid;grid-template-columns:79px 1fr 53px;align-items:center;gap:8px;margin-top:5px;font-size:13px}
+#records span{height:6px;border-radius:4px;overflow:hidden;background:#fff2}
+#records i{display:block;height:100%;background:var(--turq)}
+#records #trackB{background:#ed6543}
+#records b{text-align:right;font-variant-numeric:tabular-nums}
 @media(min-width:950px){#enemyTitle{font-size:13px}}
 
 .commands button:disabled{flex:0 0 auto;cursor:default;background:transparent;outline:0}
@@ -156,6 +174,18 @@ h1{font:normal clamp(46px,5.6vw,92px)/1.13 Georgia,'Times New Roman',serif;lette
 .commands button:disabled kbd{margin-right:0}
 #orderReason{align-self:center;flex:1;text-align:center;font-size:12px;color:var(--gold)}
 @media(max-width:700px){#orderReason{font-size:11px}}
+
+/* Keep a seven-entry review and both restart controls together on a laptop. */
+@media(min-width:950px) and (max-height:900px){
+  .panel:has(#summary:not([hidden])){padding:12px 0}
+  .panel:has(#summary:not([hidden])) #topic{margin-top:12px}
+  .panel:has(#summary:not([hidden])) h1{font-size:56px;margin-bottom:8px}
+  .panel:has(#summary:not([hidden])) #brief{font-size:16px;margin-bottom:10px}
+  #timeline{line-height:1.5}
+  #summary{padding:9px 0}
+  #summary:not([hidden])+#buttons{margin-top:12px}
+  #summary:not([hidden])~#foot{margin-top:6px}
+}
 </style>
 </head>
 <body>
@@ -217,6 +247,11 @@ h1{font:normal clamp(46px,5.6vw,92px)/1.13 Georgia,'Times New Roman',serif;lette
   <h2>Döyüşün gedişi</h2>
   <p id="timeline"></p>
   <p id="totals"></p>
+  <div id="records">
+    <h2>Ən uzun fasiləsiz nəzarət <small>Hədəf 30 s</small></h2>
+    <div>Sənin ordun<span aria-hidden="true"><i id="trackA"></i></span><b id="recordA"></b></div>
+    <div>Rəqib<span aria-hidden="true"><i id="trackB"></i></span><b id="recordB"></b></div>
+  </div>
 </section>
 <div id="buttons"><button id="go">Döyüşə başla <span>→</span></button><button id="reset" hidden>Yenidən başla</button></div>
 <button id="home" hidden>Ssenarilərə qayıt</button>
@@ -538,6 +573,7 @@ h1{font:normal clamp(46px,5.6vw,92px)/1.13 Georgia,'Times New Roman',serif;lette
   const walls = [[-8,-1,-1.6,1], [1.6,-1,8,1], [-3,-6,-.75,-5]];
   const sightWalls = Object.freeze(walls.map(w=>Object.freeze(w)));
   const sightRadius = 22;
+  const field = [-8,-26,20,30];
   const court = [-5,5,5,13];
   const startA = [[-4,-18],[-1,-13],[0,-13],[1,-13],[2,-16],[14,-15]];
   const startB = [[-4,25],[1,20],[0,20],[-1,20],[-2,22],[14,21]];
@@ -946,8 +982,19 @@ h1{font:normal clamp(46px,5.6vw,92px)/1.13 Georgia,'Times New Roman',serif;lette
 
   function onGround(u,x,y) {
     const r=u.r;
-    if (x < -8+r || x > 20-r || y < -26+r || y > 30-r) return false;
+    if (x < field[0]+r || x > field[2]-r || y < field[1]+r || y > field[3]-r) return false;
     return !walls.some(w=>x>=w[0]-r && x<=w[2]+r && y>=w[1]-r && y<=w[3]+r);
+  }
+  // A diagonal can enter and leave an expanded wall in one step.
+  // A single tangent point is safe. Keep the existing face slide.
+  function clearStep(u,x,y,from=u) {
+    if (!onGround(u,x,y)) return false;
+    if (x===from.x || y===from.y) return true;
+    const end={x,y};
+    return !walls.some(w=>{
+      const span=clip(from,end,w,u.r);
+      return span && span[1]-span[0]>EPS;
+    });
   }
   // A centred loose horse leaves only 1 m per side in the 3.2 m gate.
   const horseRadius=(u,h)=>u.r+(inGate(h) ? gateClearance : .75);
@@ -972,9 +1019,9 @@ h1{font:normal clamp(46px,5.6vw,92px)/1.13 Georgia,'Times New Roman',serif;lette
   // Preserve the original walking speed until the first blocked point.
   // Using the shortened displacement over the entire tick would delay
   // court entry and change relative arrow contacts.
-  function approach(s,u,dx,dy,path) {
-    if (!onGround(u,u.x+dx,u.y+dy)) return;
-    const limit=walkLimit(s,u,dx,dy);
+  function approach(s,u,dx,dy,path,wall=1) {
+    if (!clearStep(u,u.x+dx*wall,u.y+dy*wall)) return;
+    const limit=Math.min(wall,walkLimit(s,u,dx,dy));
     if (limit<=EPS) return;
     u.x+=dx*limit;u.y+=dy*limit;
     if (limit<1-EPS) {
@@ -982,24 +1029,71 @@ h1{font:normal clamp(46px,5.6vw,92px)/1.13 Georgia,'Times New Roman',serif;lette
       path.stopX=u.x;path.stopY=u.y;
     }
   }
-  function move(s,u,dx,dy,path) {
-    if (path && s.horses.length && onGround(u,u.x+dx,u.y+dy))
+  // A face slide only applies where the normal points at actual stone.
+  // The extended corners keep their own sweep and tangency rules.
+  function faceStop(a,da,b,db,face,lo,hi) {
+    const gap=face-a,t=gap/da;
+    // (face-a)/da can round above one even when a+da === face.
+    if (t<0 || t>1+EPS || b+t*db<lo || b+t*db>hi) return Infinity;
+    // Stay on the existing parallel path when already flush to 1 μm.
+    if (Math.abs(gap)<=1e-6+EPS) return 0;
+    return Math.min(t,1)-64*Number.EPSILON/Math.abs(da);
+  }
+
+  function move(s,u,dx,dy,path,origin) {
+    // Reach the edge at the original diagonal speed. Only the component
+    // parallel to it survives. Preview the final position for separation.
+    if (path && u.id===s.selected && dx && dy && !onGround(u,u.x+dx,u.y+dy)) {
+      let tx=((dx>0?field[2]-u.r:field[0]+u.r)-u.x)/dx;
+      let ty=((dy>0?field[3]-u.r:field[1]+u.r)-u.y)/dy;
+      for (const [l,b,r,h] of walls) {
+        tx=Math.min(tx,faceStop(u.x,dx,u.y,dy,dx>0?l-u.r:r+u.r,b,h));
+        ty=Math.min(ty,faceStop(u.y,dy,u.x,dx,dy>0?b-u.r:h+u.r,l,r));
+      }
+      const t=Math.min(tx,ty);
+      if (t<1 && t>=0 && clearStep(u,u.x+dx*t,u.y+dy*t)) {
+        const sx=tx>ty?dx*(1-t):0, sy=ty>tx?dy*(1-t):0;
+        if (t<=EPS) return move(s,u,sx,sy,path);
+        approach(s,u,dx,dy,path,t);
+        if (path.stop===t && (sx || sy)) {
+          move(s,u,sx,sy,{});
+          path.slide={dx:sx,dy:sy,x:u.x,y:u.y};
+        }
+        return;
+      }
+    }
+    // Keep the clear part of a straight player step. Stay a few floating
+    // point units off the closed stone face so lateral motion stays legal.
+    if (path && u.id===s.selected && (!dx || !dy) && !onGround(u,u.x+dx,u.y+dy)) {
+      const end={x:u.x+dx,y:u.y+dy};
+      const stone=wallHit(u,end,u.r)-64*Number.EPSILON/Math.hypot(dx,dy);
+      // The fighter's centre may reach the exact edge of the inset field.
+      const edge=clip(u,end,field,-u.r)?.[1]??0;
+      const stop=Math.min(stone,edge);
+      if (stop>EPS) approach(s,u,dx,dy,path,stop);
+      return;
+    }
+    if (path && s.horses.length && clearStep(u,u.x+dx,u.y+dy))
       return approach(s,u,dx,dy,path);
-    const clear=(x,y)=>onGround(u,u.x+x,u.y+y) && (!s.horses.length || walkLimit(s,u,x,y)===1);
+    // The contact resolver sees a single segment from the tick origin.
+    // A body push must also keep this composed segment out of stone.
+    const clear=(x,y)=>clearStep(u,u.x+x,u.y+y) &&
+      (!origin || clearStep(u,u.x+x,u.y+y,origin)) &&
+      (!s.horses.length || walkLimit(s,u,x,y)===1);
     if (clear(dx,dy)) {u.x+=dx; u.y+=dy;}
     else if (dx && clear(dx,0)) u.x+=dx;
     else if (dy && clear(0,dy)) u.y+=dy;
   }
 
-  function separate(s,alive) {
+  function separate(s,alive,paths) {
     for (let i=0;i<alive.length;i++) for(let j=i+1;j<alive.length;j++) {
       const u=alive[i], v=alive[j], d=distance(u,v);
       const overlap=u.r+v.r-d;
       if (overlap<=0 || u.layer!==v.layer) continue;
       const dx=d>EPS?(v.x-u.x)/d:1, dy=d>EPS?(v.y-u.y)/d:0;
       const a=u.id===s.selected ? .18 : v.id===s.selected ? .82 : .5;
-      move(s,u,-dx*overlap*a,-dy*overlap*a);
-      move(s,v,dx*overlap*(1-a),dy*overlap*(1-a));
+      move(s,u,-dx*overlap*a,-dy*overlap*a,null,paths[i]);
+      move(s,v,dx*overlap*(1-a),dy*overlap*(1-a),null,paths[j]);
     }
   }
 
@@ -1080,7 +1174,7 @@ h1{font:normal clamp(46px,5.6vw,92px)/1.13 Georgia,'Times New Roman',serif;lette
   }
 
   const reach = u => u.mounted?2.22:1.65;
-  function bot(s,u) {
+  function bot(s,u,dt) {
     const bow=u.n===5 && u.ammo>0;
     const leader=u.id===s.commanders.B;
     const directive=leader && s.adaptive ? dispatchers.get(s)?.active : null;
@@ -1141,7 +1235,32 @@ h1{font:normal clamp(46px,5.6vw,92px)/1.13 Georgia,'Times New Roman',serif;lette
         if(Math.cos(delta)>0 && Math.abs(Math.sin(delta))*span<u.r+.8)
           ang+=(Math.sin(delta)>=0?-1:1)*1.14;
       }
-      dx=Math.cos(ang); dy=Math.sin(ang);
+      // Two nearby mounts can reverse the last steering correction.
+      // Before turning back, try a continuous route around both of them.
+      const turn=u.mounted && stalled.get(u);
+      if(turn && !detour && Math.cos(ang-u.dir)<0){
+        const seen=s.horses.filter(h=>canSeePoint(u,h));
+        if(seen.filter(h=>!inGate(h) && distance(u,h)<u.r+1.8).length>=2){
+          const path=escapeRoute(u,goal,seen);
+          if(path){
+            Object.assign(turn,{path,x:u.x,y:u.y,t:s.t,last:s.t,turning:true});
+            goal=path[0];
+            ang=Math.atan2(goal.y-u.y,goal.x-u.x);
+          }
+        }
+      }
+      let pace=1;
+      if(turn?.turning && turn.path){
+        // Limit yaw by the riding speed around a loose horse. Shorten the
+        // stride during the arc to avoid overshooting a nearby waypoint.
+        const arc=Math.atan2(Math.sin(ang-u.dir),Math.cos(ang-u.dir));
+        const clearance=u.r+.75,maxTurn=5.9*dt/clearance;
+        if(Math.abs(arc)>maxTurn){
+          ang=u.dir+Math.sign(arc)*maxTurn;
+          pace=Math.min(u.r,distance(u,goal))/(2*clearance);
+        }else turn.turning=false;
+      }
+      dx=pace*Math.cos(ang); dy=pace*Math.sin(ang);
       aim=ang;
     }
     // A full draw still needs a visible, unobstructed target at release.
@@ -1300,12 +1419,13 @@ h1{font:normal clamp(46px,5.6vw,92px)/1.13 Georgia,'Times New Roman',serif;lette
       if (s.arrows.length) s.arrows=s.arrows.filter(a=>{
         if (spent.has(a)) return false;
         a.x+=elapsed*a.vx; a.y+=elapsed*a.vy; a.life-=elapsed;
-        return a.life>0 && contains(a,[-8,-26,20,30]);
+        return a.life>0 && contains(a,field);
       });
       const priorMounts=s.horses.length, controlled=s.selected;
       resolveBoundary(s,elapsed,last?{releases}:{},last);
       if (s.result || last) return;
-      if (s.selected!==controlled) {
+      const handoff=s.selected!==controlled;
+      if (handoff) {
         // A successor no longer follows the bot's pending guard or turn.
         const next=paths.find(p=>p.u.id===s.selected);
         if (next?.turn) {
@@ -1313,16 +1433,26 @@ h1{font:normal clamp(46px,5.6vw,92px)/1.13 Georgia,'Times New Roman',serif;lette
           next.turn.dir=next.u.dir;
         }
       }
-      if (s.horses.length!==priorMounts || k===horizon) {
+      if (handoff || s.horses.length!==priorMounts || k===horizon) {
         // Each split consumes a stop, speed change or mounted loss. Recheck the
         // untravelled path without restarting attacks or spending cooldown.
         const remaining=[];
-        for (const {u,endX,endY,stop=1,turn,pace,travel} of paths) if (live(u)) {
+        for (const {u,endX,endY,stop=1,turn,pace,travel,slide} of paths) if (live(u)) {
+          // At the instant of succession the player takes over here. Keep
+          // recovery timing but retire the rest of the bot's walking plan.
+          if (handoff && u.id===s.selected) {
+            remaining.push({u,x:u.x,y:u.y,turn});
+            continue;
+          }
           const tail={u,x:u.x,y:u.y,turn,pace};
           remaining.push(tail);
-          if (stop*travel<=k+EPS) continue;
+          if (stop*travel<=k+EPS) {
+            if (slide) move(s,u,slide.dx,slide.dy,tail);
+            continue;
+          }
           if (stop<1) tail.stop=(stop*travel-k)/(travel-k);
           approach(s,u,endX-u.x,endY-u.y,tail);
+          if (slide && u.x===endX && u.y===endY) tail.slide=slide;
           if (tail.stop) {tail.stopX=u.x;tail.stopY=u.y;}
         }
         return resolveTick(s,(1-k)*dt,remaining,swings,releases);
@@ -1378,10 +1508,15 @@ h1{font:normal clamp(46px,5.6vw,92px)/1.13 Georgia,'Times New Roman',serif;lette
         const move=u.id===s.selected?input:{};
         return {dx:move.dx,dy:move.dy,aim:accepted.aim};
       }
-      return u.id===s.selected?input:s.bots?bot(s,u):{cancel:true};
+      return u.id===s.selected?input:s.bots?bot(s,u,dt):{cancel:true};
     });
     for(let i=0;i<alive.length;i++) drive(s,alive[i],dt,intents[i],alive[i].id===s.selected,releases,swings,paths[i]);
-    separate(s,alive); separate(s,alive);
+    separate(s,alive,paths); separate(s,alive,paths);
+    // Replay the first leg unless another body changed the preview.
+    for (const p of paths) if (p.slide) {
+      if (p.u.x===p.slide.x && p.u.y===p.slide.y) {p.u.x=p.stopX;p.u.y=p.stopY;}
+      else p.slide=null;
+    }
     resolveTick(s,dt,paths,swings,releases);
   }
 
@@ -3011,6 +3146,23 @@ h1{font:normal clamp(46px,5.6vw,92px)/1.13 Georgia,'Times New Roman',serif;lette
   let previous=null, roundForReset=s.id, lastHud=-1, snap=true, pulse=false;
   let cameraTarget=null, frozenFrame=false, previousFrame=null;
   let notes=[], orders=0, swaps=0, learnedRoad=false, learnedShield=false, checkedBend=false, sawElsewhere=false;
+  const bestHold={A:0,B:0};
+  const holdText=t=>(Math.floor(t*10)/10).toFixed(1).replace('.',',');
+  // A challenge can reset the timer between two steps. Account for the
+  // final fraction from public zone transitions, never from unit positions.
+  function completedHolds(previous,side,start){
+    if(s.events.at(-1)===previous)return;
+    for(let i=s.events.lastIndexOf(previous)+1;i<s.events.length;i++){
+      const e=s.events[i];
+      if(e.type!=='zone')continue;
+      if(side){
+        const length=Math.round((e.t-start)*1e10)/1e10;
+        bestHold[side]=Math.max(bestHold[side],Math.min(30,length));
+      }
+      side=e.side;
+      start=e.t;
+    }
+  }
   function logNote(note,t=s.t){
     const stamp=clock(Math.floor(t));
     if(notes.length>0 && notes.at(-1).note===note && notes.at(-1).stamp===stamp)return;
@@ -3018,6 +3170,10 @@ h1{font:normal clamp(46px,5.6vw,92px)/1.13 Georgia,'Times New Roman',serif;lette
     if(notes.length>7)notes.shift();
   }
   function observe(){
+    // The publicly visible timer resets on a challenge. Sample it at
+    // every simulation step, even when a frame contains many steps.
+    const {side,time}=s.zone;
+    if(side && time>bestHold[side])bestHold[side]=time;
     const {road,shield,bendCheck}=s.intel;
     if(bendCheck && !checkedBend){
       checkedBend=true;
@@ -3038,10 +3194,19 @@ h1{font:normal clamp(46px,5.6vw,92px)/1.13 Georgia,'Times New Roman',serif;lette
   }
   function beginLog(){
     notes=[]; orders=swaps=0; learnedRoad=learnedShield=checkedBend=sawElsewhere=false;
+    bestHold.A=bestHold.B=0;
+    showRecords();
     logNote(scenarios[s.scenario].title+' · Başlanğıc');
     observe();
   }
+  function showRecords(){
+    for(const side of ['A','B']){
+      set('record'+side,holdText(bestHold[side])+' s');
+      $('track'+side).style.width=(bestHold[side]/30*100)+'%';
+    }
+  }
   function review(){
+    showRecords();
     const rows=notes.map(e=>e.stamp+'   '+e.note);
     set('timeline',rows.join('\n'));
     set('totals',orders+' əmr   ·   '+swaps+' keçid   ·   '+(8-unit('A05').ammo)+' ox sərf edildi');
@@ -3097,6 +3262,7 @@ h1{font:normal clamp(46px,5.6vw,92px)/1.13 Georgia,'Times New Roman',serif;lette
     Battle.cancel(s);
     clear();
     $('cover').hidden=mode==='play';
+    if(mode!=='play')$('cover').scrollTop=0;
     $('summary').hidden=mode!=='end';
     $('hud').hidden=mode!=='play';
     $('guide').hidden=mode==='end';
@@ -3160,7 +3326,10 @@ h1{font:normal clamp(46px,5.6vw,92px)/1.13 Georgia,'Times New Roman',serif;lette
       clear(); snap=true; overview=false;
       swaps++; logNote('İdarə '+s.selected+' döyüşçüsünə keçdi');
       observe();
-      flash(s.selected===s.commanders.A?'Komandirə qayıtdın':'Oxçu · Yayı gər və burax');
+      // The notice outlives a quick shot. Only combatReadout knows when
+      // the next draw is available.
+      flash(s.selected===s.commanders.A?'Komandirə qayıtdın':
+        chosen().ammo?'İdarə oxçuya keçdi':'Ox qalmayıb · Yaxın döyüş');
     } else if(s.commanders.A===s.selected && s.selected==='A05'){
       flash('Komandir sənsən. Kamera yerində qalır.');
     } else flash('Oxçu sıradan çıxıb');
@@ -3181,17 +3350,32 @@ h1{font:normal clamp(46px,5.6vw,92px)/1.13 Georgia,'Times New Roman',serif;lette
     const strength=Math.round(100*u.draw)+'%';
     const health=u.hp+' / '+u.maxHp;
     const ammo=archer?' · '+u.ammo+' ox':'';
-    const waiting=archer && u.ammo && !drawing && u.cool>1e-8;
+    const melee=!archer || !u.ammo;
+    const waiting=!drawing && u.cool>1e-8;
     const left=waiting?(Math.ceil(u.cool*100-1e-7)/100).toFixed(2).replace('.',',')+' s':'';
     const resetAttack=archer && u.ammo && bowCancelled;
     const detail=resetAttack?'Burax':drawing?strength:left;
-    const action=u.block?' · Blok':compact && detail?' · '+detail:'';
+    const action=u.block?' · Blok':compact && !melee && detail?' · '+detail:'';
     set('stats',health+ammo+action);
-    if(!archer || !u.ammo)set('tip','Boşluq · Zərbə　 Shift · Blok');
-    else if(resetAttack)set('tip','Hücum düyməsini burax');
+    $('tip').classList.toggle('strike',melee && waiting);
+    if(melee && waiting)set('tip','Zərbəyə '+left);
+    else if(melee)set('tip',u.block?'Bloku burax':compact?'Boşluq · Zərbə':'Boşluq · Zərbə　 Shift · Blok');
+    else if(resetAttack)set('tip',compact?'Hücumu burax':'Hücum düyməsini burax');
     else if(u.block)set('tip','Bloku burax');
-    else if(waiting)set('tip','Yay hazırlanır · '+left);
+    else if(waiting)set('tip',compact?'Yay hazırlanır':'Yay hazırlanır · '+left);
+    else if(compact)set('tip',drawing?'Atmaq üçün burax':'Boşluq · Yayı gər');
     else set('tip',drawing?'Gərilmə '+strength+' · Burax':'Boşluq · Yayı gər və burax');
+  }
+  function aimClue(u,visible){
+    // Match the tactical guide. A clear visible segment says nothing about
+    // the rest of the trajectory or where a moving fighter will be later.
+    const length=Math.min(Battle.sightRadius,Battle.arrowRange(u.draw));
+    const end={x:u.x+length*Math.cos(u.dir),y:u.y+length*Math.sin(u.dir)};
+    const units=s.units.filter(v=>visible.has(v.id));
+    const {t,target}=Battle.firstHit({units},u,end,u.id,.045);
+    if(t>1)return 'Nişan · Hədəf görünmür';
+    if(!target)return 'Nişan · Divar';
+    return target.side===u.side?'Nişan · Dost '+target.id:'Nişan · Rəqib';
   }
   function updateHud(){
     lastHud=s.t;
@@ -3215,7 +3399,8 @@ h1{font:normal clamp(46px,5.6vw,92px)/1.13 Georgia,'Times New Roman',serif;lette
       const elsewhere=bendCheck?.elsewhere?'. Başqa yerdə göründü.':'';
       set('road',checked?stamp(bendCheck)+' · Döngədə süvari görünmədi'+elsewhere:
         road?stamp(road)+' · Yolda süvari göründü':'Geniş yolu yoxla');
-      set('clue',shield?stamp(shield)+' · '+shield.id+' atış xəttini kəsdi':
+      const aiming=archer && u.draw>0 && u.ammo && !u.block;
+      set('clue',aiming?aimClue(u,visible):shield?stamp(shield)+' · '+shield.id+' atış xəttini kəsdi':
         checked?'M ilə xəritəyə bax.':!road && !archer && canScout?'Tab ilə oxçunun mövqeyindən bax.':
         road && canOrderHorse?'3 ilə süvarini seç. Q ilə saxla, E ilə irəli göndər.':
         road?'M ilə xəritədə meydanı yoxla.':'Qapı və sağ yolu müşahidə et.');
@@ -3224,7 +3409,7 @@ h1{font:normal clamp(46px,5.6vw,92px)/1.13 Georgia,'Times New Roman',serif;lette
     }
     // Meydanın sahibi və vaxtı hər iki ordu üçün açıq məlumatdır.
     set('status',s.zone.contested?'Meydan uğrunda mübarizə':s.zone.side==='A'?'Meydan səndədir':s.zone.side==='B'?'Meydan rəqibdədir':'Meydan boşdur');
-    set('hold',s.zone.side?(Math.floor(s.zone.time*10)/10).toFixed(1).replace('.',',')+' / 30 s':'');
+    set('hold',s.zone.side?holdText(s.zone.time)+' / 30 s':'');
     $('progress').style.width=(s.zone.time/30*100)+'%';
     $('progress').style.background=s.zone.side==='B'?'#ed6543':'#63e4d3';
     set('unitTag',u.id);
@@ -3286,7 +3471,7 @@ h1{font:normal clamp(46px,5.6vw,92px)/1.13 Georgia,'Times New Roman',serif;lette
     if(key==='Space')pulse=true;
     if(key==='ShiftLeft' || key==='ShiftRight'){
       shiftPulse=true;
-      if(chosen()?.n===5)Battle.cancel(s);
+      if(chosen()?.n===5)cancelAim();
     }
     if(key==='Escape' || key==='KeyP')panel('pause');
     else if(key==='Tab')swap();
@@ -3301,13 +3486,18 @@ h1{font:normal clamp(46px,5.6vw,92px)/1.13 Georgia,'Times New Roman',serif;lette
       lastHud=-1;
     }
   }
+  function cancelAim(owner){
+    Battle.cancel(s,owner);
+    lastHud=-1;
+  }
   function releaseBow(byPointer){
     if(mode!=='play' || mouse.left || down('Space') || mouse.right || rightPulse ||
        shiftPulse || down('ShiftLeft','ShiftRight'))return;
     const u=chosen();
     if(!u?.draw)return;
     const p=byPointer?World.unproject(mouse.x,mouse.y,view):null;
-    Battle.acceptRelease(s,p?Math.atan2(p.y-u.y,p.x-u.x):u.dir);
+    // Releasing changes the visible bow before the next 20 ms step.
+    if(Battle.acceptRelease(s,p?Math.atan2(p.y-u.y,p.x-u.x):u.dir))lastHud=-1;
   }
   addEventListener('keyup',e=>{
     if(!keys.has(e.code) || !activeAtInput())return;
@@ -3323,7 +3513,7 @@ h1{font:normal clamp(46px,5.6vw,92px)/1.13 Georgia,'Times New Roman',serif;lette
     if(left && !mouse.left)pointerPulse=true;
     if(right && !mouse.right){
       rightPulse=true;
-      if(chosen()?.n===5)Battle.cancel(s);
+      if(chosen()?.n===5)cancelAim();
     }
     mouse.left=left;mouse.right=right;
     if(released)releaseBow(true);
@@ -3353,7 +3543,7 @@ h1{font:normal clamp(46px,5.6vw,92px)/1.13 Georgia,'Times New Roman',serif;lette
     if(!ownsPointer(e))return;
     const owner=mouse.owner;
     clearPointer(); rearm();
-    if(!down('Space'))Battle.cancel(s,owner);
+    if(!down('Space'))cancelAim(owner);
   }
   field.addEventListener('pointercancel',losePointer);
   field.addEventListener('lostpointercapture',losePointer);
@@ -3373,7 +3563,9 @@ h1{font:normal clamp(46px,5.6vw,92px)/1.13 Georgia,'Times New Roman',serif;lette
     mouseAim=mouse.left||pointerPulse;
     pulse=pointerPulse=rightPulse=shiftPulse=false;
     const before=s.commanders.A, allies=count('A');
+    const event=s.events.at(-1),control=s.zone.side,since=s.t-s.zone.time;
     Battle.step(s,fixed,input);
+    completedHolds(event,control,since);
     observe();
     if(before!==s.commanders.A && s.commanders.A)logNote('Yeni komandir · '+s.commanders.A);
     if(s.result)panel('end');

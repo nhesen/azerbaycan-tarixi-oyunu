@@ -193,3 +193,9 @@ Təmiz `node check.js --release` nəticəsi **449/449**, buraxılan **0** oldu. 
 ## 29 dekabr 2026 · 04:30 Bakı · QA qeydinin son təsdiqi
 
 `m0-qa a1e23029c4e417274c82beec3f8c41900f3ca51d` yalnız son qəbul qeydini yenilədi (`QA.md`, 04:27 Bakı); kod dəyişməyib. `m0-game 25ac2082151400328c2a2fc70d15befdc72f869b`, `m0-world 1273b95577001eb07a50261e7d2e62e0321d40ea`, `m0-ai 9fba0cb1426a44a48e804eabb90c1b525f932408` sabit qaldı. Əvvəlki 449/449 test nəticəsi bu sənəd-only təhvil üçün təkrar yaradılmadı.
+
+## 29 dekabr 2026 · 05:00 Bakı · Varis keçidi və meydan sərhədi
+
+Son başlıqlar yenidən oxundu: `m0-game 48c39bab0242d4d5a8fe5aac86c64cfa07b3ef47`, `m0-qa 3d01dfc48229c29845cbad325188def90528c005`; `m0-world 1273b95577001eb07a50261e7d2e62e0321d40ea`, `m0-ai 9fba0cb1426a44a48e804eabb90c1b525f932408`, `main` dəyişməyib. Yeni Game təhvili əvvəlki baza ilə müqayisədə varisə keçəndə bot hökmünün dəyişməməsini, meydan sərhədini və canlı at/piyada sınaqlarını genişləndirib. QA qeydi ayrıca götürüldü.
+
+Əvvəlki oflayn HTML bu yeni mənbədən fərqli çıxdı və düzgün olaraq rədd edildi. Mənbədən yenidən yığıldı. Təmiz `node check.js --release` nəticəsi **515/515**, buraxılan **0**; ayrıca `qa-handoff.test.js` + `qa-ai-origin.test.js` **12/12**. Yeni HTML SHA-256 `49cd063a9ae8431cbc95580ed983247617a7f0084b157c42fe814398502e696a`.

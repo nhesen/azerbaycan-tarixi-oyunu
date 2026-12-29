@@ -358,3 +358,97 @@
 **Mənfi nəzarət.** Yayınmanı söndürəndə 2/8, aktiv olanda 8/8. Tək oyun qolundakı köhnə komandir B06-ya 13,02-də dayanma əmri verir. Test əvvəlcə yürüşü və bu əmrin icrasını yoxlayır, sonra ayrıca gedişdə 34,20-də B05-dən irəli əmri verir. Cari inteqrasiyada əlavə əmr verilmir. Chromium 141-də 2, 3, 4 və E düymələri ilə cədvəldəki altı gediş 6/6, brauzer xətası 0.
 
 **Yığım.** Tək oyun qolu 272/272. İnteqrasiya ilə `node check.js` və `node check.js --release` 471/471, buraxılan 0. 12 ümumi brauzer qrupu və taktika cütü keçdi. QA-dan ayrıca qəbul gözlənilir. PM üçün `4e8b912` üzərinə oyun qolundan son `game-facing.test.js` və `game-bow-reload.test.js` də götürülməlidir. Onların 14 əlavə yoxlaması inteqrasiyanın 447 sınağına daxil deyildi. Növbəti risk nişanı çevirəndə əvvəlki atış xəttinə aid xəbərin qalmasıdır.
+
+## 29 dekabr · Gərilmiş yayın cari atış xətti
+
+**Baza.** Oyun `f2b38d6`, inteqrasiya `2bfb361`, QA `a1e2302`, AI `9fba0cb`, WG `1273b95`. Dəyişənlər `app.js`, `ui-tests.js`, `GAME.md`. Açıq yol və Dar döngədə əvvəlki A03 xəbəri yay başqa tərəfə yönələndə qalırdı. İndi yay gərilərkən panel nişan xəttindəki ilk görünən təması göstərir. Dost A03, dost A06, divar, rəqib və görünən hədəfin olmaması ayrılır. Müşahidə tarixi saxlanılır. Mətn görünüşdən kənara çıxmır və oxun gələcək nəticəsini proqnozlaşdırmır.
+
+**Sınaq.** İlkin iki DOM halı 0/2-dən 2/2-yə keçdi. Atışın və ya ləğvin ilk 19 ms ərzində əvvəlki göstərişi saxlaması ayrıca təkrarlandı. Yekunda 3/3. Chromium 141-də iki döngə və 8 ölçüdə nişanın rəngi ilə mətn uyğun oldu. 16/16. İki ölçüdə 5 giriş yolunun 0, 1, 19, 20 ms-dəki 80 müşahidəsində köhnə nişan və faiz qalmadı. Xəritə, atış, Shift, sağ düymə, göstərici itkisi, Space və idarə keçidi yoxlandı.
+
+**Yığım.** Tək oyun qolu 275/275. İnteqrasiya ilə `node check.js` və `node check.js --release` 474/474, buraxılan 0. Brauzerdə 12 ümumi qrup və taktika cütü keçdi. Növbəti iş divar küncündə maili hərəkət zamanı iki qanuni mövqe arasında qadağan sahədən keçidi yoxlamaqdır.
+
+## 29 dekabr · D1–D3 və Q1 · Divarla ilk təmas
+
+**Baza.** Oyun `56ef20a`, inteqrasiya `7da8624`, QA `b7b4c48`, AI `9fba0cb`, WG `1273b95`. Dəyişənlər `battle.js`, `game-wall-sweep.test.js`, `game-wall-stop.test.js`, `GAME.md`. İki qanuni mövqenin arasındakı maili yol bəzən daş küncü kəsirdi. Son oxlar sınağında 20 və 10 ms-də B, 5 və 1 ms-də A qalib gəlirdi. İndi hər dördündə A qalibdir. Sürüşmə zamanı başqa döyüşçünün itələməsi də yoxlanır. Tək toxunuş sərbəst qalır. Düz addımda idarədəki döyüşçü divardan bir addım qabaq dayanmaq əvəzinə ilk maneəyə qədər hərəkət edir.
+
+**Sınaq.** İlk 12 sınaq 1/12-dən 12/12-yə keçdi. Əlavə itələmə halında tək hərəkət düzəlişi yetmədi, birləşmiş yolun yoxlaması ilə 13/13 oldu. 11 üz, iki sürət, blok, 7 məsafə və 4 vaxt addımında 1 232 yaxınlaşmada erkən dayanma, batma, ilişmə və artıq sürət qeydə alınmadı. Chromium 141-də idarə olunan mövqelərlə həqiqi S, D, W və Space girişləri işlədi. D2-də ox 0,1302645774 s-də dəydi, artıq məsafədən qılınc zərəri olmadı. Q1-də dar və keçilə bilən iki boşluq ayrıldı.
+
+**Yığım.** Tək oyun qolu 288/288. İnteqrasiya ilə `node check.js` və `node check.js --release` 487/487, 0 buraxılan. 12 brauzer qrupu, taktika cütü və əlavə `--dense` sınağında 5 324 gediş keçdi. Maili sürüşmənin son mövqeyi addım ölçüsündən bir qədər asılı qala bilir. QA-157 piyada və süvarinin canlı gedişi üçün əlavə sübut istəyir.
+
+## 29 dekabr · QA-133, QA-134 və QA-157 · İki at arasında süvari manevri
+
+**Baza.** Oyun `20422c4`, inteqrasiya `7da8624`, QA `3d01dfc`, AI `9fba0cb`, WG `1273b95`. Fayllar `battle.js`, `game-live-mount.test.js`, `GAME.md`. İki görünən at yanaşı olduqda B06 irəli əmrini icra edərkən hər addımda sükanı əks tərəfə çevirə bilirdi. İndi belə dönüşdən əvvəl hər iki maneənin yanından keçən yol axtarır, dönərkən addımını qısaldır. Əmr, can, zərər, rəqib görünüşü və saat qaydaları dəyişməyib.
+
+**İnteqrasiya sınağı.** Əsas Dar döngədə 3,20 / 4,38 / 27,24 saniyə əmrləri ilə B06 əvvəl 13 dəfə kəskin geriyə dönürdü. İndi 34,20–35,00 aralığında 40/40 addım irəliləyir, kəskin dönüş 0. Meydana 34,56 əvəzinə 34,34-də qayıdır, 35,02-də dayanma əmri alır. 35,725-də ölür, əvvəl 35,876 idi. Hər iki gedişdə B 67,966-da nəzarətlə qalib gəlir.
+
+| Ölçü | Canlı addım | Meydanda canlı addım |
+|---|---:|---:|
+| B04, 14,98–24,98 | 500/500 | 447/500 |
+| B04, qayıdışdan sonra 16,06–26,06 | 500/500 | 500/500 |
+| B06, 34,20 ətrafında 32,70–35,70 | 150/150 | 69/150 |
+| B06, əvvəlki 32,80–35,80 | 146/150 | 70/150 |
+| B06, ilkin 34,20–37,20 | 76/150 | 70/150 |
+
+**Sərhəd.** Hərəkət, sağ qalma və meydanda olma ayrı ölçülür. 150 canlı addımın müşahidəsi maneə anının hər iki tərəfinə bərabər bölünüb. Köhnə və ilkin aralıqlar döyüş itkisinə görə tam keçmir. Gec gedişdə yalnız ilkin yürüş ölçülür. QA-157 üzrə yekun hökm QA-ya aiddir.
+
+**Yoxlama.** Yeni tələblərlə əvvəl 8/10, sonra 10/10. Tək oyun qolu 290/290. İnteqrasiya ilə `node check.js` və `node check.js --release` 489/489, buraxılan 0. 5 324 taktiki gediş, Chromium 141-də 12 ümumi qrup, taktika cütü, ±60 ms daxil altı gediş və ayrıca B04 qayıdışı keçdi. Növbəti qüsur xəritənin xarici kənarında tez dayanma və yanlış silah təmasıdır.
+
+## 29 dekabr · R06 · Sahənin xarici sərhədində düz hərəkət
+
+**Baza.** Oyun `009ab0e`, inteqrasiya `7da8624`, QA `3d01dfc`, AI `9fba0cb`, WG `1273b95`. Fayllar `battle.js`, `game-field-stop.test.js`, `GAME.md`. Sağ kənara 11 sm qaldıqda A01 20 ms-lik addımın hamısını itirirdi. 5 ms-lik addımlarla başqa yerdə dayanırdı. İndi döyüşçü sərhədə qədər gedir və qalan müddətdə yerində qalır. Yolunu əvvəl sahibsiz at və ya divar kəsirsə, birinci maneə nəzərə alınır.
+
+**Sınaq.** Dörd kənar, süvari və piyada, sərbəst və bloklu hərəkət, 20/13/5/1 ms. 6 400 yaxınlaşmada erkən dayanma 6 400-dən 0-a endi. Sahədən çıxma, ilişmə və artıq sürət 0. Beş sınaq əvvəl 0/5, indi 5/5. Chromium 141-də dörd halın hamısı keçdi. Uzaq ox və qılınc dəymədi. Yaxın ox 0,1343360855 s-də 64, qılınc 0,04 s-də 39 zərər verdi.
+
+**Yığım.** Tək oyun qolu 295/295. İnteqrasiya ilə `node check.js` və `node check.js --release` 494/494, buraxılan 0. 12 brauzer qrupu və taktika cütü keçdi. Çəp gedişdə iki istiqamət eyni anda basılanda sərhəddə əlavə fərq tapıldı. Digər açıq məsələ ox qalmadığı halda Tab bildirişinin yay gərməyi məsləhət görməsidir.
+
+## 29 dekabr · Tab keçidi və son ox
+
+**Baza.** Oyun `5fc6ffd`, inteqrasiya `7da8624`, QA `3d01dfc`, AI `9fba0cb`, WG `1273b95`. Fayllar `app.js`, `ui-tests.js`, `GAME.md`. Oxçuya keçid göstərişi 1,8 saniyə ərzində ekranda qalırdı. İlk atışdan sonra yay hələ hazırlanarkən və hətta 8 ox tükənəndən sonra yayı gərməyi tövsiyə edirdi. Keçid indi idarənin kimə verildiyini bildirir. Ox bitibsə yaxın döyüşü göstərir. Gərmə təlimatı silahın cari vəziyyətindən asılıdır.
+
+**Sınaq.** Əvvəl DOM 0/2 və iki ölçüdə Chromium 0/2. Sonra DOM 2/2, həqiqi girişlə idarə olunan Chromium 141-də səkkiz ölçüdə 8/8. Oxları sərf etmə, qılınc, Tab, fasilə və yeni döyüşdə 8 ox yoxlandı. Əlavə 16/16 gedişdə sərkərdə və oxçu itkisi zamanı idarə düzgün dəyişdi. Tək oyun qolu 297/297. İnteqrasiya ilə `node check.js` və `node check.js --release` 496/496, buraxılan 0. Brauzerdə 12 ümumi qrup və taktika cütü keçdi. Açıq risk son atışdan sonra yaxın döyüşə qalan 0,86 saniyənin görünməməsidir.
+
+## 29 dekabr · R06 · Kənarda çəp addım və sürüşmə
+
+**Baza.** Oyun `6b29e29`, inteqrasiya `7da8624`, QA `3d01dfc`, AI `9fba0cb`, WG `1273b95`. Fayllar `battle.js`, `game-field-slide.test.js`, `GAME.md`. A01 sağ sərhəddən 6,5 sm aralıda W+D basanda 20 ms-lik addım onu 19,325-də saxlayırdı. B05-in oxu dəyirdi, daha kiçik zaman addımında yan keçirdi. İndi döyüşçü sərhədə qədər çəp gedir, qalan müddətdə həmin sərhəd boyunca hərəkət edir. İkinci hissədə nə yeni hücum, nə də əlavə komanda qərarı yaranır.
+
+**Sınaq.** Beş yeni sınaq 0/5-dən 5/5-ə keçdi. 6 400 yaxınlaşmada yanlış son nöqtə, ilişmə, sürət aşımı və sərhəddən çıxma 0. Blok, sürət dəyişikliyi, ox və atlı itkisini birləşdirən 720 hal xətasızdır. Chromium 141-də W+D ilə son mövqe (19,39 m, 9,08344 m) oldu. Uzaq ox və qılınc yan keçdi, yaxın təmaslar 0,1373160355 və 0,04 saniyədə qeyd edildi.
+
+**Yığım.** Tək oyun qolu 302/302. İnteqrasiya ilə `node check.js` və `node check.js --release` 501/501, buraxılan 0. 12 brauzer qrupu və taktika cütü keçdi. Başqa bədən son mövqeyi itələyib dəyişərsə, mövcud birləşmiş yol qaydası qalır. Daş divarın səthi və xarici sərhəd ayrı maneələrdir. Növbəti iş yaxın döyüşdə zərbənin hazırlıq vaxtıdır.
+
+## 29 dekabr · Yaxın döyüşdə növbəti zərbə
+
+**Baza.** Oyun `a100bf2`, inteqrasiya `7da8624`, QA `3d01dfc`, AI `9fba0cb`, WG `1273b95`. Fayllar `app.js`, `style.css`, `ui-tests.js`, `GAME.md`. Son oxdan sonra 0,86 saniyə, oyunçunun qılınc zərbəsindən sonra isə 0,61 saniyə ərzində yenidən vurmaq olmur. Hazırlıq vaxtı indi bütün ölçülərdə görünür. Blokda qalan oyunçuya bloku buraxmaq xatırladılır. Silah, zərər və zaman qaydaları dəyişmədi.
+
+**Sınaq.** Səkkiz ardıcıl atış, son atışın hər iki tərəfində iki Tab, basılı və qısa hücum, hökmlə eyni andakı əmrlər. 859/860/861 ms-də çatan son ox nəticəni müvafiq olaraq məğlubiyyət, heç-heçə və qələbə etdi. 5 yeni hal əvvəl 3/5, sonra 5/5. Chromium-da vaxt göstəricisi 8/8. İlk variantda mətn çıxanda düymələr yer dəyişirdi. Eyni nöqtədə basıb buraxanda 36 klikdən cəmi 14-ü keçdi. Sabit panel və qısa mətnlə 12 ekran ölçüsündə 36/36. Bu nəticə zərbənin hazırlıq vaxtına aiddir. A01-dən A05-ə keçəndə düymənin adının uzanması kiçik ekranlarda ayrıca yoxlanır.
+
+**Yığım.** Tək oyun qolu 307/307. İnteqrasiya ilə `node check.js` və `node check.js --release` 506/506, buraxılan 0. 12 brauzer qrupu və taktika cütü keçdi. Növbəti qüsur daş divarda çəp hərəkət zamanı oxun addımdan asılı təmasıdır.
+
+## 29 dekabr · R06 · Daş divarın üzü boyunca çəp hərəkət
+
+**Baza.** Oyun `25d8d42`, inteqrasiya `7da8624`, QA `3d01dfc`, AI `9fba0cb`, WG `1273b95`. Fayllar `battle.js`, `game-wall-slide.test.js`, `GAME.md`. D2-nin üstündə A01 (4,8 m, 1,675 m) mövqeyindən D+S ilə gedəndə 20 ms-də B05-in oxu dəyirdi, 13/5/1 ms-də yan keçirdi. Səthə çatana qədər çəp hərəkət, ondan sonra yalnız həmin üz boyunca sürüşmə tətbiq olunur. Fiziki üzün qurtardığı künclərdə əvvəlki kəsişmə qaydası saxlanılır.
+
+**Əks sınaq.** Əvvəl 0/4, birinci düzəlişlə 4/4. Beşinci sınaq son nöqtə düz divara düşəndə yuvarlaqlaşdırma səbəbindən 8,34 sm addımın itə bildiyini üzə çıxardı. Həmin sərhədi də düzəltdik. Beşi də, əlaqəli 28/28 də keçdi. 11 üz üzrə 2 464 yaxınlaşma və 6 400 künc sınağında batma, ilişmə, sürət aşımı və küncü kəsmə olmadı. Chromium 141-də uzaq ox və qılınc dəymədi. Yaxın təmaslar 0,1373160355 və 0,04 saniyədə düzgün qaldı.
+
+**Yığım.** Tək oyun qolu 312/312. İnteqrasiya ilə `node check.js` və `node check.js --release` 511/511, buraxılan 0. 12 brauzer qrupu və taktika cütü keçdi. Ayrıca, daş üzündəki bu dəyişiklikdən əvvəlki `a100bf2` inteqrasiyasında `node qa-campaign.test.js --stress 410000 4096` 4 096 döyüş, 9 372 438 addım, 53 113 əmr, 47 598 keçid və 4 096 təkrarı xətasız tamamladı. Təsadüfi giriş balans ölçüsü deyil. Növbəti iş dar ekranda Tab keçidinin siçanla seçilən dəstənin düyməsini sürüşdürməməsidir.
+
+## 29 dekabr · Dar ekranlarda keçid zamanı dəstə seçimi
+
+**Baza.** Oyun `9d658da`, inteqrasiya `7da8624`, QA `3d01dfc`, AI `9fba0cb`, WG `1273b95`. Fayllar `style.css`, `GAME.md`. 320, 390, 568 və 619 piksel enində oxçuya keç, 4 düyməsinin sağ kənarından 2 piksel içəridə siçanı bas, Tab ilə komandirə qayıt, həmin nöqtədə burax. Əvvəl seçilmiş qrup Hamı qalırdı. Dar ekranda alt panelin eni mətn uzunluğundan asılı idi. İndi iki sütun mövcud eni bərabər bölür.
+
+**Yoxlama.** Chromium 141-də həqiqi klaviatura və siçan girişi ilə əvvəl 8/12, indi 12/12. Düymələr keçid zamanı 0 piksel sürüşdü. Zərbə və son ox zamanı kənar nöqtələrdə 36/36 klik, varis və oxçu itkisi üzrə 16/16 gediş keçdi. Tək oyun qolu 312/312. İnteqrasiya ilə `node check.js` və `node check.js --release` 511/511, buraxılan 0. 12 brauzer qrupu və taktika cütü keçdi. Sınaqlar fiziki telefon və Windows üzərində aparılmayıb. Növbəti məsələ oyunçuya 30 saniyəlik məqsədə nə qədər yaxınlaşdığını döyüşdən sonra göstərməkdir.
+
+## 29 dekabr · Döyüşün yekununda meydan uğrunda mübarizə
+
+**Baza.** Oyun `4687ef2`, inteqrasiya `7da8624`, QA `3d01dfc`, AI `9fba0cb`, WG `1273b95`. Fayllar `app.js`, `index.html`, `style.css`, `ui-tests.js`, `GAME.md`. Hər iki tərəfin ən uzun fasiləsiz nəzarət müddəti indi 30 saniyəlik hədəflə yanaşı rəqəmlə və zolaqla göstərilir. Yalnız hər iki tərəfə açıq meydan vaxtı və nəzarətin dəyişmə hadisələri oxunur. Müxtəlif yürüşlər toplanmır. Fasilə, son 48 hadisənin dəyişməsi və təkrar döyüş ayrı yoxlanıb.
+
+**Sınaq.** Birinci variant yalnız addımın sonunu görürdü. Ehtiyat süvari ilə gec əmrdə 4,0275980771–4,6312133431 arasındakı nəzarəti 0,5 s yazırdı. Hadisə vaxtı ilə düzgün nəticə 0,6 s-dir. 29,999 saniyə 30 kimi göstərilmir. Kiçik ekranda əvvəlki panelin sürüşmə mövqeyi nəticə başlığını gizlədirdi. İndi hər yeni panel yuxarıdan açılır. 1366×768-də 7 hadisə, hər iki müddət, təkrar və menyu tam görünür.
+
+**Yığım.** 4 yeni DOM sınağı keçdi. Chromium 141-də vəziyyətin müstəqil hadisə jurnalı ilə müqayisəsi, rəng, zolaqlar, sürüşdürmə, menyu, yeni döyüş və 3 ölçüdə 5 gediş 7/15-dən 15/15-ə yüksəldi. Tək oyun qolu 316/316. İnteqrasiya ilə `node check.js` və `node check.js --release` 515/515, buraxılan 0. 12 brauzer qrupu və taktika cütü keçdi. Varis 330-cu saniyədə meydanın sərhədində idarəyə keçəndə əvvəlki hərəkətinin qalan hissəsi hökmü dəyişə bilir. Bu, növbəti düzəlişdir.
+
+## 29 dekabr · R01 və R02 · Meydan kənarında idarənin varisə keçməsi
+
+**Baza.** Oyun `174d548`, inteqrasiya `7da8624`, QA `3d01dfc`, AI `9fba0cb`, WG `1273b95`. Fayllar `battle.js`, `game-zone-handoff.test.js`, `game-zone-exit.test.js`, `GAME.md`. B05-in oxu 330,000 saniyədə A01-i sıradan çıxarır. A02 bu anda meydanın x=5 m sərhədindədir. 20 ms addımda əvvəlki bot əmri onu 3,45 sm artıq yeridirdi. Rəqib 360-da qalib gəlirdi. 10 ms addımda şəxs x=5-də qalırdı və heç-heçə olurdu. İndi idarə keçən anda yalnız yeni idarə olunan döyüşçünün botdan qalan hərəkəti kəsilir. Silahın bərpası və qüvvədə olan dəstə əmri saxlanır.
+
+**Sınaq.** A01→A02 və A02→A03. Ox 9, 10 və 11 ms-də dəyir. İdarə 9 və 10 ms-də keçəndə varis meydanda qalır, 11 ms-də artıq çıxıb. Hər ssenaridə 20/13/10/5/1 ms ilə eyni hökm verilir. Yaralanma, başqa süvari itkisi, tərs sıra, düz və çəp dayanma, blok və son millisaniyədə meydandan çıxma ayrıca sınaqdan keçdi. 4 əsas və 10 əlavə sınaq, o cümlədən 225 çıxış müqayisəsi. Əlavə gedişləri sınaq sayına qatmadım.
+
+**Yığım.** Tək oyun qolu 330/330. İnteqrasiya ilə `node check.js` və `node check.js --release` 529/529, buraxılan 0. 5 324 taktiki gediş, 12 ümumi brauzer qrupu və taktika cütü keçdi. Növbəti risk əl ilə nişan alınmadıqda eyni məsafədəki iki hədəfdən hansının seçiləcəyinin siyahının sırasına bağlı olmasıdır.

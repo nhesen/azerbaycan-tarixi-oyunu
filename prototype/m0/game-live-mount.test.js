@@ -92,8 +92,8 @@ test('QA-134 · B06 irəli əmri ilə atların yanından meydana qayıdır',()=>
     assert.ok(control[1711].advance);
     t=control;
   }
-  // The live window 32.80–35.80 includes the approach and the escape.
-  assert.ok(measure(t,1640,150,true)>=40);
+  // Centre 150 uninterrupted live steps on the observed pinch at 34.20 s.
+  assert.ok(measure(t,1635,150,true)>=60);
   assert.ok(measure(t,1710,75,true)>=40);
 });
 
@@ -142,4 +142,47 @@ for(const [id,x,y,horses] of [
   assert.ok(t.every(p=>p.clear && p.advance));
   assert.ok(measure(t,0,n,mounted)>n/2);
   assert.ok(t.at(-1).inside);
+});
+
+test('QA-133 · əsas döyüşdə iki maneədən sonra B04 meydanda ardıcıl 500 addım sağ qalır',()=>{
+  const t=replay(false,0);
+  const at=t.findIndex(p=>p.live && p.advance && p.clear && !p.inside &&
+    p.near.includes('B06') && p.near.includes('A06'));
+  assert.ok(at>0);
+  const entry=t.findIndex((p,i)=>i>at && p.live && p.inside);
+  assert.ok(entry>at && entry-at<100);
+  assert.equal(measure(t,entry,500,false),500);
+  assert.ok(t.slice(entry,entry+501).every(p=>p.live && p.inside && p.advance));
+});
+
+test('QA-134 · irəli əmri qüvvədə olan süvari atların arasında təkrar geri dönmür',()=>{
+  let t=replay(true,0);
+  const automatic=t[1710].advance;
+  if(!automatic)t=replay(true,0,true);
+  // Count the actual manoeuvre, up to the first return to the court.
+  const start=t.findIndex((p,i)=>i>=1680 && !p.inside && p.clear && p.live && p.advance && p.near.length);
+  assert.ok(start>0);
+  const entry=t.findIndex((p,i)=>i>start && p.live && p.inside);
+  assert.ok(entry>start);
+  let flips=0,last;
+  for(let i=start+1;i<=entry;i++){
+    const p=t[i],prev=t[i-1],dx=p.x-prev.x,dy=p.y-prev.y;
+    assert.ok(p.live && p.advance);
+    assert.ok(Math.hypot(dx,dy)>1e-8,'Meydana çatmadan dayandı');
+    if(last && last.dx*dx+last.dy*dy< -1e-9)flips++;
+    last={dx,dy};
+  }
+  assert.equal(flips,0,'Geri dönüşlər '+flips);
+  // In the integrated run the rider is ordered to hold at 35.02. Check
+  // every commanded step before this, not just the entrance to the zone.
+  if(automatic){
+    let prev;
+    for(let i=1711;i<=1750;i++){
+      const p=t[i],q=t[i-1],dx=p.x-q.x,dy=p.y-q.y;
+      assert.ok(p.live && p.advance && Math.hypot(dx,dy)>1e-8);
+      if(prev)assert.ok(prev.dx*dx+prev.dy*dy>=0);
+      prev={dx,dy};
+    }
+    assert.ok(t[1750].inside);
+  }
 });
