@@ -126,12 +126,12 @@ func _draw() -> void:
 	var x:=size.x
 	var y:=size.y
 	if game.state==game.State.INTRO:
-		draw_rect(Rect2(0,0,x,119),Color("0b1a21d6"))
+		draw_rect(Rect2(0,0,x,137),Color("0b1a21d6"))
 		_trim(c.x,28,173.)
 		_text("QALA  QAPISI",Vector2(c.x,86),43,PAPER,true)
-		draw_rect(Rect2(0,y-210,x,210),Color("0b1a21ee"))
-		_text("Qarovulçunu məğlub et və ya qızılı sərhədin içində meydanı 30 saniyə tək saxla.",Vector2(c.x,y-163),23,PAPER,true)
-		_text("WASD   Hərəkət      Shift   Sürət      Space   Tullan      F   At      1 / 2   Silah      Sol   Zərbə / yayı gər      Sağ   Qalxan      Esc   Menyu",Vector2(c.x,y-124),18,MUTED,true)
+		draw_rect(Rect2(0,y-142,x,142),Color("0b1a21ee"))
+		_text("Qarovulçunu məğlub et və ya qızılı sərhədin içində meydanı 30 saniyə tək saxla.",Vector2(c.x,115),20,PAPER,true)
+		_text("WASD   Hərəkət      Shift   Sürət      Space   Tullan      F   At      1 / 2   Silah      Sol   Zərbə / yayı gər      Sağ   Qalxan      Esc   Menyu",Vector2(c.x,y-110),18,MUTED,true)
 		_text("M1    /    SINAQ SƏHNƏSİ",Vector2(36,y-39),15,GOLD)
 		_text("Bakı qalası  ·  XV əsr",Vector2(x-220,y-39),16,MUTED)
 		return

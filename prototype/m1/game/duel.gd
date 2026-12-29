@@ -181,10 +181,10 @@ func _update_camera(dt: float) -> void:
 	_zoom=lerpf(_zoom,target_zoom,1.-exp(-dt*9.))
 	camera.fov=lerpf(61.,46.,_zoom)
 	var distance := lerpf(5.28 if hero.mounted else 4.10,2.6,_zoom)
-	if state==State.INTRO:
-		camera.global_position=Vector3(4.5,1.40,10.77)
-		camera.look_at(Vector3(-1.23,.885,6.45))
-		camera.fov=35.5
+	# Match the first playable frame. Only the initial setup precedes physics sync.
+	if state==State.INTRO and dt==0.:
+		camera.rotation=Vector3(pitch,yaw,0)
+		camera.global_position=hero.pivot()+camera.global_basis*Vector3(.53,0.,distance)
 		return
 	# Retract immediately. Recover distance only along the currently swept ray.
 	var anchor := hero.pivot()
