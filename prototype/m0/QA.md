@@ -1,8 +1,20 @@
 # Qala qapısı · QA qüsur dəftəri
 
-**29 dekabr 2026, 05:28 Bakı · QA təhvili bitdi, M0 qəbulu açıqdır.** Bu sənəd müstəqil yoxlamadır. Başlıqdakı vaxt son sübutun vaxtıdır. Sıra P0, P1, P2, P3-dür. P0 əsas qaydanı pozur, P1 prototipin qəbulunu saxlayır, P2 inkişaf zamanı düzəlir, P3 təkmilləşdirmədir. Tapıntılar aşağıdakı konkret versiyalara aiddir.
+**29 dekabr 2026, 05:30 Bakı · QA təhvili bitdi, M0 qəbulu açıqdır.** Bu sənəd müstəqil yoxlamadır. Başlıqdakı vaxt son sübutun vaxtıdır. Sıra P0, P1, P2, P3-dür. P0 əsas qaydanı pozur, P1 prototipin qəbulunu saxlayır, P2 inkişaf zamanı düzəlir, P3 təkmilləşdirmədir. Tapıntılar aşağıdakı konkret versiyalara aiddir.
 
-## Cari qəbul · 05:28 Bakı
+## Cari qəbul · 05:30 Bakı
+
+**Yeni faktiki dəyişiklik — m0-game ce8e1aea2d6991b357d286647ab1110f7696a472.** Uzun piy  
+
+ida/süvari sıralarında təmas artıq yalnız bir istiqamətdə yayılmır. Aktiv təmas komponenti əvvəlcədən tam toplanır, 12 keçiddən sonra bərabər bölüşdürmə ilə basqı məhdudlaşdırılır, uzaq və ayrı qat qrupları qoşulmur.
+
+| Prioritet | Reproduksiya və nəticə | Qəbul şərti |
+|---|---|---|
+| P1 · QA-170 · GAME · bağlandı | Təmiz nüsxədə `node check.js --release` 365/365 və `node check.js` 365/365 keçdi. `node --test game-rider-crowd.test.js` 6/6 keçdi. 7 nəfərlik iki sıra, 11 canlı döyüşçü, divar və sahibsiz at, iki addım ölçüsü, tərs emal sırası və geriyə çıxış yoxlandı. 12 keçiddən sonrakı bərabər bölüşdürməni söndürən mənfi nüsxə 6 sınaqdan 1-ni uğursuz etdi, qaytarılmış kod 1. | Uzun sırada canlı bədənlər 10 sm həddini davamlı aşmamalı, emal sırası və at/divar qonşuluğu nəticəni dəyişməməli, ölü vahid son koordinatı ilə sıxlığı saxlamamalı, ayrı qat və uzaq qrup təsir etməməlidir. Bu SHA-da sınaqlarla ödənir. |
+
+**Açıq risk.** Sağ müdafiədən əvvəl sol klik və iki düymənin qarışıq girişi ayrıca giriş riski kimi qalır. QA-133/134 və m0-night inteqrasiyasının bu son game SHA-sına keçirilməsi açıqdır.
+
+## Əvvəlki qəbul · 05:28 Bakı
 
 **Yeni faktiki dəyişiklik — m0-game e26c1f8b3d51736ea64c934eb7d9607d1efc8db6.** Qısa sağ klik artıq göstərilən dünya istiqamətini bir addımlıq müdafiəyə saxlayır. Xəritə və resize bucağı dəyişmir, ləğv edilmiş blok tətbiq olunmur, əvvəlki sol klik sağ klik istiqamətini əvəz etmir.
 
