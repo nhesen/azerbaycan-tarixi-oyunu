@@ -608,7 +608,8 @@
 
   function drive(s,u,dt,input,player,releases,swings,path) {
     const recovery=u.attack, facing=u.dir;
-    u.cool=Math.max(0,u.cool-dt); u.attack=u.attack<=dt+EPS?0:u.attack-dt; u.hit=Math.max(0,u.hit-dt);
+    const reload=u.cool>EPS?u.cool:0;
+    u.cool=u.cool<=dt+EPS?0:u.cool-dt; u.attack=u.attack<=dt+EPS?0:u.attack-dt; u.hit=Math.max(0,u.hit-dt);
     const dx=input.dx||0,dy=input.dy||0;
     const d=Math.hypot(dx,dy);
     const face=Number.isFinite(input.aim)?input.aim:null;
@@ -631,9 +632,11 @@
     const bow=u.n===5 && u.ammo>0;
     if (u.block || input.cancel) u.draw=0;
     else if (bow && (!input.attack || u.draw || player || !nearest(s,u,2))) {
-      if (input.attack && u.cool<=EPS) {
+      // The string only moves after the previous shot has reloaded.
+      // Releasing at the exact boundary must not spend another arrow.
+      if (input.attack && dt-reload>EPS) {
         if (!u.draw) u.charge++;
-        u.draw=Math.min(1,u.draw+dt);
+        u.draw=Math.min(1,u.draw+(dt-reload));
       }
       if (!input.attack && u.draw>0) {
         releases.push({id:u.id,power:u.draw});
@@ -647,8 +650,8 @@
     if (d) {
       const speed=u.mounted?5.9:3.45;
       const rate=u.block ? .48 : u.draw ? .56 : 1;
-      const delay=u.block && path.turn?Math.min(dt,recovery):0;
-      if (delay && delay<dt-EPS) path.pace={at:path.turn.at,rate};
+      const delay=u.block && path.turn?Math.min(dt,recovery):u.draw?reload:0;
+      if (delay && delay<dt-EPS) path.pace={at:time(s.t+delay),rate};
       const k=speed*(delay+(dt-delay)*rate)/Math.max(1,d);
       move(s,u,dx*k,dy*k,path);
     }

@@ -300,3 +300,11 @@
 **Sınaq.** Üç yeni DOM sınağı 0/3-dən 3/3-ə keçdi. Chromium 141-in öz saatı ilə kadrların verilməsinə nəzarət edib klaviatura, tutulmuş siçan, adi kadrlar, P və fokus itkisini yoxladım. 4/6-dan 6/6-ya keçdi. İdarə olunan saatla 1000/1001 ms, ardıcıl giriş və qayıdış sınaqları 13/17-dən 17/17-yə, hökm sınaqları 2/3-dən 3/3-ə keçdi. Yerli Chromium nəticəsi hədəf Windows cihazının ölçməsi deyil.
 
 **Yığım.** Tək oyun qolu 248/248. İnteqrasiya ilə `node check.js` və `node check.js --release` 447/447, buraxılan 0. Brauzerdə 12 ümumi qrup və taktika cütü keçdi. Növbəti məsələ 860 ms dolan kimi yayın təkrar gərilmədən ox xərcləməsidir.
+
+## 29 dekabr · R06 · Yayın təkrar gərilməsi
+
+**Baza.** Oyun `582e47e`, inteqrasiya `03ba464`, QA `0df73d4`, AI `9fba0cb`, WG `1273b95`. Dəyişənlər `battle.js`, `game-bow-reload.test.js`, `GAME.md`. Oxçu əvvəlki atışdan 860 ms sonra gərmədən ikinci ox xərcləyə bilirdi. Artıq yalnız gözləmədən sonrakı hərəkət müddəti gərməyə və yavaşımağa hesablanır. Yay qaydasını hər iki tərəfə eyni tətbiq etdim. Sabit hədəf sınağında B05-in ilk oxu 0,74 saniyədə qaldı, ikinci oxu 2,32-dən 2,34 saniyəyə keçdi. Qılıncın ritmini dəyişmədim.
+
+**Sınaq.** Altı yeni sınaq 2/6-dan 6/6-ya keçdi. Dəyişən addımda meydan sərhədi, oxla təmas, rəqib oxçunun ölümü və hər iki tərəfin gərməsi yoxlandı. Chromium 141-də Tab, Space və D ilə 860 ms-də sursat 7-də qalır. 900 ms-də 40 ms gərmə ilə ikinci oxun sürəti 18,4 m/s, zərəri 35 oldu. Səhifə xətası qeydə alınmadı.
+
+**Yığım.** Tək oyun qolu 254/254. İnteqrasiya ilə `node check.js` və `node check.js --release` 453/453, buraxılan 0. `game-cross-plan.test.js --dense` daxilində 5 324 gedişdə taktika cütü qorundu. 12 brauzer qrupu və ilkin taktika keçdi. Növbəti iş meydan sərhədində uzaqdakı oxun nəzarəti kəsməsini aradan qaldırmaqdır.
