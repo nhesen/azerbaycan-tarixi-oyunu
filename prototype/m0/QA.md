@@ -1,8 +1,19 @@
 # Qala qapısı · QA qüsur dəftəri
 
-**29 dekabr 2026, 04:11 Bakı · QA təhvili bitdi, M0 qəbulu açıqdır.** Bu sənəd müstəqil yoxlamadır. Başlıqdakı vaxt son sübutun vaxtıdır. Sıra P0, P1, P2, P3-dür. P0 əsas qaydanı pozur, P1 prototipin qəbulunu saxlayır, P2 inkişaf zamanı düzəlir, P3 təkmilləşdirmədir. Tapıntılar aşağıdakı konkret versiyalara aiddir.
+**29 dekabr 2026, 04:21 Bakı · QA təhvili bitdi, M0 qəbulu açıqdır.** Bu sənəd müstəqil yoxlamadır. Başlıqdakı vaxt son sübutun vaxtıdır. Sıra P0, P1, P2, P3-dür. P0 əsas qaydanı pozur, P1 prototipin qəbulunu saxlayır, P2 inkişaf zamanı düzəlir, P3 təkmilləşdirmədir. Tapıntılar aşağıdakı konkret versiyalara aiddir.
 
-## Cari qəbul · 04:11 Bakı
+## Cari qəbul · 04:21 Bakı
+
+**Yeni faktiki dəyişiklik — m0-night 03ba4640d0c4cbacc6e0910f93a621519a96016f.** Bu inteqrasiya commitində dörd rolun mənbələri, tarix faylları, 54 test faylı və yığılmış HTML birlikdədir. Təmiz nüsxədə əvvəl node check.js --release 433/433, sonra node check.js 433/433 keçdi. Ayrı node --test *.test.js əmri 290/290 keçdi.
+
+| Prioritet | Reproduksiya və nəticə | Qəbul şərti |
+|---|---|---|
+| P1 · QA-149 · NIGHT · inteqrasiya təsdiqləndi | `m0-night@03ba4640` təmiz nüsxəsində mənbə yığımı, release müqayisəsi, AI, tarix, oyun və dünya testləri keçdi. `world-aim.test.js` 4/4 keçdi. `world.js` içində uçan oxun çəkiliş çağırışını müvəqqəti silən mənfi nəzarət həmin testdə uğursuz oldu. | Release və mənbə yığımı eyni nəticəni verməli, bütün inteqrasiya testləri keçməli, əsas vizual düzəlişlər mənfi nəzarətdə tutulmalıdır. Şərt bu SHA-da ödənir. |
+| P1/P2 · QA-133 və QA-134 · açıq | İnteqrasiya dəsti keçsə də əvvəlki QA qeydlərində klassik piyadanın at arxasında ilişməsi və süvarinin dar döngədə titrəməsi üçün qəbul meyarı ayrıca açıq saxlanılıb. Bu commit həmin iki konkret qəbul şərtini ayrıca bağlamır. | Hər iki əvvəlki ssenarinin ayrıca reproduksiya testi insan hərəkətini dayandırmadan keçməlidir. |
+
+**Sınaq sərhədi.** Node, Canvas və deterministik DOM yoxlamaları keçirilib. Real Windows, RTX 3050 Ti, tam 3D renderer və fiziki insan oynanışı ölçülməyib.
+
+## Əvvəlki qəbul · 04:11 Bakı
 
 **Yeni faktiki dəyişiklik — m0-game 5e58ba6fda36c14ef1772d32dd4cc2961c799469.** Commit ani dönüş zamanı zərbə və buraxılmış oxun istiqamətini animasiya tamamlanana qədər qoruyur. Təmiz m0-game nüsxəsində node check.js --release 237/237, node check.js 237/237 və node --test game-facing.test.js 3/3 keçdi.
 
