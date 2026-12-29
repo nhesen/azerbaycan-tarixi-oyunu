@@ -237,3 +237,7 @@ Son başlıqlar: `m0-game c6db25a111601cfdc76b2bb0ccce10661d40cb2a`, `m0-qa efa5
 
 Təmiz inteqrasiyada əvvəlki HTML yenidən yığıldı. `node check.js` və `node check.js --release` hərəsi **588/588**, buraxılan **0**; ayrıca `node --test game-rider-passage.test.js game-court-contact.test.js` **12/12** və `qa-handoff.test.js` + `qa-ai-origin.test.js` **12/12** keçdi. Yeni HTML SHA-256 `8c71d809868b01056adcf5a2a63259101965792c6bff870a0e25c3c2506a028f`. QA-194-DOC-da upstream GAME.md-nin 611/611 sayının təmiz qolda 412/412 ilə uyğunsuzluğu sənəd riski kimi qalır; qəbul dəlili faktiki 588/588-dir. QA-133/134 və fiziki cihaz/render yoxlamaları açıqdır.
 
+## 29 dekabr 2026 · 08:00 Bakı · QA inteqrasiya qeydinin yenilənməsi
+
+`m0-qa ed4753a817d355cfa05ac69a0f46e78821290ebb` yalnız `QA.md`-də `m0-night 162ba8d` inteqrasiyasının **588/588** nəticəsini sənədləşdirdi; kod dəyişməyib. `m0-game c6db25a111601cfdc76b2bb0ccce10661d40cb2a`, `m0-world 1273b95577001eb07a50261e7d2e62e0321d40ea`, `m0-ai 9fba0cb1426a44a48e804eabb90c1b525f932408` və `main a2b30de0f6a698ff7421dd568276bb1b315dba8d` sabitdir. Əvvəlki `node check.js` / `--release` **588/588** və ayrıca QA sınaqları qüvvədədir; bu sənəd-only dəyişiklik üçün test təkrarı aparılmadı. Yeni HTML və mənbə ZIP-i tələb olunmur.
+
