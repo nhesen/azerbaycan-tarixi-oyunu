@@ -1,8 +1,19 @@
 # Qala qapısı · QA qüsur dəftəri
 
-**29 dekabr 2026, 05:14 Bakı · QA təhvili bitdi, M0 qəbulu açıqdır.** Bu sənəd müstəqil yoxlamadır. Başlıqdakı vaxt son sübutun vaxtıdır. Sıra P0, P1, P2, P3-dür. P0 əsas qaydanı pozur, P1 prototipin qəbulunu saxlayır, P2 inkişaf zamanı düzəlir, P3 təkmilləşdirmədir. Tapıntılar aşağıdakı konkret versiyalara aiddir.
+**29 dekabr 2026, 05:17 Bakı · QA təhvili bitdi, M0 qəbulu açıqdır.** Bu sənəd müstəqil yoxlamadır. Başlıqdakı vaxt son sübutun vaxtıdır. Sıra P0, P1, P2, P3-dür. P0 əsas qaydanı pozur, P1 prototipin qəbulunu saxlayır, P2 inkişaf zamanı düzəlir, P3 təkmilləşdirmədir. Tapıntılar aşağıdakı konkret versiyalara aiddir.
 
-## Cari qəbul · 05:14 Bakı
+## Cari qəbul · 05:17 Bakı
+
+**Yeni faktiki dəyişikliklər — m0-game 0bf92ccb3804012b802cbbfd4de1555e61eebd43 və m0-night 61b05fe34fdbc27f3a65e9a5a9c2476c5dba49d8.** m0-game-də dəstə seçiminin paneli ilə əmrin real alıcıları eyni `Battle.recipients` qaydasına keçirilib. Seçim artıq əmr yaratmır, Saxla/İrəli bölgüsü, itki sonrası saylar və `aria-pressed` vəziyyəti yenilənir. m0-night bu düzəlişi 521 sınaqlı inteqrasiyaya yığıb.
+
+| Prioritet | Reproduksiya və nəticə | Qəbul şərti |
+|---|---|---|
+| P2 · QA-162 · GAME · bağlandı | Təmiz m0-game nüsxəsində əvvəl `node check.js --release` 347/347, sonra `node check.js` 347/347 keçdi. Mənbə yığımından sonra `node --test ui-tests.js` 77/77, `node --test game-*.test.js` 150/150 keçdi. Yeni klik/rəqəm, qarışıq Saxla/İrəli, varis, boş dəstə, son döyüşçü və restart ssenariləri keçdi. `Battle.recipients`-də komandiri alıcıya qatan mənfi nüsxə 76/77 UI sınağında uğursuz oldu, qaytarılmış kod 1. | Panelin göstərdiyi alıcılar əmrin tətbiq etdiyi alıcılarla eyni olmalı, dəstə seçimi yan təsirsiz qalmalı, itki və varislikdən sonra saylar yenilənməli, boş dəstə düymələri söndürülməlidir. Bu SHA-da deterministik və UI sınaqları ilə ödənir. |
+| P2 · QA-163 · NIGHT · bağlandı | Təmiz m0-night nüsxəsində əvvəl `node check.js --release`, sonra `node check.js` 521/521 və 521/521 keçdi. HTML SHA-256 `d3e51293242ac72fb7bdabfa102604573b064efe143349d727066c280c3305b4`. Ayrı QA reqressiyası `node --test qa-*.test.js` 129/129, oyun reqressiyası `node --test game-*.test.js` 127/127 keçdi. | İnteqrasiya qolu son GAME dəyişikliklərini itirmədən release/source yoxlamalarını sıfır buraxılanla keçməli və təhvil SHA-sı faktiki yığımla uyğun olmalıdır. Bu SHA-da ödənir. |
+
+**Açıq hökmlər.** Yeni faktiki qüsur tapılmadı. QA-133-də B04 əsas pəncərəsi 447/500, QA-134-də B06 əsas pəncərəsi 63/150 olaraq açıq qalır. Real Windows, RTX 3050 Ti, tam 3D renderer və insan oynanışı hələ ölçülməyib. Bu sınaqlar onları keçirilmiş hesab etmir.
+
+## Əvvəlki qəbul · 05:14 Bakı
 
 **Yeni faktiki dəyişikliklər — m0-game 551fd1c0ec983de3b004c1e356fd81f6efb400cc və m0-night 99a4e35d25ce0964132335c809bec010b31c8ee6.** m0-game-də A03/A05 itkisi və oxsuz oxçu zamanı köhnə atış-maneə xəbəri artıq növbəti taktiki göstərişi örtmür. m0-night yalnız DAVAM.md-də əvvəlki HTML SHA-nı düzəldir.
 
