@@ -1,8 +1,17 @@
 # Qala qapısı · QA qüsur dəftəri
 
-**29 dekabr 2026, 05:27 Bakı · QA təhvili bitdi, M0 qəbulu açıqdır.** Bu sənəd müstəqil yoxlamadır. Başlıqdakı vaxt son sübutun vaxtıdır. Sıra P0, P1, P2, P3-dür. P0 əsas qaydanı pozur, P1 prototipin qəbulunu saxlayır, P2 inkişaf zamanı düzəlir, P3 təkmilləşdirmədir. Tapıntılar aşağıdakı konkret versiyalara aiddir.
+**29 dekabr 2026, 06:03 Bakı · QA təhvili bitdi, M0 qəbulu açıqdır.** Bu sənəd müstəqil yoxlamadır. Başlıqdakı vaxt son sübutun vaxtıdır. Sıra P0, P1, P2, P3-dür. P0 əsas qaydanı pozur, P1 prototipin qəbulunu saxlayır, P2 inkişaf zamanı düzəlir, P3 təkmilləşdirmədir. Tapıntılar aşağıdakı konkret versiyalara aiddir.
 
-## Cari qəbul · 05:27 Bakı
+## Cari qəbul · 06:03 Bakı
+
+**Yeni faktiki dəyişiklik — m0-night 162ba8d21912874910ab67735cf19bb90421b742.** İnteqrasiya qolu m0-game c6db25a və m0-qa efa5d75 qəbulunu birləşdirir; mənbə və yığılmış HTML ayrıca təmiz klonda yoxlanıldı.
+
+| Prioritet | Reproduksiya və nəticə | Qəbul şərti |
+|---|---|---|
+| P1 · QA-195 · NIGHT · təsdiqləndi | node check.js --release 588/588, node check.js 588/588; node --test '*.test.js' 400/400; node --test qa-*.test.js 129/129; node --test game-*.test.js 175/175; node --test game-rider-passage.test.js game-court-contact.test.js 12/12; node --test qa-handoff.test.js qa-ai-origin.test.js 12/12. Mənfi nüsxədə closing dəyişəni müvəqqəti false edildi: hədəf 12 sınaqdan 8-i keçdi, 4-ü uğursuz oldu, çıxış kodu 1 verdi. HTML SHA-256 8c71d809868b01056adcf5a2a63259101965792c6bff870a0e25c3c2506a028f. | İnteqrasiya release/source və bütün əsas reqressiya qruplarını sıfır uğursuzluqla keçməli; süvari keçidi, meydan yaxınlaşması, handoff və mənfi nəzarət inteqrasiyada davranış göstərməlidir. Bu SHA-da avtomatik sınaqlarla ödənir. Real Windows, RTX 3050 Ti, fiziki touch və tam 3D render ölçülməyib. |
+| P2 · QA-195-DOC · NIGHT/GAME · açıq | GAME.md-də əvvəlki 611/611 iddiası qalır, lakin eyni inteqrasiyada faktiki təmiz komanda nəticəsi 588/588-dir. DAVAM.md 588/588-i sənədləşdirir. 611 nəticəsi bu son SHA-da da müstəqil reproduksiya olunmadı. | GAME.md test sayını 588/588 ilə uyğunlaşdırmalı və ya 611-in hansı əlavə test fayllarından yarandığını commitlə göstərməlidir. |
+
+**İnteqrasiya sərhədi yeniləndi.** QA-193-də açıq olan m0-night/game sinxronluğu bu SHA-da bağlandı: m0-night artıq c6db25a düzəlişlərini daşıyır. QA-133/134, fiziki cihaz/render, touch və tam 3D yoxlamaları hələ açıqdır.
 
 **Yeni faktiki dəyişiklik — m0-game c6db25a111601cfdc76b2bb0ccce10661d40cb2a.** Meydanda yol verən döyüşçünün görünən rəqibə yaxınlaşması, üç saniyəlik gözləmə, maneədən yayınma və 6 m həddi üçün approachRival/yielding düzəlişi və səkkiz sınaqlı game-court-contact.test.js yeniləndi. Təmiz ayrıca klonda yoxladım.
 
