@@ -284,3 +284,35 @@
 **Sınaq.** Üç sınaq 0/3-dən 3/3-ə keçdi. Tək zərər, arxaya yeni hücum, addımlama, yaydan çıxan ox və təhvil yoxlandı. Chromium 141-də eyni açılışdan başlayan iki gedişdə siçanı zərbədən dərhal sonra əks istiqamətə çevirdim. Başlanğıcda və 100 ms sonra Canvas pikselləri eyni qaldı, 260 ms-də yeni tərəfə döndü. Köhnə nüsxədə 100 ms-də fərqlənirdi.
 
 **Yığım.** Tək GD 237/237. Əlavə QA ilə inteqrasiya 403/403. Bütün rol mənbələri ilə `node check.js` və `node check.js --release` 436/436, 0 buraxılan. Brauzerdə ilkin taktika və 12 ümumi qrup keçdi. Növbəti risk zərbə müddətinin sonunda çox kiçik ədədi qalığın blokun başlamasını 20 ms gecikdirməsidir.
+
+## 29 dekabr · R06, R02 və R01b · Sipər və zərbənin son anı
+
+**Baza.** Oyun `5e58ba6`, inteqrasiya `03ba464`, QA `0df73d4`, AI `9fba0cb`, WG `1273b95`. Dəyişənlər `battle.js`, `game-facing.test.js`, `GAME.md`. QA-148 istiqamət sınağından sonra 240 ms-də qalıq kəsr sipəri bir addım gecikdirirdi. Təkcə kəsri silmək isə 221 ms-də dəyən oxu vaxtından əvvəl saxlayırdı. İndi istiqamət, müdafiə və yeriş sürəti təmas anına görə dəyişir. Sürət dəyişəndə yalnız yol hissələrə bölünür. Ayrı oxçunun buraxılışı tezləşmir. Varisə keçən an əvvəlki giriş və gecikmiş bot bloku kəsilir.
+
+**Tənqidi sınaq.** `node --test game-facing.test.js` əvvəl 5/11, sonra 11/11. 20, 13, 10, 5 və 1 ms addımlar, ön və arxa oxlar, son 39 can, iki ox arasında atın yıxılması, eyni addımda varislik və maneə ilə təmas yoxlandı. 239 ms-də öndən gələn ox zərər verir, 240 ms-də sipər saxlayır. Ölümcül ilk təmasdan sonra gec oxun hökmə təsiri yoxdur.
+
+**Yığım.** Tək oyun qolu 245/245. Yeni inteqrasiya qolunun aidiyyəti faylları ilə tutuşdurulmuş nüsxədə `node check.js` və `node check.js --release` 444/444, buraxılan 0. Chromium 141-də 12 ümumi qrup və taktika cütü keçdi. Əlavə `--dense` sınaqlarında 5 292 həndəsi hərəkət və 5 324 taktiki gediş keçdi. Bunlar ümumi saya əlavə edilməyib. Növbəti risklər kadr gəlməyəndə aralıq girişlər, yayın təkrar gərilməsi və sərhəddəki döyüşçünün vaxtının uzaqdakı təmasdan təsirlənməsidir.
+
+## 29 dekabr · QA-114/135 · Kadr gəlmirsə avtomatik fasilə
+
+**Baza.** Oyun `47c5638`, inteqrasiya `03ba464`, QA `0df73d4`, AI `9fba0cb`, WG `1273b95`. Dəyişənlər `app.js`, `ui-tests.js`, `GAME.md`. Klassik döyüşdə 33,4 saniyədən sonra kadr gəlməyəndə 500 ms-də 2 düyməsini basıb daha 501 ms keçirdim. Əvvəl B 34,125791747 saniyədə qalib elan edilirdi. İndi 33,9 saniyədəki son işlənmiş giriş qorunur və fasilə açılır. Düz 1000 ms olduqda vaxt yenə hesablanır. Davam düyməsi yeni kadr müddətini başladır.
+
+**Sınaq.** Üç yeni DOM sınağı 0/3-dən 3/3-ə keçdi. Chromium 141-in öz saatı ilə kadrların verilməsinə nəzarət edib klaviatura, tutulmuş siçan, adi kadrlar, P və fokus itkisini yoxladım. 4/6-dan 6/6-ya keçdi. İdarə olunan saatla 1000/1001 ms, ardıcıl giriş və qayıdış sınaqları 13/17-dən 17/17-yə, hökm sınaqları 2/3-dən 3/3-ə keçdi. Yerli Chromium nəticəsi hədəf Windows cihazının ölçməsi deyil.
+
+**Yığım.** Tək oyun qolu 248/248. İnteqrasiya ilə `node check.js` və `node check.js --release` 447/447, buraxılan 0. Brauzerdə 12 ümumi qrup və taktika cütü keçdi. Növbəti məsələ 860 ms dolan kimi yayın təkrar gərilmədən ox xərcləməsidir.
+
+## 29 dekabr · R06 · Yayın təkrar gərilməsi
+
+**Baza.** Oyun `582e47e`, inteqrasiya `03ba464`, QA `0df73d4`, AI `9fba0cb`, WG `1273b95`. Dəyişənlər `battle.js`, `game-bow-reload.test.js`, `GAME.md`. Oxçu əvvəlki atışdan 860 ms sonra gərmədən ikinci ox xərcləyə bilirdi. Artıq yalnız gözləmədən sonrakı hərəkət müddəti gərməyə və yavaşımağa hesablanır. Yay qaydasını hər iki tərəfə eyni tətbiq etdim. Sabit hədəf sınağında B05-in ilk oxu 0,74 saniyədə qaldı, ikinci oxu 2,32-dən 2,34 saniyəyə keçdi. Qılıncın ritmini dəyişmədim.
+
+**Sınaq.** Altı yeni sınaq 2/6-dan 6/6-ya keçdi. Dəyişən addımda meydan sərhədi, oxla təmas, rəqib oxçunun ölümü və hər iki tərəfin gərməsi yoxlandı. Chromium 141-də Tab, Space və D ilə 860 ms-də sursat 7-də qalır. 900 ms-də 40 ms gərmə ilə ikinci oxun sürəti 18,4 m/s, zərəri 35 oldu. Səhifə xətası qeydə alınmadı.
+
+**Yığım.** Tək oyun qolu 254/254. İnteqrasiya ilə `node check.js` və `node check.js --release` 453/453, buraxılan 0. `game-cross-plan.test.js --dense` daxilində 5 324 gedişdə taktika cütü qorundu. 12 brauzer qrupu və ilkin taktika keçdi. Növbəti iş meydan sərhədində uzaqdakı oxun nəzarəti kəsməsini aradan qaldırmaqdır.
+
+## 29 dekabr · R01a və R06 · Meydan sərhədində nəzarət
+
+**Baza.** Oyun `27bd32c`, inteqrasiya `03ba464`, QA `2296956`, AI `9fba0cb`, WG `1273b95`. Dəyişənlər `battle.js`, `game-guard-stop.test.js`, `GAME.md`. Yıxılan atın önündə dayanmış A01-in x koordinatı 5,000000000000001 ola bilirdi. Mövqe yoxlaması onu meydanda sayırdı, amma yol hesablaması kənarda görürdü. Kənarda B02-yə dəyən ox A01-in 29,99 saniyəlik vaxtını sıfırlayırdı. İndi meydan kənarı iki hesablamada eyni dəqiqliklə götürülür. Daş maneələrin ölçüsü və əsgərin mövqeyi dəyişmir.
+
+**Sınaq.** Üç sınaq 0/3-dən 3/3-ə keçdi. Birinci sınaq 640 gedişdə hərəkət, maneə, ox və sipərin vaxtını müqayisə edir. Digərləri nəzarətin fasiləsizliyini, dörd kənarı, küncləri, dəqiq həddi və həddən kənar nöqtələri ayırır. İlk düzəliş həddin özündə bir küncü qaçırdı, müqayisəni mövqe yoxlamasına uyğunlaşdırdım. `game-horse-sweep.test.js --dense` və `game-cross-plan.test.js --batch` keçdi.
+
+**Yığım.** Tək oyun qolu 257/257. İnteqrasiya ilə `node check.js` və `node check.js --release` 456/456, 0 buraxılan. Brauzerdə 12 ümumi qrup və taktika cütü keçdi. Növbəti işlər gecikən brauzer kadrının vaxtı və QA-133/134 üçün ayrıca qəbul nümunələridir.

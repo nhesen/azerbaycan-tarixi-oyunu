@@ -167,3 +167,9 @@ Saat 04:08-də başlıqlar yenidən oxundu. `main` və `m0-night` dəyişməyib.
 Son başlıqlar yenidən oxundu: `m0-game 5e58ba6fda36c14ef1772d32dd4cc2961c799469`, `m0-qa 0df73d46b76897d063c262d4f489da579b312aef`; `m0-world 1273b95577001eb07a50261e7d2e62e0321d40ea`, `m0-ai 9fba0cb1426a44a48e804eabb90c1b525f932408`, `main` və bu qolun əvvəlki başlığı dəyişməyib.
 
 Ani dönüşdə zərbə və buraxılmış ox istiqaməti düzəlişi, `game-facing.test.js` və QA təsdiqi daxil edildi. Təmiz nüsxədə `node check.js` və `node check.js --release` **436/436**, buraxılan **0**; ayrıca `qa-handoff.test.js` + `qa-ai-origin.test.js` **12/12** keçdi. Yeni HTML SHA-256 `984bc002ea8936023346a805148261415e541a523e813ceb6af07de59ef1a0df` oldu. Fiziki Windows/GPU və insan müşahidəsi hələ bu avtomatik qəbulun xaricindədir.
+
+## 29 dekabr 2026 · 04:22 Bakı · Meydan kənarı qoruma düzəlişi
+
+Son təhvil başlıqları: `m0-game 308d5f179c433b63ca07975b8d80341cea52d6a3`, `m0-qa 2296956fc8f0c8182fbd5a45a7b6b36fb070832d`; `m0-world 1273b95577001eb07a50261e7d2e62e0321d40ea` və `m0-ai 9fba0cb1426a44a48e804eabb90c1b525f932408` dəyişməyib. Uzaq oxun meydan kənarında nəzarət vaxtını səhvən sıfırlaması düzəldildi, `game-guard-stop.test.js` əlavə edildi və QA qeydi qəbul olundu.
+
+Təmiz yığımda `node check.js --release` **439/439**, buraxılan **0**; HTML SHA-256 `984bc002ea8936023346a805148261415e541a523e813ceb6af07de59ef1a0df` olaraq qaldı. Bu yeni bütöv saydır, əvvəlki nəticəyə əlavə deyil.

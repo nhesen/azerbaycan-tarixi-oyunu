@@ -111,12 +111,23 @@
     return true;
   }
 
+  // Use the same closed court as inZone, including round-off at a stop.
+  // Do not expand the walls or move the actual fighter.
+  function courtEdge(v,min,max) {
+    if (v>=min-EPS && v<=min+EPS) return min;
+    return v>=max-EPS && v<=max+EPS?max:v;
+  }
   // Fractional entrance and exit of a sweep through a closed rectangle.
   function clip(a,b,r,pad=0) {
     let lo=0, hi=1;
     for (let i=0; i<2; ++i) {
-      const v=i?a.y:a.x, d=(i?b.y:b.x)-v;
       const min=r[i]-pad, max=r[i+2]+pad;
+      let v=i?a.y:a.x, end=i?b.y:b.x;
+      if (r===court) {
+        v=courtEdge(v,min,max);
+        end=courtEdge(end,min,max);
+      }
+      const d=end-v;
       if (Math.abs(d)<EPS) { if(v<min || v>max) return null; continue; }
       const q=(min-v)/d, h=(max-v)/d;
       lo=Math.max(lo,Math.min(q,h)); hi=Math.min(hi,Math.max(q,h));
@@ -607,7 +618,9 @@
   }
 
   function drive(s,u,dt,input,player,releases,swings,path) {
-    u.cool=Math.max(0,u.cool-dt); u.attack=Math.max(0,u.attack-dt); u.hit=Math.max(0,u.hit-dt);
+    const recovery=u.attack, facing=u.dir;
+    const reload=u.cool>EPS?u.cool:0;
+    u.cool=u.cool<=dt+EPS?0:u.cool-dt; u.attack=u.attack<=dt+EPS?0:u.attack-dt; u.hit=Math.max(0,u.hit-dt);
     const dx=input.dx||0,dy=input.dy||0;
     const d=Math.hypot(dx,dy);
     const face=Number.isFinite(input.aim)?input.aim:null;
@@ -623,12 +636,18 @@
     }
 
     u.block=!!input.block && !u.attack;
+    if (recovery>EPS && !u.attack) {
+      // An arrow can reach the old pose before the last instant of this step.
+      path.turn={at:time(s.t+recovery),facing,dir:u.dir,block:u.block};
+    }
     const bow=u.n===5 && u.ammo>0;
     if (u.block || input.cancel) u.draw=0;
     else if (bow && (!input.attack || u.draw || player || !nearest(s,u,2))) {
-      if (input.attack && u.cool<=EPS) {
+      // The string only moves after the previous shot has reloaded.
+      // Releasing at the exact boundary must not spend another arrow.
+      if (input.attack && dt-reload>EPS) {
         if (!u.draw) u.charge++;
-        u.draw=Math.min(1,u.draw+dt);
+        u.draw=Math.min(1,u.draw+(dt-reload));
       }
       if (!input.attack && u.draw>0) {
         releases.push({id:u.id,power:u.draw});
@@ -640,8 +659,11 @@
     }
 
     if (d) {
-      const speed=(u.mounted?5.9:3.45)*(u.block ? .48 : u.draw ? .56 : 1);
-      const k=speed*dt/Math.max(1,d);
+      const speed=u.mounted?5.9:3.45;
+      const rate=u.block ? .48 : u.draw ? .56 : 1;
+      const delay=u.block && path.turn?Math.min(dt,recovery):u.draw?reload:0;
+      if (delay && delay<dt-EPS) path.pace={at:time(s.t+delay),rate};
+      const k=speed*(delay+(dt-delay)*rate)/Math.max(1,d);
       move(s,u,dx*k,dy*k,path);
     }
   }
@@ -688,7 +710,12 @@
       const {u,x,y}=path;
       // A later body separation can replace the originally clipped walk.
       if (path.stop && (u.x!==path.stopX || u.y!==path.stopY)) path.stop=1;
-      const stop=path.stop??1;
+      // A speed change splits only the path. A second tick would advance
+      // unrelated attacks, releases and AI decisions before their deadline.
+      const change=path.pace && path.pace.at>s.t+EPS?(path.pace.at-s.t)/dt:1;
+      path.travel=change<1?change+(1-change)*path.pace.rate:1;
+      const stop=(path.stop??1)*path.travel;
+      horizon=Math.min(horizon,change);
       horizon=Math.min(horizon,stop);
       path.dx=(u.x-x)/stop; path.dy=(u.y-y)/stop;
       path.endX=u.x; path.endY=u.y;
@@ -711,9 +738,15 @@
       if (i && k<=prev+EPS) continue;
       const last=k===1;
       const elapsed=(k-prev)*dt, now=time(s.t+elapsed);
-      for (const {u,x,y,dx,dy,endX,endY} of paths) if (live(u)) {
+      for (const {u,x,y,dx,dy,endX,endY,turn} of paths) if (live(u)) {
         u.x=last?endX:x+k*dx;
         u.y=last?endY:y+k*dy;
+        if (turn) {
+          const ready=now+EPS>=turn.at;
+          u.dir=ready?turn.dir:turn.facing;
+          u.block=ready && turn.block;
+          u.attack=ready?0:turn.at-now;
+        }
       }
       // Batch only truly simultaneous impacts, before any hit points change.
       const hits=new Map(), stops=new Map();
@@ -738,18 +771,26 @@
         a.x+=elapsed*a.vx; a.y+=elapsed*a.vy; a.life-=elapsed;
         return a.life>0 && contains(a,[-8,-26,20,30]);
       });
-      const priorMounts=s.horses.length;
+      const priorMounts=s.horses.length, controlled=s.selected;
       resolveBoundary(s,elapsed,last?{releases}:{},last);
       if (s.result || last) return;
+      if (s.selected!==controlled) {
+        // A successor no longer follows the bot's pending guard or turn.
+        const next=paths.find(p=>p.u.id===s.selected);
+        if (next?.turn) {
+          next.turn.block=false;
+          next.turn.dir=next.u.dir;
+        }
+      }
       if (s.horses.length!==priorMounts || k===horizon) {
-        // Each split consumes a stop or a mounted loss. Recheck the
+        // Each split consumes a stop, speed change or mounted loss. Recheck the
         // untravelled path without restarting attacks or spending cooldown.
         const remaining=[];
-        for (const {u,endX,endY,stop=1} of paths) if (live(u)) {
-          const tail={u,x:u.x,y:u.y};
+        for (const {u,endX,endY,stop=1,turn,pace,travel} of paths) if (live(u)) {
+          const tail={u,x:u.x,y:u.y,turn,pace};
           remaining.push(tail);
-          if (stop<=k+EPS) continue;
-          if (stop<1) tail.stop=(stop-k)/(1-k);
+          if (stop*travel<=k+EPS) continue;
+          if (stop<1) tail.stop=(stop*travel-k)/(travel-k);
           approach(s,u,endX-u.x,endY-u.y,tail);
           if (tail.stop) {tail.stopX=u.x;tail.stopY=u.y;}
         }
@@ -815,7 +856,9 @@
 
   function step(s,dt,input={}) {
     if (!ready(s) || !Number.isFinite(dt) || dt<=0 || (input.id!=null && input.id!==s.id)) return;
+    const controlled=s.selected;
     while (dt>EPS && !s.result) {
+      if (s.selected!==controlled) input={};
       const delta=Math.min(.02,dt,360-s.t,s.zone.side?30-s.zone.time:Infinity);
       if (delta<=EPS) {verdict(s); break;}
       tick(s,delta,input);
