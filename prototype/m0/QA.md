@@ -1,8 +1,18 @@
 # Qala qapısı · QA qüsur dəftəri
 
-**29 dekabr 2026, 04:34 Bakı · QA təhvili bitdi, M0 qəbulu açıqdır.** Bu sənəd müstəqil yoxlamadır. Başlıqdakı vaxt son sübutun vaxtıdır. Sıra P0, P1, P2, P3-dür. P0 əsas qaydanı pozur, P1 prototipin qəbulunu saxlayır, P2 inkişaf zamanı düzəlir, P3 təkmilləşdirmədir. Tapıntılar aşağıdakı konkret versiyalara aiddir.
+**29 dekabr 2026, 04:36 Bakı · QA təhvili bitdi, M0 qəbulu açıqdır.** Bu sənəd müstəqil yoxlamadır. Başlıqdakı vaxt son sübutun vaxtıdır. Sıra P0, P1, P2, P3-dür. P0 əsas qaydanı pozur, P1 prototipin qəbulunu saxlayır, P2 inkişaf zamanı düzəlir, P3 təkmilləşdirmədir. Tapıntılar aşağıdakı konkret versiyalara aiddir.
 
-## Cari qəbul · 04:34 Bakı
+## Cari qəbul · 04:36 Bakı
+
+**Yeni faktiki dəyişiklik — m0-game 56ef20a3f7107664b80e2979f2efea71ef944599.** Commit oxçu gərilərkən nişan xəttindəki ilk görünən dostu, rəqibi və divarı göstərir, köhnə müşahidə xəbərini cari nişanla qarışdırmır. Təmiz m0-game nüsxəsində node check.js --release 275/275, node check.js 275/275 və node --test ui-tests.js 62/62 keçdi. aimClue nəticəsini qəsdən həmişə “Hədəf görünmür” edən mənfi nəzarət 1 test uğursuzluğu verdi.
+
+| Prioritet | Reproduksiya və nəticə | Qəbul şərti |
+|---|---|---|
+| P2 · QA-158 · GAME · bağlandı | Açıq yol və Dar döngədə A03, A06, divar, rəqib, görünməyən hədəf, başqa qat və itki ssenariləri yoxlandı. Atış və ləğvdən sonra əvvəlki nişan və gərilmə faizi aralıq kadrda qalmadı. | Cari görünən ilk maneə düzgün rəng və mətnlə göstərilməli, gələcək nəticə proqnozlaşdırılmamalı, gizli və ya ölü hədəf göstərilməməlidir. Şərt bu SHA-da ödənir. |
+
+**Sınaq sərhədi.** DOM və deterministik UI simulyasiyası keçirilib. Real brauzer piksel müqayisəsi, Windows və RTX 3050 Ti performansı ölçülməyib.
+
+## Əvvəlki qəbul · 04:34 Bakı
 
 **Yeni faktiki dəyişiklik — m0-night 7da8624120dc2ef08a44a7d137bc08d90800dfa4.** İnteqrasiya qolu game-live-mount.test.js canlı hərəkət sınağını və son təhvil qeydlərini əlavə edir. Təmiz nüsxədə node check.js --release 457/457, node check.js 457/457 və node --test game-live-mount.test.js 8/8 keçdi.
 
