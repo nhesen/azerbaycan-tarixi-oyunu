@@ -43,7 +43,7 @@ function host(random=()=>.25){
     }
     vm.runInContext(source,sandbox);
   }
-  const tick=(ms=20)=>{now+=ms;next(now);};
+  const tick=(ms=20,lag=0)=>{now+=ms;next(now-lag);};
   const event=(name,data)=>listeners.get(name)(data);
   const press=code=>event('keydown',{code,preventDefault(){}});
   const release=code=>event('keyup',{code});
@@ -905,5 +905,36 @@ test('QA-114/R01a · itmiş kadrın arasındakı dəstə seçimi gizli məğlubi
     }
     assert.equal(g.s.result?.winner,'B');
     assert.equal(g.s.events.filter(e=>e.type==='result').length,1);
+  }
+});
+
+test('QA-114 · qonşu kadr işi gecikəndə fasilə real keçmiş vaxtı hesablayır',()=>{
+  for(const input of [false,true])for(const [prior,gap,lag] of [[0,1050,180],[180,860,0],[50,1000,0],[0,1001,50]]){
+    const g=host();g.el('go').onclick();
+    g.tick(300,prior);
+    assert.equal(g.s.t,.3);
+    if(input){g.elapse(340);g.tap('Tab');g.tap('Tab');}
+    g.tick(gap-(input?340:0),lag);
+    assert.equal(g.s.paused,gap>1000);
+    const ms=gap>1000?(input?340:0):gap;
+    assert.equal(g.s.t,(300+ms)/1000);
+    assert.equal(g.s.selected,'A01');
+  }
+});
+
+test('QA-121 · fasilədən sonra köhnə kadr möhürü yeni gedişin vaxtını udmur',()=>{
+  const g=host();g.el('go').onclick();g.tick(20);g.tap('KeyP');
+  g.elapse(2500);g.tap('KeyP');g.tick(40,180);
+  assert.equal(g.s.t,.06);assert.equal(g.s.paused,false);
+  g.tick(860,0);assert.equal(g.s.t,.92);
+  assert.equal(g.s.paused,false);
+});
+test('QA-114 · kəsrli vaxt başlanğıcından düz 1000 ms gecikmə fasilə deyil',()=>{
+  for(const gap of [1000,1000.001])for(const split of [false,true]){
+    const g=host();g.tick(.4);g.el('go').onclick();
+    if(split){g.elapse(500);g.tap('Tab');g.tap('Tab');}
+    g.tick(gap-(split?500:0));
+    assert.equal(g.s.paused,gap>1000);
+    assert.equal(g.s.t,gap>1000 ? (split ? .5 : 0) : 1);
   }
 });

@@ -396,7 +396,8 @@
       // A stalled browser must not silently skip the player's input window.
       // Inputs consume elapsed time but do not show a new frame. A key
       // or a captured pointer must not restart the one-second deadline.
-      if(dt>1 || now-(previousFrame??start)>1000)panel('pause');
+      const deadline=Math.min(start,previousFrame??start)+1000;
+      if(now>deadline+1e-7)panel('pause');
       else accumulator+=dt;
       // Only remove the floating-point residue at a full 20 ms boundary.
       // Transfers and key cancellations cannot consume simulation time.
@@ -406,7 +407,11 @@
       }
     }
   }
-  function frame(now){
+  function frame(stamp){
+    // The rAF timestamp can precede this callback by the time spent in
+    // earlier callbacks. Compare frames and controls on one monotonic clock.
+    const sampled=globalThis.performance?.now?.();
+    const now=Number.isFinite(sampled)?sampled:stamp;
     // Input events advance simulation time, never camera/animation time.
     const dt=Math.max(0,now-(previousFrame??now))/1000;
     advanceClock(now);
