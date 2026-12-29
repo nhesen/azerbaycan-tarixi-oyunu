@@ -1647,3 +1647,38 @@ test('İcmal · varisin vaxtı, iki ardıcıl itki və eynianlı itki',()=>{
     }
   }
 });
+
+// A05 first sees the blocked line after moving right. Seven and eight
+// releases distinguish a live firing opportunity from an empty quiver.
+test('İcmal · son oxdan sonra keçmiş xəbər qalır, yeni atış xəbərdarlığı yaranmır',()=>{
+  for(const shots of [8,7]){
+    const g=host(),{el,tick,tap,press,release}=g;
+    el('bend').onclick();el('go').onclick();tick(0);
+    const s=g.s,u=s.units.find(v=>v.id==='A05');
+    tap('Digit4');tap('KeyE');tick(700);tick(700);tap('KeyQ');tap('Tab');tick(20);
+    const fire=()=>{
+      const p=g.project(-6,u.y,g.view);
+      const e={pointerId:5,button:0,clientX:p.x,clientY:p.y};
+      el('field').pointerdown({...e,buttons:1});tick(40);
+      el('field').pointerup({...e,buttons:0});tick(20);
+    };
+    for(let i=0;i<shots;i++){
+      if(i)tick(880);
+      fire();
+    }
+    assert.equal(u.ammo,8-shots);
+    assert.equal(s.intel.shield,null);
+    press('KeyD');tick(320);release('KeyD');
+    if(shots===7){
+      assert.equal(s.intel.shield.id,'A03');
+      assert.match(el('clue').textContent,/A03/);
+      tick(560);fire();
+    }else assert.equal(s.intel.shield,null);
+    assert.equal(u.ammo,0);
+    assert.match(el('clue').textContent,/Ox qalmayıb/);
+    for(let n=0;n<100&&!s.result;n++)tick(800);
+    assert.ok(s.result);
+    assert.match(el('totals').textContent,/2 əmr.*1 keçid.*8 ox/);
+    assert.equal(el('timeline').textContent.includes('A03 oxçunun atış xəttini kəsdi'),shots===7);
+  }
+});

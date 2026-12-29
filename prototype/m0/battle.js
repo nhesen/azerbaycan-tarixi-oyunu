@@ -194,7 +194,9 @@
       const note={x:u.x,y:u.y,t:s.t,viewer:from.id};
       s.intel.seen[u.id]=note;
       if (u===rider && onRoad) s.intel.road={...note};
-      if (from.n===5 && u.id==='B03') {
+      // Preserve previous observations, but an empty quiver no longer
+      // offers a firing line for the archer to inspect.
+      if (hasBow(from) && u.id==='B03') {
         const hit=firstHit({units:s.units.filter(v=>sensed.has(v.id))},from,u,from.id,.045).target;
         if (hit && hit.side===from.side && hit.n>=2 && hit.n<=4)
           s.intel.shield={id:hit.id,t:s.t,viewer:from.id};

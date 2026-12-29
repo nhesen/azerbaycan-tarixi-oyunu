@@ -638,3 +638,13 @@
 **Sınaq.** Chromium 141-də 99 ekran ölçüsü üzrə başlanğıc, fasilə və nəticə yoxlandı. 297 vəziyyətdə əsas düymələrin kənara çıxması, üst-üstə düşməsi və üfüqi daşma qeydə alınmadı. 550×320 və 320×568 görüntüləri ayrıca nəzərdən keçirildi. Faktiki gedişlə 15/15 nəticə və yenidən başlatma sınağı keçdi. Tək oyun qolu 374/374, inteqrasiya `node check.js` və `node check.js --release` hərəsi 573/573, buraxılan 0. Əlavə 12 brauzer qrupu və Dar döngə cütü keçdi. HTML SHA-256 `10c63c6423083cca4619150dd611f49c720e947b25df0d9e223a8e15ae7c4c3c`.
 
 **Risk.** Fərqli şrift, miqyas və daha uzun mətnlər üçün sürüşdürmə imkanı qalıb. Növbədə sursatdan sonra atış qeydi və rəqəm panelindəki Enter düyməsi var.
+
+## 29 dekabr · Ox tükənəndən sonra atış qeydi
+
+**Baza.** Oyun `22129ce`, PM `dab058a`, QA `82e5b5e`, AI `9fba0cb`, WG `1273b95`. Fayllar `battle.js`, `ui-tests.js`, `GAME.md`.
+
+**Qüsur.** Dar döngədə oxçunu 1,4 saniyə irəli aparıb saxladıqdan sonra Tab və sola səkkiz atış. 8,06 s-də sursat qalmırdı. 320 ms sağa hərəkət edəndə 8,36 s-də A03-ün atış xəttini kəsməsi barədə ilk dəfə yeni qeyd yaranırdı. İndi belə müşahidə yalnız hələ yayla ata bilən oxçu üçün yaradılır. Yeddinci atışdan sonra yaranan qanuni müşahidə son ox sərf edildikdə tarixçədə qalır.
+
+**Sınaq.** DOM-da əvvəl 8+0 halı uğursuz oldu, düzəlişdən sonra 8+0 və 7+1 keçdi. Chromium 141-də köhnə və yeni oflayn yığımların hər ikisində hər iki variant, 4/4 gözlənən nəticə. Hər döyüş həqiqi hökmə qədər oynanıb. Tək oyun qolu 375/375, inteqrasiya `node check.js` və `node check.js --release` hərəsi 574/574, buraxılan 0. 12 brauzer qrupu və Dar döngə cütü keçdi. HTML SHA-256 `0fc38dd5bcb2cb7bab1de89aab8eba2e18315d52da2fc2a521ad93f0ad16e099`.
+
+**Növbəti iş.** Menyunun rəqəm panelindəki Enter düyməsinə cavabını əsas Enter ilə uyğunlaşdırmaq. QA-133/134 üçün canlı və yarımçıq müşahidələri ayrı sənədləşdirmək.
