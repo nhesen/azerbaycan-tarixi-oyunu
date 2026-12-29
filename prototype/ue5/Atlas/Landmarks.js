@@ -1,0 +1,445 @@
+// Original schematic architecture in the Atlas metre grid (east, south, up).
+// Plans: © OpenStreetMap contributors, ODbL 1.0, see Atlas/ODbL.md.
+// Survey footprints 1311487140, 1311487144, 1311487146, 1311487151,
+// 299450764–765, 152190848, 357033239 and 615735310. Ornament and roofs are illustrative.
+// Tower dimensions: https://www.icherisheher.gov.az/en/activity/historical-reference
+// Palace: https://icherisheher.gov.az/en/monuments/show/sirvansahlar-sarayi-kompleksi
+// Stadium: https://azerbaijan.travel/baku-olympic-stadium
+// Test centroids only. Keep original polygons for walking collisions.
+function bakuLandmarkFootprint(x,y) {
+  const near=(a,b,r)=> (x-a)**2+(y-b)**2<=r*r
+  if (x < -865 && y > 550)
+    return near(-949.08,634.95,2)||near(-922.84,654.65,2)||near(-919.38,652.75,2)
+  if (x > -420 || x < -828 || y < 382 || y > 463) return false
+  return near(-447,428,4) || near(-768,424,3) || near(-783,394,4.5) ||
+    near(-806,436,2) || near(-820,422,2) || near(-761.7,458.1,1)
+}
+// Courtyard details use the same coordinates for their mesh and collision.
+// Ordinary structures are still blocked by their original OSM polygons.
+const bakuPalacePlan={
+  walls:[
+    [-811.5,443.5,-824.9,443.25,2.68],
+    [-824.9,443.25,-828.55,437.07,2.68],
+    [-800.74,442.09,-788.8,442.48,2.5],
+    [-788.8,442.48,-780.6,466.08,2.53],
+    [-780.6,466.08,-757.59,461.64,2.53],
+    [-757.59,461.64,-735.05,449.47,2.39],
+    [-735.05,449.47,-734.75,442,2.39],
+    [-734.7,436,-734.28,430.62,2.39],
+    [-734.28,430.62,-752.98,405.12,2.39]
+  ],
+  trees:[
+    ...Array.from({length:4},(_,i)=>[-793.6,406.5+4.38*i,6.7+1.1*(i%2),1.12]),
+    ...Array.from({length:3},(_,i)=>[-788.5+4.88*i,406.75,4.9+i,.89])
+  ]
+}
+function bakuLandmarkBlocked(x,y) {
+  // The stadium is tagged leisure=stadium rather than building.
+  // Follow the base of the stands. The pitch is accessible via a pin.
+  if(x>0){
+    const dx=x-6542.34,dy=y+6660.5
+    if(Math.abs(dx)>142 || Math.abs(dy)>142) return false
+    return dx*dx+dy*dy<141.4**2 &&
+      ((.961*dx-.276*dy)/61.6)**2 + ((.276*dx+.961*dy)/88.6)**2>1
+  }
+  if(x>-460 && x<-430 && y>418 && y<439){
+    const dx=x+448.95,dy=y-427.84
+    // Round shaft, flank of the spur and four entry steps.
+    const u=dx*.95622+dy*.29265,v=-dx*.29265+dy*.95622
+    return dx*dx+dy*dy<8.52**2 ||
+      (u>6 && u<19.13 && Math.abs(v)<4.73-.157*u) ||
+      (dy>6.2 && dy<9.32 && Math.abs(dx+.648*dy)<1.94)
+  }
+  if(x < -865 && y > 550){
+    if(x < -970 || x > -876 || y < 602 || y > 703)return false
+    const dx=x+928,dy=y-650
+    const u=dx*.889746+dy*.456449,v=-dx*.456449+dy*.889746
+    return (u+14.03)**2+(v-6.12)**2<15.63**2 ||
+      (u+39)**2+(v+19.56)**2<6.16**2 ||
+      (u>=-14 && u<=41.69 && v>=-24.5 && v<=33.02) ||
+      (u>=-38.4 && u<=-12.8 && v>=-27.53 && v<=-16.62) ||
+      (u>=-19.18 && u<=-7.82 && (Math.abs(v+15)<=6.08||Math.abs(v-27.12)<=6.08))
+  }
+  if(x < -831 || x > -732 || y < 380 || y > 468)return false
+  for(const [a,b,c,d] of bakuPalacePlan.walls) {
+    const u=c-a,v=d-b
+    const t=Math.min(1,Math.max(0,((x-a)*u+(y-b)*v)/(u*u+v*v)))
+    if((x-a-t*u)**2+(y-b-t*v)**2<.79**2)return true
+  }
+  if((x+785)**2+(y-415.28)**2<2.78**2)return true
+  for(const [a,b,,r] of bakuPalacePlan.trees)if((x-a)**2+(y-b)**2<(r+.06)**2)return true
+  // The square roof of the residence and rectangle of the mosque overhang
+  // small recesses in the plan, the west entrance extends beyond the wall.
+  return (x>=-779 && x<-776 && y>=411.55 && y<=419.77) ||
+    (x>=-811.6 && x< -800.55 && y>=429.56 && y<=442.87) ||
+    (x+801.76)**2+(y-430.75)**2<2.04**2 ||
+    (x>=-777.3 && x<=-752.7 && y>=404.7 && y<=427.2) ||
+    (x+782.12)**2+(y-396.69)**2<6.93**2
+}
+function bakuLandmarks(tri) {
+  const {sin,cos,PI}=Math, tau=2*PI
+  const stone=0xc9af8b, edge=0xe3cda8, bronze=0x9a7541, shade=0x90745a, glass=0x443e37
+  const quad=(a,b,c,d,m)=>{tri(a,b,c,m);tri(a,c,d,m)}
+  const point=(x,y,z,r,a)=>[x+r*cos(a),y+r*sin(a),z]
+  const shift=(p,z)=>[p[0],p[1],z]
+  const centre=(p,q)=>p.map((v,i)=>(v+q[i])*.5)
+  function strip(a,b,m) {
+    for(let i=0;i<a.length;++i) {
+      const j=(i+1)%a.length
+      quad(a[i],a[j],b[j],b[i],typeof m==='function'?m(i):m)
+    }
+  }
+  function fan(p,c,m) {
+    for(let i=0;i<p.length;++i) tri(p[i],p[(i+1)%p.length],c,m)
+  }
+  function circle(x,y,z,r,n,ang=0) {
+    return Array.from({length:n},(_,i)=>point(x,y,z,r,ang+i*tau/n))
+  }
+  // [z, radius, material of band arriving here]. Finish with radius 0 for a cap.
+  function profile(x,y,n,a,rows) {
+    let prev
+    for(const [z,r,m] of rows) {
+      if(!r){fan(prev,[x,y,z],m);return}
+      const next=circle(x,y,z,r,n,a)
+      if(prev)strip(prev,next,m)
+      prev=next
+    }
+  }
+  // Box centred on the local horizontal axes, supporting rotated buildings.
+  function box(x,y,w,d,z,h,m,roof=m,a=0) {
+    const u=cos(a),v=sin(a)
+    const p=[[-1,-1],[1,-1],[1,1],[-1,1]].map(([i,j])=>
+      [x+i*w*u/2-j*d*v/2,y+i*w*v/2+j*d*u/2,z])
+    const q=p.map(r=>shift(r,z+h))
+    strip(p,q,m)
+    quad(...q,roof)
+  }
+  // Flat lancet arch, inset by overlapping a smaller silhouette.
+  function lancet(x,y,z,w,h,a,m) {
+    const u=cos(a)*w/2,v=sin(a)*w/2
+    function p(i,j){return [x+i*u,y+i*v,z+j*h]}
+    const l=p(-1,.66),r=p(1,.66),a1=p(-.81,.84),a2=p(.81,.84)
+    quad(p(-1,0),p(1,0),r,l,m)
+    quad(l,r,a2,a1,m)
+    tri(a1,a2,p(0,1),m)
+  }
+  // Qız qalası: a narrowing shaft, rounded projecting spur and alternating courses.
+  function maiden() {
+    const x=-448.95,y=427.84,n=24,h=28,a=.297
+    const shaft=(z,r)=>circle(x,y,z,r,n,a+PI/n)
+    const arm=(z,r)=>{
+      const q=(s,t)=>[x+s*cos(a)-t*sin(a),y+s*sin(a)+t*cos(a),z]
+      const len=18.86-.035*z,k=1.58-.017*z+r
+      return [q(6.1,-3.35-r),q(len-k,-k),q(len-.23*k,-.72*k),q(len,0),
+              q(len-.23*k,.72*k),q(len-k,k),q(6.1,3.35+r)]
+    }
+    let prev=shaft(0,8.25),spur=arm(0,0)
+    function layer(z,r,offset,col) {
+      const next=shaft(z,r),fin=arm(z,offset)
+      strip(prev,next,col)
+      strip(spur,fin,col)
+      prev=next;spur=fin
+    }
+    for(let k=1;k<=15;++k) layer(.8*k,8.25-.034*k,0,
+      i=>[0xb49673,0xb99c79,0xb09472,0xb89b77,0xb69977][(i*7+k*11+i*k)%5])
+    // Dark bevel over a broad sunlit course; stone ringwork ends below the parapet.
+    const step=14.72/29
+    for(let i=0;i<29;++i) {
+      const r=7.75-i*.013
+      layer(12+step*(i+.34),r-.125,-.12,0x82684f)
+      layer(12+step*(i+1),r,.045,i%2?0xc2a37d:0xbfa17a)
+    }
+    layer(26.92,7.51,.11,0xe1caa6)
+    layer(27.72,7.48,.09,0xb39773)
+    layer(27.8,7.58,.18,shade)
+    layer(h,7.58,.18,edge)
+    fan(spur,point(x,y,h,12,a),0xc4ac89)
+    const inner=shaft(h,6.93),base=shaft(27.08,6.93)
+    strip(prev,inner,edge);strip(inner,base,shade);fan(base,[x,y,27.08],0xbda582)
+    const windows=[[2,3],[5,4],[7,5],[10,2],[14,3],[18,5],[21,4]]
+    for(const [side,count] of windows) for(let i=0;i<count;++i) {
+      const z=25.45-3.18*i,b=a+side*tau/n
+      const r=(7.75-.013*(z-12)/step)*cos(PI/n)+.055
+      const [X,Y]=point(x,y,z,r,b)
+      box(X,Y,.33,.12,z-1.38,1.38,0x45382c,shade,b+PI/2)
+    }
+    const door=a+7*tau/n
+    for(const [d,w,H,c] of [[8.26,2.4,3.85,shade],[8.29,1.68,3.21,0x44372a]]) {
+      const [X,Y]=point(x,y,0,d,door)
+      lancet(X,Y,.02,w,H,door+PI/2,c)
+    }
+    for(let i=0;i<4;++i) {
+      const [X,Y]=point(x,y,0,8.42+i*.41,door)
+      box(X,Y,2.64,.44,0,.61-.15*i,shade,0xcab390,door+PI/2)
+    }
+  }
+  function palace() {
+    const dome=(x,y,z,r,h,n=12)=>{
+      profile(x,y,n,PI/n,[[z,r],[z+h*.14,r,shade],[z+h*.2,r*1.035,edge],
+        [z+h*.55,r*.93,0xc7b294],[z+h*.84,r*.6,0xd4bd9c],[z+h,0,0xdec7a6]])
+    }
+    const wing=(x,y,w,d,h,a=0)=>{
+      box(x,y,w,d,0,h,stone,stone,a)
+      box(x,y,w+.28,d+.28,h,.22,shade,shade,a)
+      box(x,y,w+.52,d+.52,h+.22,.26,edge,0xc4ad8e,a)
+    }
+    // Interlocking wings follow the eastward steps of the residence.
+    wing(-765,415.95,24,21.9,12.45)
+    wing(-751.43,421.72,3.4,8.42,9.45)
+    wing(-765.62,429.44,22.75,5.27,10.13)
+    wing(-768.35,435.15,17.42,5.9,8.56)
+    wing(-770.91,440.05,12.18,4.04,7.65)
+    wing(-783.18,430.61,12.5,7.82,8.04)
+    // Tall arched entrance framed by a carved limestone surround on the west wall.
+    box(-777.83,415.66,1.7,7.6,0,13.5,0xbfa27e)
+    box(-777.83,415.66,2.13,8.04,13.5,.35,edge)
+    for(const [j,w,h,m] of [[0,6.1,12.5,edge],[1,5.45,11.95,shade],
+        [2,4.65,10.8,0x6d513d],[3,2.1,5.1,0x3a3026]]) {
+      lancet(-778.72-.025*j,415.66,.04,w,h,PI/2,m)
+    }
+    for(const X of [-753,-777])for(let j=0;j<6;++j){
+      if (X===-777 && (j===2||j===3))continue
+      for(const z of [2.2,7.7])lancet(X+(X===-753?.1:-.1),407.18+j*3.49,z,1.42,3.23,PI/2,glass)
+    }
+    for(let j=0;j<6;++j)for(const z of [2,7.8])lancet(-775+j*3.98,404.9,z,1.48,3.15,0,glass)
+    for(let j=0;j<4;++j)lancet(-775.3+j*2.92,442.16,2,1.36,3.08,0,glass)
+    for(const y of [411.27,421.37])dome(-765.5,y,12.93,4.18,2.95,8)
+    dome(-765,431.9,10.6,3.2,2.35,8)
+    // Windows along the stepped south elevation.
+    for(const [X,Y,count,H] of [[-787.9,434.59,4,2],[-758.14,432.19,2,3],[-751.4,425.99,1,4.7]]) {
+      for(let i=0;i<count;++i)lancet(X+i*2.72,Y,H,1.23,3.24,0,glass)
+    }
+    for (let j=0;j<3;++j) {
+      lancet(-789.52,428.31+j*2.22,2.24,1.12,3.21,PI/2,glass)
+      lancet(-787.1+j*3.86,426.66,2.38,1.41,3.19,0,glass)
+    }
+    // Palace courtyard fountain at OSM 299450759 and cypresses in the green strip.
+    profile(-785,415.28,16,0,[[0,2.44],[.42,2.44,shade],[.49,2.51,edge],[.61,2.51,stone],
+      [.61,2.12,edge],[.47,2.12,shade],[.47,0,0x5e9d9a]])
+    profile(-785,415.28,10,0,[[.47,.38],[1.01,.24,stone],[1.15,.92,shade],[1.32,.94,edge],
+      [1.32,.15,0x75b3ac],[1.96,.12,bronze],[2.04,0,edge]])
+    const cypress=(x,y,h,r)=>{
+      profile(x,y,7,0,[[0,.18],[h*.13,.18,0x694a38],[h*.19,r*.8,0x294739],
+        [h*.37,r,0x31563e],[h*.73,r*.61,0x406748],[h,0,0x57764b]])
+    }
+    for(const spec of bakuPalacePlan.trees)cypress(...spec)
+    // Divanxana's U arcade and octagonal pavilion.
+    for(const [x,y,w,d,k] of [[-783.5,383.88,25.1,3.05,0],[-794.54,395.08,3.1,19.45,1],[-772.55,395.08,3.1,19.45,-1]]){
+      box(x,y,w,d,0,4.84,0xc2a784)
+      box(x,y,w+.33,d+.33,4.84,.26,edge,0xceba9f)
+      for(let i=-2;i<=2;++i) {
+        const X=x+(k?k*1.59:i*4.17),Y=y+(k?i*3.72:1.59)
+        lancet(X,Y,.12,3.05,4.23,k?PI/2:0,0x715b46)
+      }
+    }
+    const px=-782.12,py=396.69
+    profile(px,py,8,PI/8,[[0,6.5],[.85,6.5,shade],[1.09,6.67,edge],[1.09,0,stone]])
+    profile(px,py,8,PI/8,[[1.09,4],[7.4,4,0xb39a78],[7.4,0,stone]])
+    profile(px,py,8,PI/8,[[6.26,6.52],[6.88,6.52,stone],[7.12,6.76,edge],[7.38,6.76,shade],[7.38,0,stone]])
+    const corners=circle(px,py,1.09,6,8,PI/8)
+    for(let i=0;i<8;++i){
+      const [x,y]=corners[i]
+      profile(x,y,6,0,[[1.09,.54],[1.56,.54,shade],[1.76,.37,edge],[5.51,.37,stone],[6.26,.72,edge]])
+      const [X,Y]=point(px,py,0,3.74,i*PI/4)
+      lancet(X,Y,1.09,1.75,3.8,i*PI/4+PI/2,glass)
+      const a=corners[i],b=corners[(i+1)%8],c=centre(a,b)
+      for(const p of [a,b]) {
+        const d=centre(p,c)
+        quad(shift(p,4.82),shift(d,5.61),shift(d,6.35),shift(p,6.35),stone)
+        tri(shift(d,5.61),shift(c,6.35),shift(d,6.35),stone)
+      }
+    }
+    dome(px,py,7.38,4.25,4.04,8)
+    wing(-820.63,421.97,13.61,10.12,7.7,-.195)
+    dome(-820.76,422,8.18,4.44,3.47,12)
+    wing(-806.1,436.22,10.45,12.7,8.1)
+    dome(-806.48,437.9,8.58,4.02,3.78)
+    dome(-808.7,432.03,8.58,1.76,1.81,8)
+    for(let j=0;j<3;++j) {
+      lancet(-811.4,432+j*3.67,2.8,1.11,2.74,PI/2,glass)
+      lancet(-800.79,431.56+j*3.99,2.3,1.19,2.88,PI/2,glass)
+      lancet(-809.24+j*3.1,442.67,2.55,1.39,3.15,0,glass)
+      const t=-4.1+4.1*j
+      lancet(-820.63+t*cos(-.195)-5.11*sin(-.195),421.97+t*sin(-.195)+5.11*cos(-.195),2.22,1.57,3.42,-.195,glass)
+    }
+    // Retain the pedestrian openings between segments of city wall 299450006.
+    const wall=(x,y,X,Y,H)=>{
+      const d=Math.hypot(X-x,Y-y),a=Math.atan2(Y-y,X-x)
+      box((x+X)/2,(Y+y)/2,d+.25,.86,0,H,0xb59c78,shade,a)
+      box((x+X)/2,(Y+y)/2,d+.28,1.05,H,.19,edge,edge,a)
+      for(let j=1;j<d;j+=2.32)box(x+j*cos(a),y+j*sin(a),1.07,.81,H+.19,.59,stone,edge,a)
+    }
+    for(const spec of bakuPalacePlan.walls)wall(...spec)
+    // Minaret with a projecting balcony and pointed cap.
+    profile(-801.76,430.75,12,0,[[0,1.76],[14.7,1.55,stone],[14.98,1.63,shade],
+      [15.54,1.78,edge],[15.91,2.15,shade],[16.23,2.39,edge],[16.44,2.39,shade],
+      [16.44,1.19,stone],[20.82,1.17,stone],[21.05,1.28,edge],[22.76,0,0x93846d]])
+    for(let i=0;i<12;++i){
+      const [x,y]=point(-801.76,430.75,0,2.26,i*PI/6)
+      box(x,y,.13,.13,16.44,.92,bronze)
+    }
+    profile(-801.76,430.75,12,0,[[17.27,2.3],[17.39,2.3,bronze]])
+    profile(-761.69,458.14,8,0,[[0,2.39],[6.94,2.39,stone],[7.21,2.62,edge],
+      [7.47,2.62,shade],[11.4,0,0xb89f80]])
+  }
+  function stadium() {
+    const x=6542.34,y=-6660.5,a=-.279,n=64
+    const local=(u,v,z)=>[x+u*cos(a)-v*sin(a),y+u*sin(a)+v*cos(a),z]
+    const oval=(w,d,z,phase=0)=>Array.from({length:n},(_,i)=>{
+      const t=tau*i/n+phase
+      return local(w*cos(t),d*sin(t),typeof z==='function'?z(t):z)
+    })
+    // The stadium's cylindrical perimeter wraps an elliptical bowl. A half-panel
+    // stagger and dark seams pick out five courses of inflated membrane panels.
+    const bottom=oval(141,141,0)
+    let prev=oval(141,141,8)
+    strip(bottom,prev,i=>i%4?0x64757d:0x263b43)
+    let last
+    for(let k=0;k<5;++k) {
+      const phase=(k+1)*PI/n
+      const r=143+1.6*k
+      const z=t=>18.4+k*10.55+(1+k*.45)*cos(2*t+.67*k)
+      const next=oval(r,r,z,phase)
+      for(let i=0;i<n;++i){
+        const j=(i+1)%n,b=prev[i],c=prev[j],d=next[j],e=next[i]
+        const p=centre(centre(b,c),centre(d,e)),q=a+phase+tau*(i+.25)/n
+        p[0]+=1.23*cos(q);p[1]+=1.23*sin(q)
+        tri(b,c,p,0x9bb3bc);tri(c,d,p,0xbfd2d6)
+        tri(d,e,p,0xe0e8e7);tri(e,b,p,0xd1dee0)
+      }
+      const seam=oval(r+.02,r+.02,t=>z(t)+.62,phase)
+      strip(next,seam,0x596c76)
+      prev=seam;last=z
+    }
+    const lip=oval(86,100,61,5*PI/n)
+    strip(prev,lip,i=>i%4===0?0xc2d1d5:0xdee7e6)
+    strip(lip,oval(86,100,58,5*PI/n),0x788b96)
+    // Bowl, an athletics track, infield grass and pitch.
+    let rim=oval(130,130,t=>last(t)-3,5*PI/n)
+    strip(prev,rim,0x99a9ae)
+    for(const [w,d,z,m] of [[130,130,46,0x67727b],[108,118,28,0x87afbd],
+      [100,112,28,0xb5c0c3],[100,112,24,0x324956],[80,100,10,0x508c9f],
+      [77,97,10,0x93a7af],[62,89,1,0x6097ae],[62,89,.15,0x60767d]]){
+      const next=oval(w,d,z)
+      strip(rim,next,m);rim=next
+    }
+    const grass=oval(52,82,.15)
+    strip(rim,grass,0xad6758)
+    fan(grass,[x,y,.15],0x609562)
+    function field(u,v,w,h,z,m) {
+      quad(local(u-w/2,v-h/2,z),local(u+w/2,v-h/2,z),
+        local(u+w/2,v+h/2,z),local(u-w/2,v+h/2,z),m)
+    }
+    for(let i=0;i<14;++i)field(2.14,-48.75+7.5*i,68,7.5,.2,i%2?0x649e64:0x72aa6c)
+    const chalk=0xe6efde
+    for(const s of [-1,1]){
+      field(2.14+s*34,0,.46,105,.24,chalk)
+      field(2.14,s*52.5,68,.46,.24,chalk)
+      field(2.14,s*36,40.32,.46,.24,chalk)
+      for(const side of [-1,1])field(2.14+side*20.16,s*44.25,.46,16.5,.24,chalk)
+    }
+    field(2.14,0,68,.46,.24,chalk)
+    const spot=local(2.14,0,.26)
+    profile(spot[0],spot[1],24,a,[[.26,9],[.26,9.41,chalk]])
+  }
+  // Philharmonic. The main auditorium faces west; the two belvederes stand
+  // above the flanking wings. Architecture above the OSM plan is an interpretation.
+  function philharmonic() {
+    const a=.474,C=cos(a),S=sin(a)
+    const amber=0xe6bd7d,cream=0xffe6b0,trim=0xb88553,slate=0x698687
+    const pane=0x364e52,pale=0xf6d697
+    const at=(u,v,z=0)=>[-928+C*u-S*v,650+S*u+C*v,z]
+    function block(u,v,w,d,z,h,m,roof=m) {
+      const [x,y]=at(u,v)
+      box(x,y,w,d,z,h,m,roof,a)
+    }
+    function hall(u,v,w,d,h){
+      block(u,v,w+.21,d+.21,0,1.42,0xb4946d)
+      block(u,v,w,d,1.42,h-1.42,amber)
+      block(u,v,w+.3,d+.3,5.48,.42,pale)
+      block(u,v,w+.67,d+.67,h,.46,trim)
+      block(u,v,w+1.19,d+1.19,h+.46,.47,cream,slate)
+    }
+    function arch(u,v,angle,z,w,h){
+      const [x,y]=at(u,v)
+      lancet(x,y,z,w,h,a+angle,pale)
+      lancet(x+.08*sin(a+angle),y-.08*cos(a+angle),z,w*.77,h*.91,a+angle,pane)
+    }
+    // Long hall, rear wing, and garden gallery leading to a circular pavilion.
+    hall(13.8,4.25,54.7,56.46,11.85)
+    hall(7,6.15,34.4,27.1,16.7)
+    for(const side of [-1,1])for(let i=0;i<5;++i)
+      arch(2+i*4.8,6.15+side*13.61,side>0?PI:0,13.21,2.15,3.02)
+    for(let i=0;i<6;++i)arch(24.28,-5.15+4.54*i,PI/2,13.21,2.15,3.02)
+    hall(-25.62,-22.07,24.6,9.8,6.34)
+    for(let i=0;i<6;++i){
+      const u=-35.64+4.04*i
+      arch(u,-17.11,PI,1.46,3.39,4.88)
+      arch(u,-27.05,0,1.46,3.39,4.88)
+    }
+    const [x,y]=at(-39,-19.56)
+    profile(x,y,16,a,[[0,5.55],[1.41,5.55,trim],[1.52,5.8,cream],
+      [6.21,5.8,amber],[6.57,6.04,trim],[7.16,6.05,cream],[9.65,0,slate]])
+    for(let i=0;i<12;++i){
+      const q=a+tau*i/12
+      const [m,n]=point(x,y,0,5.84,q)
+      lancet(m,n,1.72,1.47,3.82,q+PI/2,pane)
+    }
+    for(let i=0;i<11;++i){
+      const u=-10.5+i*4.86
+      for(const s of [-1,1]){
+        const v=4.25+s*28.3
+        arch(u,v,s>0?PI:0,6.19,3.24,5.2)
+        arch(u,v,s>0?PI:0,1.62,2.68,3.66)
+        block(u+2.23,v,.57,.53,1.45,10.44,cream)
+      }
+      arch(41.22,-20.65+4.96*i,PI/2,2.03,3.28,8.26)
+    }
+    const [cx,cy]=at(-14.03,6.12)
+    profile(cx,cy,32,a,[[0,15.12],[1.53,15.12,trim],[1.86,15.35,cream],
+      [5.53,14.7,amber],[5.91,15.61,trim],[6.37,15.61,cream],[6.37,13.1,stone],
+      [14.65,13.1,amber],[14.65,15.54,shade],[15.24,15.54,trim],[15.81,15.9,cream],
+      [16.35,14.45,amber],[16.35,0,slate]])
+    for(let i=-4;i<=4;++i){
+      const v=a+PI+i*PI/9
+      const [X,Y]=point(cx,cy,0,14.42,v)
+      profile(X,Y,8,v,[[6.37,.67],[6.93,.67,cream],[7.18,.46,pale],[13.76,.42,cream],
+        [14.14,.65,pale],[14.65,.8,cream]])
+      const [U,V]=point(cx,cy,0,13.18,v+PI/18)
+      lancet(U,V,6.66,2.62,7.53,v+PI/18+PI/2,pane)
+      const [u,w]=point(cx,cy,0,15.16,v)
+      lancet(u,w,1.53,2.62,3.71,v+PI/2,glass)
+    }
+    // Patinated metal cupola, gilded lantern and paired belvederes.
+    const [dx,dy]=at(-7.3,6.12)
+    profile(dx,dy,24,a,[[16.35,11.63],[18.91,11.63,pale],[19.32,12.14,trim],
+      [19.79,12.14,cream],[23.46,10.72,0x59787d],[26.6,7.68,0x769499],
+      [28.46,3.22,0x89a6a4],[28.85,1.08,0xabc1b4],[30.35,1.08,bronze],[31.78,0,0xf4cb77]])
+    for(let i=0;i<18;++i){
+      const q=a+tau*i/18
+      const [X,Y]=point(dx,dy,0,11.71,q)
+      lancet(X,Y,16.77,1.27,1.9,q+PI/2,pane)
+    }
+    for(const v of [-15,27.12]){
+      const u=-13.5
+      const [X,Y]=at(u,v)
+      hall(u,v,10.43,11.16,16.82)
+      for(const z of [2,6.6,11.86])for(const offset of [-2.36,2.36])
+        arch(u-5.32,v+offset,-PI/2,z,2.97,z<4?3.28:4.61)
+      for(const z of [6.6,11.86])for(const offset of [-2.04,2.04])
+        arch(u+offset,v+(v>0?5.65:-5.65),v>0?PI:0,z,2.94,4.61)
+      profile(X,Y,8,a+PI/8,[[17.75,4.91],[18.53,4.91,trim],[18.77,5.17,cream],
+        [18.77,4.27,pale],[23.68,4.27,amber],[24.33,5.19,cream],[24.88,5.19,trim],
+        [25.13,4.8,cream],[28.03,3.22,slate],[29.76,.66,0x92afa9],[31.75,0,bronze]])
+      for(let i=0;i<8;++i){
+        const q=a+i*PI/4
+        const [m,n]=point(X,Y,0,3.99,q)
+        lancet(m,n,18.94,2.11,4.43,q+PI/2,pane)
+      }
+    }
+  }
+  maiden()
+  philharmonic()
+  palace()
+  stadium()
+}

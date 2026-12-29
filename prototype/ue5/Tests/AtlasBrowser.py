@@ -8,7 +8,7 @@ from playwright.sync_api import expect, sync_playwright
 
 PATH = Path(os.environ.get('QALA_ATLAS',Path(__file__).resolve().parents[1] / 'Atlas/Baki.html')).resolve()
 URL = PATH.as_uri()
-FILES = {URL,PATH.with_name('Data.js').as_uri()} if PATH.name=='Baki.html' else {URL}
+FILES = {URL,*(PATH.with_name(n).as_uri() for n in ('Data.js','Relief.js','Trees.js','City3D.js','Landmarks.js'))} if PATH.name=='Baki.html' else {URL}
 
 
 def run(browser):
@@ -18,6 +18,7 @@ def run(browser):
     page.on('console', lambda msg: errors.append(msg.text) if msg.type == 'error' else None)
     page.on('request', lambda req: requests.append(req.url) if req.url not in FILES else None)
     page.set_default_timeout(8000)
+    page.set_default_navigation_timeout(30000)  # Cold local loads can contend with the software renderer.
     loc = page.locator
 
     def settled():

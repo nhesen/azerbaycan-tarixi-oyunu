@@ -1,0 +1,649 @@
+// Original WebGL 2 viewer for the local QBM1 database. Metres, +x east, +y south, +z up.
+const baku3D=(()=>{
+'use strict'
+const {sin,cos,hypot,max,min,abs,floor,PI,atan2}=Math
+const clamp=(v,a,b)=>max(a,min(b,v)), sq=x=>x*x, mix=(a,b,t)=>a+(b-a)*t
+const marker=[[-448,428,17],[-783,422,47],[6542.34,-6660.5,155],[-928,650,51]]
+const streetView=[[-427,464,11],[-789,461,7],[-531,-71,2],[-986,685,9],[6660,-6500,23]]
+const cv=$('cityView'), pane=$('city3d'), zone=$('district'), info=$('cityMsg')
+let elevation,gl,scene,sky,shadow,vao,vbo,depth,lightTarget,surface,count=0
+let on=false,loading=false,walk=false,origin,frameId,keys=new Set(),finger,prev,serial=0
+let focus=[0,0],rise=0,yaw=0,pitch=0,distance=0,position=[],triangles=0,seed=1
+const embedded=window.parent!==window
+const range=1080, shadowSize=embedded?1024:2048
+async function unpack(){
+ const src=Uint8Array.from(atob(relief.data),s=>s.charCodeAt(0))
+ const buffer=await new Response(new Blob([src]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()
+ const {w,h}=relief
+ if(buffer.byteLength!==2*w*h)throw Error('Relyef zədələnib')
+ const view=new DataView(buffer), arr=new Float32Array(w*h)
+ for(let i=0,s=0;i<arr.length;i++){
+   s=(i%w?s:0)+view.getInt16(i*2,true)
+   if(s < -1000 || s>10000)throw Error('Relyef səhvi')
+   arr[i]=s*.1
+ }
+ elevation=arr
+ shoreline()
+ levels=new Float32Array(pitchX*1320).fill(NaN)
+}
+function rawHeight(x,y){
+ const r=relief,u=clamp((x-r.x)/r.step,0,r.w-1.001),v=clamp((y-r.y)/r.step,0,r.h-1.001)
+ const a=floor(u),b=floor(v),i=a+b*r.w,j=i+r.w,t=elevation
+ return mix(mix(t[i],t[i+1],u-a),mix(t[j],t[j+1],u-a),v-b)
+}
+// Level the immediate foundations, feather to the SRTM relief over 35 m.
+function foundation(x,y){
+ const h=rawHeight(x,y)
+ for(const [a,b,r] of marker){
+   if(abs(a-x)>r+35||abs(b-y)>r+35)continue
+   const t=clamp((hypot(a-x,b-y)-r)/35,0,1)
+   return mix(rawHeight(a,b),h,t*t*(3-2*t))
+ }
+ return h
+}
+// Keep the Caspian level across tile rebuilds. The longest open bay is closed
+// at the southern edge of the extract by Tools/Atlas.py. Do not flatten lakes.
+const step=15
+let bay,seaLevel
+function shoreline(){
+ const shape=shapes.find(f=>f.t===0 && f.d===6250 && f.c-f.a>10000)
+ if(!shape)throw Error('Sahil konturu tapılmadı')
+ const p=shape.p
+ seaLevel=rawHeight(1061,1333)
+ const left=floor(shape.a/step)-2,top=floor(shape.b/step)-2
+ const width=Math.ceil(shape.c/step)-left+3,height=Math.ceil(shape.d/step)-top+3
+ const mask=new Uint8Array(width*height)
+ // Mark each grid node under water, including cells cut by coast segments.
+ for(let j=1;j<height-1;j++){
+    const y=(top+j)*step,edges=[]
+    for(let a=0,b=p.length-2;a<p.length;b=a,a+=2){
+      if((p[a+1]>y)===(p[b+1]>y))continue
+      const x=p[b]+(y-p[b+1])*(p[a]-p[b])/(p[a+1]-p[b+1])
+      edges.push(x/step-left)
+    }
+    edges.sort((a,b)=>a-b)
+    for(let i=0;i<edges.length;i+=2)mask.fill(1,j*width+floor(edges[i]),j*width+Math.ceil(edges[i+1])+1)
+ }
+ for(let a=0,b=p.length-2;a<p.length;b=a,a+=2){
+   const n=max(1,Math.ceil(hypot(p[b]-p[a],p[b+1]-p[a+1])/3))
+   for(let k=0;k<=n;k++){
+     const i=floor(mix(p[b],p[a],k/n)/step)-left,j=floor(mix(p[b+1],p[a+1],k/n)/step)-top
+     const q=i+j*width
+     mask[q]=mask[q+1]=mask[q+width]=mask[q+width+1]=1
+   }
+ }
+ bay={mask,left,top,width,height}
+}
+// Anchor the mesh to world coordinates. Camera height and foundations are
+// evaluated on the very same two triangles, even when the window slides.
+const pitchX=2100
+let levels
+function nodeHeight(i,j){
+ const idx=(j+870)*pitchX+i+560
+ if(!Number.isNaN(levels[idx]))return levels[idx]
+ const u=i-bay.left,v=j-bay.top
+ const wet=u>=0&&v>=0&&u<bay.width&&v<bay.height&&bay.mask[v*bay.width+u]
+ return levels[idx]=wet?seaLevel:foundation(i*step,j*step)
+}
+function land(x,y){
+ const m=clamp(x/step,-556,1500),n=clamp(y/step,-867,440)
+ const i=floor(m),j=floor(n),u=m-i,v=n-j
+ const b=nodeHeight(i+1,j),c=nodeHeight(i,j+1)
+ if(u+v<1)return (1-u-v)*nodeHeight(i,j)+b*u+c*v
+ return (u+v-1)*nodeHeight(i+1,j+1)+b*(1-v)+c*(1-u)
+}
+function around(x,y,r){
+ const found=new Set()
+ for(let i=floor((x-r)/tile);i<=floor((x+r)/tile);i++)
+   for(let j=floor((y-r)/tile);j<=floor((y+r)/tile);j++){
+     for(const f of grid.get(key(i,j))||[])
+       if(f.a<=x+r&&f.c>=x-r&&f.b<=y+r&&f.d>=y-r)found.add(f)
+   }
+ return found
+}
+function near(x,y,a,b,c,d){
+ const u=c-a,v=d-b,t=clamp(((x-a)*u+(y-b)*v)/(u*u+v*v||1),0,1)
+ return [a+t*u,b+t*v]
+}
+function contains(p,x,y,margin){
+ let odd=false
+ for(let i=0,j=p.length-2;i<p.length;j=i,i+=2){
+    const a=p[j],b=p[j+1],c=p[i],d=p[i+1]
+    if((b>y)!=(d>y)&&x<(c-a)*(y-b)/(d-b)+a)odd=!odd
+    if(margin&&x>=min(a,c)-margin&&x<=max(a,c)+margin&&y>=min(b,d)-margin&&y<=max(b,d)+margin){
+        const q=near(x,y,a,b,c,d)
+        if(sq(x-q[0])+sq(y-q[1])<margin*margin)return true
+    }
+ }
+ return odd
+}
+const trunks=new Map()
+function treeAt(x,y){
+ for(let i=floor((x-.45)/3);i<=floor((x+.45)/3);i++)
+   for(let j=floor((y-.45)/3);j<=floor((y+.45)/3);j++){
+     const p=trunks.get(i*10000+j)
+     if(p&&sq(p[0]-x)+sq(p[1]-y)<.45**2)return true
+   }
+ return false
+}
+function blocked(x,y){
+ if(!Number.isFinite(x)||!Number.isFinite(y)||x < -7200||x>19800||y < -11700||y>5000||bakuLandmarkBlocked(x,y)||treeAt(x,y))return true
+ let sea=false,island=false
+ for(const f of around(x,y,.35)){
+    if(f.t>=8&&contains(f.p,x,y,.33))return true
+    if(f.t==0&&contains(f.p,x,y,0))sea=true
+    if(f.t==1&&contains(f.p,x,y,0))island=true
+ }
+ return sea&&!island
+}
+function street(x,y,view){
+ // Nearest passable road centre, including an approach rather than the pitch at the stadium.
+ const points=[]
+ for(const f of around(x,y,400)){
+   if(f.t<3||f.t>6)continue
+   const p=f.p
+   for(let i=2;i<p.length;i+=2){
+     const [a,b]=near(view?view[0]:x,view?view[1]:y,p[i-2],p[i-1],p[i],p[i+1])
+     const d=hypot(x-a,y-b)
+     const score=view?hypot(view[0]-a,view[1]-b):d
+     if(d<=400)points.push([a,b,score+(f.t===6?6:0),atan2(p[i]-p[i-2],p[i-1]-p[i+1])])
+   }
+ }
+ points.sort((a,b)=>a[2]-b[2])
+ // Check forward clearance before using a landmark entrance. Avoid facing a wall.
+ const clear=p=>{
+    if(blocked(p[0],p[1]))return false
+    const theta=view?atan2(x-p[0],p[1]-y):p[3]
+    for(let m=.6;m<=(view?5:1.8);m+=.6)
+      if(blocked(p[0]+sin(theta)*m,p[1]-cos(theta)*m))return false
+    return true
+ }
+ // Never settle for a nominally empty but trapped entrance.
+ return points.find(clear)
+}
+function roof(p,emit){
+ // Ear clipping for simple footprints. Suppress degenerate faces, never fan over a courtyard.
+ const edge=(i,j,k)=>(p[j]-p[i])*(p[k+1]-p[i+1])-(p[k]-p[i])*(p[j+1]-p[i+1])
+ let a=[],area=0
+ for(let i=0,j=p.length-2;i<p.length;j=i,i+=2){area+=p[j]*p[i+1]-p[i]*p[j+1];a.push(i)}
+ if(area<0)a.reverse()
+ let skipped=0,i=0
+ while(a.length>2&&skipped<a.length){
+   i%=a.length
+   const l=a[(i+a.length-1)%a.length],m=a[i],r=a[(i+1)%a.length],w=edge(l,m,r)
+   if(w<0 || w>0 && a.some(k=> k!==l&&k!==m&&k!==r&&edge(l,m,k)>=0&&edge(m,r,k)>=0&&edge(r,l,k)>=0)){
+     skipped++;i++;continue
+   }
+   if(w>0)emit(l,m,r)
+   a.splice(i,1);skipped=0
+ }
+}
+const vertex=`#version 300 es
+layout(location=0) in vec3 wp;
+layout(location=1) in vec3 rgb;
+layout(location=2) in vec3 detail;
+uniform vec3 eye,rightDir,up,front;
+uniform vec2 scale;
+out vec3 world,base,attr;
+void main(){
+  vec3 p=wp-eye;
+  float z=dot(front,p);
+  gl_Position=vec4(dot(p,rightDir)*scale.x,dot(p,up)*scale.y,z*1.0001-.36,z);
+  world=wp;base=rgb;attr=detail;
+}`
+const sunSpace=`
+const vec3 sun=vec3(-.71394,.50719,.48273);
+vec3 light(vec3 p){
+ vec3 a=normalize(vec3(sun.y,-sun.x,0.));
+ return vec3(dot(a,p),dot(cross(sun,a),p),-dot(p,sun))/vec3(350.,350.,820.);
+}`
+const sv=`#version 300 es
+layout(location=0) in vec3 wp;
+`+sunSpace+`
+void main(){gl_Position=vec4(light(wp),1.);}`
+const common=`
+float hash(vec2 a){
+ vec3 p=fract(vec3(a.xyx)*vec3(.1031,.11369,.13787));p+=dot(p,p.yzx+19.19);return fract((p.x+p.y)*p.z);
+}
+float noise(vec2 p){
+ vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
+ return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1)),f.x),f.y);
+}
+vec3 atmosphere(vec3 d){
+ float lit=pow(max(0.,dot(d,sun)),6.);
+ vec3 haze=mix(vec3(.82,.838,.83),vec3(.99,.845,.675),lit*.86);
+ vec3 air=mix(haze,vec3(.25,.52,.73),pow(max(0.,d.z),.55));
+ return air+vec3(1.,.83,.53)*pow(max(0.,dot(d,sun)),120.)*.45;
+}`
+const skyline=`#version 300 es
+out vec2 uv;
+void main(){uv=vec2((gl_VertexID<<1)&2,gl_VertexID&2)*2.-1.;gl_Position=vec4(uv,1.,1.);}`
+const clouds=`#version 300 es
+precision highp float;
+in vec2 uv;
+out vec4 color;
+uniform vec3 front,rightDir,up;
+uniform vec2 scale;
+`+sunSpace+common+`
+void main(){
+ vec3 d=normalize(front+rightDir*uv.x/scale.x+up*uv.y/scale.y);
+ vec2 p=d.xy/max(.03,d.z)*vec2(1.8,3.);
+ float n=noise(p)*.65+noise(p*2.2)*.25+noise(p*5.)*.1;
+ color=vec4(mix(atmosphere(d),vec3(1.,.968,.89),smoothstep(.54,.81,n)*smoothstep(.025,.35,d.z)*.70),1.);
+}`
+
+const fragment=`#version 300 es
+precision highp float;
+in vec3 world,base,attr;
+out vec4 color;
+uniform sampler2D ground;
+uniform highp sampler2DShadow depthMap;
+uniform vec3 eye;
+uniform vec2 originXY;
+`+sunSpace+common+`
+float occlusion(vec3 p,float n){
+ vec3 coord=light(p)*.5+.5;
+ float fade=max(abs(coord.x-.5),abs(coord.y-.5));
+ if(fade>.5)return 1.;
+ coord.z-=.00031+(.00084*(1.-n));
+ vec2 s=vec2(.49)/vec2(textureSize(depthMap,0));
+ float v=texture(depthMap,coord+vec3(s,0.))+texture(depthMap,coord-vec3(s,0.))
+     +texture(depthMap,coord+vec3(s.x,-s.y,0.))+texture(depthMap,coord+vec3(-s.x,s.y,0.));
+ return mix(v*.25,1.,smoothstep(.43,.50,fade));
+}
+void main(){
+ vec3 delta=world-eye,d=normalize(delta),N=normalize(cross(dFdx(world),dFdy(world)));
+ if(dot(N,d)>0.)N=-N;
+ vec2 coord=world.xy+originXY;
+ float r=length(delta),df=length(world.xy),lit=clamp(dot(N,sun),.0,1.);
+ float sunlight=occlusion(world,lit);
+ float details=1.-smoothstep(80.,350.,r);
+ vec3 m=base;
+ float kind=attr.z,spec=0.;
+ if(kind<.5){
+    vec3 ink=texture(ground,world.xy/2160.+.5).rgb;
+    if(ink.b>ink.r+.13){
+      float waves=noise(coord*vec2(.23,1.9))+.4*noise(coord*vec2(.43,3.8));
+      vec3 water=mix(vec3(.086,.392,.46),vec3(.23,.51,.595),waves*.84);
+      m=mix(water,atmosphere(d),pow(1.-abs(d.z),5.)*.63);
+      spec=pow(max(0.,dot(reflect(d,N),sun)),12.)*smoothstep(.6,1.25,waves)*.6;
+    } else {
+      m=ink*(.85+.16*noise(coord*.067)+.072*noise(coord*1.7));
+      m+=details*.028*(hash(floor(coord*17.))-.5);
+    }
+ } else if(kind<1.5){
+    vec2 uv=attr.xy;
+    vec2 cell=fract(uv);
+    float row=floor(uv.y);
+    float shade=hash(floor(uv)+floor(vec2(15.,55.)));
+    vec2 pane=abs(cell-vec2(.5,.53));
+    float fw=max(.006,min(.28,fwidth(uv.x)+fwidth(uv.y)));
+    float glass=1.-smoothstep(.0,fw,max(pane.x-.216,pane.y-.283));
+    float trim=1.-smoothstep(0.,fw,max(pane.x-.273,pane.y-.33));
+    float sill=step(.827,cell.y)*step(cell.y,.87)*step(pane.x,.29);
+    m*=.88+.12*smoothstep(-.1,.55,uv.y);
+    m*=1.-.09*(1.-smoothstep(0.,.05,cell.y));
+    m=mix(m,base*1.12,max(sill,trim)*.9);
+    vec3 win=mix(vec3(.108,.151,.175),vec3(.34,.404,.44),shade)+.042*cell.y;
+    if(shade>.92)win=vec3(.61,.49,.35);
+    float mullion=(1.-smoothstep(.009,.009+fw,pane.x))*details;
+    m=mix(m,mix(win,m,mullion*.55),glass*min(1.,1.3-fw));
+    if(details>0.){
+      vec2 b=vec2(uv.x*4.,uv.y*10.);b.x+=mod(floor(b.y),2.)*.5;
+      m+=(hash(floor(b))-.5)*.045*(1.-glass)*details;
+    }
+ } else if(kind<2.5){
+    m*=.88+.135*noise(coord*.18)+.06*noise(coord*2.4);
+ } else if(kind<3.5){
+    vec2 b=vec2((abs(N.x)>.7?coord.y:coord.x)*1.37,world.z*3.1);
+    b.x+=mod(floor(b.y),2.)*.5;
+    m*=1.+(hash(floor(b))-.5)*.118*details;
+    m*=1.-.085*details*(1.-smoothstep(.005,.07,min(fract(b.x),fract(b.y))));
+ } else {
+    vec2 leafUV=coord+world.z*vec2(.78,-.54);
+    float crown=m.g>m.r?mix(.68,1.15,smoothstep(.22,.94,attr.x)):1.;
+    float leaves=noise(leafUV*2.)*.46+noise(leafUV*9.)*.54;
+    m*=crown*(.96+details*.68*(leaves-.5));lit=.50*lit+.17;
+ }
+ vec3 warm=vec3(1.,.91,.765),ambient=vec3(.52,.578,.665)+.09*max(N.z,0.);
+ vec3 lightColor=ambient+warm*sunlight*(.167+.635*lit);
+ vec3 c=m*lightColor+spec*sunlight;
+ if(kind<.5&&m.r>m.b){
+   vec2 p=coord*vec2(.93,1.9);
+   p.x+=step(.5,fract(p.y*.5))*.5;
+   float seam=min(fract(p.x),fract(p.y));
+   c*=1.-.18*(1.-smoothstep(.012,.04,seam))*(1.-smoothstep(8.,47.,r));
+ }
+ float mist=max(smoothstep(780.,1070.,df),1.-exp(-r*(.00063+(1.-max(N.z,0.))*.000155)));
+ c=mix(c,atmosphere(d),mist);
+ color=vec4(c,1.);
+}`
+function program(a,b){
+ const p=gl.createProgram()
+ for(const [tag,src] of [[gl.VERTEX_SHADER,a],[gl.FRAGMENT_SHADER,b]]){
+   const obj=gl.createShader(tag)
+   gl.shaderSource(obj,src);gl.compileShader(obj)
+   if(!gl.getShaderParameter(obj,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(obj))
+   gl.attachShader(p,obj);gl.deleteShader(obj)
+ }
+ gl.linkProgram(p)
+ if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(p))
+ const u={}
+ for(const name of ['eye','front','up','rightDir','scale','originXY','depthMap','ground'])u[name]=gl.getUniformLocation(p,name)
+ return {p,u}
+}
+function texture(unit){
+ let t=gl.createTexture()
+ gl.activeTexture(gl.TEXTURE0+unit);gl.bindTexture(gl.TEXTURE_2D,t)
+ for(const param of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D,param,gl.CLAMP_TO_EDGE)
+ for(const param of [gl.TEXTURE_MIN_FILTER,gl.TEXTURE_MAG_FILTER])gl.texParameteri(gl.TEXTURE_2D,param,gl.LINEAR)
+ return t
+}
+function init(){
+ gl=cv.getContext('webgl2',{antialias:!embedded,alpha:false})
+ if(!gl)throw Error('3D görünüş üçün WebGL 2 tələb olunur.')
+ scene=program(vertex,fragment);sky=program(skyline,clouds)
+ shadow=program(sv,'#version 300 es\nprecision highp float;void main(){}')
+ vao=gl.createVertexArray();vbo=gl.createBuffer()
+ gl.bindVertexArray(vao);gl.bindBuffer(gl.ARRAY_BUFFER,vbo)
+ for(let i=0;i<3;i++){
+   gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,3,gl.FLOAT,false,36,i*12)
+ }
+ surface=texture(0);depth=texture(1)
+ gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_COMPARE_MODE,gl.COMPARE_REF_TO_TEXTURE)
+ gl.texImage2D(gl.TEXTURE_2D,0,gl.DEPTH_COMPONENT24,shadowSize,shadowSize,0,gl.DEPTH_COMPONENT,gl.UNSIGNED_INT,null)
+ lightTarget=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,lightTarget)
+ gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.TEXTURE_2D,depth,0)
+ gl.drawBuffers([gl.NONE]);gl.readBuffer(gl.NONE)
+ if(gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE)throw Error('Kölgə xəritəsi açılmadı.')
+ gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.enable(gl.DEPTH_TEST)
+}
+function roads(bins,x,y){
+ // The embedded duel retains its own WebGL context. Limit the atlas budget.
+ const c=document.createElement('canvas'),size=min(embedded?1536:3072,gl.getParameter(gl.MAX_TEXTURE_SIZE))
+ c.width=c.height=size
+ const ctx=c.getContext('2d',{alpha:false,willReadFrequently:true}),k=size/(2*range)
+ ctx.fillStyle='#c5b79d';ctx.fillRect(0,0,size,size)
+ ctx.setTransform(k,0,0,k,size*.5-x*k,size*.5-y*k);ctx.lineCap='round';ctx.lineJoin='round'
+ function layer(t,col,width=0){
+   ctx.beginPath()
+   for(const {p} of bins[t]){
+     ctx.moveTo(p[0],p[1]);for(let i=2;i<p.length;i+=2)ctx.lineTo(p[i],p[i+1])
+     if(!width)ctx.closePath()
+   }
+   if(width){ctx.strokeStyle=col;ctx.lineWidth=width;ctx.stroke()}
+   else{ctx.fillStyle=col;ctx.fill('evenodd')}
+ }
+ layer(0,'#236881');layer(1,'#cebb95');layer(2,'#7e965e')
+ for(let i=3;i<=7;i++)layer(i,'#d4c9b5',[1.8,3.2,5,8,13][i-3]+2)
+ for(let i=3;i<=7;i++)layer(i,i===3?'#baab93':'#787571',[1.8,3.2,5,8,13][i-3])
+ ctx.setLineDash([3.8,4.2]);layer(6,'#c1b89f',.21);layer(7,'#ddd2b7',.24)
+ gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,surface)
+ gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,c)
+ gl.generateMipmap(gl.TEXTURE_2D)
+ gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR)
+ return (a,b)=>ctx.getImageData(clamp(floor((a-x)*k+size*.5),0,size-1),clamp(floor((b-y)*k+size*.5),0,size-1),1,1).data
+}
+const stone=[0xcab597,0xd7b995,0xd9c8ae,0xc3b7a1,0xc6ac8c,0xc7bcad,0xd9c6a4,0xc8b8a3]
+const tops=[0x8d7970,0x947362,0x9c8d80,0x999692,0xaba39b,0x966854,0xae8a79,0x997768]
+function generate(x,y){
+ const bins=Array.from({length:10},()=>[])
+ for(const f of around(x,y,range+40))bins[f.t].push(f)
+ const sample=roads(bins,x,y)
+ const base=land(x,y)
+ origin=[x,y,base]
+ let arr=new Float32Array(2700000),o=0
+ function point(a,b,c,col,u,v,tag){
+   if(o+9>arr.length){let more=new Float32Array(arr.length+1800000);more.set(arr);arr=more}
+   arr[o++]=a-x;arr[o++]=b-y;arr[o++]=c-base
+   arr[o++]=(col>>16&255)/255;arr[o++]=(col>>8&255)/255;arr[o++]=(col&255)/255
+   arr[o++]=u;arr[o++]=v;arr[o++]=tag
+ }
+ const basic=(a,b,c,k)=>point(a,b,c,k,0,0,0)
+ function ground(a,b){basic(a,b,land(a,b),0)}
+ const startX=floor(x/step)*step,startY=floor(y/step)*step
+ for(let i=-range;i<=range;i+=step)for(let j=-range;j<=range;j+=step){
+    let a=startX+i,b=startY+j
+    ground(a,b);ground(a+step,b);ground(a,b+step)
+    ground(a+step,b);ground(a+step,b+step);ground(a,b+step)
+ }
+ // Shallow basins follow the seven mapped water outlines in Fountains Square.
+ for(const f of bins[0]){
+   if(f.a< -590||f.c> -373||f.b< -196||f.d> -10)continue
+   const p=f.p
+   const part=(i,h,k)=>point(p[i],p[i+1],land(p[i],p[i+1])+h,k,0,0,3)
+   for(let i=0,j=p.length-2;i<p.length;j=i,i+=2){
+     part(j,-.25,0xb2976e);part(i,-.25,0xb2976e);part(j,.45,0xd2b893)
+     part(i,-.25,0xb2976e);part(i,.45,0xd2b893);part(j,.45,0xd2b893)
+   }
+   roof(p,(a,b,c)=>{for(const k of [a,b,c])part(k,.43,0x509698)})
+ }
+ const pinHeight=marker.map(p=>land(...p))
+ bakuLandmarks((a,b,c,col)=>{
+   if(abs(a[0]-x)>range+15||abs(a[1]-y)>range+15)return
+   const region=a[0]>0?2:a[0]<-860&&a[1]>550?3:a[0]<-610?1:0
+   for(let q of [a,b,c]){
+     const foot=pinHeight[region]
+     const z=q[2]<.01&&region!==2?min(foot,land(q[0],q[1])-.8):foot+q[2]
+     point(q[0],q[1],z,col,0,0,3)
+   }
+ })
+ for(let type of [8,9])for(const f of bins[type]){
+   const p=f.p
+   const l=p.length
+   let a=0,b=0,zMin=1e6,zMax=-1e6
+   for(let i=0;i<l;i+=2){
+     a+=p[i];b+=p[i+1]
+     let z=land(p[i],p[i+1]);zMin=min(zMin,z);zMax=max(zMax,z)
+   }
+   a*=2/l;b*=2/l
+   if(bakuLandmarkFootprint(a,b))continue
+   const salt=abs((floor(f.a*4)*4271^floor(f.b*4)*1069)>>>0)
+   const h=max(2.4,f.height||6),top=max(zMax+1,(zMin+zMax)*.5+h)
+   const col=h>40?(salt%2?0xb7b6b0:0x9daaa8):stone[salt%8], cap=tops[(salt>>7)&7]
+   const end=Math.round(h/3.25)||1
+   for(let i=0,j=l-2;i<l;j=i,i+=2){
+     const m=p[j],n=p[j+1],u=p[i],v=p[i+1],start=zMin-1.0
+     const width=max(1,Math.round(hypot(u-m,v-n)/3.15)),bt=end-(top-start)/3.25
+     point(m,n,start,col,0,bt,1);point(u,v,start,col,width,bt,1);point(m,n,top,col,0,end,1)
+     point(m,n,top,col,0,end,1);point(u,v,start,col,width,bt,1);point(u,v,top,col,width,end,1)
+   }
+   const capPoint=i=>point(p[i],p[i+1],top,cap,0,0,2)
+   roof(p,(u,v,w)=>{capPoint(u);capPoint(v);capPoint(w)})
+ }
+ // Deterministic landscaping only within mapped green spaces. Positions are illustrative.
+ const random=()=>((seed=Math.imul(seed,1664525)+1013904223)>>>0)/4294967296
+ let trees=0
+ trunks.clear()
+ const tree=(a,b)=>{
+   const id=floor(a/3)*10000+floor(b/3)
+   if(trunks.has(id)||walk&&hypot(a-focus[0],b-focus[1])<.65)return
+   trunks.set(id,[a,b])
+   const z=land(a,b),h=4+random()*5,r=.24*h,shade=[0x51663b,0x596c36,0x70804c,0x526c52][floor(random()*4)]
+   const leaf=(i,f,j,color)=>{
+     const angle=i+((id>>>4)%28)*.14
+     const vary=f<.2?1:1+.15*sin(angle*13.5+j*7)
+     point(a+cos(angle)*f*vary,b+sin(angle)*f*vary,z+h*j,color,j,0,4)
+   }
+   const n=hypot(a-x,b-y)<140?9:5
+   for(let i=0;i<n;i++){
+     const u=i*2*PI/n,v=u+2*PI/n
+     leaf(u,.15,-.03,0x614934);leaf(v,.15,-.03,0x614934);leaf(0,0,.73,0x614934)
+     leaf(u,r,.56,shade);leaf(v,r,.56,shade);leaf(0,0,.27,shade)
+     leaf(u,r,.56,shade);leaf(v,r,.56,shade);leaf(u+.3,r*.63,.86,shade)
+     leaf(u+.3,r*.63,.86,shade);leaf(v,r,.56,shade);leaf(v+.3,r*.63,.86,shade)
+     leaf(u+.3,r*.63,.86,shade);leaf(v+.3,r*.63,.86,shade);leaf(0,0,1.,shade)
+   }
+ }
+ // OSM tree points and rows first. Replenish mapped parks nearest the camera.
+ const mapped=(a,b)=>{
+   if(abs(a-x)>range||abs(b-y)>range||blocked(a,b))return
+   seed=(Math.round(a*21)^Math.round(b*53))>>>0
+   tree(a,b)
+ }
+ for(const [a,b] of bakuTrees[0])mapped(a/4,b/4)
+ for(const line of bakuTrees[1])for(let j=1;j<line.length;j++){
+   const [a,b]=line[j-1],[c,d]=line[j]
+   const n=max(1,Math.round(hypot(a-c,b-d)/30))
+   for(let i=0;i<n;i++)mapped(mix(a,c,i/n)/4,mix(b,d,i/n)/4)
+ }
+ const priority=f=>abs((f.a+f.c)/2-x)+abs((f.b+f.d)/2-y)
+ bins[2].sort((a,b)=>priority(a)-priority(b))
+ for(const f of bins[2]){
+   const w=f.c-f.a,h=f.d-f.b
+   if(w*h>150000||w*h<55)continue
+   seed=(Math.round(f.a*9)^Math.round(f.b*113))>>>0
+   for(let i=0;i<min(400,w*h/89)&&trees<2300;i++){
+     const a=f.a+w*random(),b=f.b+h*random()
+     if(abs(a-x)>range||abs(b-y)>range||hypot(a-6542,b+6660)<164||!contains(f.p,a,b,0)||blocked(a,b))continue
+     // Skip simulated foliage over streets, blue water or paved paths.
+     const t=sample(a,b)
+     if(t[1]<=t[0]||t[2]>t[1])continue
+     tree(a,b);trees++
+   }
+ }
+ count=o/9;triangles=count/3
+ gl.bindVertexArray(vao);gl.bindBuffer(gl.ARRAY_BUFFER,vbo)
+ gl.bufferData(gl.ARRAY_BUFFER,arr.subarray(0,o),gl.STATIC_DRAW)
+ gl.bindFramebuffer(gl.FRAMEBUFFER,lightTarget);gl.viewport(0,0,shadowSize,shadowSize)
+ gl.useProgram(shadow.p);gl.clear(gl.DEPTH_BUFFER_BIT)
+ gl.drawArrays(gl.TRIANGLES,0,count)
+ gl.bindFramebuffer(gl.FRAMEBUFFER,null)
+}
+function paint(){
+ const ratio=min(1.65,devicePixelRatio,(embedded?1440:1650)/innerWidth,(embedded?950:1250)/innerHeight)
+ const a=max(1,Math.round(innerWidth*ratio)),b=max(1,Math.round(innerHeight*ratio))
+ if(cv.width!==a||cv.height!==b){cv.width=a;cv.height=b}
+ const flat=[sin(yaw),-cos(yaw)],s=sin(pitch),c=cos(pitch)
+ const lens=walk?1.68:1.91
+ const eye=walk?[...focus,land(...focus)+1.72]:[focus[0]-flat[0]*c*distance,focus[1]-flat[1]*c*distance,land(...focus)+rise-s*distance]
+ position=eye
+ gl.viewport(0,0,a,b);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT)
+ const camera=({p,u})=>{
+   gl.useProgram(p)
+   gl.uniform3f(u.front,flat[0]*c,flat[1]*c,s);gl.uniform3f(u.rightDir,cos(yaw),sin(yaw),0)
+   gl.uniform3f(u.up,-flat[0]*s,-flat[1]*s,c)
+   gl.uniform2f(u.scale,lens*b/a,lens)
+ }
+ gl.disable(gl.DEPTH_TEST)
+ camera(sky);gl.drawArrays(gl.TRIANGLES,0,3)
+ gl.enable(gl.DEPTH_TEST);camera(scene)
+ gl.uniform3f(scene.u.eye,eye[0]-origin[0],eye[1]-origin[1],eye[2]-origin[2])
+ gl.uniform2f(scene.u.originXY,origin[0],origin[1]);gl.uniform1i(scene.u.ground,0);gl.uniform1i(scene.u.depthMap,1)
+ gl.drawArrays(gl.TRIANGLES,0,count)
+ $('elev').textContent=(40.37-focus[1]/111041.75618990547).toFixed(5)+'° N   '+(49.8425+focus[0]/84931.2522986807).toFixed(5)+'° E'
+ $('needle').style.transform='rotate('+(-yaw)+'rad)'
+ pane.dataset.ready='yes'
+}
+function frame(t){
+ frameId=0
+ if(!on)return
+ let dt=clamp((t-prev)/1000,0,.075);prev=t
+ const held=(a,b)=>Number(keys.has(a))-Number(keys.has(b))
+ if(keys.size){
+   yaw+=held('ArrowRight','ArrowLeft')*dt*1.32
+   pitch=clamp(pitch+held('ArrowUp','ArrowDown')*dt,walk?-1.38:-1.52,walk?1.34:-.22)
+   const speed=dt*(walk?keys.has('ShiftLeft')?5:2.6:clamp(.44*distance,18,150))
+   const f=held('KeyW','KeyS'),r=held('KeyD','KeyA'),v=speed/max(1,hypot(f,r))
+   const x=clamp(focus[0]+v*(sin(yaw)*f+cos(yaw)*r),-7199,19799)
+   const y=clamp(focus[1]+v*(-cos(yaw)*f+sin(yaw)*r),-11699,4999)
+   if(!walk||!blocked(x,focus[1]))focus[0]=x
+   if(!walk||!blocked(focus[0],y))focus[1]=y
+ }
+ if(max(abs(focus[0]-origin[0]),abs(focus[1]-origin[1]))>260)generate(...focus)
+ paint()
+ if(keys.size)request()
+}
+function request(){if(on&&!frameId)frameId=requestAnimationFrame(frame)}
+function status(){
+ $('foot').textContent=walk?'Yuxarıdan bax':'Piyada gəz'
+ $('cityHint').textContent=walk?'WASD · Hərəkət      Shift · Qaç      Siçan · Baxış':'WASD · Hərəkət      Siçan · Döndər      Təkər · Miqyas'
+ pane.dataset.mode=walk?'walk':'orbit'
+ info.textContent=''
+}
+function walking(){
+ if(walk){
+   walk=false;rise=3;distance=105;pitch=-.58
+ } else {
+   const i=sites.findIndex(q=>hypot(q[1]-focus[0],q[2]-focus[1])<2)
+   const view=streetView[i]
+   let p=street(...focus,view)
+   if(!p){info.textContent='400 m məsafədə uyğun yol tapılmadı. Başqa nöqtə seç.';return}
+   const dx=focus[0]-p[0],dy=focus[1]-p[1]
+   yaw=view?atan2(dx,-dy):p[3]
+   pitch=view?clamp(atan2(land(...focus)+view[2]-land(p[0],p[1])-1.72,hypot(dx,dy)),.02,.38):.04
+   focus=p.slice(0,2);walk=true
+ }
+ status();request()
+}
+function locate(p){
+ const i=sites.indexOf(p)
+ walk=false;focus=[p[1],p[2]];zone.textContent=p[0]; Array.from($('site3d').children).forEach((b,n)=>b.classList.toggle('chosen',n===i))
+ yaw=[-2.42,.91,.22,1.29,-.53][i]??0
+ pitch=[-.46,-.55,-.5,-.46,-.57][i]??-.64
+ distance=[91,165,191,130,545][i]??220
+ rise=[11,8,3,11,15][i]??2
+ status()
+ if(!origin||hypot(focus[0]-origin[0],focus[1]-origin[1])>125)generate(...focus)
+ request()
+}
+function leave(){
+ on=false;serial++;pane.hidden=true;keys.clear();finger=null
+ cancelAnimationFrame(frameId);frameId=0
+ if(focus.length){X=focus[0];Y=focus[1]}
+ resize();renderList();$('show3d').focus()
+}
+async function enter(){
+ if(on||loading||!streets)return
+ loading=true;const rev=++serial
+ $('show3d').disabled=true
+ try{
+   if(!levels)await unpack()
+   if(rev!==serial)return
+   if(!gl||!scene)init()
+   on=true;pane.hidden=false;prev=performance.now()
+   pane.dataset.ready='loading';locate(chosen);cv.focus()
+ }catch(e){
+    on=false;pane.hidden=true
+    $('viewError').textContent='3D açılmadı. WebGL 2 dəstəyini yoxla.'
+    console.error(e)
+ }finally{loading=false;$('show3d').disabled=false}
+}
+$('show3d').onclick=enter;$('leave3d').onclick=leave;$('foot').onclick=walking
+function go(i){chosen=sites[i];locate(chosen);cv.focus()}
+for(const [i,p] of sites.entries()){
+ const b=document.createElement('button');b.textContent=String(i+1);b.title=p[0];b.setAttribute('aria-label',p[0]);b.onclick=()=>go(i)
+ $('site3d').append(b)
+}
+cv.onpointerdown=e=>{cv.setPointerCapture(e.pointerId);finger=[e.clientX,e.clientY];cv.focus()}
+cv.onpointermove=e=>{
+ if(!finger)return
+ const dx=e.clientX-finger[0],dy=e.clientY-finger[1];finger=[e.clientX,e.clientY]
+ yaw+=(walk?1:-1)*dx*.006
+ pitch=clamp(pitch-dy*.005,walk?-1.38:-1.52,walk?1.34:-.22);request()
+}
+cv.onlostpointercapture=cv.onpointercancel=cv.onpointerup=()=>finger=null
+cv.onwheel=e=>{e.preventDefault();if(!walk){distance=clamp(distance*Math.exp(clamp(e.deltaY,-200,200)*.0025),30,670);request()}}
+window.addEventListener('keydown',e=>{
+ if(!on||$('more').open)return
+ e.stopImmediatePropagation()
+ if(e.metaKey||e.ctrlKey||e.altKey||e.key==='Tab')return
+ if(e.target.tagName==='BUTTON'&&['Enter',' '].includes(e.key))return
+ e.preventDefault()
+ if(!e.repeat){
+   if(e.code==='Escape'||e.code==='KeyM'){leave();return}
+   if(e.code==='KeyF'){walking();return}
+   if(/^[1-5]$/.test(e.key)){go(+e.key-1);return}
+ }
+ if(['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','ShiftLeft'].includes(e.code)){
+   if(!keys.size)prev=performance.now()
+   keys.add(e.code);request()
+ }
+},true)
+window.addEventListener('keyup',e=>keys.delete(e.code))
+window.addEventListener('blur',()=>{keys.clear();finger=null})
+$('more').addEventListener('toggle',()=>keys.clear())
+window.addEventListener('resize',request)
+cv.addEventListener('webglcontextlost',e=>{e.preventDefault();if(on)leave();gl=null;origin=null;$('viewError').textContent='3D yaddaşı boşaldıldı. Xəritəni yenidən aça bilərsən.'})
+return {enter,leave,blocked,land,street,state:()=>({on,walk,triangles,position,focus:focus.slice(),yaw,distance,glError:gl?.getError()})}
+})()

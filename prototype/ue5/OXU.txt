@@ -17,10 +17,12 @@ Redaktorda boş Entry səviyyəsini görə bilərsən. Səhnə Play zamanı kodl
 Enter    Qala meydanında döyüş
 B        İçərişəhər məhəlləsi
 V        OldCity sınaq küçəsi, 24 × 4 metr
-K        Oflayn küçə xəritəsi. Chrome ilə Atlas/Baki.html faylını da aça bilərsən.
+K        Oflayn xəritə. Chrome-da Atlas/Baki.html aç, “Bakını 3D gəz” seç.
+         Xəritədə F piyada rejimi, WASD hərəkət, M plana qayıdışdır.
 1–5      Bakı üçün giriş nöqtəsini seç.
 U        Şəhərə keç. Əvvəl Baki-Qos.cmd ilə yerli layihəni hazırla.
-         Endirmə 19,6 GB, diskdə ən az 53 GB və şeyderlər üçün əlavə yer lazımdır.
+         Endirmə 19,6 GB. S üçün təxminən 35 GB, Y üçün 53 GB boş yer ayır.
+         Şeyderlər və böyük şablonlar əlavə yer tuta bilər.
          UE_Baki/OXU.md faylını oxu. Real xəritə bu mühitdə yoxlanmayıb.
 F10      Həmin şəhərdən menyuya qayıt. Tam xəritə paketə daxil deyil.
 Chrome   Yerli sınaq üçün Brauzer.md sənədinə bax.

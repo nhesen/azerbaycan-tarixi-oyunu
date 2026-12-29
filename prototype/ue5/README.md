@@ -10,7 +10,7 @@ QalaQapisi.uproject, Source və Config C++ layihəsini təşkil edir. Oyun boş 
 
 - **Enter** qala həyəti, süvari, qarovulçu və at üçün döyüşü açır. Məqsəd rəqibi məğlub etmək və ya meydanı 30 saniyə qorumaqdır. Əsas döyüş saatı saniyədə 60 addım işləyir. 1 və 2 ilə silah dəyişir. C++ variantında rəqib qərarları, zərbə və toqquşma hesablamaları sadələşdirilib. Oxun yolu cazibə ilə hesablanır. Nişan 12 metrə görə təxminidir.
 - **B** əvvəlki məhəlləni, **V** OldCity sınaq küçəsini açır. Tikililər, obyektlər və çökmüş təkər izləri əvvəlki yerli mənbədən çevrilib. Bu iki səhnədə piyada gəzilir.
-- **K** [Bakı xəritəsini](Atlas/ODbL.md) açır. Chrome-da birbaşa Atlas/Baki.html faylını açmaq da olar. **1–5** şəhər üçün giriş məntəqəsini seçir.
+- **K** [Bakı xəritəsini](Atlas/ODbL.md) açır. Chrome-da Atlas/Baki.html açıb **Bakını 3D gəz** seçmək də olar. Xəritədə **F** piyada rejiminə keçir, **M** plana qaytarır. Bu görünüş WebGL 2-də işləyir. **1–5** şəhər üçün giriş məntəqəsini seçir.
 - **Baki-Qos.cmd** Windows-da rəsmi tərtibatçı paketlərini razılıqla endirib hazırlayır. İnternet trafiki təxminən 19,6 GB, boş yer tələbi S seçdikdə təxminən 35 GB, Y seçdikdə 53 GB-dır. Şeyderlər və böyük şablonlar üçün əlavə ehtiyat saxla. S yeni arxiv hissələrini oxunduqca silir. [Addımlar](UE_Baki/OXU.md).
 - **U** birləşdirilmiş tərtibatçı nüsxəsində şəhəri eyni oyun pəncərəsində açır. **F10** menyuya qaytarır. [Xəritənin qoşulması](UE_Baki/OXU.md) üçün ayrıca, istifadəsinə hüququn olan Baku.umap, Ground səviyyələri və asılılıqları lazımdır. Tam şəhər və onun daxilində döyüş bu buraxılışa daxil deyil.
 

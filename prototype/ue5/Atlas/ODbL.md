@@ -1,8 +1,16 @@
 # Bakı xəritəsi
 
-Baki.html və Data.js eyni qovluqda qalmalıdır. Chrome-da Baki.html açılır. Fayl oflayn işləyir. Nöqtələr müasir Bakını göstərir. Şəhər planında fasadlar və yer səthinin yüksəklikləri modelləşdirilmir.
+Baki.html, Data.js, Relief.js, Trees.js, Landmarks.js və City3D.js fayllarını bir qovluqda saxla. Chrome və ya Edge-də Baki.html aç. Xəritə oflayn işləyir. 3D üçün WebGL 2 lazımdır.
+
+Küçə adını axtar, Enter bas və **Bakını 3D gəz** seç. Kiçik ekranda əvvəlcə **+** ilə paneli aç. 1–5 ilə məkan seç, F ilə yerə en, WASD ilə hərəkət et. Siçanı sürüşdürərək ətrafa bax. M və ya Esc ilə plana qayıt.
+
+Plan müasir Bakını göstərir. Metr miqyasında küçə və bina konturları, hamarlanmış yüksəkliklər və şərti memarlıq birlikdə göstərilir. Qız qalası, Şirvanşahlar kompleksi, Filarmoniya və stadionun həndəsəsi bu layihə üçün müstəqil qurulub. Fəvvarələr meydanındakı hovuzlar xəritədəki su konturlarını izləyir. Fasadlar, bəzəklər və bitki örtüyünün bir hissəsi bədii təxmindir. Bu, tam tarixi rekonstruksiya və ya işləyən Unreal şəhərinin görüntüsü deyil.
 
 **© [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), [Overture Maps Foundation](https://overturemaps.org/), Microsoft Global ML Building Footprints.** Dəyişdirilmiş coğrafi baza [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/) ilə Data.js içində təqdim olunur. Hündürlüklərin bir qismi [3D-GloBFP, Che və başqaları, 2024](https://doi.org/10.5281/zenodo.11391077), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Bəziləri mərtəbə sayına və ya tipik hündürlüyə görə təxmin edilib. Mənbədəki hündürlüklər yuvarlaqlaşdırılıb, ekranda kölgə və həcmlər oxunaqlılıq üçün şərti verilib.
+
+Trees.js daxilindəki ağac nöqtələri və sıraları eyni OSM çıxarışlarının ODbL məlumatlarıdır. Parklarda əlavə ağaclar proqramla yerləşdirilir. Atlas/Landmarks.js daxilində işlədilmiş konturların identifikatorları verilir.
+
+Relief.js üçün mənbə [NASA Shuttle Radar Topography Mission, SRTM GL1, 2013, OpenTopography](https://doi.org/10.5069/G9445JDF) açıq yüksəklik məlumatıdır. İki 30 m rastr hamarlanıb, mərkəzə nəzərən 25 m addımla yenidən nümunələnib. 0,1 m yuvarlaqlaşdırma ölçmə dəqiqliyi göstərmir. Hər sətrin ilk qiyməti və sonrakı fərqlər int16 LE formatındadır. Dənizin səthi körfəz daxilində bir nümunəyə görə düzləşdirilir. Yaxınlıqdakı təməllər hamarlanır.
 
 Baku Drive by orzazade, https://github.com/orzazade/baku-drive
 
@@ -10,9 +18,11 @@ Baku Drive by orzazade, https://github.com/orzazade/baku-drive
 
 ## Yenidən yaratmaq
 
-Layihənin UE qovluğundan Python 3 ilə aşağıdakı əmri işlət. Giriş qovluğunda [on faylın siyahısı və Git identifikatorları](../Tools/atlas_inputs.json) ilə eyni məlumat olmalıdır. Birinci parametr kimi --local versən, yalnız Data.js-dən tək fayl yığılır.
+Layihənin UE qovluğundan Python 3 ilə aşağıdakı əmri işlət. Giriş qovluğunda [on faylın siyahısı və Git identifikatorları](../Tools/atlas_inputs.json) ilə eyni məlumat olmalıdır. Relyefi yaratmaq üçün eyni mənbənin srtm-30m-n40e049.tif və srtm-30m-n40e050.tif faylları, numpy, scipy və Pillow lazımdır. Hazır verilənlərdən istifadə edərkən təkcə `python3 -B Tools/Atlas.py --local Baki_Xeritesi.html` kifayətdir.
 
 ```sh
+python3 -B Tools/Relief.py /yol/baku-drive/mapdata/source
+python3 -B Tools/Trees.py /yol/baku-drive/mapdata/source
 python3 -B Tools/Atlas.py /yol/baku-drive/mapdata/source /yol/Baki_Xeritesi.html
 ```
 

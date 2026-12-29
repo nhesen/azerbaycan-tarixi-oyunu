@@ -29,11 +29,39 @@ input{border:0;background:none;width:100%;padding:12px 0;font-size:14px}
 dialog{padding:26px;max-width:min(450px,90vw);line-height:1.65;color:inherit}dialog::backdrop{background:#09242e70}a{color:#1f6666}dialog button{background:#203f41;color:#fff;border-radius:5px;padding:9px 18px}dialog button:hover{background:#326365}
 #load{position:fixed;inset:0;display:grid;place-items:center;background:#f6f3e8;font:24px Georgia;z-index:5}#pick{font-weight:650}
 @media(max-width:730px),(max-height:560px){.panel{top:10px;left:10px;width:min(255px,75vw);padding:12px}#tools{top:10px;right:10px}header{margin:0}#inside{margin-top:14px}h1{font-size:24px}#status{bottom:32px;left:10px}#credit{font-size:10px}}
+
+#show3d{margin-top:14px;background:#964026;color:#fffdf3;display:flex;padding:12px 14px;align-items:center;justify-content:space-between;font-weight:600;border-radius:7px;width:100%}
+#show3d:hover{background:#78331f}#viewError{font-size:12px;color:#ac4028}
+#city3d{position:fixed;inset:0;z-index:4;background:#bdd1d7;color:#fff}
+#cityView{outline:none;display:block}
+#viewPin,#controls,#viewBar,#cityMapLink{position:absolute;display:flex;align-items:center;gap:12px;background:#102828e8;box-shadow:0 2px 10px #14232724;border:1px solid #fffae538;border-radius:12px;padding:10px 13px}
+#viewBar{top:20px;left:20px;max-width:calc(100% - 40px)}
+#viewBar div:first-child{padding:2px 8px 2px 3px;border-right:1px solid #ffffff30;min-width:200px}
+#district{display:block;font:24px/1.25 Georgia,serif;max-width:33vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#viewBar small{color:#ecc897;font-size:9px}
+#site3d{display:flex;gap:5px}#site3d button{width:30px;height:32px;border:1px solid #ffffff30;border-radius:6px;font-size:13px}
+#site3d button.chosen,#foot{background:#f3d29e;color:#243531}
+#controls{bottom:26px;left:20px;font-size:12px;max-width:calc(100% - 40px)}
+#controls button{padding:10px 13px;border-radius:6px;font-weight:600;white-space:nowrap}
+#city3d button:hover{background:#eed9b3;color:#192f2d}
+#viewPin{top:20px;right:20px;font-size:11px;white-space:pre;letter-spacing:.45px;pointer-events:none}
+#needle{font-size:22px;color:#edc789}#cityHint{white-space:pre-wrap;line-height:1.5;color:#f3eee0}
+#cityMsg{position:absolute;bottom:104px;left:20px;background:#732e15ed;border-radius:6px;font-size:13px}
+#cityMsg:not(:empty){padding:9px}
+#cityMapLink{bottom:0;right:0;color:#fdf4df;font-size:10px;border:0;padding:4px 7px;border-radius:6px 0 0 0}
+@media(max-width:870px){
+ #viewPin,#cityHint{display:none}
+ #viewBar,#controls{left:10px;max-width:calc(100% - 20px);gap:5px;padding:8px}
+ #viewBar{top:10px;flex-wrap:wrap}#viewBar div:first-child{min-width:0;border:0}
+ #district{font-size:20px;max-width:80vw}
+ #controls{bottom:26px}#controls button{font-size:12px}
+}
 </style>
 <canvas id="map" aria-label="Bakının interaktiv xəritəsi"></canvas>
 <section class="panel">
 <header><svg viewBox="0 0 42 46"><path d="M3 4v34l18 6 18-6V4h-6v6h-5V4h-5v6h-5V4h-5v6H8V4zM10 39V23q0-6 11-10 11 4 11 10v16M15 41V25q0-5 6-7 6 2 6 7v16M21 19v23"/></svg><div><small>QALA QAPISI</small><h1>Bakı xəritəsi</h1></div><button id="fold" title="Menyunu yığ və ya aç" aria-label="Menyunu yığ və ya aç">−</button></header>
 <div id="inside"><div id="search"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><input type="search" id="q" aria-label="Küçə və ya məkan axtar" placeholder="Küçə və ya məkan axtar"></div>
+<button id="show3d"><span>Bakını 3D gəz</span><span>↗</span></button><div id="viewError" role="status"></div>
 <div id="list"><div class="cap" id="title">ŞƏHƏRƏ GİRİŞ NÖQTƏLƏRİ</div><div id="spots"></div></div>
 <button class="foot" id="help">İdarəetmə və məlumat mənbələri ↗</button></div>
 </section>
@@ -48,8 +76,17 @@ dialog{padding:26px;max-width:min(450px,90vw);line-height:1.65;color:inherit}dia
 <dialog id="more"><small>QALA QAPISI　/　MÜASİR BAKI</small><h1>Şəhər planı</h1>
 <p>Xəritəni dart, təkərlə miqyası dəyiş. Ox düymələri ilə də gəzə bilərsən. Xətkeşi seç və iki nöqtəyə kliklə. Esc ölçməni bitirir.</p>
 <p>Unreal layihəsində şəhəri qoşduqdan sonra menyuda 1–5 ilə eyni məkanı seç və U bas. Oyun yaxınlıqda təhlükəsiz yol axtarır. Plan müasir coğrafiyanı göstərir. Binaların hündürlüyü qismən təxminidir.</p>
+<p>3D görünüşündə 1–5 ilə məkan seç, siçanı sürüşdürərək ətrafa bax, WASD ilə hərəkət et. F ilə küçəyə en, M ilə xəritəyə dön. Məkanlar müasir coğrafiya üzrə metr miqyasındadır. Relyef NASA SRTM GL1 məlumatlarından hamarlanıb. Binaların fasadları, damları və bitki örtüyü şərtidir. Bu görünüş Unreal səhnəsindən ayrıdır.</p>
 <p id="details"></p><p>© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>, Overture Maps Foundation, Microsoft. Hündürlüklər <a href="https://doi.org/10.5281/zenodo.11391077">Che və başqaları, 2024</a> (CC BY 4.0). <a href="https://github.com/orzazade/baku-drive/tree/6a50df41aa42acbf262da17757cb0d3e80486e2b/mapdata">Baku Drive by orzazade</a>. Dəyişdirilmiş koordinat bazası <a href="https://opendatacommons.org/licenses/odbl/1-0/">ODbL 1.0</a> ilə bu fayla daxildir. <a href="https://github.com/nhesen/azerbaycan-tarixi-oyunu/tree/m1-integration/prototype/ue5/Tools">Çevirmə kodu</a>.</p>
 <button id="close">Bağla</button></dialog>
+<section id="city3d" hidden aria-label="Bakının 3D görünüşü">
+<canvas id="cityView" tabindex="0" aria-label="Görünüşü siçanla döndər. WASD ilə gəz."></canvas>
+<div id="viewBar"><div><small>BAKI　/　3D XƏRİTƏ</small><span id="district"></span></div><div id="site3d"></div></div>
+<div id="viewPin"><span id="needle">↑</span><span id="elev"></span></div>
+<div id="controls"><button id="leave3d">← Xəritə</button><button id="foot">Piyada gəz</button><span id="cityHint"></span></div>
+<div id="cityMsg" role="status"></div>
+<button id="cityMapLink" onclick="document.getElementById('more').showModal()">© OpenStreetMap · Overture · Microsoft · ODbL　/　SRTM</button>
+</section>
 <div id="load">Bakı xəritəsi açılır…</div>
 <script src="Data.js"></script>
 <script>
@@ -184,4 +221,8 @@ window.onkeydown=e=>{
 }
 window.onresize=resize;load().catch(e=>{$('load').textContent='Xəritə açılmadı. Faylı yenidən endirib Chrome-da aç.';console.error(e)})
 </script>
+<script src="Relief.js"></script>
+<script src="Trees.js"></script>
+<script src="Landmarks.js"></script>
+<script src="City3D.js"></script>
 </html>

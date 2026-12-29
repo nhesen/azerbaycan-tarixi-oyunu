@@ -94,8 +94,11 @@ def build(folder):
 
 def standalone(target):
     html=(out/'Baki.html').read_text(encoding='utf8')
-    data=(out/'Data.js').read_text(encoding='ascii')
-    html=html.replace('<script src="Data.js"></script>', '<script>'+data+'</script>').replace("script-src 'self' 'unsafe-inline'", "script-src 'unsafe-inline'")
+    for name in ('Data.js','Relief.js','Trees.js','Landmarks.js','City3D.js'):
+        code=(out/name).read_text(encoding='utf8')
+        if '</script' in code.lower():raise ValueError('Unexpected script closing tag: '+name)
+        html=html.replace(f'<script src="{name}"></script>', '<script>'+code+'</script>')
+    html=html.replace("script-src 'self' 'unsafe-inline'", "script-src 'unsafe-inline'")
     target.write_bytes(html.encode('utf8'))
 if __name__=='__main__':
     if sys.argv[1]!='--local':build(Path(sys.argv[1]))
