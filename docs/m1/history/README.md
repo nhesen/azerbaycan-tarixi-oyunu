@@ -7,6 +7,8 @@ Döyüşçülərin adları, qarşılaşma və meydanın ölçüləri oyun üçü
 
 ## World & Graphics üçün ilk baxış
 
+[Bakı qapısı · kamera üzrə üç model qərarı və ölçülmüş baxış xətləri](BAKI_KADR.md) sənədində K1–K5 kadrlarını tarixi nümunələrlə tutuşdurun. K6 hələ plandır.
+
 | Kadr | Açılacaq istinad | Modeldə yoxlanacaq detal | Dəlilin həddi |
 |---|---|---|---|
 | Qapıya arxadan yaxınlaşma | [Bakı, B01–B04](BAKU.md) · [Şamaxı qapısının tarixçəsi, s. 130](https://icherisheher.gov.az/uploads/literature/pdf/icerisehertarixde_tarix-iceriseherde1544605536.pdf#page=130) | Açıq əhəngdaşı, yarımdairəvi bürc, **bir** dərin tağ, qapının daş kölgəsi. | Bu yerdə iki yanaşı keçid XIX əsrin görünüşüdür. Qapı taylarının dəqiq quruluşu sərbəstdir. |
