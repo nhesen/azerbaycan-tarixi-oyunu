@@ -161,3 +161,9 @@ Bu saatın açıq qalan konkret məsələləri QA dəftərində saxlanılır. Ye
 Saat 04:08-də başlıqlar yenidən oxundu. `main` və `m0-night` dəyişməyib. `m0-game` yeni `bd004c2d6560857eff852948bfd6f7f2013316e1`, `m0-qa` yeni `758e9c9a715a3a48d309de9e92e46a85305c8bbf` oldu; `m0-world 1273b95577001eb07a50261e7d2e62e0321d40ea` və `m0-ai 9fba0cb1426a44a48e804eabb90c1b525f932408` sabit qaldı.
 
 `app.js`, `battle.js`, `world.js`, `commander.js`, bütün yeni rol/QA sınaqları, `GAME.md`, `WORLD.md`, `AI.md` və `QA.md` yeni başlıqlardan təmiz nüsxəyə köçürüldü. Yeni yığımın `node check.js --release` nəticəsi **433/433**, buraxılan **0** oldu; HTML SHA-256 `978c4cb5110ae874d6ea1e35cc053d1b38f308799cd11585372cad86267eb935`. Bu rəqəm əvvəlki nəticəyə əlavə deyil, yeni bütöv nüsxənin nəticəsidir. `m0-night`-ə yazılarkən yalnız yeni qəbul edilmiş nüsxə, `DAVAM.md` və yığılmış HTML istifadə ediləcək.
+
+## 29 dekabr 2026 · 04:20 Bakı · İstiqamət düzəlişinin qəbulu
+
+Son başlıqlar yenidən oxundu: `m0-game 5e58ba6fda36c14ef1772d32dd4cc2961c799469`, `m0-qa 0df73d46b76897d063c262d4f489da579b312aef`; `m0-world 1273b95577001eb07a50261e7d2e62e0321d40ea`, `m0-ai 9fba0cb1426a44a48e804eabb90c1b525f932408`, `main` və bu qolun əvvəlki başlığı dəyişməyib.
+
+Ani dönüşdə zərbə və buraxılmış ox istiqaməti düzəlişi, `game-facing.test.js` və QA təsdiqi daxil edildi. Təmiz nüsxədə `node check.js` və `node check.js --release` **436/436**, buraxılan **0**; ayrıca `qa-handoff.test.js` + `qa-ai-origin.test.js` **12/12** keçdi. Yeni HTML SHA-256 `984bc002ea8936023346a805148261415e541a523e813ceb6af07de59ef1a0df` oldu. Fiziki Windows/GPU və insan müşahidəsi hələ bu avtomatik qəbulun xaricindədir.
