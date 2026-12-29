@@ -145,7 +145,9 @@ func _ready() -> void:
 		else:
 			_ground_blades(part, heights)
 	_block(Vector3(0,-0.5,0), Vector3(30,1,38))
-	_block(Vector3(0,5.52,0), Vector3(3.2,3.04,2.0))
+	# Keep the flat backing above the 4.082 m crown. The curved stones
+	# below reach 4.16 m and fully overlap this backing at 4.12 m.
+	_block(Vector3(0,5.58,0), Vector3(3.2,2.92,2.0))
 	var bronze := StandardMaterial3D.new()
 	bronze.albedo_color = Color("eeb25a")
 	bronze.metallic = 0.43

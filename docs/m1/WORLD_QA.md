@@ -43,6 +43,16 @@ do
 done
 ```
 
-Təmiz layihədə 22 Godot sınaq dəsti 0 çıxış kodu ilə bitdi. AI dəsti ayrıca GodotPhysics3D və Jolt Physics-də hərəsində 76 yoxlama keçdi. Oyun üçün GodotPhysics3D seçilib. PCK ilə açılış, modellər, keçidlər, ox, tağ, kamera və AI ayrıca təkrarlandı. PCK SHA-256 dəyəri `41ff72da046feb2f633f359ba25eb4f95903aad3960e7638445f17d3f0c2b0cf` oldu.
+Təmiz layihədə 22 Godot sınaq dəsti 0 çıxış kodu ilə bitdi. AI dəsti ayrıca GodotPhysics3D və Jolt Physics-də hərəsində 76 yoxlama keçdi. Oyun üçün GodotPhysics3D seçilib. PCK ilə açılış, modellər, keçidlər, ox, tağ, kamera və AI ayrıca təkrarlandı. PCK SHA-256 dəyəri `2d6045ef798b0b30fc487866968f1447b83591ea8b3a7e0b5951a1ff6728f8a9` oldu.
 
-Görüntülər Linux, Mesa llvmpipe, GL Compatibility mühitində həmin PCK-dən alınıb. İdarəetmə hadisələrini sınaq skripti göndərib. 1080p kadrlar və 720p video səhnənin öz kamera və interfeysini göstərir. 24 kadr/s sabit yazı intervalıdır. Windows EXE-nin cihazda açılışı, RTX 3050 Ti-də FPS və VRAM, uzunmüddətli oyun və bədii qəbul ayrıca yoxlanmalıdır.
+## PM-in əlavə yoxlamaları
+
+[1e3126f2 nüsxəsinin](https://github.com/nhesen/azerbaycan-tarixi-oyunu/tree/1e3126f2423d3d384d16586ec94fffa2706b009d/prototype/m1/tests) üç sınağı dəyişdirilmədən son PCK üzərində işə salındı.
+
+- `pm_gate_test.gd` əvvəl mərkəzdə y=4,032 m nöqtəsində görünməz maneə tapdı. Üstdəki qutunun altı y=4,12 m-ə qaldırıldı. Tağın görünən hissəsi boyunca ±5 sm məsafədə 14 yeni şüa yoxlanır. PM nəticəsi 23/23 oldu.
+- `pm_route.gd` ilə atın sürəti 8,92 m/s-ə çatdı. Tağdan keçid, dayanma və düşmə uğurlu oldu.
+- `qa_hoof_stance.gd` ilə 120 Hz-də iki istiqamətdə ən az iki dayaq və ayaq başına ən az dörd qaldırma müşahidə edildi. Dayaq zamanı üçölçülü yerdəyişmənin yuxarı həddi 1,19 sm oldu. Bu sınağın ölçüsü düz səthdəki üfüqi sürüşmədən fərqlidir.
+
+Bu təhvildə `m1-integration` dəyişməyib. Həmin qolun `pm_models.gd` sınağı köhnə hissəli zireh, 25 sümüklü at və 20 addımlıq minmə vaxtına bağlıdır. Yeni skelet üçün `tests/actors.gd` və `tests/transitions.gd` istifadə edilir. PM-in `qa_daylight.gd` sınağı da onun ayrıca material skriptinə əsaslanır. Bunlara keçdi hökmü verilməyib. Ortaq qola götürüləndə PM-in köhnə geyim və at adapterləri ilə eyni vaxtda ikinci vizual sistem işlədilməməlidir.
+
+Görüntülər Linux, Mesa llvmpipe, GL Compatibility mühitində çəkilib. Videodan sonra yalnız tağdakı görünməz toqquşma sərhədi düzəldildi. Yeni PCK-də oyun hadisələrinin izi və 20 seçilmiş 1080p kadr əvvəlki çəkilişlə eyni oldu. İdarəetmə hadisələrini sınaq skripti göndərib. 1080p kadrlar və 720p video səhnənin öz kamera və interfeysini göstərir. 24 kadr/s sabit yazı intervalıdır. Windows EXE-nin cihazda açılışı, RTX 3050 Ti-də FPS və VRAM, uzunmüddətli oyun və bədii qəbul ayrıca yoxlanmalıdır.
