@@ -628,3 +628,13 @@
 **Qəbul.** Yeni mənfi sınaq vaxt fərqini göstərdi. Ardıcıl, eynianlı və ilk varisin sağ qaldığı üç hal, sonra icmal və nəzarət sınaqları 7/7 keçdi. Tək oyun qolu 374/374, inteqrasiya `node check.js` və `node check.js --release` hərəsi 573/573, buraxılan 0. Chromium 141-də 12 qrup və Dar döngə cütü keçdi. Son 5 ms ayrıca idarə olunan DOM sınağıdır. HTML SHA-256 `8edd13d75c617323b78bf5c7ce5fbe25a58b401c75e62acc4acbb197dd58184e`.
 
 **Növbəti iş.** Kiçik ekranda yekun düymələrini görünən sahəyə gətirmək. Sursat bitəndən sonra yaranan yeni atış xəbərini ayrıca yoxlamaq.
+
+## 29 dekabr · Nəticə ekranında təkrar döyüş və menyu
+
+**Baza.** Oyun `a69060e`, PM `dab058a`, QA `82e5b5e`, AI `9fba0cb`, WG `1273b95`. Fayllar `style.css`, `GAME.md`.
+
+**Qüsur və həll.** Yeddi hadisəli yekunda yoxlanan 92 ölçüdən 91-də təkrar və ya ssenari seçimi üçün səhifəni sürüşdürmək lazım gəlirdi. İndi qısa üfüqi ekranda hökm və düymələr solda, hadisələr və nəzarət göstəriciləri sağdadır. Şaquli ekranda bütün bölmələr bir sütunda qalır.
+
+**Sınaq.** Chromium 141-də 99 ekran ölçüsü üzrə başlanğıc, fasilə və nəticə yoxlandı. 297 vəziyyətdə əsas düymələrin kənara çıxması, üst-üstə düşməsi və üfüqi daşma qeydə alınmadı. 550×320 və 320×568 görüntüləri ayrıca nəzərdən keçirildi. Faktiki gedişlə 15/15 nəticə və yenidən başlatma sınağı keçdi. Tək oyun qolu 374/374, inteqrasiya `node check.js` və `node check.js --release` hərəsi 573/573, buraxılan 0. Əlavə 12 brauzer qrupu və Dar döngə cütü keçdi. HTML SHA-256 `10c63c6423083cca4619150dd611f49c720e947b25df0d9e223a8e15ae7c4c3c`.
+
+**Risk.** Fərqli şrift, miqyas və daha uzun mətnlər üçün sürüşdürmə imkanı qalıb. Növbədə sursatdan sonra atış qeydi və rəqəm panelindəki Enter düyməsi var.

@@ -225,3 +225,45 @@ h1{font:normal clamp(46px,5.6vw,92px)/1.13 Georgia,'Times New Roman',serif;lette
   #guide:not([hidden])~#buttons button{font-size:13px;min-width:0;padding:7px 10px;gap:8px}
   #guide:not([hidden])~#home{margin-top:0;padding:3px 0}
 }
+
+/* Keep the verdict, seven entries and replay controls together. */
+@media(max-height:740px){
+  .panel:has(#summary:not([hidden])){padding:9px 0}
+  .panel:has(#summary:not([hidden])) .seal svg{width:28px;height:31px}
+  .panel:has(#summary:not([hidden])) #topic{margin-top:7px}
+  .panel:has(#summary:not([hidden])) h1{font-size:42px;margin-bottom:5px}
+  .panel:has(#summary:not([hidden])) #brief{font-size:15px;line-height:1.35;margin-bottom:8px}
+  #summary{padding:8px 0}
+  #summary h2{font-size:14px;margin-bottom:4px}
+  #timeline{font-size:13px;line-height:1.5}
+  #totals{font-size:13px;margin-top:5px}
+  #records{margin-top:9px;padding-top:7px}
+  #records div{margin-top:4px}
+  #summary:not([hidden])~#buttons{margin-top:6px}
+  #summary:not([hidden])~#buttons #go{padding:8px 12px;font-size:15px;min-width:193px}
+  #summary:not([hidden])~#home{margin-top:3px}
+  #summary:not([hidden])~#foot{font-size:12px;margin-top:3px}
+}
+@media(min-width:550px) and (max-height:570px){
+  #cover:has(#summary:not([hidden])){background:#08181fe0}
+  .panel:has(#summary:not([hidden])){
+    display:grid;grid-template-columns: minmax(0,1fr) minmax(0,1.22fr);
+    column-gap:3vw;width:min(95vw,840px);margin:auto;
+  }
+  .panel:has(#summary:not([hidden]))>*{grid-column:1}
+  .panel:has(#summary:not([hidden])) #summary{
+    grid-column:2;grid-row:1/8;align-self:center;max-width:100%;
+    padding:0;border-top:0;border-left:1px solid var(--edge);padding-left:1.5vw
+  }
+  .panel:has(#summary:not([hidden])) .seal{gap:8px;font-size:10px}
+  .panel:has(#summary:not([hidden])) #brief{font-size:14px}
+  #summary:not([hidden])~#home{justify-self:start}
+}
+@media(max-width:649px) and (max-height:740px){
+  #timeline{font-size:12px;line-height:1.48}
+  #summary h2{font-size:13px}
+  #records small{font-size:11px}
+  #records div{font-size:12px}
+  #totals{font-size:12px}
+  #summary:not([hidden])~#foot{font-size:11px}
+}
