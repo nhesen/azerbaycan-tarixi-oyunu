@@ -1,8 +1,19 @@
 # Qala qapısı · QA qüsur dəftəri
 
-**29 dekabr 2026, 05:17 Bakı · QA təhvili bitdi, M0 qəbulu açıqdır.** Bu sənəd müstəqil yoxlamadır. Başlıqdakı vaxt son sübutun vaxtıdır. Sıra P0, P1, P2, P3-dür. P0 əsas qaydanı pozur, P1 prototipin qəbulunu saxlayır, P2 inkişaf zamanı düzəlir, P3 təkmilləşdirmədir. Tapıntılar aşağıdakı konkret versiyalara aiddir.
+**29 dekabr 2026, 05:20 Bakı · QA təhvili bitdi, M0 qəbulu açıqdır.** Bu sənəd müstəqil yoxlamadır. Başlıqdakı vaxt son sübutun vaxtıdır. Sıra P0, P1, P2, P3-dür. P0 əsas qaydanı pozur, P1 prototipin qəbulunu saxlayır, P2 inkişaf zamanı düzəlir, P3 təkmilləşdirmədir. Tapıntılar aşağıdakı konkret versiyalara aiddir.
 
-## Cari qəbul · 05:17 Bakı
+## Cari qəbul · 05:20 Bakı
+
+**Yeni faktiki dəyişikliklər — m0-game 2cb2aaf589aead2359d3c36e3635d8ca0f3b2936 və m0-night dab058ac26b9cb49c60877b90de00f259ecb3697.** m0-game Space və siçanın eyni yay gərməsində buraxılış sırasını sabitləşdirir, son siçan istiqamətini 20 ms addımına qədər qoruyur və xəritə, fasilə, keçid, fokus itkisi və ləğvdə köhnə nişanı silir. m0-night bu dəyişikliyi inteqrasiyaya daxil edir, əlavə kod dəyişmir, QA/DAVAM təhvil qeydi yenilənir.
+
+| Prioritet | Reproduksiya və nəticə | Qəbul şərti |
+|---|---|---|
+| P2 · QA-164 · GAME · bağlandı | Təmiz m0-game nüsxəsində əvvəl `node check.js --release` 349/349, sonra `node check.js` 349/349 keçdi. Mənbə yığımından sonra `node --test ui-tests.js` 79/79 və `node --test game-*.test.js` 150/150 keçdi. Yeni 24 istiqamət/sıra/variant ssenarisi və 5 ləğv-davam halı keçdi. `mouse.releaseAim??u.dir` qəsdən `u.dir` ilə əvəz edilən mənfi nüsxə 79 sınaqdan 2-ni uğursuz etdi, qaytarılmış kod 1. | Space və siçan bir gərmədə qarışıq buraxıldıqda nəticə buraxılış sırasından asılı olmamalı, seçilmiş son istiqamət saxlanmalı, keçid/fasilə/ləğv köhnə nişanı daşımamalıdır. Bu SHA-da ödənir. |
+| P2 · QA-165 · NIGHT · bağlandı | Təmiz m0-night nüsxəsində əvvəl `node check.js --release`, sonra `node check.js` 523/523 və 523/523 keçdi. HTML SHA-256 `6bc11136ed44566df7292d7deb6842327f42ab7b1cc8ef46b47d71640c00d9a9`. Ayrı QA reqressiyası `node --test qa-*.test.js` 129/129, oyun reqressiyası `node --test game-*.test.js` 127/127 keçdi. | İnteqrasiya qolu son yay mexanikasını itirmədən release/source yoxlamalarını sıfır buraxılanla keçməli, yığılmış HTML SHA-sı təhvil qeydindəki SHA ilə eyni olmalıdır. Bu SHA-da ödənir. |
+
+**Açıq hökmlər.** Yeni faktiki qüsur tapılmadı. QA-133-də B04 əsas pəncərəsi 447/500, QA-134-də B06 əsas pəncərəsi 63/150 olaraq açıq qalır. Real Windows, RTX 3050 Ti, tam 3D renderer və insan oynanışı hələ ölçülməyib. Bu sınaqlar onları keçirilmiş hesab etmir.
+
+## Əvvəlki qəbul · 05:17 Bakı
 
 **Yeni faktiki dəyişikliklər — m0-game 0bf92ccb3804012b802cbbfd4de1555e61eebd43 və m0-night 61b05fe34fdbc27f3a65e9a5a9c2476c5dba49d8.** m0-game-də dəstə seçiminin paneli ilə əmrin real alıcıları eyni `Battle.recipients` qaydasına keçirilib. Seçim artıq əmr yaratmır, Saxla/İrəli bölgüsü, itki sonrası saylar və `aria-pressed` vəziyyəti yenilənir. m0-night bu düzəlişi 521 sınaqlı inteqrasiyaya yığıb.
 
