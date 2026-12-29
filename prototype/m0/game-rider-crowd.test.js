@@ -82,3 +82,43 @@ test('Q1 · 10 sm həddinin iki tərəfində süvari və piyadaya eyni qayda tə
     else assert.ok(rider<.095);
   }
 });
+
+test('Q1 · iki dəstənin uzun sırasında aradakı təmaslar emal sırasından itmir',()=>{
+  for(const reverse of [false,true])for(const gate of [false,true])for(const dt of [.02,.01]){
+    const ids=['A01','B02','B04','A02','B03','A03','A04'];
+    const {s,row,edge}=queue(ids,gate,reverse);
+    for(let i=0;i<Math.round(1.2/dt);i++){
+      B.step(s,dt,{dy:1});
+      assert.ok(row.at(-1).y+row.at(-1).r<=edge+1e-8);
+      // A02 may fall to the second volley. Its last pose is not a body.
+      const live=row.filter(u=>u.hp);
+      for(let j=1;j<live.length;j++){
+        const a=live[j-1],b=live[j];
+        assert.ok(Math.hypot(a.x-b.x,a.y-b.y)>=b.r+a.r-.1-1e-8,a.id+' '+b.id+' · '+s.t);
+      }
+    }
+    assert.ok(row[0].hp>0 && row.at(-1).hp>0);
+    assert.ok(row[0].hp<row[0].maxHp && row[3].hp<row[3].maxHp);
+    const start=row[0].y;
+    B.step(s,.02,{dy:-1});
+    assert.ok(start-row[0].y>.11);
+  }
+});
+
+test('Q1 · sahibsiz at və divar önündə ağır basqıdan sonra 11 canlı döyüşçü',()=>{
+  for(const gate of [true,false])for(const reverse of [true,false]){
+    const ids=['A01','B01','A02','B04','B05','B03','A06','A05','A04','A03','B02'];
+    const {s,row}=queue(ids,gate,reverse);
+    s.bots=false;
+    for(let i=0;i<60;i++){
+      B.step(s,.02,{dy:1});
+      for(let j=1;j<row.length;j++){
+        const a=row[j-1],b=row[j];
+        assert.ok(a.hp && b.hp && b.y-a.y>=b.r+a.r-.1-1e-8,a.id+' '+b.id+' · '+s.t);
+      }
+    }
+    const start=row[0].y;
+    B.step(s,.02,{dy:-1});
+    assert.ok(start-row[0].y>.11);
+  }
+});

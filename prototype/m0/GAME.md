@@ -564,3 +564,13 @@
 **Sınaq.** Yeni DOM sınağında əvvəl şərqdən 35 zərər dəyirdi. Sonra 20 vəziyyətdə ön, arxa, xəritə, çevrilmə, uzun basma və ləğv keçdi. Chromium 141-də 1366×768 və 320×568 ölçülərinin hərəsində 30/64 → 64/64. İlkin döyüşdən müdaxiləsiz əlavə 8/8 hal hər iki ölçüdə keçdi. Yanlış istiqamət və müdafiəsiz nəzarətdə oxçu yenə ölür. Tək oyun qolu 363/363, inteqrasiya `node check.js` və `node check.js --release` hərəsi 562/562, buraxılan 0. 12 brauzer qrupu və Dar döngə cütü keçdi. HTML SHA-256 `77fe2b442a887bd46ec6d40ffa37f5f6a191baf48e32e578842add2bdb642a65`.
 
 **Qalan risk.** Yeddi nəfərlik uzun sırada təmasın emal sırası 10 sm həddinin davamlı aşılmasına səbəb ola bilir. QA-133/134 nəticəsini can, zərər və ya müşahidə müddətini dəyişməklə bağlamırıq.
+
+## 29 dekabr · Yeddi və on bir nəfərlik sıralar
+
+**Baza.** Oyun `e26c1f8`, PM `dab058a`, QA `a4f6dee`, AI `9fba0cb`, WG `1273b95`. Fayllar `battle.js`, `game-rider-crowd.test.js`, `GAME.md`.
+
+**Qüsur.** Qapıda A01, B02, B04, A02, B03, A03, A04 sırasında A02 və B03-ün dairələri 0,12 s-dən başlayaraq 55 addım 10 sm-dən artıq üst-üstə düşürdü. Səbəb əvvəlki keçiddə təmasın yalnız bir istiqamətdə yayılması idi. İndi ilk təkan verilmədən toxunan sıra tam müəyyənləşir. İlk 12 əlavə keçid yetməzsə ən çox 24 keçid yükü bərabər bölür. Sıxlıq bitən kimi hesab dayanır. Uzaq və ayrı qatda olan qruplar qoşulmur.
+
+**Sınaq.** Əvvəl 7 nəfərlik sıra, ilkin düzəlişdən sonra da 11 nəfərlik sıra həddi aşırdı. Sonra hər iki sınaq keçdi. Döyüşdə sıradan çıxmış A02-nin son koordinatı canlı bədən kimi sayılmır. 5–11 nəfərlik 2 100 quruluşda canlılar arasında 10 sm-dən çox örtüşmə müşahidə olunmadı. Bunlar ilkin toxunma hallarıdır, eyni nöqtədə yaradılmış bütün mümkün düzülüşləri əhatə etmir. `node check.js` tək qolda 365/365. İnteqrasiya və `--release` hərəsi 564/564, buraxılan 0. Chromium 141-də 12 qrup, Dar döngə cütü və `node game-cross-plan.test.js --dense` daxilində 5 324 gediş keçdi. HTML SHA-256 `3168f4717e62f747c4df94fd73c03e02d0e86055abfc266f0c12e7f2a3685bb4`.
+
+**Qalan risk.** Sağ müdafiədən əvvəl sol klik və iki düymənin birindən sonra siçanın hərəkəti ayrıca giriş qüsurudur. QA-133/134 açıqdır.

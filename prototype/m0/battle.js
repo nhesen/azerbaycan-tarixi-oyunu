@@ -528,7 +528,7 @@
     else if (dy && clear(0,dy)) u.y+=dy;
   }
 
-  function separate(s,alive,paths,active=null) {
+  function separate(s,alive,paths,active=null,even=false) {
     let pushed=false;
     for (let i=0;i<alive.length;i++) for(let j=i+1;j<alive.length;j++) {
       const u=alive[i], v=alive[j], d=distance(u,v);
@@ -540,7 +540,7 @@
       }
       pushed=true;
       const dx=d>EPS?(v.x-u.x)/d:1, dy=d>EPS?(v.y-u.y)/d:0;
-      const a=u.id===s.selected ? .18 : v.id===s.selected ? .82 : .5;
+      const a=even ? .5 : u.id===s.selected ? .18 : v.id===s.selected ? .82 : .5;
       move(s,u,-dx*overlap*a,-dy*overlap*a,null,paths[i]);
       move(s,v,dx*overlap*(1-a),dy*overlap*(1-a),null,paths[j]);
     }
@@ -559,6 +559,11 @@
         active??=new Set();
         active.add(u); active.add(v);
       }
+    }
+    // Include the whole touching line before applying any push. Iterating
+    // a Set also visits newly added neighbours, in either direction.
+    if (active) for (const u of active) for (const v of alive) {
+      if (u.layer===v.layer && !active.has(v) && distance(u,v)<=u.r+v.r+EPS) active.add(v);
     }
     return active;
   }
@@ -1000,10 +1005,13 @@
     if (separate(s,alive,paths)) {
       // Re-seed each pass. An unrelated crowd must not keep pushing a
       // settled line elsewhere, particularly on the edge of the court.
-      for (let pass=0;pass<12;pass++) {
+      // In a long blocked line, preserving the player's extra weight
+      // indefinitely compresses the last soldiers against the obstacle.
+      // Fall back to equal sharing only if the normal 12 passes failed.
+      for (let pass=0;pass<36;pass++) {
         const active=crowded(alive);
         if (!active) break;
-        separate(s,alive,paths,active);
+        separate(s,alive,paths,active,pass>=12);
       }
     }
     // Replay the first leg unless another body changed the preview.
