@@ -173,7 +173,10 @@
       clear(); snap=true; overview=false;
       swaps++; logNote('İdarə '+s.selected+' döyüşçüsünə keçdi');
       observe();
-      flash(s.selected===s.commanders.A?'Komandirə qayıtdın':'Oxçu · Yayı gər və burax');
+      // The notice outlives a quick shot. Only combatReadout knows when
+      // the next draw is available.
+      flash(s.selected===s.commanders.A?'Komandirə qayıtdın':
+        chosen().ammo?'İdarə oxçuya keçdi':'Ox qalmayıb · Yaxın döyüş');
     } else if(s.commanders.A===s.selected && s.selected==='A05'){
       flash('Komandir sənsən. Kamera yerində qalır.');
     } else flash('Oxçu sıradan çıxıb');

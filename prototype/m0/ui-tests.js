@@ -1083,3 +1083,37 @@ test('Nişan · atış və ləğv addımlararası kadrda əvvəlki hədəfi saxl
     assert.equal(u.ammo,action==='up'||action==='space'?7:8);
   }
 });
+
+test('Oxçuya keçid · atışdan sonra hazırlıq vaxtı ilə zidd göstəriş yoxdur',()=>{
+  const g=bowInput();g.s.bots=false;
+  const note=()=>g.el('notice').textContent;
+  assert.match(note(),/oxçu/i);
+  assert.match(g.el('tip').textContent,/Yayı gər/);
+  g.press('Space');g.tick(80);g.release('Space');g.tick(20);
+  assert.equal(g.bow.ammo,7);
+  assert.match(g.el('tip').textContent,/0,86 s/);
+  assert.doesNotMatch(note(),/gər|burax/i);
+  g.tap('Tab');assert.match(note(),/Komandir/);
+  g.tap('Tab');g.tick(20);
+  assert.match(note(),/oxçu/i);
+  assert.doesNotMatch(note(),/gər|burax/i);
+  g.tick(840);assert.match(g.el('tip').textContent,/Yayı gər/);
+  g.tap('Digit2');g.tap('KeyE');
+  assert.match(note(),/Piyadalar/);
+});
+
+test('Oxçuya keçid · son oxdan sonra xəbərdarlıq və yeni raund',()=>{
+  const g=bowInput();g.s.bots=false;g.bow.ammo=1;
+  g.send('pointerdown',1,0);g.tick(80);g.send('pointerup',0,0);g.tick(20);
+  assert.equal(g.bow.ammo,0);
+  g.tap('Tab');g.el('swap').onclick();g.tick(20);
+  assert.match(g.el('notice').textContent,/ox qalmayıb/i);
+  assert.doesNotMatch(g.el('notice').textContent,/gər|burax/i);
+  assert.match(g.el('tip').textContent,/Zərbə/);
+  g.tap('Escape');g.tap('Escape');g.tick(20);
+  assert.doesNotMatch(g.el('notice').textContent,/gər|burax/i);
+  g.tap('Escape');g.el('reset').onclick();g.tick(20);
+  g.tap('Tab');g.tick(20);
+  assert.match(g.el('stats').textContent,/8 ox/);
+  assert.doesNotMatch(g.el('notice').textContent,/qalmayıb/i);
+});

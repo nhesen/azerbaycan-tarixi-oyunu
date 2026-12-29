@@ -400,3 +400,9 @@
 **Sınaq.** Dörd kənar, süvari və piyada, sərbəst və bloklu hərəkət, 20/13/5/1 ms. 6 400 yaxınlaşmada erkən dayanma 6 400-dən 0-a endi. Sahədən çıxma, ilişmə və artıq sürət 0. Beş sınaq əvvəl 0/5, indi 5/5. Chromium 141-də dörd halın hamısı keçdi. Uzaq ox və qılınc dəymədi. Yaxın ox 0,1343360855 s-də 64, qılınc 0,04 s-də 39 zərər verdi.
 
 **Yığım.** Tək oyun qolu 295/295. İnteqrasiya ilə `node check.js` və `node check.js --release` 494/494, buraxılan 0. 12 brauzer qrupu və taktika cütü keçdi. Çəp gedişdə iki istiqamət eyni anda basılanda sərhəddə əlavə fərq tapıldı. Digər açıq məsələ ox qalmadığı halda Tab bildirişinin yay gərməyi məsləhət görməsidir.
+
+## 29 dekabr · Tab keçidi və son ox
+
+**Baza.** Oyun `5fc6ffd`, inteqrasiya `7da8624`, QA `3d01dfc`, AI `9fba0cb`, WG `1273b95`. Fayllar `app.js`, `ui-tests.js`, `GAME.md`. Oxçuya keçid göstərişi 1,8 saniyə ərzində ekranda qalırdı. İlk atışdan sonra yay hələ hazırlanarkən və hətta 8 ox tükənəndən sonra yayı gərməyi tövsiyə edirdi. Keçid indi idarənin kimə verildiyini bildirir. Ox bitibsə yaxın döyüşü göstərir. Gərmə təlimatı silahın cari vəziyyətindən asılıdır.
+
+**Sınaq.** Əvvəl DOM 0/2 və iki ölçüdə Chromium 0/2. Sonra DOM 2/2, həqiqi girişlə idarə olunan Chromium 141-də səkkiz ölçüdə 8/8. Oxları sərf etmə, qılınc, Tab, fasilə və yeni döyüşdə 8 ox yoxlandı. Əlavə 16/16 gedişdə sərkərdə və oxçu itkisi zamanı idarə düzgün dəyişdi. Tək oyun qolu 297/297. İnteqrasiya ilə `node check.js` və `node check.js --release` 496/496, buraxılan 0. Brauzerdə 12 ümumi qrup və taktika cütü keçdi. Açıq risk son atışdan sonra yaxın döyüşə qalan 0,86 saniyənin görünməməsidir.
