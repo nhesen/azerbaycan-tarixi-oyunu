@@ -1,8 +1,18 @@
 # Qala qapısı · QA qüsur dəftəri
 
-**29 dekabr 2026, 04:04 Bakı · QA təhvili bitdi, M0 qəbulu açıqdır.** Bu sənəd müstəqil yoxlamadır. Başlıqdakı vaxt son sübutun vaxtıdır. Sıra P0, P1, P2, P3-dür. P0 əsas qaydanı pozur, P1 prototipin qəbulunu saxlayır, P2 inkişaf zamanı düzəlir, P3 təkmilləşdirmədir. Tapıntılar aşağıdakı konkret versiyalara aiddir.
+**29 dekabr 2026, 04:06 Bakı · QA təhvili bitdi, M0 qəbulu açıqdır.** Bu sənəd müstəqil yoxlamadır. Başlıqdakı vaxt son sübutun vaxtıdır. Sıra P0, P1, P2, P3-dür. P0 əsas qaydanı pozur, P1 prototipin qəbulunu saxlayır, P2 inkişaf zamanı düzəlir, P3 təkmilləşdirmədir. Tapıntılar aşağıdakı konkret versiyalara aiddir.
 
-## Cari qəbul · 04:04 Bakı
+## Cari qəbul · 04:06 Bakı
+
+**Yeni faktiki dəyişiklik — m0-game 919782d3c259644b801a593c924239e1a29952d3.** Commit itkilərdən sonra idarə panelində artıq mümkün olmayan keçid və əmr göstərişlərini gizlədir. Təmiz m0-game nüsxəsində node check.js --release 231/231, node check.js 231/231 və node --test ui-tests.js 46/46 keçdi.
+
+| Prioritet | Reproduksiya və nəticə | Qəbul şərti |
+|---|---|---|
+| P1 · QA-145 · GAME · bağlandı | Bütün piyada və atlıların itirilməsi, oxçunun komandirə çevrilməsi və son oxçunun atışı yoxlandı. Ölü oxçuya keçid, itirilmiş süvariyə əmr tövsiyəsi göstərilmədi. Son oxçu bir ox atdı. swap məhdudiyyətini müvəqqəti çıxaran mənfi nəzarət ui-tests.js-də 1 uğursuzluq verdi. | Mümkün olmayan keçid və əmr düymələri deaktiv olmalı, son canlı oxçuya uyğun yay və əmr göstərişi qalmalı, real idarə əmri bir dəfə işləməlidir. Şərt bu SHA-da ödənir. |
+
+**Sınaq sərhədi.** DOM və Node testləri keçirilib. Real ekran oxunaqlılığı, fiziki klaviatura, Windows və RTX 3050 Ti performansı ölçülməyib.
+
+## Əvvəlki qəbul · 04:04 Bakı
 
 **Yeni faktiki dəyişiklik — m0-game fed348870acbafa5ed3852b8084ded6419260255.** Bu commit game-horse-sweep.test.js-ə sıx həndəsə sınağı əlavə edir və GAME.md-də təkrar qaydasını sənədləşdirir. Təmiz m0-game nüsxəsində node check.js --release 229/229, node check.js 229/229 və node --test game-horse-sweep.test.js --dense 7/7 keçdi.
 
