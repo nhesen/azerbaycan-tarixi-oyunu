@@ -1,8 +1,21 @@
 # Qala qapısı · QA qüsur dəftəri
 
-**29 dekabr 2026, 05:20 Bakı · QA təhvili bitdi, M0 qəbulu açıqdır.** Bu sənəd müstəqil yoxlamadır. Başlıqdakı vaxt son sübutun vaxtıdır. Sıra P0, P1, P2, P3-dür. P0 əsas qaydanı pozur, P1 prototipin qəbulunu saxlayır, P2 inkişaf zamanı düzəlir, P3 təkmilləşdirmədir. Tapıntılar aşağıdakı konkret versiyalara aiddir.
+**29 dekabr 2026, 05:22 Bakı · QA təhvili bitdi, M0 qəbulu açıqdır.** Bu sənəd müstəqil yoxlamadır. Başlıqdakı vaxt son sübutun vaxtıdır. Sıra P0, P1, P2, P3-dür. P0 əsas qaydanı pozur, P1 prototipin qəbulunu saxlayır, P2 inkişaf zamanı düzəlir, P3 təkmilləşdirmədir. Tapıntılar aşağıdakı konkret versiyalara aiddir.
 
-## Cari qəbul · 05:20 Bakı
+## Cari qəbul · 05:22 Bakı
+
+**Yeni faktiki dəyişikliklər — m0-game 77824fcfc00a98c0b07e13df8d25ca5d0c03d346 və 1c74e59c2e951a3368d9d5961df571aa98001c1e.** Birinci commit təkan zamanı bütün aralıq trayektoriyanı sahibsiz atın dairəsinə qarşı yoxlayır. İkinci commit iki kadr arasındakı qısa siçan klikinin dünya bucağını xəritə və ölçü dəyişikliyindən sonra da saxlayır.
+
+| Prioritet | Reproduksiya və nəticə | Qəbul şərti |
+|---|---|---|
+| P1 · QA-166 · GAME · bağlandı | Təmiz m0-game nüsxəsində `node check.js --release` 355/355 və `node check.js` 355/355 keçdi. `node --test game-horse-push.test.js game-horse-live-push.test.js` 2/2 keçdi. İkinci yol yoxlamasını qəsdən `true` edən mənfi nüsxə 2 sınaqdan 1-ni uğursuz etdi, qaytarılmış kod 1. | Təkanla birləşən addımın heç bir aralıq nöqtəsi sahibsiz atın dairəsini kəsməməli, həqiqi toxunma və atın düşməsi zamanı qanuni çıxış qorunmalıdır. Bu SHA-da həndəsə sınaqları ilə ödənir. |
+| P2 · QA-167 · GAME · bağlandı | Təmiz m0-game nüsxəsində `node check.js --release` və `node check.js` 356/356 keçdi. Mənbə yığımından sonra `node --test ui-tests.js` 80/80 keçdi. 19/20/21/40 ms gecikmə, xəritə, ölçü dəyişikliyi, fokus və keçid ssenariləri təkrarlandı. `aim:clickAim` yolunu çıxaran mənfi nüsxə 80 sınaqdan 1-ni uğursuz etdi, qaytarılmış kod 1. | İki kadr arasındakı qısa klik buraxılış anının dünya bucağını saxlamalı, xəritə/resize köhnə pikseli yeni görünüşdə yenidən şərh etməməli, növbəti klaviatura addımı köhnə nişanı daşımamalıdır. Bu SHA-da ödənir. |
+
+**İnteqrasiya vəziyyəti.** m0-night son yoxlanmış SHA `dab058ac26b9cb49c60877b90de00f259ecb3697` olaraq qalıb və bu iki son m0-game commitini hələ ehtiva etmir. Buna görə onlar üçün m0-night inteqrasiya nəticəsi iddia edilmir. Son m0-night sübutu QA-165-dəki 523/523-dür.
+
+**Açıq hökmlər.** Yeni faktiki qüsur tapılmadı. GAME.md-də qeyd olunan sıxlıq izolyasiyası PM açıq geriləməsi ayrıca saxlanılır. QA-133-də B04 əsas pəncərəsi 447/500, QA-134-də B06 əsas pəncərəsi 63/150 olaraq açıq qalır. Real Windows, RTX 3050 Ti, tam 3D renderer və insan oynanışı hələ ölçülməyib.
+
+## Əvvəlki qəbul · 05:20 Bakı
 
 **Yeni faktiki dəyişikliklər — m0-game 2cb2aaf589aead2359d3c36e3635d8ca0f3b2936 və m0-night dab058ac26b9cb49c60877b90de00f259ecb3697.** m0-game Space və siçanın eyni yay gərməsində buraxılış sırasını sabitləşdirir, son siçan istiqamətini 20 ms addımına qədər qoruyur və xəritə, fasilə, keçid, fokus itkisi və ləğvdə köhnə nişanı silir. m0-night bu dəyişikliyi inteqrasiyaya daxil edir, əlavə kod dəyişmir, QA/DAVAM təhvil qeydi yenilənir.
 
