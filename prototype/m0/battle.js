@@ -858,7 +858,8 @@
       const priorMounts=s.horses.length, controlled=s.selected;
       resolveBoundary(s,elapsed,last?{releases}:{},last);
       if (s.result || last) return;
-      if (s.selected!==controlled) {
+      const handoff=s.selected!==controlled;
+      if (handoff) {
         // A successor no longer follows the bot's pending guard or turn.
         const next=paths.find(p=>p.u.id===s.selected);
         if (next?.turn) {
@@ -866,11 +867,17 @@
           next.turn.dir=next.u.dir;
         }
       }
-      if (s.horses.length!==priorMounts || k===horizon) {
+      if (handoff || s.horses.length!==priorMounts || k===horizon) {
         // Each split consumes a stop, speed change or mounted loss. Recheck the
         // untravelled path without restarting attacks or spending cooldown.
         const remaining=[];
         for (const {u,endX,endY,stop=1,turn,pace,travel,slide} of paths) if (live(u)) {
+          // At the instant of succession the player takes over here. Keep
+          // recovery timing but retire the rest of the bot's walking plan.
+          if (handoff && u.id===s.selected) {
+            remaining.push({u,x:u.x,y:u.y,turn});
+            continue;
+          }
           const tail={u,x:u.x,y:u.y,turn,pace};
           remaining.push(tail);
           if (stop*travel<=k+EPS) {

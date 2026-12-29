@@ -444,3 +444,11 @@
 **Sınaq.** Birinci variant yalnız addımın sonunu görürdü. Ehtiyat süvari ilə gec əmrdə 4,0275980771–4,6312133431 arasındakı nəzarəti 0,5 s yazırdı. Hadisə vaxtı ilə düzgün nəticə 0,6 s-dir. 29,999 saniyə 30 kimi göstərilmir. Kiçik ekranda əvvəlki panelin sürüşmə mövqeyi nəticə başlığını gizlədirdi. İndi hər yeni panel yuxarıdan açılır. 1366×768-də 7 hadisə, hər iki müddət, təkrar və menyu tam görünür.
 
 **Yığım.** 4 yeni DOM sınağı keçdi. Chromium 141-də vəziyyətin müstəqil hadisə jurnalı ilə müqayisəsi, rəng, zolaqlar, sürüşdürmə, menyu, yeni döyüş və 3 ölçüdə 5 gediş 7/15-dən 15/15-ə yüksəldi. Tək oyun qolu 316/316. İnteqrasiya ilə `node check.js` və `node check.js --release` 515/515, buraxılan 0. 12 brauzer qrupu və taktika cütü keçdi. Varis 330-cu saniyədə meydanın sərhədində idarəyə keçəndə əvvəlki hərəkətinin qalan hissəsi hökmü dəyişə bilir. Bu, növbəti düzəlişdir.
+
+## 29 dekabr · R01 və R02 · Meydan kənarında idarənin varisə keçməsi
+
+**Baza.** Oyun `174d548`, inteqrasiya `7da8624`, QA `3d01dfc`, AI `9fba0cb`, WG `1273b95`. Fayllar `battle.js`, `game-zone-handoff.test.js`, `game-zone-exit.test.js`, `GAME.md`. B05-in oxu 330,000 saniyədə A01-i sıradan çıxarır. A02 bu anda meydanın x=5 m sərhədindədir. 20 ms addımda əvvəlki bot əmri onu 3,45 sm artıq yeridirdi. Rəqib 360-da qalib gəlirdi. 10 ms addımda şəxs x=5-də qalırdı və heç-heçə olurdu. İndi idarə keçən anda yalnız yeni idarə olunan döyüşçünün botdan qalan hərəkəti kəsilir. Silahın bərpası və qüvvədə olan dəstə əmri saxlanır.
+
+**Sınaq.** A01→A02 və A02→A03. Ox 9, 10 və 11 ms-də dəyir. İdarə 9 və 10 ms-də keçəndə varis meydanda qalır, 11 ms-də artıq çıxıb. Hər ssenaridə 20/13/10/5/1 ms ilə eyni hökm verilir. Yaralanma, başqa süvari itkisi, tərs sıra, düz və çəp dayanma, blok və son millisaniyədə meydandan çıxma ayrıca sınaqdan keçdi. 4 əsas və 10 əlavə sınaq, o cümlədən 225 çıxış müqayisəsi. Əlavə gedişləri sınaq sayına qatmadım.
+
+**Yığım.** Tək oyun qolu 330/330. İnteqrasiya ilə `node check.js` və `node check.js --release` 529/529, buraxılan 0. 5 324 taktiki gediş, 12 ümumi brauzer qrupu və taktika cütü keçdi. Növbəti risk əl ilə nişan alınmadıqda eyni məsafədəki iki hədəfdən hansının seçiləcəyinin siyahının sırasına bağlı olmasıdır.
