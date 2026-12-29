@@ -4,9 +4,11 @@
 
 ## Ortaq iş qaydası
 
+[Daimi GitHub qaydası](../../AGENTS.md) bütün mərhələlərə aiddir. Yeni işlər üçün ortaq qol `m1-integration`-dır. Yeni mərhələ, rol və ya düzəliş üçün qol açılmır. Aşağıdakı rol qolları ilk təhvillərin mənbələridir.
+
 Başlanğıc `m0-night@bd514e793b15d78234f1decb8568af940cd80fac`. `main`, `m0-*` və `prototype/m0/` toxunulmazdır. M0-ın testləri M1 üçün keçid sübutu sayılmır.
 
-| Qol | Sahə | Təhvil |
+| İlk təhvilin mənbə qolu | Sahə | Təhvil |
 | --- | --- | --- |
 | m1-game | `prototype/m1/project.godot`, oyun səhnələri, idarəetmə, kamera, döyüş | `docs/m1/INTEGRATION.md` içində giriş səhnəsi, qoşulma nöqtələri, düymələr və sınaq əmri |
 | m1-world | `prototype/m1/assets/`, `prototype/m1/world/` | At, süvari, qapı, işıq və materiallar, model mənbələri və lisenziya qeydi |
@@ -14,7 +16,7 @@ Başlanğıc `m0-night@bd514e793b15d78234f1decb8568af940cd80fac`. `main`, `m0-*`
 | m1-qa | `prototype/m1/tests/`, `docs/m1/qa/` | Yoxlanılmış SHA, təkrar addımları, oyun kadrı və nəticə |
 | m1-integration | `docs/m1/TEAM.md`, `tools/m1/` və qəbul edilmiş birləşmələr | Mənbə SHA-ları, sınaq nəticəsi, açıq risklər, istifadəçiyə təqdim edilən kadrlar |
 
-Hər rol öz qoluna yazır. Bu sənədi `m1-integration` üzərindən oxumaq kifayətdir. Qolu yenidən yaratmayın. Hər təhvil üçün real fayl yollarını, işləyən əmri və ən böyük məlum qüsuru göstərin. İş bitdikdə dayanın. Başqa qoldan asılılıq varsa onu bir dəfə qeyd edin. Ödəniş, yerləşdirmə və avtomatik sorğulama yoxdur.
+Mövcud təhvil qəbul edilənədək həmin iş öz qolunda qalır. PM yoxlanmış dəyişiklikləri `m1-integration` qoluna götürür. Sonrakı işlərdə rollar ortaq qolda öz fayllarını dəyişir. Paralel dəyişiklik varsa, son SHA ilə tutuşdurub sınağı yeniləyin. Hər təhvil üçün real fayl yollarını, işləyən əmri və ən böyük məlum qüsuru göstərin. İş bitdikdə dayanın. Başqa qoldan asılılıq varsa onu bir dəfə qeyd edin. Ödəniş, yerləşdirmə və avtomatik sorğulama yoxdur.
 
 ## Godot və Blender
 
