@@ -528,12 +528,16 @@
     else if (dy && clear(0,dy)) u.y+=dy;
   }
 
-  function separate(s,alive,paths) {
+  function separate(s,alive,paths,active=null) {
     let pushed=false;
     for (let i=0;i<alive.length;i++) for(let j=i+1;j<alive.length;j++) {
       const u=alive[i], v=alive[j], d=distance(u,v);
       const overlap=u.r+v.r-d;
       if (overlap<=0 || u.layer!==v.layer) continue;
+      if (active) {
+        if (!active.has(u) && !active.has(v)) continue;
+        active.add(u); active.add(v);
+      }
       pushed=true;
       const dx=d>EPS?(v.x-u.x)/d:1, dy=d>EPS?(v.y-u.y)/d:0;
       const a=u.id===s.selected ? .18 : v.id===s.selected ? .82 : .5;
@@ -546,15 +550,17 @@
   // A push can squeeze a third body against an obstacle. Measure the
   // remaining overlap after the full pass, not an intermediate contact.
   function crowded(alive) {
+    let active=null;
     for (let i=0;i<alive.length;i++) {
       const u=alive[i];
-      if (u.mounted) continue;
       for (let j=i+1;j<alive.length;j++) {
         const v=alive[j];
-        if (!v.mounted && u.layer===v.layer && distance(u,v)<u.r+v.r-.1) return true;
+        if (u.layer!==v.layer || distance(u,v)>=u.r+v.r-.1) continue;
+        active??=new Set();
+        active.add(u); active.add(v);
       }
     }
-    return false;
+    return active;
   }
 
   function nearest(s,u,range,eligible=null) {
@@ -992,8 +998,13 @@
     for(let i=0;i<alive.length;i++) drive(s,alive[i],dt,intents[i],alive[i].id===s.selected,releases,swings,paths[i]);
     separate(s,alive,paths);
     if (separate(s,alive,paths)) {
-      // Bound the extra work even when nobody can move any farther.
-      for (let pass=0;pass<12 && crowded(alive);pass++) separate(s,alive,paths);
+      // Re-seed each pass. An unrelated crowd must not keep pushing a
+      // settled line elsewhere, particularly on the edge of the court.
+      for (let pass=0;pass<12;pass++) {
+        const active=crowded(alive);
+        if (!active) break;
+        separate(s,alive,paths,active);
+      }
     }
     // Replay the first leg unless another body changed the preview.
     for (const p of paths) if (p.slide) {

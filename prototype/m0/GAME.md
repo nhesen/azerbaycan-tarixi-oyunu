@@ -534,3 +534,13 @@
 **Sınaq.** Yeni DOM sınağı əvvəl 20 ms-də uğursuz oldu, düzəlişlə 19/20/21/40 ms və üç görünüşdə keçdi. Chromium 141-də 1366 enində 20/24 → 24/24. 1366 və 320 enlərinin hər birində 24 görünüş, 43 buraxılış, 24 fokus və keçid sınağı keçdi. `node check.js` tək qolda 356/356, inteqrasiya və `--release` hərəsi 555/555, buraxılan 0. 12 brauzer qrupu və Dar döngə cütü keçdi. HTML SHA-256 `4655b3d621de4e83420f6f488465ff2965abaa4eb5c89bc27782029b49641347`.
 
 **Qalan risk.** Sıxlıq izolyasiyası hələ açıqdır. Space olmadan qısa kliklə tək ox və ya qılınc zərbəsi zamanı xəritənin açılması ayrıca təkrarlandı.
+
+## 29 dekabr · Sıxlıq təsirini təmasda olan döyüşçülərlə məhdudlaşdırma
+
+**Baza.** Oyun `1c74e59`, PM `dab058a`, QA `119ae24`, AI `9fba0cb`, WG `1273b95`. Fayllar `battle.js`, `game-crowd-isolation.test.js`, `game-rider-crowd.test.js`, `GAME.md`.
+
+**Geriləmə.** `7ea5149` versiyasında gizli, uzaqdakı sahibsiz atı 1 sm tərpətmək 359,98 s-də görünən vəziyyət eyni olsa da son addımın hökmünü dəyişirdi. Əlavə ayırma bütün xəritəyə tətbiq edilirdi. İndi hər əlavə keçid yalnız həddən çox sıxlaşan cütlərdən başlayır və təmas vasitəsilə yayılır. Hər keçidin əvvəlində siyahı yenidən hesablanır. Süvari və piyada eyni qaydaya tabedir.
+
+**Sınaq.** Əvvəl yeni 5 sınaqdan yalnız ayrı qat keçirdi. Sonra 5/5, yaxın sınaqlarla birgə 11/11. Eyni görünüş, kəşf, vaxt, koordinat və nəticə iki sıra və meydan sərhədinin hər iki tərəfində yoxlandı. 640 düzülüşdə maksimum örtüşmə 9,9997 sm oldu. Chromium 141-də 16 sınaqda 1,2 s basqının sonunda 29,95 sm örtüşmə 9,58 sm-ə endi. Hücum zərəri və geri addım qorundu. 60 standart gedişin 126 323 addımında əvvəlki normal oyunla müqayisədə fərq tapılmadı. QA-133/134 altı gedişin 13 805 nümunəsi də eynidir. Onların açıq hökmü dəyişmir.
+
+**Qəbul.** `node check.js` tək qolda 361/361, inteqrasiya və `--release` hər biri 560/560, buraxılan 0. 12 brauzer qrupu, Dar döngə cütü və `node game-cross-plan.test.js --dense` daxilində 5 324 gediş keçdi. HTML SHA-256 `b7fa0157a2839103d0e11426b9dde97d465315db58f1f1b779cb1fbc341d14b4`. Uzaq təsirin məlum geriləməsi düzəldi. Süni olaraq bir nöqtədə yaradılan beşdən çox döyüşçü üçün tam ayrılma təmin edilmir. Növbəti iş qısa sol klikdə silah istiqamətidir.
