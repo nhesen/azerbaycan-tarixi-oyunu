@@ -658,3 +658,18 @@
 **Sınaq.** Chromium 141-də real vaxtla 550×320 ölçüdə əsas Enter 2/2, rəqəm paneli 0/2 → 2/2. DOM-da fokus, təkrar, fasilə, oyun və yekunda yenidən başlama sınaqları keçdi. Tək oyun qolu 376/376, inteqrasiya `node check.js` və `node check.js --release` hərəsi 575/575, buraxılan 0. 12 brauzer qrupu və Dar döngə cütü keçdi. HTML SHA-256 `16e4c735328f0d46d0ddc375297fb7fe65816b5ff4cce80d2e14eb1bece5d2f1`.
 
 **Açıq məsələ.** QA-133/134 əsas pəncərələrində canlı addımla meydanda olma müddətini ayırmaq və təmasın vaxtını birbaşa oxun yoluna görə tutuşdurmaq.
+
+## 29 dekabr · QA-133/134 üçün canlı addım və təmas sübutu
+
+**Baza.** Oyun `ceede1b`, PM `dab058a`, QA `c0389e5`, AI `9fba0cb`, WG `1273b95`. Fayllar `game-mount-evidence.test.js`, `GAME.md`. Təkrar üçün `node --test game-mount-evidence.test.js`. Döyüşə yalnız üç oyunçu əmri verilir. Sınaq 20 ms intervalın hər iki ucunda döyüşçü sağ olduqda canlı addım sayır. Hərəkət, postda dayanma, meydanda olma və itki vaxtı ayrıdır. Bu altı sınaq iki mövcud komanda siyasətinin nəticəsini sənədləşdirir. QA-nın açıq hökmünü bağlamır.
+
+| Döyüş | Dəqiq müşahidə |
+|---|---|
+| Klassik · B04 | 4,24 / 5,90 / 22,56 s. İki atın yanından 14,98–24,98 s aralığında 500 canlı addım, 81 hərəkət, 5,589 m yol, 1 dönüş, 447 addım meydanda. Giriş 16,0459676275 s, növbəti 16,06–26,06 s-də 500/500 meydanda. İtki 27,0965089366 s-də A05 oxundandır. İlkin 40–50 s-də canlı müşahidə 0-dır. |
+| Dar döngə · B06 | 3,20 / 4,38 / 27,24 s. İlk üç zərər 39, 29, 39 və qalan can 5. Son inteqrasiyada 34,10 s-də İrəli, 35 s-də Saxla. 34,20–37,20 s üçün 76/150 canlı, 40 hərəkət, 70 meydanda, 0 kəskin dönüş. A05-in oxu 35,10 s-də qapıdan açıq xəttə çıxır. Mərkəz məsafəsindən radiuslar çıxıldıqdan sonra 25,2 m/s ilə hesablanan təmas 35,7251778321 s, oyun hadisəsi ilə eynidir. |
+| Ayrı pəncərələr | 32,70–35,70 s-də 150/150 canlı, 69 meydanda. 32,80–35,80 s-də 146/150 canlı. QA-nın əvvəlki 63/150 qeydi bu son yığımın ilkin 34,20–37,20 s ölçüsü ilə əvəz olunmayıb. Tək oyun qolunun köhnə komandiri Saxla verir, 87/150 canlı, meydanda 0, itki 35,9413464781 s. |
+| ±60 ms | B04 hər iki halda 447/500 meydanda. B06 erkən əmrdə 150/150 meydanda, 12 hərəkət varis olduqdan sonradır. Gec əmrdə 10,94 s-də itki, əsas pəncərədə canlı 0. |
+
+**Mənfi nəzarət.** Əvvəlki iki yerli variant 2/6 və 1/6. Hərəkətsizlik və yerində titrəmə aşkarlandı. Müşahidə nüsxəsində 17,7 m yol və 149 dönüş, həmçinin tam dayanma ayrıca rədd olunur. Hazırkı iki komandirdə hərəsi 6/6. Chromium 141-də altı real əmr gedişi eyni rəqəmləri verdi. Tək oyun qolu 382/382. İnteqrasiya `node check.js` və `node check.js --release` hərəsi 581/581, buraxılan 0. 12 brauzer qrupu və Dar döngə cütü keçdi. HTML dəyişməyib, SHA-256 `16e4c735328f0d46d0ddc375297fb7fe65816b5ff4cce80d2e14eb1bece5d2f1`.
+
+**Açıq.** QA ilkin pəncərələri və qanuni döyüş itkisini ayrıca qiymətləndirməlidir. Can, zərər, sürət, AI, əmr vaxtı dəyişməyib. PM inteqrasiyası son oyun qolundan geri qalır. Növbəti risk qısa ekranda uzun yekun sətirləri və şrift miqyasıdır.
