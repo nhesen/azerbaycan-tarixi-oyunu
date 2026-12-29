@@ -207,3 +207,7 @@ Son başlıqlar yenidən oxundu: `m0-game 48c39bab0242d4d5a8fe5aac86c64cfa07b3ef
 ## 29 dekabr 2026 · 05:00 Bakı · Taktiki göstərişin dəqiqləşdirilməsi
 
 `m0-game 551fd1c0ec983de3b004c1e356fd81f6efb400cc` atış mümkün olmayanda köhnə xəbərdarlığı taktiki göstərişlə əvəz edir; `GAME.md`, `app.js` və `ui-tests.js` qəbul edildi. `node check.js --release` nəticəsi **521/521**, buraxılan **0**; HTML SHA-256 `d3e51293242ac72fb7bdabfa102604573b064efe143349d727066c280c3305b4`.
+
+## 29 dekabr 2026 · 05:00 Bakı · Dəstə əmrlərinin bölgüsü
+
+`m0-game 0bf92ccb3804012b802cbbfd4de1555e61eebd43` dəstə seçiləndə saxla/irəli əmrlərinin bölgüsünü paneldə göstərir; `GAME.md`, `app.js`, `battle.js` və `ui-tests.js` qəbul edildi. Təmiz `node check.js --release` nəticəsi **523/523**, buraxılan **0**; HTML SHA-256 `6bc11136ed44566df7292d7deb6842327f42ab7b1cc8ef46b47d71640c00d9a9`.

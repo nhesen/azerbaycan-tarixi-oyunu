@@ -1337,3 +1337,47 @@ test('Müşahidə · gizlindəki rəqib itkisi əvvəlki xəbərdarlığı dəyi
   assert.equal(el('clue').textContent,before);
   assert.equal(el('enemy').textContent,'0');
 });
+
+test('Dəstə seçimi · klik və rəqəm əmrlərin bölgüsünü göstərir, yeni əmr vermir',()=>{
+  const g=host(),{el,tap,tick,s}=g;
+  el('go').onclick();s.bots=false;
+  const teams=g.document.querySelectorAll('[data-group]');
+  const orders=g.document.querySelectorAll('[data-order]');
+  const note=()=>el('notice').textContent;
+  const count=()=>s.events.filter(e=>e.type==='order').length;
+  tap('Digit2');assert.equal(note(),'Piyadalar · Saxla 3 · İrəli 0');
+  assert.equal(count(),0);tap('KeyE');assert.equal(count(),1);
+  assert.equal(note(),'Piyadalar · İrəlilə');
+  teams[0].onclick();tick(0);
+  assert.equal(note(),'Hamı · Saxla 2 · İrəli 3');
+  assert.ok(teams.every((b,i)=>b['aria-pressed']===String(i===0)));
+  assert.ok(orders.every(b=>b['aria-pressed']==='false'));
+  assert.equal(count(),1);
+  s.units.find(u=>u.id==='A04').hp=0;tick(20);
+  assert.equal(note(),'Hamı · Saxla 2 · İrəli 2');
+  assert.equal(count(),1);
+  tap('Digit3');orders[1].onclick();tick(20);
+  assert.equal(note(),'Süvari · İrəlilə');
+  assert.equal(orders[1]['aria-pressed'],'true');
+  tap('Tab');tap('Digit1');assert.equal(note(),'Hamı · Saxla 1 · İrəli 3');
+  assert.equal(count(),2);
+  tick(900);tick(900);assert.equal(el('notice').style.opacity,0);
+});
+
+test('Dəstə seçimi · varis, boş dəstə, son döyüşçü və yenidən başlama',()=>{
+  const g=host(),{el,tap,tick,s}=g;
+  el('go').onclick();s.bots=false;
+  const note=()=>el('notice').textContent;
+  const lose=n=>{s.units.find(u=>u.id==='A0'+n).hp=0;tick(20);};
+  tap('Digit2');lose(1);
+  assert.match(note(),/Yeni komandir · A02/);
+  tap('Digit2');assert.equal(note(),'Piyadalar · Saxla 2 · İrəli 0');
+  tap('Digit3');lose(6);assert.match(note(),/Süvari · Əmr alan yoxdur/);
+  assert.equal(el('orderReason').hidden,false);
+  lose(3);lose(4);lose(5);tap('Digit1');
+  assert.equal(note(),'Hamı · Əmr alan yoxdur');
+  assert.equal(el('orderReason').textContent,'Əmr alan qalmayıb');
+  tap('Escape');el('reset').onclick();tick(20);
+  assert.doesNotMatch(note(),/Əmr alan yoxdur/);
+  tap('Digit1');assert.equal(note(),'Hamı · Saxla 5 · İrəli 0');
+});
