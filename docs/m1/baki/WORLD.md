@@ -63,3 +63,13 @@ godot --headless --path . --fixed-fps 60 --script res://world/check_approach.gd
 godot --path . --resolution 1920x1080 --fixed-fps 60 --script res://world/check_entry.gd -- /tmp/main_frames
 godot --path . --resolution 1920x1080 --fixed-fps 60 --script res://world/view_terraces.gd -- /tmp/old_town clean
 ```
+
+M2 | World | MANEƏ | giriş `5265ead874f79d4f50679c89aea3055591c02bfb` | şəhər, yol və giriş hazırdır. Tağdan dərhal sonra atdan enəndə kamera süvarini kəsir | [altı kadr](../../../prototype/m1/world/proof/dismount.jpg) | Game kamerası düzəldiləndən sonra eyni gedişi təkrarla. Ortaq M2 bağlanmayıb.
+
+## Enmənin təkrarı
+
+`prototype/m1` daxilində `godot --path . --resolution 1920x1080 --fixed-fps 60 --script res://world/check_entry.gd -- /tmp/exit exit` işlət. Sətirlər soldan sağa 271, 273, 281, 292, 309 və 319-cu addımları göstərir. 251-ci addımda hərəkət buraxılır. 272-ci addımda F basılır. Sınaq fizika siqnalında ölçür, görüntü həmin addımın çəkilişindən sonra yazılır.
+
+- İdarə olunan bədənin baxış dayağına qədər kamera məsafəsi 272–273 arasında 5,307 m-dən 0,989 m-ə düşür. Həmin istiqamətdə Game-in kamera forması ilə ayrıca oxuma sınağında ilk təmas `Guard` oldu. Girişin həndəsəsini və toqquşma qatlarını dəyişmədik.
+- Canlı kameranın baxış həcmində `Head_helm` sümüyünün mərkəzi 272–320 arası 49 ölçüdən 16-da kənarda qaldı. Bu ölçü dəbilqənin görünən sahəsini tam təsvir etmir. Kadrları da yoxla. 281-ci addımda ekranın sağ yuxarısını çəkmə tutur, enmə tam oxunmur.
+- Eyni say həm başsız, həm qrafik təkrarda alındı. `Entry failures 0` hərəkət, nəticə, bərpa və ölçmənin baş tutmasına aiddir. Kadr qüsurunu `Dismount head outside frustum 16/49` ayrıca göstərir. `check_baki`, `check_entry`, `view_terraces` keçdi. Game düzəlişindən sonra kamera daşdan və qarovulçudan keçmədən süvarini göstərməli, `qa_camera_guard` və `camera_clearance` də keçməlidir. M3-ə keçid bu nəticədən asılıdır.

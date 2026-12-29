@@ -7,6 +7,9 @@ var failures := 0
 var target := ""
 var clean := false
 var capture := ""
+var exit_frames := false
+var helmet_outside := 0
+var exit_samples := 0
 var departed := false
 var seen_contact := false
 
@@ -44,6 +47,8 @@ func turn(yaw: float, pitch: float) -> void:
 	Input.flush_buffered_events()
 
 func snap(label: String) -> void:
+	if exit_frames and not label.begins_with("Exit_"):
+		return
 	if not target.is_empty():
 		capture = label
 		scene.hud.visible = not clean
@@ -77,11 +82,31 @@ func check_visuals() -> void:
 		require(actor.complete() and not actor.rig.is_visible_in_tree(), "actor fallback")
 	require(scene.parked.steed.is_visible_in_tree() != scene.own.steed.is_visible_in_tree(), "one horse")
 
+# This diagnostic measures framing, separately from gameplay assertions.
+# Head_helm is the bone origin, not an estimate of the whole helmet silhouette.
+func observe_exit(tick: int) -> void:
+	var cam: Camera3D = scene.camera
+	var human: Skeleton3D = scene.own.human.skeleton
+	var idx := human.find_bone("Head_helm")
+	if idx < 0:
+		return
+	var point := human.global_transform * human.get_bone_global_pose(idx).origin
+	var inside := cam.is_position_in_frustum(point)
+	exit_samples += 1
+	if not inside:
+		helmet_outside += 1
+	if tick in [272,273,281,292,309,320]:
+		print("Dismount ", tick, " pivot distance ", cam.global_position.distance_to(scene.hero.pivot()),
+				" head in frustum ", inside, " boarding ", scene.own.boarding)
+	if exit_frames and tick in [273,281,292,309,319]:
+		snap("Exit_%03d" % tick)
+
 func _run() -> void:
 	var args := OS.get_cmdline_user_args()
 	if args.size():
 		target = args[0]
 		clean = args.has("clean")
+		exit_frames = args.has("exit")
 		DirAccess.make_dir_recursive_absolute(target)
 		RenderingServer.render_loop_enabled = false
 		RenderingServer.frame_post_draw.connect(save_frame)
@@ -127,6 +152,10 @@ func _run() -> void:
 				check_visuals()
 				require(not scene.hero.mounted and scene.parked.is_visible_in_tree(),"dismount")
 				cut(true)
+		if tick == 271 and exit_frames:
+			snap("Exit_271")
+		if tick >= 272 and tick <= 320:
+			observe_exit(tick)
 		if not departed and scene.hero.position.z < -1.05:
 			departed = true
 			key(KEY_W,false)
@@ -157,5 +186,7 @@ func _run() -> void:
 		scene = current_scene
 		require(scene.get_instance_id()!=id and scene.duel.ammo==8 and scene.state==scene.State.INTRO, "restart")
 		check_visuals()
+	print("Dismount head outside frustum ", helmet_outside, "/", exit_samples)
+	require(exit_samples == 49, "complete dismount observation")
 	print("Entry failures ",failures)
 	quit(1 if failures else 0)
