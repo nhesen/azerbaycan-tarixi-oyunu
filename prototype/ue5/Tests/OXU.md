@@ -25,9 +25,10 @@ Yerli UE 5.8 mühitində Baslat.cmd --smoke və ya bash Baslat.command --smoke s
 
 | Əmr | Nəticə | Sərhəd |
 |---|---:|---|
-| python3 -B Tests/Packs.py | 17/17 | Süni hissələr, ötürmənin bərpası, arxiv və SHA-256 xətaları |
+| python3 -B Tests/Preflight.py | 6/6 | Yerli blok, tekstura və şablon xətaları, köçürmədən öncə dayanma, süni şəhər və mənbə ilə birləşmə |
+| python3 -B Tests/Packs.py | 18/18 | Süni hissələr, ötürmənin bərpası, arxiv və SHA-256 xətaları |
 | python3 -B Tests/Readiness.py | 33/33 | Süni küçə qrafı, beş girişin radiusu, metro, avtobus və əlavə məlumatlar |
-| python3 -B Tests/Installed.py /yol/baku-drive | 10/10 | 171 mənbə, süni səhnə və UE şablonları ilə yerli hazırlıq |
+| python3 -B Tests/Installed.py /yol/baku-drive | 10/10 (əvvəlki nüsxə) | 171 mənbə, süni səhnə və UE şablonları ilə yerli hazırlıq |
 | python3 -B Tests/CityRun.py --test | 325/325 | Beş girişin süni jurnalları, yanlış mövqe, hadisə sırası, qayıdış və nəqliyyat |
 | python3 -B Tests/AtlasBrowser.py | keçdi | Chromium-da 5 məkan, axtarış, ölçü, sürüşdürmə, böyütmə, telefon ölçüsü və oflayn rejim |
 | python3 -B Tests/City3D.py | keçdi | WebGL 2, 5 giriş, piyada, sahil, divarlar, su, baxış hündürlüyü, İstiqlaliyyət, plana qayıdış və WebGL olmayanda xəritə |

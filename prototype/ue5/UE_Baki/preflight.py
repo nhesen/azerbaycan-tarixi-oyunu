@@ -1,0 +1,91 @@
+"""Read-only checks before the optional city transfer. No Unreal or HTTP imports."""
+import hashlib
+import json
+import re
+
+from connected import templates, valid_package
+
+
+def _file(path, magic=None):
+    if path.is_symlink() or not path.is_file():
+        raise FileNotFoundError(str(path))
+    with path.open('rb') as stream:
+        header = stream.read(64)
+    if (not header or header.startswith(b'version https://git-lfs.github.com/spec/')
+            or (magic is not None and not header.startswith(magic))):
+        raise ValueError('Natamam yerli fayl: ' + str(path))
+    return path
+
+
+def _worlds(folder):
+    # Runtime regenerates the environments. An already restored local .qgm
+    # must not conceal a missing or damaged compressed block in the source.
+    index = _file(folder / 'index.json')
+    data = json.loads(index.read_text(encoding='ascii'))
+    if not isinstance(data, dict) or set(data) != {'yard', 'lane', 'quarter'}:
+        raise ValueError(str(index))
+    total = 0
+    for name, entry in data.items():
+        if (not isinstance(entry, dict) or type(entry.get('bytes')) is not int
+                or not 0 < entry['bytes'] <= 180000000
+                or not re.fullmatch('[0-9a-f]{64}', str(entry.get('sha256')))
+                or not isinstance(entry.get('blocks'), list) or not entry['blocks']):
+            raise ValueError(f'{index} — {name}')
+        for i, expected in enumerate(entry['blocks']):
+            block = _file(folder / f'{name}.{i:03d}')
+            if block.stat().st_size > 3000000 or hashlib.sha256(block.read_bytes()).hexdigest() != expected:
+                raise ValueError('Səhnə hissəsi zədələnib: ' + str(block))
+            total += 1
+    return total
+
+
+def _textures(folder):
+    index = _file(folder / 'materials.json')
+    rows = json.loads(index.read_text(encoding='utf-8-sig'))
+    if not isinstance(rows, list) or not rows:
+        raise ValueError(str(index))
+    names = {'white.png', 'flat.png', 'orm.png'}
+    for i, row in enumerate(rows):
+        if not isinstance(row, dict):
+            raise ValueError(f'{index} — {i}')
+        for slot in ('base', 'normal', 'orm'):
+            name = row.get(slot)
+            if name == '':
+                continue
+            if not isinstance(name, str) or not re.fullmatch(r'[a-zA-Z0-9_]+\.(png|jpe?g)', name, re.I):
+                raise ValueError(f'{index} — {i} {slot}')
+            names.add(name)
+        for factor in ('r', 'm'):
+            value = row.get(factor)
+            if type(value) not in (int, float) or not 0 <= value <= 1:
+                raise ValueError(f'{index} — {i} {factor}')
+    for name in sorted(names):
+        _file(folder / name, b'\x89PNG\r\n\x1a\n' if name.lower().endswith('.png') else b'\xff\xd8\xff')
+    return len(names)
+
+
+def project_inputs(project):
+    for name in ('Tools/Prepare.py', 'Tools/Scenes.py', 'Atlas/Baki.html', 'Atlas/Data.js',
+                 'Atlas/Landmarks.js', 'Atlas/Relief.js', 'Atlas/Trees.js', 'Atlas/City3D.js',
+                 'Source/QalaQapisi/QalaPlay.cpp', 'Source/QalaQapisiEditor.Target.cs',
+                 'Source/QalaQapisi/QalaQapisi.Build.cs', 'Config/DefaultGame.ini',
+                 'Baslat.cmd', 'Baslat.command', 'Baslat-Brauzer.cmd'):
+        _file(project / name)
+    cfg = json.loads(_file(project / 'QalaQapisi.uproject').read_text(encoding='utf-8-sig'))
+    if not isinstance(cfg, dict) or cfg.get('EngineAssociation') != '5.8':
+        raise ValueError('QalaQapisi.uproject — UE 5.8')
+    for actor in ('enemy', 'horse', 'rider'):
+        for suffix, magic in (('.qgm', b'QGM1'), ('.anim', b'QAN1')):
+            _file(project / 'Content/Scene' / (actor + suffix), magic)
+    return _worlds(project / 'Tools/Worlds'), _textures(project / 'Tools/SourceArt')
+
+
+def engine_inputs(engine):
+    # Always inspect the engine's own templates. Do not let a coincidental
+    # local directory named MissingTemplates hide a missing dependency.
+    layout = templates(engine, None)
+    for folder in layout.values():
+        if not folder.is_dir() or not any(folder.iterdir()):
+            raise FileNotFoundError('UE Templates — ' + str(folder))
+    valid_package(layout['VehicleTemplate'] / 'Blueprints/BP_VehicleAdvGameMode.uasset')
+    return layout

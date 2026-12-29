@@ -178,6 +178,7 @@ class Install(unittest.TestCase):
         self.install.assert_not_called()
 
     def test_modified_source_response(self):
+        self.stage_project()
         self.bad_code = True
         with self.assertRaises(ValueError):
             self.prepare()
@@ -186,6 +187,7 @@ class Install(unittest.TestCase):
         self.assertFalse(self.output.exists())
 
     def test_modified_cache(self):
+        self.stage_project()
         city.mirror_files(self.pinned, self.source)
         changed = self.pinned / 'BakuDrive.uproject'
         changed.write_bytes(b'local edit')
@@ -215,11 +217,8 @@ class Install(unittest.TestCase):
         for directory in ('Config', 'Source', 'Notices', 'Atlas'):
             if (PROJECT / directory).is_dir():
                 shutil.copytree(PROJECT / directory, self.project / directory)
-        (self.project / 'Tools').mkdir()
-        shutil.copyfile(PROJECT / 'Tools/Scenes.py', self.project / 'Tools/Scenes.py')
-        for actor in ('rider', 'enemy', 'horse'):
-            for suffix in ('.qgm', '.anim'):
-                marker(self.project / 'Content/Scene' / (actor + suffix))
+        from Preflight import stage_inputs
+        stage_inputs(self.project)
 
     def test_assembly(self):
         self.stage_project()

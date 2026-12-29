@@ -262,6 +262,15 @@ def install(cache: Path, dev: Path, *, low_disk=False) -> int:
         raise ValueError('Keep cache outside the destination Content directory')
     cache.mkdir(parents=True, exist_ok=True)
     packs = manifest()
+    # A corrupt existing tail must fail before a missing earlier part costs
+    # bandwidth. Recheck at consumption since a transfer can take hours.
+    gap = False
+    for group in ('models', 'city'):
+        for row in packs[group]:
+            if gap:
+                _cached(cache, row)
+            elif not (cache / row['name']).is_file():
+                gap = True
     seen = set()
     count = 0
     with tempfile.TemporaryDirectory(dir=project, prefix='QalaPacks-') as tmp:

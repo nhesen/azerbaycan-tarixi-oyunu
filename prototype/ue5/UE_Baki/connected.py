@@ -95,7 +95,7 @@ def templates(engine,content):
         'Characters':root/'TemplateResources/High/Characters/Content/Mannequins'
     }
     # Never merge with or overwrite an existing folder. Validate the staged copy again.
-    return {name:path for name,path in paths.items() if not (content/name).exists()}
+    return {name:path for name,path in paths.items() if content is None or not (content/name).exists()}
 
 def ground(content,vehicle=None):
     parts={}

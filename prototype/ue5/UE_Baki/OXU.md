@@ -2,6 +2,12 @@
 
 **U** şəhəri eyni Unreal prosesində açır. **F10** əsas menyuya qaytarır. Bakı piyada gəzinti üçündür. Döyüş qala həyətində qalır. Xəritəsiz əsas layihə **Enter**, **B** və **V** seçimlərini saxlayır.
 
+## Endirməsiz yoxlama
+
+`prototype/ue5` qovluğunda `python -B UE_Baki/install_city.py --preflight` əmri yerli səhnə hissələrinin SHA-256 dəyərlərini, material siyahısını, tekstura və aktyor fayllarının başlıqlarını, xəritə və yığma girişlərinin mövcudluğunu yoxlayır. `--engine "D:\Epic Games\UE_5.8"` əlavə etsən, mühərrik versiyası, şablon qovluqları və nümunə oyun rejiminin paket başlığı da yoxlanır. Bu əmr şəbəkəyə çıxmır və Runtime yaratmır. Mühərriki işə salmaq, materialları idxal etmək və kodu kompilyasiya etmək ayrıca mərhələlərdir.
+
+Y və S quraşdırması bu girişləri avtomatik yoxlayır. Kod və konfiqurasiya birləşmədikdə böyük paketlərin endirilməsi başlamır. Keşdə çatışmayan hissədən sonrakı fayl zədələnibsə, ondan əvvəlki hissələr yenidən endirilmir. Zədələnən faylın yolunu oxu, həmin faylı kənara köçür və quraşdırmanı yenidən başlat. Qalan keş saxlanılır.
+
 ## Windows-da ilk açılış
 
 1. [UE 5.8 və Visual Studio C++ mühitini](../BASLAT.md) hazırla. Unreal quraşdırmasında Templates və Python 3 olmalıdır. Proyekti qısa, yazıla bilən yerli NTFS yolunda saxla. Mühərrikdən əlavə S rejimi üçün təxminən 35 GB, Y üçün 53 GB boş yer ayır. Hər iki halda böyük şablonlar və şeyder keşi üçün əlavə yer lazım ola bilər.

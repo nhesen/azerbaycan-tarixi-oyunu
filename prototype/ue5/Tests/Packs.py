@@ -92,6 +92,19 @@ class PackTests(unittest.TestCase):
         self.addCleanup(mock.stop)
         return blobs,mock.start()
 
+    def test_corrupt_cached_tail_prevents_earlier_downloads(self):
+        self.write('city', self.city)
+        _, fetch = self.simulated_downloads(['city.tar.c'])
+        last = self.cache / 'city.tar.c'
+        damaged = b'X' * last.stat().st_size
+        last.write_bytes(damaged)
+        for compact in (False, True):
+            with self.subTest(compact=compact), self.assertRaisesRegex(ValueError, 'Bad cached part'):
+                self.setup_content(low_disk=compact)
+            fetch.assert_not_called()
+            self.assertEqual(last.read_bytes(), damaged)
+            self.assertFalse(self.content.exists())
+
     def test_low_disk_split_reuses_cache_preserves_partials(self):
         self.write('city',self.city+[('City/Ground_1.umap',b'layout'*400000)])
         keep=['models.tar.b','city.tar.a']

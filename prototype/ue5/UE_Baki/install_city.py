@@ -3,7 +3,8 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 import argparse, json, os, shutil, sys, tempfile, time, urllib.request
 from adapter import base, check_data, lock, mirror_files, MOD, validate
-from connected import connect, ground, templates
+from connected import compose_files, connect, ground, templates
+from preflight import engine_inputs, project_inputs
 from readiness import inspect_city
 import packs
 
@@ -62,11 +63,7 @@ def required_bytes(cache, *, low_disk=False, copied_bytes=0):
 def prepare(root,engine,cache,output,installer,code=developer_source,*,low_disk=False):
     if output.exists(): raise FileExistsError('Runtime artıq var. Əvvəl mövcud nüsxəni ayrıca saxla.')
     if cache.is_symlink() or getattr(cache,'is_junction',lambda:False)(): raise ValueError('Cache link')
-    layout=templates(engine,root/'MissingTemplates')
-    for name,p in layout.items():
-        if not p.is_dir():raise FileNotFoundError('UE Templates — '+name+' '+str(p))
-    if not (engine/'Templates/TP_VehicleAdv/Content/VehicleTemplate/Blueprints/BP_VehicleAdvGameMode.uasset').is_file():
-        raise FileNotFoundError('TP_VehicleAdv nümunə rejimi tapılmadı')
+    layout=engine_inputs(engine)
     folders=[*layout.values(),*(root.parent/name for name in ('Tools','Atlas','Notices','Content/Scene','Source'))]
     copied=sum(p.stat().st_size for folder in folders for p in folder.rglob('*') if p.is_file())
     required=required_bytes(cache,low_disk=low_disk,copied_bytes=copied)
@@ -84,9 +81,13 @@ def prepare(root,engine,cache,output,installer,code=developer_source,*,low_disk=
             os.link(probe,Path(tmp)/'probe-link')
         except OSError as exc:
             raise OSError('Hard link dəstəyi tələb olunur. Yerli NTFS diskindən istifadə et.') from exc
+        project_inputs(root.parent)
         print('1/3  Mənbə kodu yoxlanır',flush=True)
         code(cache,ue)
-        validate(ue)
+        _,overlay=validate(ue)
+        # Detect incompatible local targets, plugins and configuration before
+        # downloading either pack. connect() repeats this against the staged inputs.
+        compose_files(overlay,root.parent)
         print('2/3  Yerli şəhər və model paketləri yoxlanır',flush=True)
         if low_disk:
             installer(cache,dev,low_disk=True)
@@ -107,14 +108,23 @@ if __name__=='__main__':
     args=argparse.ArgumentParser()
     args.add_argument('--engine',type=Path)
     args.add_argument('--check',action='store_true')
+    args.add_argument('--preflight',action='store_true',help='offline project and optional template checks')
     args.add_argument('--download',action='store_true',help='download the pinned developer packs, about 19.6 GB')
     args.add_argument('--low-disk',action='store_true',help='verify then consume one temporary part at a time. New downloads are not retained for restart.')
     o=args.parse_args()
+    if sum((o.download,o.check,o.preflight)) != 1:args.error('Select one action')
     if o.low_disk and (not o.download or o.check):args.error('--low-disk requires --download')
     if hasattr(sys.stdout,'reconfigure'):sys.stdout.reconfigure(errors='replace')
     try:
         runtime=base/'Runtime'
-        if o.check:check(runtime)
+        if o.preflight:
+            blocks,textures=project_inputs(base.parent)
+            print('Yerli girişlər:',blocks,'səhnə hissəsi,',textures,'tekstura')
+            if o.engine:
+                print('UE şablonları:',len(engine_inputs(o.engine)))
+            else:
+                print('UE şablonları yoxlanmadı. --engine ilə mühərrik yolunu ver.')
+        elif o.check:check(runtime)
         elif o.download and o.engine:
             n=prepare(base,o.engine,base/'.cache-city',runtime,packs.install,low_disk=o.low_disk)
             print('Ground:',n)
