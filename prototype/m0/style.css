@@ -225,6 +225,16 @@ h1{font:normal clamp(46px,5.6vw,92px)/1.13 Georgia,'Times New Roman',serif;lette
   #guide:not([hidden])~#buttons button{font-size:13px;min-width:0;padding:7px 10px;gap:8px}
   #guide:not([hidden])~#home{margin-top:0;padding:3px 0}
 }
+/* At high zoom keep scenarios and pause actions on one scroll axis. */
+@media(max-width:300px){
+  .panel:has(#guide:not([hidden])){width:calc(100% - 16px);overflow-wrap:anywhere}
+  .panel:has(#guide:not([hidden])) .seal{flex-wrap:wrap;font-size:10px;gap:5px;letter-spacing:.08em}
+  .panel:has(#guide:not([hidden])) h1{font-size:clamp(23px,14vw,40px);line-height:1.22}
+  #scenarios>div,#guide>div{flex-wrap:wrap}
+  #scenarios button{flex:1 1 80px}
+  .panel:has(#guide:not([hidden])) button{white-space:normal;min-width:0;max-width:100%;overflow-wrap:anywhere}
+  #guide:not([hidden])~#buttons #go{gap:4px;padding:8px 6px;width:min(218px,100%)}
+}
 
 /* Keep the verdict, seven entries and replay controls together. */
 @media(max-height:740px){

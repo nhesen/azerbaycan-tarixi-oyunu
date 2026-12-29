@@ -713,3 +713,11 @@ Q1-də növbə eyni köhnə əmri oxuya bilir. İki piyada üçün 33 saniyədə
 Döyüşçünün yürüşü və növbə indi eyni qərar funksiyasından istifadə edir. Hər iki keçmiş əmrlə B02 325,74 və B03 326,10 s-də atın yanından keçir. Meydana giriş 327,30 və 327,60 s, nəzarət qələbəsi 357,2974050625 s. Tərs siyahı, başqa qat, addım boyunca divar, at məsafəsi və yeganə yekun yoxlandı. Əvvəl 0/1, sonra 1/1, əlaqəli sınaqlarla 16/16. Tək qol 396/396. Yerli inteqrasiyada `node check.js` və `--release` hərəsi 595/595, buraxılan 0. 5 324 gedişli sıx yoxlama, Chromium 141-də 12 qrup və Dar döngə cütü keçdi. HTML SHA-256 `fb25c3e499eeffc2015ece41122570970fc05c8c4ce294af7d18fc9c63a83a73`.
 
 QA-133/134 açıqdır. Qapıdakı iki nəfərlik cüt üzrə nəticə bütün sıxlıq hallarının qəbulu deyil. Növbəti yoxlamalar böyüdülmüş menyu, canlı idarə paneli və meydanda sıxlıqdır.
+
+## 29 dekabr · Dar görünüşdə ssenari seçimi və fasilə menyusu
+
+Əsas `6785d1c`, inteqrasiya `dab058a`, QA `2c7abf6`. `style.css`. 320×568 ölçüsünün 125% böyütmə modelində başlanğıc üfüqi daşma 2 CSS piksel, 150%-də fokuslanan «Dar döngə» düyməsinin mərkəzi ekrandan kənarda idi. İndi 300 CSS pikselinə qədər enlərdə ssenarilər, əmrlərin izahı və iri düymələr sətir dəyişir.
+
+Chromium 141-də 320×568, 568×320, 1366×768 və 100/125/150/200% modellərində Tab, Space, Escape, siçan təkəri və klik ilə 12/12 menyu gedişi. Üfüqi daşma 0, kiçik ölçüdə şaquli sürüşmə işləyir. Tək qol `node check.js` 396/396, inteqrasiyada adi və `--release` hərəsi 595/595, buraxılan 0. 12 brauzer qrupu və Dar döngə cütü keçdi. HTML SHA-256 `e60ed15282a230eea5983e689ae8810225b1feae6c826930515ab54e82d76a23`.
+
+Canlı HUD-un hədəfləri menyudan ayrıdır. 24 hədəfdən 5-i tam görünmür, 3-nün mərkəzi əlçatmazdır. Dar görünüşdə idarəetmə və kameranın birlikdə yoxlanması davam edir. QA-133/134 açıqdır.
