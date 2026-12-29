@@ -1,8 +1,18 @@
 # Qala qapısı · QA qüsur dəftəri
 
-**29 dekabr 2026, 06:26 Bakı · QA təhvili bitdi, M0 qəbulu açıqdır.** Bu sənəd müstəqil yoxlamadır. Başlıqdakı vaxt son sübutun vaxtıdır. Sıra P0, P1, P2, P3-dür. P0 əsas qaydanı pozur, P1 prototipin qəbulunu saxlayır, P2 inkişaf zamanı düzəlir, P3 təkmilləşdirmədir. Tapıntılar aşağıdakı konkret versiyalara aiddir.
+**29 dekabr 2026, 06:30 Bakı · QA təhvili bitdi, M0 qəbulu açıqdır.** Bu sənəd müstəqil yoxlamadır. Başlıqdakı vaxt son sübutun vaxtıdır. Sıra P0, P1, P2, P3-dür. P0 əsas qaydanı pozur, P1 prototipin qəbulunu saxlayır, P2 inkişaf zamanı düzəlir, P3 təkmilləşdirmədir. Tapıntılar aşağıdakı konkret versiyalara aiddir.
 
-## Cari qəbul · 06:26 Bakı
+## Cari qəbul · 06:30 Bakı
+
+**Yeni faktiki dəyişiklik — m0-night e57f95c6d2d3a2d270927135aad436fa38829031.** m0-night inteqrasiyası game 2833153c və əvvəlki QA paketini qəbul edib, geniş test dəstini birləşdirib.
+
+| Prioritet | Reproduksiya və nəticə | Qəbul şərti |
+|---|---|---|
+| P1 · QA-191 · NIGHT · qismən təsdiqləndi | Təmiz m0-night nüsxəsində node check.js --release və node check.js 577/577 keçdi. node --test '*.test.js' 390/390, node --test qa-*.test.js 129/129, node --test game-*.test.js 165/165 və node --test game-court-contact.test.js 2/2 keçdi. pressingAlly funksiyasını söndürən mənfi inteqrasiya nüsxəsi 2 sınağın 2-sini uğursuz etdi. HTML SHA-256 ec229824608dffc5786c03efa22fff369821d1631eea0f8af5a0b859976bd216. | İnteqrasiya qolu release/source və bütün əsas reqressiya qruplarını sıfır uğursuzluqla keçməli, konkret meydan kontaktı düzəlişi inteqrasiyada davranış göstərməlidir. Bu SHA-da ödənir. |
+
+**İnteqrasiya sərhədi.** m0-night bu sınaqda m0-game-in e0445859, 0da1ae94 və sonrakı bəzi dəyişikliklərini ehtiva etmir. Buna görə ən son game qolunun bütün funksiyalarının night-a keçdiyi iddia edilmir. QA-133/134, fiziki render və m0-night/game SHA sinxronluğu açıqdır.
+
+## Əvvəlki qəbul · 06:26 Bakı
 
 **Yeni faktiki dəyişiklik — m0-game e044585975042d9e643536284b3557ad08db70ef.** Çox alçaq görünüşdə sol məlumat, sağ əmrlər və orta oyun sahəsi ayrılır. Kamera sahəsi yan relslərin enini nəzərə alır, xəritə və atış proyeksiyası eyni playable field-dən istifadə edir.
 
