@@ -681,3 +681,11 @@
 İndi 30 saniyə həddi yalnız meydan və itki hadisələrinin sıralanmasında işlənir. Hər üç ssenaridə B 359,995 s-də qalibdir. Həqiqi 359,984 s nəzarət qələbəsi və 360 s eyni anlı itkilər ayrıca yoxlanıb. Üç yeni sınaq 0/3 → 3/3. Ayrıca iki oxlu nəzarət 3/3. Tək qol 385/385. Yerli inteqrasiyada adi və buraxılış yoxlamaları hərəsi 584/584, buraxılan 0. 5 324 gedişli sıx yoxlama, Chromium 141-də 12 qrup və Dar döngə cütü keçdi. HTML SHA-256 `ab859d4fa6824423a20fa4de8ce2a73d0265bb098c338c7585172e35f4b02c7c`.
 
 QA-133/134 açıqdır. Yeni müşahidə köhnə tabelik əmri Saxla olan varisin öz İrəli qərarı zamanı dönməsidir. Ayrı sınaqda araşdırılır.
+
+## 29 dekabr · Böyüdülmüş döyüş yekunu
+
+Əsas `1df9d5d`, inteqrasiya `dab058a`, QA `98ecb68`. Yalnız `style.css`. 550×320-də mətn 150% və 200% böyüdüləndə «Məğlubiyyət» başlığı sağdakı siyahıya 37 və 134 piksel girirdi. 320×568 və ikiqat böyütmə modelində təkrar düyməsi görünən sahədən 33 piksel enli idi. Başlıq, düymələr və nişan ehtiyac olduqda sətir dəyişir. İki tərəfin nəzarət zolaqları eyni eni bölüşür. Çox dar ölçüdə hər zolaq öz sətrinə keçir. İlkin düzəlişdə DejaVu Sans ilə iki ölçüdə 8 piksel şaquli daşma aşkarlandı, iki sütunlu sahənin boşluğu azaldıldı.
+
+Chromium 141-də dörd real gediş, səkkiz ölçü, beş şrift seçimi və dörd miqyas. Səhifə böyütməsi CSS ölçüsü və cihaz piksel nisbəti ilə modelləşdirildi, yalnız mətnin böyüməsi ayrıca yoxlandı. Hər seriyada 640 hal, 0 üfüqi daşma, 0 örtüşmə, 0 əlçatmaz düymə. Standart 160 halın hamısı sürüşməsizdir. Böyüdüləndə şaquli sürüşmə qala bilər. Əlavə nəticə yoxlaması 15/15. Tək qol `node check.js` 385/385, yerli inteqrasiyada adi və `--release` ayrı-ayrılıqda 584/584, buraxılan 0. 12 brauzer qrupu və Dar döngə cütü keçdi. HTML SHA-256 `44167ef118619a809644f91d6180db86fbc4fed9ad90aa026c913e23fd471e83`.
+
+Canlı döyüşdə 300 CSS pikselindən dar görünüşdə əmr düymələri ayrıca düzəliş tələb edir. Fiziki cihaz və QA-133/134 açıqdır.
