@@ -1,0 +1,36 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+Motor: 27/27
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+Combat: 33/33
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+player tested, meshes 36
+enemy tested, meshes 21
+horse tested, meshes 15
+rig checks 2295, failures 0
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+Melee win 82 / 0
+M1 scene 54/54
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+PASS horse bones
+PASS 32/30 s walk
+PASS 4 s idle
+PASS breathing at rest
+PASS seat follows Back, max error in metres = 0.00000199831175
+PASS saddle vertical travel in metres = 0.03175091743469
+PASS uniform speed along bend and straight
+PASS hoof dust on route
+PASS reached gate
+PASS pause
+PASS replay
+PASS passive game adapter
+PASS portal at x = -1.61
+PASS portal at x = -1.59
+PASS portal at x = 0.0
+PASS portal at x = 1.59
+PASS portal at x = 1.61
+Failures = 0

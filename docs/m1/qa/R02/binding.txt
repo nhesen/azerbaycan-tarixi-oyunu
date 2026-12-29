@@ -1,0 +1,10 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+World yard + collision=true  mounted=true
+res://assets/horse.glb exists=true cached=false
+res://assets/rider.glb exists=true cached=false
+res://ai/opponent.gd exists=true cached=false
+Game animators: player=<null> mount=<null> parked=<null> guard=<null>
+Visible fallback rider=true horse=true
+Combat=res://game/combat.gd aware=true guard travel (m)=1.20756268501282
+FAIL: current Game adapter has not bound all actors

@@ -1,0 +1,37 @@
+import 0
+history 0
+combat 0
+scene 0
+navigation 0
+pursuit 0
+balance 0
+qa_bow_cancel 1
+qa_camera_guard 1
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+Combat: 38/38
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+Navigation: 12/12
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+U detour ticks 578 hit at (0.820245, 0.000845, 8.57375)
+Pursuit: 16/16
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+Melee win 82 / 0
+M1 scene 54/54
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+idle loss 12.30s hp 0/94 first enemy swing/contact (ticks) 315/340 min stamina 0.12 ["idle", "approach", "attack", "recover", "retreat"] { "enemy_swing": 5, "player_hit": 5 }
+guard playing 8.00s hp 140/94 first enemy swing/contact (ticks) 315/340 min stamina 0.40 ["idle", "approach", "attack", "recover", "circle"] { "enemy_swing": 3, "player_block": 3 }
+fixed guard playing 12.00s hp 24/94 first enemy swing/contact (ticks) 469/494 min stamina 0.12 ["idle", "approach", "circle", "attack", "recover", "retreat"] { "enemy_swing": 4, "player_hit": 4 }
+open flank playing 10.00s hp 24/94 first enemy swing/contact (ticks) 367/392 min stamina 0.12 ["idle", "approach", "circle", "attack", "recover", "retreat"] { "enemy_swing": 4, "player_hit": 4 }
+rush win 4.83s hp 82/0 first enemy swing/contact (ticks) 153/178 min stamina 0.45 ["idle", "approach", "guard", "counter", "recover", "attack", "retreat"] { "player_swing": 5, "enemy_block": 1, "enemy_swing": 2, "player_hit": 2, "enemy_hit": 4 }
+sword win 4.45s hp 111/0 first enemy swing/contact (ticks) 147/172 min stamina 0.56 ["idle", "approach", "attack", "recover", "guard"] { "player_swing": 4, "enemy_swing": 2, "enemy_hit": 4, "player_block": 1, "player_hit": 1 }
+fixed bow playing 5.00s hp 140/30 first enemy swing/contact (ticks) 0/0 min stamina 1.00 ["idle", "approach", "sidestep"] { "arrow": 2, "enemy_hit": 1, "stone": 1 }
+bow win 3.17s hp 140/0 first enemy swing/contact (ticks) 0/0 min stamina 1.00 ["idle", "approach", "sidestep"] { "arrow": 2, "enemy_hit": 2 }
+rider win 10.50s hp 111/0 first enemy swing/contact (ticks) 294/319 min stamina 0.69 ["idle", "approach", "guard", "counter", "recover", "retreat", "hold"] { "player_swing": 7, "enemy_block": 2, "enemy_swing": 1, "enemy_hit": 3, "player_hit": 1 }
+wall playing 3.00s hp 140/94 first enemy swing/contact (ticks) 0/0 min stamina 1.00 ["idle", "approach", "search"] { "arrow": 1, "stone": 1 }
+Balance 27/27
+History: 20 source IDs resolved uniquely

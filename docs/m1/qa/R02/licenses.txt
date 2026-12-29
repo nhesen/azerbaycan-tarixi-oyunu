@@ -1,0 +1,20 @@
+prototype/m1/game/rig.gd
+prototype/m1/game/rig_mesh.gd
+prototype/m1/game/rig_motion.gd
+prototype/m1/tests/rig_test.gd
+prototype/m1/ui/NotoSans-Regular.ttf
+prototype/m1/ui/NotoSerif-Bold.ttf
+prototype/m1/ui/OFL.txt
+Game: tracked ASSET_LICENSES.md = 0
+Game: docs/m1/INTEGRATION.md, line 57
+- `game/rig_motion.gd` içində [Quaternius UAL
+1](https://quaternius.com/packs/universalanimationlibrary.html) Standard versiyasından
+`Walk_Loop` və `Sprint_Loop`, [UAL
+2](https://quaternius.com/packs/universalanimationlibrary2.html) Standard versiyasından
+`Shield_OneShot` və `Idle_Shield_Loop` hərəkətləri üçün nümunələr var. Hər
+iki mənbə CC0 1.0-dır. Orijinal maneken oyuna daxil edilməyib. Ayaq, çiyin, çanaq
+və bilək trayektoriyaları oynaqların mövqeyinə uyğunlaşdırılıb.
+Qala_Qapisi_M1/Notices/Godot-MIT.txt
+Qala_Qapisi_M1/Notices/Godot-ThirdParty.txt
+Qala_Qapisi_M1/Notices/Noto-OFL.txt
+Qala_Qapisi_M1/Notices/Quaternius-CC0.txt

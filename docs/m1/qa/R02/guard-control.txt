@@ -1,0 +1,27 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+ERROR: hidden target
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _require (res://qa_guard_gate.gd:13)
+       [1] _trial (res://qa_guard_gate.gd:71)
+A ticks=90 shield=0 first_seen=12 active=12 hit=-1 hp=140 AI_clock_error_s=0.00000000
+ERROR: hidden target
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _require (res://qa_guard_gate.gd:13)
+       [1] _trial (res://qa_guard_gate.gd:71)
+B ticks=90 shield=90 first_seen=12 active=12 hit=-1 hp=140 AI_clock_error_s=0.00000000
+ERROR: sight delay
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _require (res://qa_guard_gate.gd:13)
+       [1] _trial (res://qa_guard_gate.gd:68)
+C ticks=418 shield=0 first_seen=12 active=12 hit=417 hp=111 AI_clock_error_s=0.00000000
+ERROR: guard diverged without sight
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _require (res://qa_guard_gate.gd:13)
+       [1] _run (res://qa_guard_gate.gd:83)
+       [2] _trial (res://qa_guard_gate.gd:77)
+Hidden traces equal=false steps=90 failures=4

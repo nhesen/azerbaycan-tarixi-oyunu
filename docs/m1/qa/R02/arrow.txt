@@ -1,0 +1,7 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+x=0.0 mesh_hit=false first=(0.0, 0.0, 0.0) stone=false past_gate=true
+x=1.8 mesh_hit=true first=(1.8, 3.303556, 0.9362) stone=true past_gate=false
+x=1.4 mesh_hit=true first=(1.4, 3.295464, 0.966022) stone=false past_gate=true
+x=-1.4 mesh_hit=true first=(-1.4, 3.293805, 0.972133) stone=false past_gate=true
+Shots crossing visible stone=2

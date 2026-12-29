@@ -1,20 +1,21 @@
 # M1 · Müstəqil QA qəbul meyarları
 
-**Başlanğıc** · `bd514e793b15d78234f1decb8568af940cd80fac` · 29 dekabr 2026  
-**Son yoxlama · M1 vizual qəbulu açıqdır.** [P3 · M1-QA-002](M1-QA-002/README.md) · Keşikçinin model kartında istinad kodları düzəldilməlidir.
+**Başlanğıc** · `bd514e793b15d78234f1decb8568af940cd80fac` · 29 dekabr 2026
 
-[P2 · M1-QA-001](M1-QA-001/README.md) · İxracı yoxlayan alət səhv ilk animasiya kadrını qəbul edir. Təklif olunan düzəliş ayrıca yerli nüsxədə yoxlanıb.
+**Qərar · M1 vizual və oynanış qəbulundan keçmir.** [İkinci yoxlamanın sübutları və 12 yeni tapıntı](R02/README.md) · [Kadrlar və vizual təhlil](R02/ART.md) · [Təkrar əmrləri](../../../prototype/m1/tests/QA_R02.md)
 
-| Qol | Son görünən SHA | Müstəqil nəticə |
+Qala döyüş səhnəsinə yüklənir. Nümayişdəki at və süvari döyüşə qoşulmayıb. Qarovulçu yeni Game versiyasında və AI paketində müstəqil sınaqdan keçdi. PM-in yoxlanmış versiyası əvvəlki məntiqi saxlayır. Game 2 üçün üç P1 qalır. Bunlar döyüş modelləri, yerində dönərkən nalların sürüşməsi və ləğvdən sonra atılan oxdur. Windows, real oyun kadrları və RTX 3050 Ti 4 GB göstəriciləri ayrıca sübut tələb edir.
+
+| Qol | Son görünən və yoxlanan SHA | Yoxlama və qalan asılılıq |
 |---|---|---|
-| m1-integration | `298aa959d827f10cf68e9dafa2064e2f2706c129` | Bu SHA-da P01 icra edildi. Orijinal nümunə keçdi, beş mənfi nəzarətin dördü düzgün rədd edildi. Daha əvvəl `976c591d35253930fe83c5b7585b1456eade9d4c` yalnız TEAM.md tələblərini gətirdi. |
-| m1-world | `bd514e793b15d78234f1decb8568af940cd80fac` | Yeni model, material və lisenziya təhvili yox idi. |
-| m1-game | `bd514e793b15d78234f1decb8568af940cd80fac` | Yeni səhnə və Windows paketi yox idi. |
-| m1-ai | `d946f13cef977daac79f02132e88f9b03c32d8c0` | Tarix və vizual kataloqun dörd sənədi oxundu, V07 və seçilmiş əşyalar tutuşduruldu. M1-QA-002 açıqdır. Rəqibin qərar kodu bu təhvildə yoxdur. |
+| m1-integration | `fc7010e30968d653f442efc81607f8ede25157f9` | Əvvəlki `eeaafef0` yalnız iş qaydalarını dəyişmişdi. Sonrakı 91 fayl rol qolları ilə eynidir. Təmiz idxal, model bağlanması və tağda ox sınağı. Hazır döyüş görüntüsü açıqdır. |
+| m1-world | `ed54ec75464ad88689f40675c22dcfc45bf3dc66` | GLB, 17 yoxlama, təmas, dönmə, dörd Godot PNG-si və 15 s nümayiş. Qarşılaşma və hərəkətdə cilov tutuşu açıqdır. |
+| m1-game | `d3850f98fb0d228a4477114d01e301a765a24cba` | İlkin `38275cc3` və yeni AI versiyası. Yeni versiyada dəyişmiş 147 yoxlama keçdi. Yay, kamera və paketdə tağ xətası qalır. |
+| m1-ai | `f2e5e214ab29d31551be4d1374c89b3c4b79e148` | İki fizika mühərrikində 76 ssenari, yamac, müşahidə yükü. Ayrıca modul və Game 2 nəticələri ayrılıb. |
 
-**Asılılıqlar** · Real oyun kadrları və eyni bucaq müqayisəsi, oyun modellərinin idxalı, mexanika, kamera, AI, Windows, RTX 3050 Ti 4 GB, FPS, RAM və VRAM yoxlanmayıb. Üç nişanla texniki idxal sınağı bu sahələri bağlamır. M0 sınaqlarının sayı M1-in vizual qəbuluna təsir etmir.
+**Əvvəlki tapıntılar** · [P2 · M1-QA-001](M1-QA-001/README.md) ilk animasiya kadrını ötürən ixrac yoxlaması PM-də açıqdır. [P3 · M1-QA-002](M1-QA-002/README.md) piyada kartındakı istinadlar Game 2-də düzəlib, PM və AI qollarında əvvəlki versiya qalır. Əvvəlki [SHA cədvəli](https://github.com/nhesen/azerbaycan-tarixi-oyunu/blob/289dcfd8f8d05cdc3bd013bc638856f12f212f88/docs/m1/qa/README.md) saxlanır.
 
-[M1 üzrə ortaq tələblər](https://github.com/nhesen/azerbaycan-tarixi-oyunu/blob/298aa959d827f10cf68e9dafa2064e2f2706c129/docs/m1/TEAM.md) · [Praktik sınaq kartları](../../../prototype/m1/tests/QA_ACCEPTANCE.md) · [Əvvəlki oyun qərarları](../../decisions/M0.md) · [Əvvəlki performans protokolu, §6](../../qa/M0_QA_Decision_v1.md)
+[M1 üzrə ortaq tələblər](https://github.com/nhesen/azerbaycan-tarixi-oyunu/blob/fc7010e30968d653f442efc81607f8ede25157f9/docs/m1/TEAM.md) · [Praktik sınaq kartları](../../../prototype/m1/tests/QA_ACCEPTANCE.md) · [Əvvəlki oyun qərarları](../../decisions/M0.md) · [Əvvəlki performans protokolu, §6](../../qa/M0_QA_Decision_v1.md)
 
 **M1-in əhatəsi** · Bir süvari, bir rəqib, Bakı qalasından ilhamlanan kiçik meydan, darvazadan keçid, dönüş, hücum və müdafiə. M1-də hədəf **1920×1080 və 60 FPS**-dir. Yekun vizual qərarı layihə sahibi verir. Əlavə yerişlər və kütləvi döyüş yalnız müvafiq funksiya təhvilə daxil olduqda yoxlanır.
 

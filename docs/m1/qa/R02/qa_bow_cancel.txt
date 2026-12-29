@@ -1,0 +1,6 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+PASS left-first draw=0.500 cancelled=0.000 resumed=0.000 ammo=8 shots=0
+PASS fresh click after left-first: 8 -> 7
+FAIL right-first draw=0.500 cancelled=0.000 resumed=0.100 ammo=7 shots=1
+PASS fresh click after right-first: 7 -> 6

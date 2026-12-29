@@ -1,0 +1,4 @@
+side=-1 tread=0.837500 boot=0.828004 delta_mm=-9.50 raised_control_mm=20.50
+side=+1 tread=0.837500 boot=0.828004 delta_mm=-9.50 raised_control_mm=20.50
+x split=-1, rein edge intersects finger triangles: True sample= [[-0.209594  1.925542 -0.528045]]
+x split=+1, rein edge intersects finger triangles: True sample= [[-0.176073  1.919498 -0.493239]]

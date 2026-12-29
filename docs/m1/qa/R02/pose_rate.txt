@@ -1,0 +1,16 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+ENGINE GodotPhysics3D
+60 steps at 60 Hz observer=live pose_calls=30
+60 steps at 60 Hz observer=hidden pose_calls=0
+60 steps at 60 Hz observer=dead pose_calls=60
+FAIL: defeated opponent exceeds the 30 Hz sample ceiling
+exit=1
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+ENGINE Jolt Physics
+60 steps at 60 Hz observer=live pose_calls=30
+60 steps at 60 Hz observer=hidden pose_calls=0
+60 steps at 60 Hz observer=dead pose_calls=60
+FAIL: defeated opponent exceeds the 30 Hz sample ceiling
+exit=1

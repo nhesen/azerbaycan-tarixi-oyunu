@@ -1,0 +1,7 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+ENGINE GodotPhysics3D
+angle=0.0 mode=AI attack=true tick=162 detours=0 visible=148 pos=(0.0, 0.000942, -3.961283)
+angle=5.0 mode=direct attack=true tick=117 detours=102 visible=103 pos=(0.0, 0.378952, -3.970697)
+angle=5.0 mode=AI attack=false tick=0 detours=285 visible=285 pos=(0.0, 0.0, 2.0)
+FAIL: the bot cannot approach over a walkable 5 degree slope

@@ -1,0 +1,40 @@
+===== package-qa_arch_arrow.log =====
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+x=0.0 mesh_hit=false first=(0.0, 0.0, 0.0) stone=false past_gate=true
+x=1.8 mesh_hit=true first=(1.8, 3.303556, 0.9362) stone=true past_gate=false
+x=1.4 mesh_hit=true first=(1.4, 3.295464, 0.966022) stone=false past_gate=true
+x=-1.4 mesh_hit=true first=(-1.4, 3.293805, 0.972133) stone=false past_gate=true
+Shots crossing visible stone=2
+===== package-qa_binding.log =====
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+World yard + collision=true  mounted=true
+res://assets/horse.glb exists=false cached=false
+res://assets/rider.glb exists=false cached=false
+res://ai/opponent.gd exists=true cached=true
+Game animators: player=<null> mount=<null> parked=<null> guard=<null>
+Visible fallback rider=true horse=true
+Combat=res://game/combat.gd aware=true guard travel (m)=4.9422345161438
+FAIL: current Game adapter has not bound all actors
+===== package-qa_bow_cancel.log =====
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+PASS left-first draw=0.500 cancelled=0.000 resumed=0.000 ammo=8 shots=0
+PASS fresh click after left-first: 8 -> 7
+FAIL right-first draw=0.500 cancelled=0.000 resumed=0.100 ammo=7 shots=1
+PASS fresh click after right-first: 7 -> 6
+===== package-qa_camera_guard.log =====
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+PASS yaw=0.0000 pitch=0.0000 guard_crossed=true camera_inside_guard=0/338
+closest XZ gap=6.1541 at tick=314 camera=(0.06, 1.550086, 11.1) guard=(-0.406364, 0.000839, 4.963625)
+FAIL yaw=2.9808 pitch=0.0000 guard_crossed=true camera_inside_guard=15/338
+closest XZ gap=0.0090 at tick=242 camera=(-0.33675, 1.550086, 2.868034) guard=(-0.341122, 0.000839, 2.87591)
+===== package-qa_guard_gate.log =====
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+A ticks=90 shield=0 first_seen=-1 active=-1 hit=-1 hp=140 AI_clock_error_s=0.00000000
+B ticks=90 shield=90 first_seen=-1 active=-1 hit=-1 hp=140 AI_clock_error_s=0.00000000
+C ticks=430 shield=0 first_seen=102 active=102 hit=429 hp=111 AI_clock_error_s=0.00000000
+Hidden traces equal=true steps=90 failures=0
