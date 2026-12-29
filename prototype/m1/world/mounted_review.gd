@@ -2,20 +2,19 @@ extends Node3D
 ## The clock is measured in metres of stride. Controls work without a project InputMap.
 const STRIDE := 1.44
 const WALK := 1.35
-const IDLE := &"Qizili_Idle"
-const CLIP := &"Qizili_Walk"
+const IDLE := &"idle"
+const CLIP := &"walk"
 @onready var mount: Node3D = $Mount
 @onready var actor: Node3D = $Mount/Rider
 @onready var bones: Skeleton3D = $Mount/Horse/Qizili/Skeleton3D
 @onready var gait: AnimationPlayer = $Mount/Horse/AnimationPlayer
 @onready var cam: Camera3D = $Camera
-@onready var head: Node3D = $Mount/Rider/Head_helm
-@onready var sword: Node3D = $Mount/Rider/Sword_arm
+const Costume=preload("res://game/costume.gd")
+var turn_ik=preload("res://world/turn.gd").new()
+var mounted_anim:=Costume.Sampler.new()
 var back: int
 var length: float
 var rest_frames: Array[Array] = []
-var skull: Transform3D
-var wrist: Transform3D
 var travel := 0.13
 var speed := 0.0
 var time := 0.0
@@ -38,8 +37,9 @@ func _ready() -> void:
 	back = bones.find_bone("Back")
 	assert(back >= 0 and gait.has_animation(CLIP))
 	length = gait.get_animation(CLIP).length
-	skull = head.transform
-	wrist = sword.transform
+	turn_ik.setup(bones)
+	mounted_anim.bind(actor.get_node("AnimationPlayer"),actor.find_children("*","Skeleton3D",true,false).front())
+	Costume.dress(Costume.gear(actor),false,true)
 	var skin_mesh: MeshInstance3D = bones.get_node("Qizili_Skin")
 	for i in skin_mesh.mesh.get_surface_count():
 		var mat := skin_mesh.mesh.surface_get_material(i) as StandardMaterial3D
@@ -99,12 +99,7 @@ func animate_mount() -> void:
 	var skin := bones.get_bone_global_pose(back) * bones.get_bone_global_rest(back).affine_inverse()
 	var xf := mount.global_transform.affine_inverse() * bones.global_transform
 	actor.transform = xf * skin * xf.affine_inverse() * Transform3D(Basis.IDENTITY, Vector3(0, 1.60, 0))
-	var sway := sin(TAU * phase) * amount
-	head.transform = skull
-	head.rotate_object_local(Vector3.UP, 0.12 * sin(1.27 * time) + 0.025 * sway)
-	head.rotate_object_local(Vector3.RIGHT, -0.018 * sin(time * 2.2) + 0.024 * cos(2 * TAU * phase))
-	sword.transform = wrist
-	sword.rotate_object_local(Vector3.RIGHT, 0.025 * sin(time * 1.82) + 0.061 * sway)
+	mounted_anim.sample("ride",0.0,phase)
 
 
 func prepare_trail() -> void:
@@ -174,6 +169,7 @@ func trail(dt: float) -> void:
 
 
 func begin_demo() -> void:
+	turn_ik.reset()
 	demo = true
 	elapsed = 0
 	time = 0.0
@@ -321,6 +317,7 @@ func _process(delta: float) -> void:
 			speed = 0
 		set_camera()
 	animate_mount()
+	turn_ik.apply(dt,speed,true)
 	trail(dt)
 
 

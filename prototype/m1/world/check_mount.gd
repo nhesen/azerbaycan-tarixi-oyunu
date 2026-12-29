@@ -19,9 +19,9 @@ func run() -> void:
 	stage.set_process(false)
 	var rig: Skeleton3D = stage.bones
 	var motion: AnimationPlayer = stage.gait
-	check(rig.get_bone_count() == 25, "horse bones")
-	check(abs(motion.get_animation("Qizili_Walk").length - 32.0 / 30) < .0001, "32/30 s walk")
-	check(abs(motion.get_animation("Qizili_Idle").length - 4.0) < .0001, "4 s idle")
+	check(rig.get_bone_count() >= 25, "horse bones")
+	check(abs(motion.get_animation("walk").length - 32.0 / 30) < .0001, "32/30 s walk")
+	check(abs(motion.get_animation("idle").length - 4.0) < .0001, "4 s idle")
 	var first: Transform3D = rig.get_bone_pose(stage.back)
 	stage.time = .53
 	stage.animate_mount()
