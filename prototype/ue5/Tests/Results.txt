@@ -1,0 +1,17 @@
+Duel 53/0
+36 checks passed, 40000 deterministic stress ticks
+yard
+quarter
+lane
+horse
+ z range -0.600..206.899 cm
+rider
+ z range 0.113..200.154 cm
+ z range 81.224..298.380 cm
+enemy
+ z range 0.113..196.655 cm
+ z range 81.224..298.380 cm
+182 checks passed. Horse + rider CPU skinning (without engine): 1.330 ms/pose
+Walk 1 far 1.46633, 12.0065
+Walk 0 far 21.355, 0
+31 stage checks passed

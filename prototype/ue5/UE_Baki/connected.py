@@ -1,0 +1,156 @@
+"""Compose the two local modules in an isolated user-owned development project."""
+from pathlib import Path
+import json, re, shutil
+from adapter import base, once, mirror_files, MOD, lock, validate, check_content
+
+def replace_ini(source, edits):
+    # Only replace named keys within their own section. Never reserialize repeated UE array entries.
+    lines=source.splitlines(keepends=True)
+    section=None; seen=set()
+    for i, line in enumerate(lines):
+        if line.strip().startswith('['):
+            section=line.strip()[1:-1]
+        name=(section,line.split('=',1)[0].strip())
+        if name in edits:
+            if name in seen: raise ValueError('Duplicate INI key '+name[1])
+            lines[i]=name[1]+'='+edits[name]+'\n'
+            seen.add(name)
+    if seen!=set(edits): raise ValueError('Missing INI keys '+str(set(edits)-seen))
+    return ''.join(lines)
+
+def compose_files(overlay, project):
+    out={k:v for k,v in overlay.items() if k.startswith(MOD) or k.startswith('Config/')}
+    code=MOD+'BakuDrive.cpp'
+    out[code]=once(out[code].decode('utf-8'),
+        'IMPLEMENT_PRIMARY_GAME_MODULE( FDefaultGameModuleImpl, BakuDrive, "BakuDrive" );',
+        'IMPLEMENT_GAME_MODULE(FDefaultGameModuleImpl, BakuDrive);').encode()
+    # Keep the original module name used by serialized city classes, redirects and materials.
+    external=json.loads(overlay['BakuDrive.uproject'])
+    game=json.loads((project/'QalaQapisi.uproject').read_bytes())
+    if external['EngineAssociation']!=game['EngineAssociation']: raise ValueError('Incompatible editor versions')
+    if [m['Name'] for m in external['Modules']]!=['BakuDrive']:raise ValueError('Unexpected module')
+    game['Modules']+=external['Modules']
+    used={p['Name'] for p in game['Plugins']}
+    # Skip only development services that do not supply game assets.
+    for p in external['Plugins']:
+        if p['Name'] not in used and p['Name'] not in ('ModelContextProtocol','EditorToolset'):
+            game['Plugins'].append(p)
+    out['QalaQapisi.uproject']=(json.dumps(game,indent=2)+'\n').encode()
+    for path in sorted((project/'Source').rglob('*')):
+        if path.is_file():
+            key=path.relative_to(project).as_posix()
+            raw=path.read_bytes()
+            if key.endswith('.Target.cs'):
+                raw=once(raw.decode(),'ExtraModuleNames.Add("QalaQapisi");',
+                    'ExtraModuleNames.AddRange(new string[] { "QalaQapisi", "BakuDrive" });').encode()
+            out[key]=raw
+    maps='/Script/EngineSettings.GameMapsSettings'
+    engine=replace_ini(out['Config/DefaultEngine.ini'].decode('utf-8-sig'),{
+        (maps,'GameDefaultMap'):'/Engine/Maps/Entry',
+        (maps,'EditorStartupMap'):'/Engine/Maps/Entry',
+        (maps,'GlobalDefaultGameMode'):'/Script/QalaQapisi.QalaGameMode',
+    })
+    out['Config/DefaultEngine.ini']=(engine+'\n[/Script/Engine.Engine]\nNearClipPlane=4.0\n').encode()
+    # Use Qala's identity and original city staging list, including streamed .umap pieces.
+    section='[/Script/UnrealEd.ProjectPackagingSettings]'
+    original=out['Config/DefaultGame.ini'].decode('utf-8-sig')
+    if original.count(section)!=1:raise ValueError('City packaging settings changed')
+    qgame=(project/'Config/DefaultGame.ini').read_text(encoding='utf-8')
+    out['Config/DefaultGame.ini']=(qgame+'\n'+original.split(section,1)[1]+
+        '\n+DirectoriesToAlwaysCook=(Path="/Game/City")\n').encode()
+    for file in ('Baslat.cmd','Baslat.command','BASLAT.md','Baslat-Brauzer.cmd','Brauzer.md','OXU.txt','README.md'):
+        out[file]=(project/file).read_bytes()
+    out['.gitignore']=b'*\n'
+    return out
+
+def valid_package(p):
+    if p.is_symlink() or not p.is_file(): raise FileNotFoundError(str(p))
+    with p.open('rb') as f:
+        if f.read(4)!=bytes.fromhex('c1832a9e') or p.stat().st_size<128:
+            raise ValueError('Expected an uncooked UE development package: '+str(p))
+
+def templates(engine,content):
+    """Optional Windows/macOS layout of locally installed UE development templates."""
+    if engine is None:return {}
+    info=json.loads((engine/'Engine/Build/Build.version').read_text(encoding='utf-8-sig'))
+    if (info.get('MajorVersion'),info.get('MinorVersion'))!=(5,8):
+        raise ValueError('The local engine must be UE 5.8')
+    root=engine/'Templates'
+    paths={
+        'VehicleTemplate':root/'TP_VehicleAdv/Content/VehicleTemplate',
+        'Vehicles':root/'TemplateResources/Standard/Vehicles/Content',
+        'Input':root/'TemplateResources/High/Input/Content',
+        'Characters':root/'TemplateResources/High/Characters/Content/Mannequins'
+    }
+    # Never merge with or overwrite an existing folder. Validate the staged copy again.
+    return {name:path for name,path in paths.items() if not (content/name).exists()}
+
+def ground(content,vehicle=None):
+    parts={}
+    for p in (content/'City').glob('Ground_*.umap'):
+        match=re.fullmatch(r'Ground_(0|[1-9][0-9]*)\.umap',p.name)
+        if match:parts[int(match[1])]=p
+    if not parts or sorted(parts)!=list(range(len(parts))): raise ValueError('Expected Ground_0.umap and contiguous city levels')
+    for path in list(parts.values())+[content/'City/Baku.umap',(vehicle or content/'VehicleTemplate')/'Blueprints/BP_VehicleAdvGameMode.uasset']:
+        valid_package(path)
+    return len(parts)
+
+def connect(source, target, project,engine=None):
+    source=source.resolve()
+    if (source/'unreal/BakuDrive.uproject').exists():source=source/'unreal'
+    target=target.resolve()
+    if source==target or source in target.parents or target in source.parents:raise ValueError('Use separate locations')
+    if target.exists():raise FileExistsError('Output already exists. Keep or rename it first: '+str(target))
+    _,overlay=validate(source)
+    files=compose_files(overlay,project)
+    content=source/'Content'
+    supplied=templates(engine,content)
+    check_content(content,supplied)
+    count=ground(content,supplied.get('VehicleTemplate'))
+    if (content/'Qala').exists() or (content/'Scene').exists():raise ValueError('Content path collision')
+    folders=[(content,'Content'),(project/'Tools','Tools'),(project/'Notices','Notices')]
+    for name,path in supplied.items():
+        folders.append((path,'Content/'+('Characters/Mannequins' if name=='Characters' else name)))
+    for key in ['Plugins','Build']:
+        if (source/key).is_dir():folders.append((source/key,key))
+    total=0
+    for path,_ in folders:
+        if path.is_symlink():raise ValueError('Symlink '+str(path))
+        for p in path.rglob('*'):
+            if p.is_symlink():raise ValueError('Symlink '+str(p))
+            if p.is_file():total+=p.stat().st_size
+    if shutil.disk_usage(target.parent).free<total+8*1024**3:raise OSError('Insufficient space for private copy and build cache')
+    import tempfile
+    with tempfile.TemporaryDirectory(prefix='Combined-',dir=target.parent) as temp:
+        staged=Path(temp)/'QalaQapisi'
+        mirror_files(staged,files)
+        (staged/'Baslat.command').chmod(0o755)
+        for path,dest in folders:
+            ignore=None
+            if dest=='Content/VehicleTemplate':
+                # Engine's offroad example is not a dependency of the city's game mode.
+                ignore=shutil.ignore_patterns('OffroadCar')
+            shutil.copytree(path,staged/dest,ignore=ignore)
+        check_content(staged/'Content')
+        # Omit only generated copies of the Qala environments. They regenerate on first run.
+        scene=staged/'Content/Scene';scene.mkdir()
+        for name in ('enemy','horse','rider'):
+            for suffix in ('.anim','.qgm'):
+                p=project/'Content/Scene'/(name+suffix)
+                shutil.copyfile(p,scene/p.name)
+        if ground(staged/'Content')!=count:raise ValueError('Staging mismatch')
+        (staged/'Qala.source').write_text(lock['commit'],encoding='ascii')
+        staged.rename(target)
+    return count
+
+if __name__=='__main__':
+    import argparse
+    parser=argparse.ArgumentParser(description='Qala Qapısı + your local city in one Unreal project')
+    parser.add_argument('source',type=Path)
+    parser.add_argument('--engine',type=Path,help='optional root of your installed UE 5.8 for missing development templates')
+    options=parser.parse_args()
+    try:
+        target=base/'Runtime'
+        n=connect(options.source,target,base.parent,options.engine)
+        print(f'{n} city levels staged. Start {target}/Baslat.cmd or Baslat.command. U opens the city, F10 returns.')
+    except (OSError,ValueError) as err:parser.exit(1,str(err)+'\n')

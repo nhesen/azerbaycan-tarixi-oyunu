@@ -1,0 +1,105 @@
+#pragma once
+#include "QalaMesh.h"
+#include "QalaDuel.h"
+#include <algorithm>
+#include <cmath>
+
+namespace Qala {
+struct Walk {
+    double x=-8., y=0, height=1.65, yaw=0, pitch=0;
+    bool lane=false;
+    void start(bool narrow) {
+        lane=narrow;
+        x=narrow?-.22:-8.; y=narrow?-11.99:0.; height=narrow?1.40:1.65;
+        yaw=narrow?std::atan2(12.99,.72):0.;
+        pitch=narrow?std::atan2(2.75,std::hypot(.72,12.99)):0.;
+    }
+    bool fits(const Mesh& env,double a,double b) const {
+        if (!lane && (a<-16.1||a>23.1||std::abs(b)>12.65)) return false;
+        if (lane && (std::abs(a)>1.5||std::abs(b)>12.03)) return false;
+        for(const auto& z:env.boxes){
+            const double dx=std::max(std::abs(a-z.x)-z.hx,0.);
+            const double dy=std::max(std::abs(b-z.y)-z.hy,0.);
+            if(dx*dx+dy*dy<.29*.29)return false;
+        }
+        return true;
+    }
+    void tick(const Mesh& env, double f,double r,bool fast) {
+        const double stride=(fast?5.15:2.65)/60./std::max(1.,std::hypot(f,r));
+        const double dx=(f*std::cos(yaw)-r*std::sin(yaw))*stride;
+        const double dy=(f*std::sin(yaw)+r*std::cos(yaw))*stride;
+        if(fits(env,x+dx,y))x+=dx;
+        if(fits(env,x,y+dy))y+=dy;
+    }
+};
+
+struct Motion {
+    double playerStep=0,guardStep=0,hoof=0,air=0,clock=0,fallen=0;
+    Body from{};
+    bool riding=false;
+    double change=0;
+    void advance(const Duel& d,const Body& previous,double dt) {
+        clock+=dt;
+        if (d.result) fallen+=dt;
+        if (d.mounted!=riding) {
+            from=previous;
+            riding=d.mounted;
+            change=.40;
+        }
+        change=std::max(0.,change-dt);
+        air=d.player.z>.0?air+dt:0.;
+        const double v=std::abs(d.horse.speed);
+        if(riding)hoof+=dt*d.horse.speed/(v>6.2?5.25:v>2.75?3.54:1.44);
+        playerStep+=dt*d.player.speed/(d.player.speed>4.1?2.775:1.955);
+        guardStep+=dt*d.enemy.speed/1.955;
+    }
+    static float phase(double v) {return float(v-std::floor(v));}
+    static float frac(double v) {return float(std::clamp(v,0.,1.));}
+    void act(const Duel& d,Mesh& rider,Mesh& horse,Mesh& enemy,Body& where) const {
+        const double v=std::abs(d.horse.speed);
+        const bool leap=air>0 && riding;
+        const char* gait=leap?"jump":v>6.2?"gallop":v>2.75?"trot":v>.06?"walk":"idle";
+        horse.pose(gait,leap?frac(air/.733):phase(v>.06?hoof:clock/4.));
+        const char* clip="idle";float t=phase(clock/3.2);
+        const float* saddle=riding?horse.seat():nullptr;
+        where=d.player;
+        if(!d.hp) {clip="fall";t=frac(fallen/1.133);saddle=nullptr;}
+        else if(change>0) {
+            const double u=1.-change/.40;
+            const double a=u*u*(3.-2.*u);
+            const double h=riding?u:1.-u;
+            where.x=from.x+(where.x-from.x)*a;
+            where.y=from.y+(where.y-from.y)*a;
+            const double turn=where.yaw-from.yaw;
+            where.yaw=from.yaw+std::atan2(std::sin(turn),std::cos(turn))*a;
+            where.z+=1.60*std::clamp((h-.05)/.8,0.,1.);
+            clip="mount";t=frac(h);saddle=nullptr;
+        }
+        else if(d.swing>0){clip=riding?"ride_sword":"sword";t=frac(1.-d.swing/.55);}
+        else if(d.blocking){clip=riding?"ride_guard":"guard";t=phase(clock/1.2);}
+        else if(d.weapon==2){clip=riding?"ride_bow":"bow";t=frac(d.draw);}
+        else if(riding){clip="ride";t=phase(v>.05?hoof:clock/1.067);}
+        else if(air>0){clip="jump";t=frac(air/.68);}
+        else if(d.player.speed>.07){clip=d.player.speed>4.1?"run":"walk";t=phase(playerStep);}
+        rider.pose(clip,t,saddle);
+        if(!d.enemyHp)enemy.pose("fall",frac(fallen/1.133));
+        else if(d.enemySwing>0)enemy.pose("sword",frac(1.-d.enemySwing/.95));
+        else if(d.enemyBlock)enemy.pose("guard",phase(clock/1.2));
+        else if(d.enemy.speed>.07)enemy.pose("walk",phase(guardStep));
+        else enemy.pose("idle",phase((clock+.4)/3.2));
+    }
+};
+
+// Matching proof frame. Simulate the mount instead of arranging a duplicate scene.
+// Starting a duel resets every clock, HP value and input before the first tick.
+inline void titleTake(Duel& d,Motion& motion) {
+    d.reset();motion=Motion{};
+    Input in;in.mount=true;
+    for(int i=0;i<42;++i) {
+        const Body last=d.player;
+        d.tick(in);
+        in.mount=false;
+        motion.advance(d,last,1./60.);
+    }
+}
+}

@@ -1,0 +1,20 @@
+# M1 · Döyüş səhnəsinin resursları
+
+Baza [m1-game d3850f98](https://github.com/nhesen/azerbaycan-tarixi-oyunu/tree/d3850f98fb0d228a4477114d01e301a765a24cba/prototype/m1), 29 dekabr 2026. Yollar `prototype/m1/` qovluğuna görə göstərilib. [World mənbə siyahısı](../assets/ASSET_LICENSES.md) süvari, at, rəqib, qala və landşaft GLB-lərini, Blender mənbələrini və teksturaları əhatə edir. Aşağıdakı hərəkət cədvəlləri əvvəlki ehtiyat skeletinə aiddir.
+
+| Fayl | Müəllif və ilkin mənbə | Dəyişiklik | Açıq repoda paylaşma və paket şərtləri |
+|---|---|---|---|
+| [game/rig_motion.gd](rig_motion.gd), WALK və SPRINT | Quaternius · [Universal Animation Library 1](https://quaternius.com/packs/universalanimationlibrary.html), Standard, Unreal-Godot, `UAL1_Standard.glb`, `Walk_Loop` və `Sprint_Loop` | 30 kadr/s sürətlə oynaq koordinatları nümunələnib, Y oxunda 180° döndərilib və ehtiyat skeletinə uyğunlaşdırılıb | Bəli, [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). İstinad könüllüdür. Orijinal maneken daxil edilməyib |
+| [game/rig_motion.gd](rig_motion.gd), qalxan pozaları | Quaternius · [Universal Animation Library 2](https://quaternius.com/packs/universalanimationlibrary2.html), Standard, Unreal-Godot, `UAL2_Standard.glb`, `Shield_OneShot` və `Idle_Shield_Loop` | Bilək və çanaq koordinatları qalxanın qaldırılmasında 30, gözləmədə 10 kadr/s ilə nümunələnib | Bəli, [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). İstinad könüllüdür |
+| [game/rig.gd](rig.gd), [game/rig_mesh.gd](rig_mesh.gd) | M1 Game komandası, ilkin layihə işi | Ehtiyat insan, at, geyim və silahların toru. Oturuş, qılınc, yay, at hərəkətləri və yıxılma kodla hesablanır | Layihə sahibinin tapşırığı ilə bəli. Cədvəllərin kənar mənbələri yuxarıda qeyd olunub |
+| [game/gate_rosette.glb](gate_rosette.glb), [game/courtyard.gd](courtyard.gd), [game/cloth.gdshader](cloth.gdshader), [game/masonry.gdshader](masonry.gdshader) | M1 Game komandası, Blender 4.3.2 və Godot 4.8 | Ehtiyat həyət, tunc medalyon, parça və daş kölgələndiriciləri | Layihə sahibinin tapşırığı ilə bəli. Xarici model və faktura tələb olunmur |
+| [gate.svg](../gate.svg), [game/hud.gd](hud.gd) | M1 Game komandası | Qapı işarəsi və interfeys qrafikası | Layihə sahibinin tapşırığı ilə bəli. Şriftlər ayrıca göstərilib |
+| [ui/NotoSans-Regular.ttf](../ui/NotoSans-Regular.ttf), [ui/NotoSerif-Bold.ttf](../ui/NotoSerif-Bold.ttf) | Google LLC, Monotype Imaging Inc. · [Noto](https://github.com/notofonts/noto-fonts), versiya 2.004 | Hər şriftdə 113 işarəli alt dəst. Bu təhvildə şrift faylları dəyişdirilməyib | Bəli, [SIL OFL 1.1](https://openfontlicense.org/open-font-license-official-text/). [ui/OFL.txt](../ui/OFL.txt) müəllif hüquqları və lisenziya ilə birlikdə mənbədə və paylanan paketdə saxlanmalıdır. Şriftlər ayrıca satılmır |
+
+Orijinal işlərin bu repozitoriyada saxlanması layihə sahibinin göstərişinə əsaslanır. Üçüncü tərəf resurslarının lisenziyaları bütün layihəyə şamil edilmir.
+
+Godot icra faylı ilə paylananda [Godot-un MIT bildirişi](https://godotengine.org/license/), istifadə edilən ixrac şablonunun [üçüncü tərəf bildirişləri](https://github.com/godotengine/godot/blob/4.8-stable/COPYRIGHT.txt) və [şrift lisenziyası](../ui/OFL.txt) paketə əlavə edilir. Bu siyahı həmin bildirişlərin yerini tutmur.
+
+## Əvvəlki inteqrasiyadan saxlanan fayllar
+
+`assets/armor.glb` [əvvəlki süvarinin mənbə modelindən](https://github.com/nhesen/azerbaycan-tarixi-oyunu/blob/1e3126f2423d3d384d16586ec94fffa2706b009d/prototype/m1/assets/source/rider.blend) Blender 4.3.2 və `tools/m1/split_armor.py` ilə çıxarılıb. Skript yalnız həmin köhnə model üçündür. [Əvvəlki lisenziya qeydləri](https://github.com/nhesen/azerbaycan-tarixi-oyunu/blob/1e3126f2423d3d384d16586ec94fffa2706b009d/prototype/m1/game/ASSET_LICENSES.md) qüvvədədir. `game/field_rider.gd`, `game/field_mount.gd`, `world/horse_motion.gd`, `world/horse_hair.gdshader` və `world/daylight_detail.gd` həmin dövrün layihə işidir. Bu yeddi fayl yeni səhnənin işləməsi üçün lazım deyil.

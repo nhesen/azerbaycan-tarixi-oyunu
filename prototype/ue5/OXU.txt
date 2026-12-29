@@ -1,0 +1,41 @@
+QALA QAPISI   /   BAKI   /   UNREAL ENGINE 5.8
+İlk C++ keçidi   •   29 dekabr 2026
+
+WINDOWS
+1. ZIP-i tam çıxar. Qovluq üçün D:\Qala kimi qısa yol seç.
+2. Unreal Engine 5.8 və Visual Studio 2022 17.14 və ya daha yeni uyğun versiya,
+   Game development with C++ komponentləri və Windows SDK lazımdır.
+3. Baslat.cmd faylını aç. İlk dəfə C++ və materialların hazırlanması vaxt aparır.
+   Proqram quraşdırılmır. Godot, ayrıca Python, Blender və tam Bakı xəritəsi lazım deyil.
+   Mac və əlavə parametrlər BASLAT.md faylındadır.
+
+Bu, kompüterdə yığılmalı olan UE layihəsidir. Hazır Windows EXE-si yoxdur.
+Mühərrik mövcud olmadığından UE daxilində ilk işəsalma yoxlanmayıb.
+Redaktorda boş Entry səviyyəsini görə bilərsən. Səhnə Play zamanı kodla yaranır.
+
+ƏSAS MENYU
+Enter    Qala meydanında döyüş
+B        İçərişəhər məhəlləsi
+V        OldCity sınaq küçəsi, 24 × 4 metr
+U        Tam şəhər üçün yerli layihəni UE_Baki/OXU.md üzrə hazırla.
+F10      Həmin şəhərdən menyuya qayıt. Tam xəritə paketə daxil deyil.
+Chrome   Yerli sınaq üçün Brauzer.md sənədinə bax.
+
+DÖYÜŞ
+Qarovulçunu məğlub et və ya darvazanın arxasındakı meydanda 30 saniyə tək qal.
+WASD     Piyada hərəkət. Atda W və S sürət, A və D dönmə
+Shift    Qaçış və ya çapış                 Space    Tullan
+F        Atın yanındasan, min. Enmək üçün dayan və yana boş yer saxla.
+1, 2     Qılınc, yay                       Siçan    Baxış və nişan
+Sol      Zərbə. Yayda saxla, sonra burax.   Sağ      Müdafiə və ya yayı boşalt
+Esc      Fasilə və davam                    M        Menyu
+R        Fasilədə və nəticədə təkrar başla   H        Məlumatı gizlət və qaytar
+
+GƏZİNTİ
+WASD ilə gəz, Shift ilə qaç. Siçan və ya ox düymələri ilə bax.
+R ilk nöqtəyə qayıdır, H məlumatı gizlədir, Esc menyunu açır.
+
+İŞƏ SALMA ALINMASA
+Layihə qovluğunda PowerShell aç. .\Baslat.cmd --check əmri yerli mühərriki və
+C++ alətlərini yoxlayır. Saved\Logs qovluğunda ən son Build, Prepare və ya Qala
+jurnalında xətanı tapa bilərsən. Əlavə izah BASLAT.md faylındadır.

@@ -1,0 +1,166 @@
+{
+  "stony_dirt_path_diff_1k.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/stony_dirt_path/stony_dirt_path_diff_1k.jpg",
+    "page": "https://polyhaven.com/a/stony_dirt_path",
+    "sha256": "a662000ff3f7f64e23c25d2b8cd5947b9c8fd893510c5ed49c0daa2847004758",
+    "size": 1234067,
+    "license": "CC0-1.0"
+  },
+  "stony_dirt_path_nor_gl_1k.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/stony_dirt_path/stony_dirt_path_nor_gl_1k.jpg",
+    "page": "https://polyhaven.com/a/stony_dirt_path",
+    "sha256": "2866303f71066f42bd218410bf6d38d9a21cda34c6e3543a8ac92900b7a09c75",
+    "size": 1416394,
+    "license": "CC0-1.0"
+  },
+  "stony_dirt_path_arm_1k.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/stony_dirt_path/stony_dirt_path_arm_1k.jpg",
+    "page": "https://polyhaven.com/a/stony_dirt_path",
+    "sha256": "e38820894100350df10c2490dbe8a1b4c31dc523266a84c6c7a1a829d2792502",
+    "size": 848546,
+    "license": "CC0-1.0"
+  },
+  "grass_medium_02_diff_1k.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/grass_medium_02/grass_medium_02_diff_1k.jpg",
+    "page": "https://polyhaven.com/a/grass_medium_02",
+    "sha256": "91ae99005b449011aceb207a68a937258fd9bfd66ff367d344c50398b1df389c",
+    "size": 161235,
+    "license": "CC0-1.0"
+  },
+  "bark_willow_02_diff_1k.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/bark_willow_02/bark_willow_02_diff_1k.jpg",
+    "page": "https://polyhaven.com/a/bark_willow_02",
+    "sha256": "95e1380566834aab220bd8ea9a5287f3bfff46910c18017fcb46ebbbe832024f",
+    "size": 998966,
+    "license": "CC0-1.0"
+  },
+  "bark_willow_02_nor_gl_1k.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/bark_willow_02/bark_willow_02_nor_gl_1k.jpg",
+    "page": "https://polyhaven.com/a/bark_willow_02",
+    "sha256": "7d6f905fe7225d96741d191f6ee61c0681603570d28f14e7678df6a3019bc48d",
+    "size": 1358916,
+    "license": "CC0-1.0"
+  },
+  "bark_willow_02_arm_1k.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/bark_willow_02/bark_willow_02_arm_1k.jpg",
+    "page": "https://polyhaven.com/a/bark_willow_02",
+    "sha256": "bd11e0f6c91a8e39062f187a17441e1fc7c44997f1d34f3f5323d9e00ea152b5",
+    "size": 951173,
+    "license": "CC0-1.0"
+  },
+  "mossy_rock_diff_1k.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/mossy_rock/mossy_rock_diff_1k.jpg",
+    "page": "https://polyhaven.com/a/mossy_rock",
+    "sha256": "4dbf37f1b0465c9c8914213163923be159716f5b97fb6946437b6c5e143ef540",
+    "size": 1124438,
+    "license": "CC0-1.0"
+  },
+  "mossy_rock_nor_gl_1k.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/mossy_rock/mossy_rock_nor_gl_1k.jpg",
+    "page": "https://polyhaven.com/a/mossy_rock",
+    "sha256": "232cdd6a9fdfd01bb8bb1f8f604c53dbca79fa0d3d7995edf85c9945757aa8df",
+    "size": 995727,
+    "license": "CC0-1.0"
+  },
+  "mossy_rock_arm_1k.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/mossy_rock/mossy_rock_arm_1k.jpg",
+    "page": "https://polyhaven.com/a/mossy_rock",
+    "sha256": "1c1b8da603c93e863ccb68a8f4fcc6ff02774b83d9a6e9422c7d4aa77397b6a3",
+    "size": 926941,
+    "license": "CC0-1.0"
+  },
+  "island_tree_01_leaves_diff_1k.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/island_tree_01/island_tree_01_leaves_diff_1k.jpg",
+    "page": "https://polyhaven.com/a/island_tree_01",
+    "sha256": "f56d762a1507754752abf164cc12acbc1e87ce87fa609ac44b98a1b0037c89d8",
+    "size": 191886,
+    "license": "CC0-1.0"
+  },
+  "island_tree_01_leaves_alpha_1k.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/island_tree_01/island_tree_01_leaves_alpha_1k.jpg",
+    "page": "https://polyhaven.com/a/island_tree_01",
+    "sha256": "554272801b722756a02a32530ea12bae1a2a46fb72c1d294cd2751817ae5ea95",
+    "size": 84228,
+    "license": "CC0-1.0"
+  },
+  "sandstone_blocks_05_diff_2k.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/sandstone_blocks_05/sandstone_blocks_05_diff_2k.jpg",
+    "page": "https://polyhaven.com/a/sandstone_blocks_05",
+    "sha256": "46c0be03ddf94e2eee4cc4ce3aa5526dedfcb85f41e78ea95017640164596602",
+    "size": 2302231,
+    "license": "CC0-1.0"
+  },
+  "sandstone_blocks_05_nor_gl_2k.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/sandstone_blocks_05/sandstone_blocks_05_nor_gl_2k.jpg",
+    "page": "https://polyhaven.com/a/sandstone_blocks_05",
+    "sha256": "df63ca75c87476f8ba0c6a3fab3fb841d590da2e5877a753815f20e1f091da1e",
+    "size": 4187323,
+    "license": "CC0-1.0"
+  },
+  "sandstone_blocks_05_arm_2k.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/sandstone_blocks_05/sandstone_blocks_05_arm_2k.jpg",
+    "page": "https://polyhaven.com/a/sandstone_blocks_05",
+    "sha256": "ce5206714ea29d9719fe478659b4373568ed28193e74795c99411a931ef4c320",
+    "size": 562341,
+    "license": "CC0-1.0"
+  },
+  "medieval_blocks_03_diff_2k.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/medieval_blocks_03/medieval_blocks_03_diff_2k.jpg",
+    "page": "https://polyhaven.com/a/medieval_blocks_03",
+    "sha256": "63cc2220ed9e72c8dda620474c10fc26657552c5309c77c114b5ac725edfb902",
+    "size": 3839924,
+    "license": "CC0-1.0"
+  },
+  "medieval_blocks_03_nor_gl_2k.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/medieval_blocks_03/medieval_blocks_03_nor_gl_2k.jpg",
+    "page": "https://polyhaven.com/a/medieval_blocks_03",
+    "sha256": "16c8a4e4828752992725a57b2b69d32021f15dbc3548bced3f786a03e40cf5fe",
+    "size": 5073770,
+    "license": "CC0-1.0"
+  },
+  "medieval_blocks_03_arm_2k.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/medieval_blocks_03/medieval_blocks_03_arm_2k.jpg",
+    "page": "https://polyhaven.com/a/medieval_blocks_03",
+    "sha256": "50b7486187a39cf92bdd27f2723b45d048458dae8eca20723f447bbfe7057b8c",
+    "size": 2286192,
+    "license": "CC0-1.0"
+  },
+  "weathered_brown_planks_diff_1k.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/weathered_brown_planks/weathered_brown_planks_diff_1k.jpg",
+    "page": "https://polyhaven.com/a/weathered_brown_planks",
+    "sha256": "94833feda44e025a9139f7b5723ea84e4f0258d3b54939a79e1013c133085e29",
+    "size": 226049,
+    "license": "CC0-1.0"
+  },
+  "weathered_brown_planks_nor_gl_1k.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/weathered_brown_planks/weathered_brown_planks_nor_gl_1k.jpg",
+    "page": "https://polyhaven.com/a/weathered_brown_planks",
+    "sha256": "8d38f02f121c0e58eaedc19cd668faea21381ae3ff4d5332cd90de75e6683393",
+    "size": 223250,
+    "license": "CC0-1.0"
+  },
+  "weathered_brown_planks_arm_1k.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/weathered_brown_planks/weathered_brown_planks_arm_1k.jpg",
+    "page": "https://polyhaven.com/a/weathered_brown_planks",
+    "sha256": "a428a3a6f89f7bb5c945c9668f2ac6ec268736fda7a4a421fd3ec80d3946929c",
+    "size": 204214,
+    "license": "CC0-1.0"
+  },
+  "sky.hdr": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/1k/kloofendal_48d_partly_cloudy_puresky_1k.hdr",
+    "page": "https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky",
+    "size": 1435119,
+    "sha256": "fd94c84997b8a3c353b62c2125a9b44e19509956986a126e472684432a02d798",
+    "license": "CC0-1.0"
+  },
+  "base.obj": {
+    "url": "https://raw.githubusercontent.com/makehumancommunity/makehuman/master/makehuman/data/3dobjs/base.obj",
+    "sha256": "8e761e6624b8f54536409135d1636da63b32486a90d4897f84e121d144f6fb4c",
+    "license": "CC0-1.0"
+  },
+  "male.target": {
+    "url": "https://raw.githubusercontent.com/makehumancommunity/makehuman/master/makehuman/data/targets/macrodetails/caucasian-male-young.target",
+    "sha256": "70e228ba7164737dae664454394536fc5935fa48d333c1a97d77e2dc6eacc5f5",
+    "license": "CC0-1.0"
+  }
+}

@@ -1,0 +1,37 @@
+# Bakı şəhərinin Qala qapısına qoşulması
+
+**U** şəhəri eyni Unreal prosesində açır. **F10** əsas menyuya qaytarır. Bakı piyada gəzinti üçündür. Döyüş qala həyətində qalır. Xəritəsiz əsas layihə **Enter**, **B** və **V** seçimlərini saxlayır.
+
+## Nə lazımdır
+
+- [Baku Drive tərtibatçı mənbəyi](https://github.com/orzazade/baku-drive/tree/6a50df41aa42acbf262da17757cb0d3e80486e2b), həmin versiyaya uyğun və istifadəsinə hüququn olan tərtibatçı Content qovluğu, Python 3, UE 5.8 və [C++ mühiti](../BASLAT.md).
+- BakuDrive.uproject, Source, Config və Content eyni qovluqda olmalıdır. Content daxilində City/Baku.umap, sıfırdan başlayaraq ardıcıl City/Ground_*.umap, City/Data, Metro/Data, Night, Bike, VehicleTemplate, Input, Vehicles, Characters və VehicleTemplate/Blueprints/BP_VehicleAdvGameMode.uasset gözlənilir. Bütün asılılıqlar da yerində olmalıdır. Açıq kodun özü, Git LFS göstəricisi və hazır oyunun EXE faylı kifayət etmir.
+- Şəhərin tərtibatçı xəritəsi bu repoda yoxdur. Skript şəbəkədən heç nə endirmir. Musiqi və film qovluqlarını daxil etmə. Əlavə yerli nüsxə və mühərrikin yığma keşi üçün diskdə yer saxla.
+
+## Windows-da hazırlıq
+
+Əsas layihənin QalaQapisi.uproject olan qovluğunda PowerShell aç. Nümunədəki yolu öz mənbə qovluğunla əvəz et. Birinci əmr yalnız kodu yoxlayır. İkinci əmr xəritəni yoxlayıb hər iki modulu ayrıca yerli qovluqda birləşdirir.
+
+```powershell
+python -B UE_Baki/adapter.py "D:\baku-drive"
+python -B UE_Baki/connected.py "D:\baku-drive"
+.\UE_Baki\Runtime\Baslat.cmd
+```
+
+Müəllifin [setup.zsh](https://github.com/orzazade/baku-drive/blob/6a50df41aa42acbf262da17757cb0d3e80486e2b/setup.zsh) hazırlığı yalnız Apple Silicon Mac üçündür. Windows-da şəhər məlumatları artıq yerindədirsə, çatışmayan VehicleTemplate, Vehicles, Input və Characters qovluqlarını öz UE 5.8 şablonlarından tamamlamaq üçün ikinci əmri aşağıdakı ilə dəyiş. Mövcud qovluqlar toxunulmaz qalır.
+
+```powershell
+python -B UE_Baki/connected.py "D:\baku-drive" --engine "D:\Epic Games\UE_5.8"
+```
+
+Baslat.cmd birləşdirilmiş layihəni yığır. Mac üçün Runtime daxilində Baslat.command işlət. Menyuda **U** bas, yer səthinin, piyadanın və işığın yükləndiyini yoxla. **F10** ilə geri dön, **Enter** ilə döyüşü aç. Sonra istəsən Runtime daxilində [brauzer sınağını](../Brauzer.md) işə sal.
+
+## Dəyişikliklər və sərhədlər
+
+Mənbə qovluğuna yazılmır. Mövcud Runtime qovluğu da əvəz edilmir. Yeniləmədən əvvəl onu ayrı yerdə saxla. Runtime və müvəqqəti Combined qovluqlarını GitHub-a göndərmə.
+
+Skript 171 giriş faylını yoxlayır. Beş fayla tətbiq olunan düzəlişlər avtomobilləri süzgəcdən keçirmək və piyada başlamaq üçündür. Avtobus, metro və motosiklet saxlanır. Birləşmə zamanı BakuDrive.cpp əlavə oyun modulu kimi qeyd olunur. QalaQapisi əsas moduldur. Xəritə faylları olduğu kimi köçürülür. [Sınaqlar](../Tests/OXU.md) qovluq quruluşu, giriş faylları və filtri yoxlayır. Real şəhərin görüntüsü, keçid və avtomobillərin faktiki yoxluğu mühərrikdə təsdiqlənməyib.
+
+Baku Drive by orzazade, https://github.com/orzazade/baku-drive
+
+[Mənbə kodu və MIT](LICENSE) · [Modellər və istinadlar](CREDITS.md) · [Epic faylları](EPIC.md) · [Müəllifin lisenziya qeydi](https://github.com/orzazade/baku-drive/tree/6a50df41aa42acbf262da17757cb0d3e80486e2b#licence). Xəritə məlumatları ODbL, müəllifin modelləri və teksturaları CC BY 4.0 şərtlərinə tabedir. Digər resursların öz şərtlərini paylaşmadan əvvəl yoxla.

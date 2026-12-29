@@ -1,0 +1,30 @@
+# Yoxlamanın sərhədləri
+
+Linux mühitində C++20 ilə müstəqil sınaqlar keçib. Xam nəticə [buradadır](Results.txt). Saylar eyni məntiqin yenidən işlədilməsini əhatə etmir.
+
+| Sınaq | Nəticə | Əhatə |
+|---|---:|---|
+| Duel.cpp | 36/36 | Silah, müdafiə, at, maneə, meydan, ölüm və sıfırlama. Əlavə 40 000 simulyasiya addımı |
+| Mesh.cpp | 182/182 | Altı model, 31 hərəkət, xarab fayllar, ölçü, UV, rəng, oynaq çevirmələri və oturuş |
+| Stage.cpp | 31/31 | Gəzinti sərhədləri, tağ, qablar, ağac, giriş kadrı, sıfırlama, ata minmə və enmə, ox |
+| UE_Baki/test_policy.cpp | 10/10 | Şəhər üçün filtr qaydaları, müstəqil C++ sınağı |
+
+İlk üç dəsti layihənin kökündə bash Tests/run.sh ilə təkrarlamaq olar. Vaxt ölçüsü yalnız lokal CPU çevirməsinə aiddir. Şəkil sürəti barədə nəticə vermir. UE_Baki/verify.py yerli mənbə ilə 171 faylı yoxladı, 166-sı eyni qaldı, avtomobillərə aid 5 fayla müdaxilə aşkarlandı. Bu mərhələ şəhəri açmır.
+
+Başlatma və material qurma addımları sınaq üçün əvəzlənmiş proqramlarla yoxlanıb. Windows batch skripti statik oxunub. Unreal C++ modulu, UHT, Editor, materialların real idxalı, oyun məntiqinin mühərrik daxilində işə düşməsi və Windows/Mac görüntüsü bu mühitdə yoxlanmayıb.
+
+Yerli UE 5.8 mühitində Baslat.cmd --smoke və ya bash Baslat.command --smoke sınağı əvvəl materialları hazırlayır, sonra görüntü çıxışı olmadan səhnələri işə salır. Yalnız QALA_SMOKE_PASS və uğurlu proses çıxışı keçid sayılır. Sonra qrafikanı adi açılışda yoxla. QEYD · Bu sınaq tam Bakı xəritəsini açmır.
+
+## Fayllar və keçid
+
+- python3 -B Tests/Archive.py üç səhnənin eyni məzmunla bərpasını, təkrar işi, çatışmayan və korlanmış hissələrin rəddini, yerli dəyişikliyin qorunmasını yoxlayır.
+- python3 -B Tests/Connected.py /yol/baku-drive əmri 32 yoxlamadan keçib. Tərtibatçı kodu və xəritə əvəzinə müvəqqəti sınaq faylları ilə işləyir. İki modul, bir əsas giriş, ilkin səviyyə, yerli UE şablonları, mənbənin qorunması, çatışmayan fayllar və yerli brauzer rejimində fokus şərti yoxlanır. Əlavə modulun qeydiyyatı adapterdəki beş filtr dəyişikliyindən sonra tətbiq edilir.
+- Real Pixel Streaming sessiyası, U və F10 keçidləri mühərrikdə sınaq gözləyir.
+
+## Model önbaxışı
+
+Blender qovluğundakı sınaq proqramı həqiqi QGM1, QAN1 və material fayllarını oxuyur. F əmri ilə minmədən 42 simulyasiya addımı sonrakı kadrı Cycles ilə çəkir. Giriş kamerasının mövqeyi və bucağı həmin kompozisiyaya uyğundur. İşıq və kölgə hesablamaları mühərrikdən asılı olaraq fərqlənir. Eyni önbaxışı Linux-da Blender 4.3.2 ilə almaq üçün layihənin kökündən işə sal.
+
+```sh
+(cd Tests/Blender && bash Rebuild.sh "$(cd ../.. && pwd)")
+```

@@ -1,0 +1,170 @@
+"""Build an isolated Qala Qapısı native city target against a local UE developer checkout.
+No network, no change to the supplied tree, no bundled game content.
+"""
+import argparse, hashlib, json
+from pathlib import Path
+base=Path(__file__).resolve().parent
+lock=json.loads((base/'upstream.json').read_text(encoding='utf8'))
+MOD='Source/BakuDrive/'
+changes={'BakuDrivePawn.cpp','BakuTraffic.cpp','BakuWalker.cpp','BakuHelp.cpp','BakuRuns.cpp'}
+
+def blob(b):
+    return hashlib.sha1(b'blob '+str(len(b)).encode()+b'\0'+b).hexdigest()
+
+def check_data(data, path):
+    if blob(data)==lock['files'][path]: return data
+    lf=data.replace(b'\r\n',b'\n')
+    if blob(lf)==lock['files'][path]: return lf
+    raise ValueError('Versiya fərqlidir: '+path)
+
+def sources(ue):
+    files={}
+    for key in lock['files']:
+        entry=ue/key
+        files[key]=check_data(entry.read_bytes(),key)
+        # Link the exact visual sources shipped with the Qala adapter.
+        copy=base/'visual'/entry.name
+        if key.startswith(MOD) and copy.is_file():
+            files[key]=check_data(copy.read_bytes(),key)
+    return files
+
+def once(s,needle,replacement):
+    if s.count(needle)!=1: raise ValueError('Unexpected match count: '+repr(needle[:60]))
+    return s.replace(needle,replacement,1)
+
+def span(s,first,end,w):
+    if s.count(first)!=1: raise ValueError('Unclear anchor: '+first)
+    start=s.index(first)
+    stop=s.index(end,start+len(first))
+    return s[:start]+w+s[stop:]
+
+def edit(key,s):
+    if key=='BakuTraffic.cpp':
+        s=once(s,'#include "BakuTraffic.h"','#include "BakuTraffic.h"\n#include "QalaPolicy.h"')
+        s=once(s,'int32 Most = 60;', 'int32 Most = 3;')
+        a='\t\tconst UBodySetup* Setup = Mass > 0.0f'
+        s=once(s,a,'''		// Qala. Only traffic meshes within the vehicle kit. Never match a street prop by prefix alone.
+		if (Mesh && QalaCity::RemoveParking(Mesh->GetPathName().StartsWith(TEXT("/Game/City/Kits/Cars/")), Mass > 0.0f, Mesh->GetName().StartsWith(TEXT("CityBus"))))
+		{
+			It->Copies->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+			It->Copies->SetVisibility(false, true);
+			It->Copies->ClearInstances();
+			continue;
+		}
+		if (!Mesh || !Mesh->GetName().StartsWith(TEXT("CityBus"))) { continue; }
+'''+a)
+        s=once(s,'\t\tKinds.Add({ *It, FVector(Box.X, Box.Y, Box.Z), Box.Center, Mass, Share });',
+                 '\t\tBus = Kinds.Add({ *It, FVector(Box.X, Box.Y, Box.Z), Box.Center, Mass, Share });')
+        s=once(s,'if (bOn && (!Read() || Shares == 0))','if (bOn && (!Read() || !Kinds.IsValidIndex(Bus)))')
+        s=span(s,'\tint32 Pick = Dice.RandRange(0, Shares - 1)', '\tconst FKind& Kind = Kinds[k];','''	if (!QalaCity::CanScheduleBus(Bus, Rank, BusRank, Dice.FRand(), BusShare)) { return false; }
+	for (const FCar& Other : Cars)
+	{
+		if (!QalaCity::EnoughSpace(FVector::DistSquared2D(Other.Body->GetComponentLocation(), At))) { return false; }
+	}
+	const int32 k = Bus;
+''')
+        # The carrier no longer presents an obstacle to buses.
+        s=span(s,'\tconst USkeletalMeshComponent* His_ = ', '\t// The motorcycle, ridden or not.', '')
+        s=span(s,'void UBakuTraffic::Leave(const FLook& Look, const FTransform& Stands)\n{','\n}', 'void UBakuTraffic::Leave(const FLook& Look, const FTransform& Stands)\n{\n\t// No player vehicle is ever deposited on a street.')
+    elif key=='BakuWalker.cpp':
+        a='F  get in, any parked car will do'
+        if s.count(a)!=2: raise ValueError('Unexpected walker help')
+        s=s.replace(a,'F  motorcycle or metro')
+        s=span(s,'\t// To the door of his car.', '\n}', '''	SetActorLocation(Dry, false, nullptr, ETeleportType::TeleportPhysics);
+	GetCharacterMovement()->StopMovementImmediately();''')
+        s=span(s,'\t// His last car stands where he left it,','\n}', '''	if (!WantsBike(1.0e9, 1.0e9)) { return false; }
+	Car->OntoTheBike();
+	return true;''')
+        s=span(s,'\t\tUBakuTraffic::FFound Found;', '\t\tUBakuMetroRide::Offer(this);','''		const FString Tells = Car->GetStory() ? Car->GetStory()->Offers(Here) : FString();
+		Car->GetHelp()->Offer(!Tells.IsEmpty() ? Tells : WantsBike(1.0e9, 1.0e9) ? TEXT("F  ride the motorcycle") : FString());
+''')
+    elif key=='BakuDrivePawn.cpp':
+        # Keep the component owner. Deleting this pawn triggers an automatic vehicle respawn.
+        s=span(s,'\tGetWorld()->GetTimerManager().SetTimer(FlipCheckTimer,','\n','')
+        s=span(s,'\tGetWorld()->GetTimerManager().SetTimer(SeaCheckTimer,','\n}', '''	// Only the vehicle is dormant. Metro, pedestrians, buses, time, map and air keep ticking.
+	// World lights, way marks and dynamic debris share the pawn as their owner.
+	// Hide the car's own mesh attachment tree only, excluding runtime world components.
+	TArray<USceneComponent*> QalaParts;
+	GetMesh()->GetChildrenComponents(true, QalaParts);
+	for (USceneComponent* Detail : QalaParts)
+	{
+		if (!Detail || Detail->IsUsingAbsoluteLocation()) { continue; }
+		if (UPrimitiveComponent* Part = Cast<UPrimitiveComponent>(Detail))
+		{
+			Part->SetHiddenInGame(true, false);
+			Part->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		}
+	}
+	ChaosVehicleMovement->SetComponentTickEnabled(false);
+	Driving->SetComponentTickEnabled(false);
+	Tyres->SetComponentTickEnabled(false);
+	GetMesh()->SetSimulatePhysics(false);
+	GetMesh()->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	GetMesh()->SetHiddenInGame(true, false);''')
+        s=span(s,'\t// add some angular damping if the vehicle is in midair','\n}', '''	if (Walker.IsValid() || Rides()) { return; }
+	APlayerController* Hand = Cast<APlayerController>(GetController());
+	if (!Hand || Hand->GetPawn() != this) { return; }
+	const float Facing = float(GetActorRotation().Yaw);
+	const FTransform StartFrame(FRotator(0.0, Facing, 0.0), GetActorLocation());
+	FVector Safe;
+	for (const FVector& Step : { FVector::ZeroVector, FVector(0,-155,0), FVector(0,155,0), FVector(-290,0,0), FVector(290,0,0) })
+	{
+		if (!RoomBeside(StartFrame, Step, Safe)) { continue; }
+		ABakuWalker* Foot = PutOut(Hand, Safe, Facing, Facing);
+		if (!Foot) { return; }
+		Hand->SetViewTarget(Foot);
+		Help->Tell(Foot->Keys());
+		// Keep the parked-car queries made by the pedestrian system far below street level.
+		SetActorLocation(GetActorLocation() - FVector(0.0,0.0,10000.0), false, nullptr, ETeleportType::TeleportPhysics);
+		UE_LOG(LogBakuDrive, Log, TEXT("QALA_CITY_FOOT_READY"));
+		return;
+	}
+	// Streaming may not have brought in the pavement yet. Retry next tick.''')
+        s=span(s,'void ABakuDrivePawn::Enter(const void* Which)\n{','\n}', 'void ABakuDrivePawn::Enter(const void* Which)\n{\n\t// This host never takes a car.')
+    elif key=='BakuHelp.cpp':
+        s=span(s,'\tSay(TEXT("W  gas      S  brake', '\n}', '\tSay(TEXT("W A S D  move      Shift  run      F  motorcycle or metro      T  time"));')
+    elif key=='BakuRuns.cpp':
+        s=span(s,'\tGhost->SetStaticMesh(LoadObject<UStaticMesh>', '\n','\tGhost->SetStaticMesh(nullptr);')
+    else: raise KeyError(key)
+    return s
+
+def transform(before):
+    after=before.copy()
+    for name in sorted(changes):
+        k=MOD+name
+        after[k]=edit(name,before[k].decode('utf8')).encode('utf8')
+    if {k for k in before if before[k]!=after[k]} != {MOD+n for n in changes}:
+        raise ValueError('unexpected source delta')
+    after[MOD+'QalaPolicy.h']=(base/'QalaPolicy.h').read_bytes()
+    return after
+
+def validate(ue):
+    before=sources(ue)
+    after=transform(before)
+    return before,after
+
+def mirror_files(stage, files):
+    for name, raw in sorted(files.items()):
+        path=stage/name
+        path.parent.mkdir(parents=True,exist_ok=True)
+        path.write_bytes(raw)
+        if path.read_bytes()!=raw: raise IOError('copy verification failed: '+name)
+
+def check_content(content, supplied=None):
+    for key in ['City/Baku.umap','City/Data','Metro/Data','Night','Bike','VehicleTemplate','Input','Vehicles','Characters']:
+        p=(supplied or {}).get(key,content/key)
+        if (key.endswith('.umap') and not (p.is_file() and p.stat().st_size)) or (not key.endswith('.umap') and (not p.is_dir() or not any(p.iterdir()))):
+            raise FileNotFoundError(str(p))
+    # The original developer project has no film score. Don't package music or films.
+    for p in content.rglob('*'):
+        if p.is_symlink(): raise ValueError('Content link not supported: '+str(p))
+        if p.suffix.lower() in {'.mp3','.m4a','.mid','.mp4','.mov','.mkv'} or any(x.lower() in {'music','films','soundtracks'} for x in p.parts[len(content.parts):]):
+            raise ValueError('Use the developer Content directory without films/music: '+str(p))
+
+if __name__=='__main__':
+    parser=argparse.ArgumentParser(description='Check source files without writing the local project.')
+    parser.add_argument('source',type=Path)
+    root=parser.parse_args().source
+    if (root/'unreal/BakuDrive.uproject').is_file():root=root/'unreal'
+    before,after=validate(root)
+    print('Checked',len(before),'sources and the 5 vehicle edits. Use connected.py for the combined project.')

@@ -1,0 +1,57 @@
+{
+  "units": "m",
+  "copyright": "Original artwork and scripts prepared for this project. CC0 applies only to the Poly Haven inputs. See ASSET_LICENSES.md for author credits and texture_manifest.json for original files.",
+  "gate": {
+    "creator": "Qala qapısı • World & Graphics",
+    "source": "assets/source/gate.blend",
+    "source_sha256": "136c464d38f43ab4ec01d46dc727d2faf5ec93be184c56b45cd17a87a7b637c6",
+    "glb_sha256": "a872a40c610bc9f700f1a25eef70f9488267b3e7840d8d9a275754d69483b0f4",
+    "triangles": 46944,
+    "inputs": [
+      "sandstone_blocks_05",
+      "medieval_blocks_03",
+      "weathered_brown_planks",
+      "original weave"
+    ],
+    "embedded_sha256": {
+      "ashlar_nor_gl": "ff32ef552aaeea312809fc5346d7b2997db9d0c488759afe5f32d82327f5222b",
+      "ashlar_arm": "9d8002fe34cbbe50a44a119dc15cf9c78cbec72175fe1072fd2f29a298a3ff06",
+      "ashlar_diff": "e19d711d74bad3fbc675a55e37dcaebd0a09b0d1e9e04f86084422f77cec43ea",
+      "cut_nor_gl": "3309e39481d9ac992be16743ee353bde1631dcd1ba55217eeb5eb8c95f14c36c",
+      "cut_arm": "01c7a9a4af52df72207cda05499703d5b3d3197c0e0686b5d9d02611f86ad0be",
+      "cut_diff": "561e514cfbf91d37b3669441afe491f2af7af0e2ac6ed97d2cb9a7ee9fc986a4",
+      "oak_nor_gl": "0f0fa95d82419c7b30de83c3653423202e572042039fdbb472b81f3f1f7ac30b",
+      "oak_arm": "cc750e84e5cabe1cbbdfe7c5126369611b345ad678de7d523dfe5b39c0424782",
+      "oak_diff": "28b413b4d19ae5857b38ab47d3fa42104a07e601c1b2983ec4b06d7c2387a581",
+      "silk_diff": "093a27196560da70647d526f80f74b2f5e3b00e74ba04939dd63ca5029b45c33"
+    }
+  },
+  "approach": {
+    "creator": "Qala qapısı • World & Graphics",
+    "source": "world/approach.gd",
+    "source_sha256": "0d5eaf3a420145d841c73f4f36866ed2a1a312f723b6223c0fe4520df6f78581",
+    "inputs": [
+      "sandstone_blocks_05",
+      "stony_dirt_path"
+    ]
+  },
+  "mahalla": {
+    "creator": "Qala qapısı • World & Graphics",
+    "source": "assets/source/mahalla.blend",
+    "source_sha256": "ae2d048e9a09d1526d03b8a8850e8fdce510f6cd2193f2a2d71381eee35762a0",
+    "glb_sha256": "c19054ae5718f8a4887fd25a210a6dac398f20d470cfece2a2694b4e5a9edc6e",
+    "triangles": 34806,
+    "inputs": [
+      "sandstone_blocks_05",
+      "weathered_brown_planks"
+    ],
+    "embedded_sha256": {
+      "mahalla_ashlar_nor_gl": "ff32ef552aaeea312809fc5346d7b2997db9d0c488759afe5f32d82327f5222b",
+      "mahalla_ashlar_arm": "9d8002fe34cbbe50a44a119dc15cf9c78cbec72175fe1072fd2f29a298a3ff06",
+      "mahalla_ashlar_diff": "e19d711d74bad3fbc675a55e37dcaebd0a09b0d1e9e04f86084422f77cec43ea",
+      "mahalla_oak_nor_gl": "0f0fa95d82419c7b30de83c3653423202e572042039fdbb472b81f3f1f7ac30b",
+      "mahalla_oak_arm": "cc750e84e5cabe1cbbdfe7c5126369611b345ad678de7d523dfe5b39c0424782",
+      "mahalla_oak_diff": "28b413b4d19ae5857b38ab47d3fa42104a07e601c1b2983ec4b06d7c2387a581"
+    }
+  }
+}

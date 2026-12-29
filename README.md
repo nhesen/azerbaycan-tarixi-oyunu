@@ -2,6 +2,14 @@
 
 Azərbaycan tarixindən ilham alan PC oyunu layihəsi. Oyunçu eyni döyüşdə həm sərkərdə kimi orduya əmr verə, həm də öz ordusundakı bir əsgərin idarəsini götürə biləcək.
 
+## Qala qapısı · Unreal Engine 5.8
+
+[Layihə və idarəetmə](prototype/ue5/README.md) · [İşəsalma](prototype/ue5/BASLAT.md) · [Bakı xəritəsi](prototype/ue5/UE_Baki/OXU.md) · [Yerli brauzer sınağı](prototype/ue5/Brauzer.md) · [Yoxlamalar](prototype/ue5/Tests/OXU.md)
+
+C++ prototipinin mənbəyində qala döyüşü, məhəllə və OldCity küçəsi var. Tam Bakı üçün ayrıca tərtibatçı xəritəsi tələb olunur. Unreal-da yığma və brauzer yayımı hələ təsdiqlənməyib.
+
+[Modellərin Blender-də önbaxışı](prototype/ue5/Tests/Blender/Qala_Baki_UE_Data_Blender.jpg)
+
 ## Qala qapısı · M1
 
 [3D döyüşü işə salmaq və idarə etmək](prototype/m1/README.md) · [İnteqrasiya və yoxlamalar](docs/m1/STATUS.md) · [Model mənbələri](prototype/m1/assets/ASSET_LICENSES.md)

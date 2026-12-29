@@ -1,0 +1,100 @@
+"""Test private project composition, no editor and no game data. Use an authorized source checkout."""
+from pathlib import Path
+import hashlib, tempfile, sys, json, shutil
+from unittest.mock import patch
+
+project=Path(__file__).resolve().parents[1]
+sys.path.insert(0,str(project/'UE_Baki'))
+import connected as c
+
+data=Path(sys.argv[1]).resolve()
+if (data/'unreal/BakuDrive.uproject').is_file():data=data/'unreal'
+before,overlay=c.validate(data)
+checks=0
+def ok(condition,label):
+    global checks
+    if not condition:raise AssertionError(label)
+    checks+=1
+def rejects(action):
+    try:action()
+    except (OSError,ValueError):return True
+    return False
+def walk_hash(root):
+    return {p.relative_to(root):hashlib.sha256(p.read_bytes()).hexdigest() for p in root.rglob('*') if p.is_file()}
+
+with tempfile.TemporaryDirectory() as tmp:
+    root=Path(tmp);src=root/'Developer Source';target=root/'Combined build'
+    c.mirror_files(src,before)
+    content=src/'Content';city=content/'City'
+    for folder in ['City/Data','Metro/Data','Night','Bike','VehicleTemplate','Input','Vehicles','Characters']:
+        path=content/folder;path.mkdir(parents=True)
+        (path/'test-only').write_bytes(b'directory lookup test only')
+    def marker(path):
+        path.parent.mkdir(parents=True,exist_ok=True)
+        path.write_bytes(bytes.fromhex('c1832a9e')+b'FILE LAYOUT TEST ONLY'*10)
+    join=lambda:c.connect(src,target,project)
+    ok(rejects(join) and not target.exists(),'missing Baku')
+    marker(city/'Baku.umap')
+    ok(rejects(join) and not target.exists(),'missing ground')
+    marker(city/'Ground_0.umap');marker(city/'Ground_2.umap')
+    ok(rejects(join),'non-contiguous ground')
+    marker(city/'Ground_1.umap')
+    ok(rejects(join),'missing mode')
+    marker(content/'VehicleTemplate/Blueprints/BP_VehicleAdvGameMode.uasset')
+    (city/'Ground_0.umap').write_bytes(b'version https://git-lfs.github.com/spec/v1')
+    ok(rejects(join),'LFS pointer')
+    marker(city/'Ground_0.umap')
+    ok(c.ground(content)==3,'contiguous')
+    (content/'Other.mp3').touch()
+    ok(rejects(join),'non-developer media rejected')
+    (content/'Other.mp3').unlink()
+    (content/'Scene').mkdir()
+    ok(rejects(join),'content collision')
+    (content/'Scene').rmdir()
+    src_hash=walk_hash(src)
+    ok(rejects(lambda:c.connect(src,src/'nested',project)),'separate roots')
+    free=shutil.disk_usage(tmp)
+    with patch.object(shutil,'disk_usage',return_value=free._replace(free=0)):
+        ok(rejects(join) and not target.exists(),'short disk')
+    with patch.object(shutil,'disk_usage',return_value=free._replace(free=50*1024**3)):
+        ok(join()==3,'three parts')
+    ok(rejects(join),'existing copy protected')
+    ok(walk_hash(src)==src_hash,'input untouched')
+    out=walk_hash(target)
+    ok(all(out[k]==v for k,v in src_hash.items() if k.parts[0]=='Content'),'original content untouched')
+    proj=json.loads((target/'QalaQapisi.uproject').read_text())
+    ok([m['Name'] for m in proj['Modules']]==['QalaQapisi','BakuDrive'],'two modules')
+    ok(not (target/'BakuDrive.uproject').exists(),'one uproject')
+    ok(sum(b'IMPLEMENT_PRIMARY_GAME_MODULE(' in f.read_bytes() for f in (target/'Source').rglob('*.cpp'))==1,'single main')
+    ok( all('BakuDrive' in p.read_text() for p in (target/'Source').glob('*.Target.cs')),'targets')
+    for name in ['ChaosVehiclesPlugin','ProceduralMeshComponent','PythonScriptPlugin']:
+        ok(sum(p['Name']==name and p['Enabled'] for p in proj['Plugins'])==1,name)
+    config=(target/'Config/DefaultEngine.ini').read_text()
+    ok('GlobalDefaultGameMode=/Script/QalaQapisi.QalaGameMode' in config and 'GameDefaultMap=/Engine/Maps/Entry' in config,'start')
+    ok('r.Shadow.Virtual.Enable=1' in config and '[CoreRedirects]' in config,'renderer')
+    ok(all((target/'Source/BakuDrive'/p.name).read_bytes()==p.read_bytes() for p in (project/'UE_Baki/visual').glob('*')),'visual sources')
+    controller=(target/'Source/QalaQapisi/QalaPlay.cpp').read_text()
+    ok('CreateProc(' not in controller and 'FName(TEXT("/Game/City/Baku"))' in controller and 'FName(TEXT("/Engine/Maps/Entry"))' in controller and 'EKeys::F10' in controller,'same-process return')
+    ok('PixelStreamingURL=' in controller and '&& !Streaming && World->GetGameViewport()' in controller,'browser focus guard')
+    ok(all((target/p).is_file()for p in ['Tools/SourceArt/materials.json','Tools/Worlds/index.json','Tools/Scenes.py','Baslat.cmd','Baslat.command','Baslat-Brauzer.cmd','Tools/QalaLoopback.cjs']),'material and launch inputs')
+    for name in ('VehicleTemplate','Characters','Vehicles','Input'):
+        shutil.rmtree(content/name)
+    engine=root/'UE 5.8'
+    version=engine/'Engine/Build/Build.version'
+    version.parent.mkdir(parents=True)
+    version.write_text('{"MajorVersion":5,"MinorVersion":7}')
+    join_ue=lambda:c.connect(src,root/'Windows project',project,engine)
+    ok(rejects(join_ue),'old editor rejected')
+    version.write_text('{"MajorVersion":5,"MinorVersion":8}')
+    ok(rejects(join_ue),'missing templates')
+    layout=c.templates(engine,content)
+    for folder in layout.values():marker(folder/'LocalStub.uasset')
+    marker(layout['VehicleTemplate']/'Blueprints/BP_VehicleAdvGameMode.uasset')
+    marker(layout['VehicleTemplate']/'Blueprints/OffroadCar/car.uasset')
+    orig=walk_hash(engine)
+    with patch.object(shutil,'disk_usage',return_value=free._replace(free=50*1024**3)):
+        ok(join_ue()==3,'local UE templates')
+    packaged=root/'Windows project/Content'
+    ok((packaged/'Characters/Mannequins/LocalStub.uasset').is_file() and (packaged/'Vehicles/LocalStub.uasset').is_file() and (packaged/'Input/LocalStub.uasset').is_file() and not (packaged/'VehicleTemplate/Blueprints/OffroadCar').exists(),'UE layout')
+    ok(walk_hash(engine)==orig and not (content/'Vehicles').exists(),'local engine and user source unchanged')
+print(checks,'project layout checks passed using file markers ONLY. No map or UE run.')

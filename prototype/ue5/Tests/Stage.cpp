@@ -1,0 +1,70 @@
+#include "../Source/QalaQapisi/QalaStage.h"
+#include <fstream>
+#include <iostream>
+#include <cstdlib>
+using namespace Qala;
+static int passed=0;
+static void need(bool ok,const char* name) {
+    if(!ok){std::cerr<<"FAIL "<<name<<"\n";std::exit(1);}
+    ++passed;
+}
+static std::vector<uint8_t> get(const std::string& file) {
+    std::ifstream f("Content/Scene/"+file,std::ios::binary|std::ios::ate);
+    if(!f)return {};
+    auto n=f.tellg();f.seekg(0);std::vector<uint8_t> bytes(static_cast<size_t>(n));
+    f.read(reinterpret_cast<char*>(bytes.data()),n);return bytes;
+}
+static Mesh read(const std::string& name,bool rig=false) {
+    Mesh m;auto bytes=get(name+".qgm");
+    need(m.load(bytes.data(),bytes.size()),"QGM scene");
+    if(rig){bytes=get(name+".anim");need(m.animate(bytes.data(),bytes.size()),"QAN scene");}
+    return m;
+}
+static void walktest(bool lane) {
+    Mesh m=read(lane?"lane":"quarter");Walk w;w.start(lane);
+    need(w.fits(m,w.x,w.y),"spawn clearance");
+    const auto go=[&](double f,double r,int n){for(int i=0;i<n;++i)w.tick(m,f,r,true);};
+    go(1,0,180);
+    need(lane?w.y>3:w.x>4,"through arch");
+    go(1,0,250);
+    std::cout<<"Walk "<<lane<<" far "<<w.x<<", "<<w.y<<"\n";
+    need(lane?w.y>11.65:std::abs(w.x-21.36)<.1,"far wall");
+    go(-1,0,490);
+    need(lane?w.y<-11.75:std::abs(w.x+14.21)<.1,"rear wall");
+    w.start(lane);
+    if(!lane){
+        w.x=15.1;go(0,-1,150);need(std::abs(w.y+7.865)<.1,"tree");
+        w.x=10.31;w.y=0;go(0,-1,150);need(std::abs(w.y+2.715)<.1,"pottery");
+    }
+    w.start(lane);go(0,1,190);
+    need(w.fits(m,w.x,w.y),"side stop");
+}
+int main(){
+    walktest(true);walktest(false);
+    auto rider=read("rider",true),horse=read("horse",true),enemy=read("enemy",true);
+    Duel d;Motion s;Body pos;Input in;
+    titleTake(d,s);
+    s.act(d,rider,horse,enemy,pos);
+    need(d.mounted && std::abs(pos.y+2.27)<.001 && s.change==0,"title scene");
+    need(std::abs(d.enemy.x-6.853)<.002,"title guard");
+    d.reset();s=Motion{};
+    need(!d.mounted && !d.elapsed && d.owner==0 && d.enemy.x==9.,"fresh start after title");
+    auto step=[&](){const Body old=d.player;d.tick(in);s.advance(d,old,1./60.);s.act(d,rider,horse,enemy,pos);};
+    in.mount=true;step();need(d.mounted&&s.riding,"mount");
+    need(std::abs(pos.y+.47)<.04,"mount starts beside horse");
+    in.mount=false;in.forward=1;
+    for(int i=0;i<44;++i)step();
+    need(d.player.x>-6. && d.hp>0 && horse.seat()[11]>120,"smoke movement");
+    need(std::abs(pos.y-d.horse.y)<.01 && std::abs(pos.x-d.horse.x)<.01,"boarded");
+    in.forward=0;
+    for(int i=0;i<45;++i)step();
+    in.mount=true;step();in.mount=false;
+    need(!d.mounted,"dismount");
+    for(int i=0;i<30;++i)step();
+    need(pos.z==0&&s.change==0,"land");
+    in.weapon=2;in.attack=true;
+    for(int i=0;i<16;++i)step();
+    need(d.draw>0,"draw");
+    in.attack=false;step();need(d.ammo==7,"shot");
+    std::cout<<passed<<" stage checks passed\n";
+}

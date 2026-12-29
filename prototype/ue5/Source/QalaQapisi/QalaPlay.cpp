@@ -1,0 +1,404 @@
+#include "QalaPlay.h"
+#include "QalaVisual.h"
+#include "Engine/Canvas.h"
+#include "Engine/Engine.h"
+#include "Engine/Font.h"
+#include "Engine/GameViewportClient.h"
+#include "HAL/PlatformMisc.h"
+#include "Kismet/GameplayStatics.h"
+#include "Misc/PackageName.h"
+#include "Modules/ModuleManager.h"
+#include "InputCoreTypes.h"
+#include "Misc/CommandLine.h"
+#include "Misc/Parse.h"
+#include "UnrealClient.h"
+
+enum class EQalaView {Title, Duel, Pause, Result, Quarter, Lane, Error};
+
+struct FQalaSession
+{
+    UWorld* World=nullptr;
+    ACameraActor* View=nullptr;
+    EQalaView Screen=EQalaView::Title;
+    QalaVisual::Model Yard, Rider, Guard, Horse, Trip;
+    Qala::Duel Fight;
+    Qala::Motion Motion;
+    Qala::Walk Walk;
+    Qala::Input Intent;
+    Qala::Body Hero;
+    double Debt=0, ArtTime=0, Yaw=0, Pitch=-.052, FreeLook=0;
+    bool ShowInfo=true;
+    bool Streaming=false;
+    FString CityStatus;
+    void OpenCity()
+    {
+        CityStatus=TEXT("Xəritə qoşulmayıb. UE_Baki/OXU.md faylına bax.");
+        if(!FModuleManager::Get().IsModuleLoaded(FName(TEXT("BakuDrive"))))return;
+        for(const TCHAR* Path : {TEXT("/Game/City/Baku"),TEXT("/Game/City/Ground_0"),
+                TEXT("/Game/VehicleTemplate/Blueprints/BP_VehicleAdvGameMode")}){
+            if(!FPackageName::DoesPackageExist(FString(Path))){
+                UE_LOG(LogTemp,Error,TEXT("Incomplete city package %s"),Path);
+                CityStatus=TEXT("Şəhər faylları natamamdır. Jurnala bax.");
+                return;
+            }
+        }
+        // Persistent level travel, not a second game or another editor window.
+        // Its own native world subsystem supplies streaming, day/night, crowds and transit.
+        CityStatus=TEXT("Bakı yüklənir. F10 ilə menyuya qayıt.");
+        UGameplayStatics::OpenLevel(World,FName(TEXT("/Game/City/Baku")),true,
+            TEXT("game=/Game/VehicleTemplate/Blueprints/BP_VehicleAdvGameMode.BP_VehicleAdvGameMode_C"));
+    }
+    bool InStreet() const {return Screen==EQalaView::Lane || Screen==EQalaView::Quarter;}
+    bool Pressed(APlayerController& PC, const FKey& Key) const {return PC.WasInputKeyJustPressed(Key);}
+    bool Begin(UWorld* InWorld)
+    {
+        World=InWorld;
+        FString StreamURL;
+        Streaming=FParse::Value(FCommandLine::Get(),TEXT("PixelStreamingURL="),StreamURL) && !StreamURL.IsEmpty();
+        View=World->SpawnActor<ACameraActor>();
+        if(!View)return false;
+        QalaVisual::Daylight(World,View);
+        if(!Yard.Open(World,TEXT("yard"),false) || !Horse.Open(World,TEXT("horse"),true) ||
+           !Rider.Open(World,TEXT("rider"),true) || !Guard.Open(World,TEXT("enemy"),true))return false;
+        Reset(false);
+        PositionCamera();
+        return true;
+    }
+    void ShowCourt(bool Visible)
+    {
+        for(auto* M:{&Yard,&Rider,&Guard,&Horse})M->Component->SetVisibility(Visible);
+    }
+    void Reset(bool Play)
+    {
+        if(Trip.Component)Trip.Free();
+        ShowCourt(true);
+        Screen=Play?EQalaView::Duel:EQalaView::Title;
+        Fight.reset();
+        Motion=Qala::Motion{};
+        if(!Play)Qala::titleTake(Fight,Motion);
+        Intent=Qala::Input{};
+        Debt=ArtTime=FreeLook=Yaw=0;
+        Pitch=-.052;
+        ShowInfo=true;
+        UpdateActors(true);
+    }
+    bool Street(bool Narrow)
+    {
+        ShowCourt(false);
+        Screen=Narrow?EQalaView::Lane:EQalaView::Quarter;
+        Walk.start(Narrow);
+        Intent=Qala::Input{};
+        ShowInfo=true;Debt=0;
+        if(!Trip.Open(World,Narrow?TEXT("lane"):TEXT("quarter"),false) || !Walk.fits(Trip.Data,Walk.x,Walk.y)){
+            Screen=EQalaView::Error;
+            return false;
+        }
+        PositionCamera();
+        return true;
+    }
+    void UpdateActors(bool Reskin)
+    {
+        if(Reskin){
+            Motion.act(Fight,Rider.Data,Horse.Data,Guard.Data,Hero);
+            Rider.Display(Fight.weapon==2,Fight.mounted);
+            Guard.Display();
+            Horse.Display();
+        }
+        if(Motion.change<=0) Hero=Fight.player;
+        Rider.Place(Hero);Horse.Place(Fight.horse);Guard.Place(Fight.enemy);
+    }
+    void PositionCamera()
+    {
+        if(InStreet()){
+            View->GetCameraComponent()->SetFieldOfView(Walk.lane?86.90368f:93.f);
+            View->SetActorLocationAndRotation(FVector(Walk.x*100.,Walk.y*100.,Walk.height*100.),
+                FRotator(FMath::RadiansToDegrees(Walk.pitch),FMath::RadiansToDegrees(Walk.yaw),0));
+            return;
+        }
+        if(Screen==EQalaView::Title){
+            const FVector Start(-1295.,104.,157.),Target(0.,-165.,276.);
+            View->GetCameraComponent()->SetFieldOfView(70.01396f);
+            View->SetActorLocationAndRotation(Start,(Target-Start).Rotation());
+            Rider.Component->SetVisibility(true);Horse.Component->SetVisibility(true);
+            return;
+        }
+        const bool Bow=Fight.weapon==2;
+        View->GetCameraComponent()->SetFieldOfView(Bow?73.f:92.5f);
+        const FRotator Facing(FMath::RadiansToDegrees(Pitch),FMath::RadiansToDegrees(Yaw),0);
+        FVector Focus=QalaVisual::Position(Fight.player);
+        Focus.Z+=Fight.mounted?252.:155.;
+        const FVector Right=FRotationMatrix(Facing).GetUnitAxis(EAxis::Y);
+        FVector Arm=-Facing.Vector()*(Bow?250.:Fight.mounted?528.:410.)+Right*(Bow?39.:53.);
+        // Swept from the eyes to the chase camera so it cannot peek through towers.
+        double U=1.;
+        for(int32 I=1;I<=64;++I){
+            const FVector P=Focus+Arm*(double(I)/64.);
+            if(P.Z<18. || !Qala::Duel::clear(P.X*.01,P.Y*.01,.105) ||
+               (FMath::Abs(P.X)<108. && P.Z>340.)){
+                U=double(I-1)/64.;break;
+            }
+        }
+        const bool Visible=Arm.Size()*U>(Fight.mounted?115.:64.);
+        if(Rider.Component->IsVisible()!=Visible)Rider.Component->SetVisibility(Visible);
+        Horse.Component->SetVisibility(!Fight.mounted || Visible);
+        View->SetActorLocationAndRotation(Focus+Arm*U,Facing);
+    }
+    void Pause()
+    {
+        Fight.cancel();
+        Screen=EQalaView::Pause;
+        Intent=Qala::Input{};
+        Intent.weapon=Fight.weapon;
+        Debt=0;
+    }
+    void Step(AQalaController& PC,double Delta)
+    {
+        auto Down=[&](const FKey& K){return PC.IsInputKeyDown(K);};
+        auto Hit=[&](const FKey& K){return Pressed(PC,K);};
+        const double DT=FMath::Clamp(Delta,0.,.12);
+        if(Screen==EQalaView::Error){
+            if(Yard.Component && Guard.Component && (Hit(EKeys::M)||Hit(EKeys::Escape))){
+                Reset(false); PositionCamera();
+            }
+            return;
+        }
+        if(Screen==EQalaView::Title){
+            if(Hit(EKeys::U)){OpenCity();return;}
+            if(Hit(EKeys::Enter))Reset(true);
+            else if(Hit(EKeys::B)||Hit(EKeys::V)){Street(Hit(EKeys::V));return;}
+        }else if(Screen==EQalaView::Pause || Screen==EQalaView::Result){
+            if(Hit(EKeys::M))Reset(false);
+            else if(Hit(EKeys::R))Reset(true);
+            else if(Screen==EQalaView::Pause && (Hit(EKeys::Escape)||Hit(EKeys::Enter)))Screen=EQalaView::Duel;
+        }else if(Hit(EKeys::Escape)||Hit(EKeys::M)){
+            if(InStreet()||Hit(EKeys::M))Reset(false);else Pause();
+            PositionCamera();return;
+        }
+        if(Screen==EQalaView::Pause || Screen==EQalaView::Title){PositionCamera();return;}
+        // The local browser takes focus from the Unreal window during Pixel Streaming.
+        if(Screen==EQalaView::Duel && !Streaming && World->GetGameViewport() && World->GetGameViewport()->Viewport &&
+            !World->GetGameViewport()->Viewport->HasFocus()){Pause();return;}
+        if(Hit(EKeys::H))ShowInfo=!ShowInfo;
+        float DX=0,DY=0;
+        PC.GetInputMouseDelta(DX,DY);
+        const double Right=double(Down(EKeys::D))-double(Down(EKeys::A));
+        const double Forward=double(Down(EKeys::W))-double(Down(EKeys::S));
+        const bool Fast=Down(EKeys::LeftShift)||Down(EKeys::RightShift);
+        const double Pan=DX*.0027+1.6*DT*(int(Down(EKeys::Right))-int(Down(EKeys::Left)));
+        const double Tilt=-DY*.0024+DT*(int(Down(EKeys::Up))-int(Down(EKeys::Down)));
+        if(InStreet()){
+            if(Hit(EKeys::R)) Walk.start(Screen==EQalaView::Lane);
+            Walk.yaw+=Pan;
+            Walk.pitch=FMath::Clamp(Walk.pitch+Tilt,-1.26,1.26);
+            Debt+=DT;
+            while(Debt>=1./60.){Walk.tick(Trip.Data,Forward,Right,Fast);Debt-=1./60.;}
+            PositionCamera();return;
+        }
+        if(Screen==EQalaView::Duel){
+            FreeLook=FMath::Abs(Pan)>.0005?1.1:FMath::Max(0.,FreeLook-DT);
+            if(Fight.mounted && !FreeLook && Fight.weapon!=2){
+                const double Diff=Fight.player.yaw-Yaw;
+                Yaw+=std::atan2(std::sin(Diff),std::cos(Diff))*FMath::Min(1.,5.*DT);
+            }
+            Yaw+=Pan;
+            Pitch=FMath::Clamp(Pitch+Tilt,-.87,.86);
+            Intent.yaw=Yaw;Intent.pitch=Pitch;Intent.forward=Forward;Intent.right=Right;Intent.run=Fast;
+            if(Hit(EKeys::One))Intent.weapon=1;
+            if(Hit(EKeys::Two))Intent.weapon=2;
+            Intent.jump|=Hit(EKeys::SpaceBar);
+            Intent.mount|=Hit(EKeys::F);
+            Intent.attack|=Down(EKeys::LeftMouseButton)||Hit(EKeys::LeftMouseButton);
+            Intent.block=Down(EKeys::RightMouseButton);
+            Debt+=DT;
+            while(Debt>=1./60. && !Fight.result){
+                const auto Before=Fight.player;
+                Fight.tick(Intent);
+                Motion.advance(Fight,Before,1./60.);
+                Intent.jump=Intent.mount=false;
+                Intent.attack=Down(EKeys::LeftMouseButton);
+                Debt-=1./60.;
+            }
+            if(Fight.result)Screen=EQalaView::Result;
+        }else Motion.advance(Fight,Fight.player,DT);
+        ArtTime+=DT;
+        const bool Animate=ArtTime>=1./30.;
+        if(Animate)ArtTime=FMath::Fmod(ArtTime,1./30.);
+        UpdateActors(Animate);
+        PositionCamera();
+    }
+    bool Smoke()
+    {
+        if(!Street(false))return false;
+        for(int I=0;I<180;++I)Walk.tick(Trip.Data,1.,0.,true);
+        if(Walk.x<4. || !Street(true))return false;
+        for(int I=0;I<350;++I)Walk.tick(Trip.Data,1.,0.,true);
+        if(Walk.y<11.65)return false;
+        Reset(true);
+        Qala::Input Test;Test.mount=true;
+        Fight.tick(Test);
+        if(!Fight.mounted)return false;
+        Test.mount=false; Test.forward=1;
+        for(int I=0;I<44;++I)Fight.tick(Test);
+        Motion.riding=true;UpdateActors(true); PositionCamera();
+        return Fight.player.x>-6. && Fight.hp>0 && Horse.Data.seat()[11]>120;
+    }
+};
+
+AQalaGameMode::AQalaGameMode()
+{
+    DefaultPawnClass=nullptr;
+    PlayerControllerClass=AQalaController::StaticClass();
+    HUDClass=AQalaHUD::StaticClass();
+}
+AQalaController::AQalaController()
+{
+    bAutoManageActiveCameraTarget=false;
+}
+void AQalaController::BeginPlay()
+{
+    Super::BeginPlay();
+    if(!IsLocalController())return;
+    SetInputMode(FInputModeGameOnly());
+    SetShowMouseCursor(false);
+    Session=new FQalaSession();
+    const bool Ready=Session->Begin(GetWorld());
+    if(!Ready){
+        Session->Screen=EQalaView::Error;
+        UE_LOG(LogTemp,Error,TEXT("QALA_LOAD_FAILED. Check source files and materials."));
+    }
+    if(Session->View)SetViewTarget(Session->View);
+    if(FParse::Param(FCommandLine::Get(),TEXT("QalaSmoke"))){
+        if(Ready && Session->Smoke()){UE_LOG(LogTemp,Display,TEXT("QALA_SMOKE_PASS"));}
+        else {UE_LOG(LogTemp,Error,TEXT("QALA_SMOKE_FAILED"));}
+        FPlatformMisc::RequestExit(false);
+    }
+}
+void AQalaController::PlayerTick(float DeltaTime)
+{
+    Super::PlayerTick(DeltaTime);
+    if(Session)Session->Step(*this,DeltaTime);
+}
+void AQalaController::EndPlay(const EEndPlayReason::Type EndPlayReason)
+{
+    delete Session;
+    Session=nullptr;
+    Super::EndPlay(EndPlayReason);
+}
+
+void AQalaHUD::DrawHUD()
+{
+    Super::DrawHUD();
+    auto* PC=Cast<AQalaController>(GetOwningPlayerController());
+    if(!Canvas || !PC || !PC->Session || !GEngine)return;
+    FQalaSession& S=*PC->Session;
+    const float Scale=FMath::Min(float(Canvas->SizeX)/1280.f,float(Canvas->SizeY)/720.f);
+    if(Scale<=0)return;
+    const float W=Canvas->SizeX/Scale,H=Canvas->SizeY/Scale,C=W*.5f;
+    const FLinearColor Ink(.009f,.017f,.022f,.86f),Paper(.99f,.93f,.77f),Gold(1.f,.63f,.21f),Red(.77f,.115f,.073f);
+    const FLinearColor Jade(.13f,.62f,.51f),Soft(.71f,.77f,.76f);
+    UFont* Font=GEngine->GetMediumFont();
+    auto Rect=[&](float X,float Y,float L,float High,FLinearColor Color){
+        DrawRect(Color,X*Scale,Y*Scale,L*Scale,High*Scale);
+    };
+    auto Label=[&](const FString& Text,float X,float Y,float Size,FLinearColor Color,bool Center=false){
+        float TW=0,TH=0;
+        if(Center)GetTextSize(Text,TW,TH,Font,Scale*Size);
+        DrawText(Text,Color,X*Scale-.5f*TW,Y*Scale,Font,Size*Scale,false);
+    };
+    auto Banner=[&](const FString& Head,const FString& Body){
+        Rect(C-362,H*.5f-71,724,142,Ink);Rect(C-362,H*.5f-71,724,2,Gold);
+        Label(Head,C,H*.5f-46,1.9f,Paper,true);
+        Label(Body,C,H*.5f+15,.98f,Gold,true);
+    };
+    if(S.Screen==EQalaView::Error){
+        Banner(TEXT("Səhnə yüklənmədi"),S.Yard.Component && S.Guard.Component?
+               TEXT("M   Meydana qayıt     /     Saved/Logs jurnalını yoxla"):
+               TEXT("Baslat.cmd --prepare   /   Saved/Logs jurnalını yoxla"));
+        return;
+    }
+    if(S.Screen==EQalaView::Title){
+        const float Panel=W-530.f;
+        Rect(Panel,H-277,494,257,Ink);Rect(Panel,H-277,3,257,Gold);
+        Label(TEXT("BAKI     /     QALA MEYDANI"),Panel+28,H-255,.94f,Gold);
+        Label(TEXT("Qala qapısı"),Panel+28,H-224,2.65f,Paper);
+        Label(TEXT("ENTER      Döyüşə başla"),Panel+28,H-148,1.22f,Paper);
+        Label(TEXT("B               İçərişəhəri gəz"),Panel+28,H-109,1.04f,Soft);
+        Label(TEXT("V               OldCity küçəsi"),Panel+28,H-79,1.04f,Soft);
+        Label(S.CityStatus.IsEmpty()?FString(TEXT("U               Bakı şəhəri   ·   F10 ilə geri qayıt")):S.CityStatus,Panel+28,H-48,.81f,Soft);
+        return;
+    }
+    if(S.InStreet()){
+        if(!S.ShowInfo)return;
+        Rect(30,30,288,51,Ink);Rect(30,30,3,51,Gold);
+        Label(S.Walk.lane?TEXT("OldCity   /   24 m"):TEXT("İçərişəhər"),49,44,1.15f,Paper);
+        if(S.Walk.lane)Label(TEXT("Baku Drive by orzazade   ·   github.com/orzazade/baku-drive"),30,89,.78f,Paper);
+        Rect(C-390,H-71,780,44,Ink);
+        Label(TEXT("WASD   Gəz      Shift   Qaç      Siçan   Bax      R   İlk baxış      H   Gizlət      Esc   Menyu"),C,H-58,.92f,Paper,true);
+        return;
+    }
+    if(S.Screen==EQalaView::Pause){
+        Banner(TEXT("Fasilə"),TEXT("Enter   Davam et       R   Yenidən başla       M   Menyu"));return;
+    }
+    const Qala::Duel& D=S.Fight;
+    if(S.Screen==EQalaView::Result){
+        const TCHAR* Result[]={TEXT(""),TEXT("Qələbə"),TEXT("Məğlubiyyət"),TEXT("Meydan sənindir"),
+            TEXT("Qarovulçu meydanı aldı"),TEXT("Vaxt bitdi"),TEXT("Heç-heçə")};
+        Banner(Result[D.result],TEXT("R   Yenidən başla          M   Menyu"));return;
+    }
+    // Keep the arrow aligned with the ballistic simulation, including the release angle.
+    for(const auto& A:D.arrows){
+        if(!A.life)continue;
+        FVector2D Start,End;
+        const FVector P=100.*FVector(A.x,A.y,A.z);
+        const FVector Tail=P-FVector(A.vx,A.vy,A.vz).GetSafeNormal()*75.;
+        if(PC->ProjectWorldLocationToScreen(P,End,true)&&PC->ProjectWorldLocationToScreen(Tail,Start,true)){
+            DrawLine(float(Start.X),float(Start.Y),float(End.X),float(End.Y),Gold,Scale*2.2f);
+        }
+    }
+    if(!S.ShowInfo)return;
+    Rect(26,24,280,66,Ink);Rect(W-306,24,280,66,Ink);
+    Label(FString::Printf(TEXT("Süvari     %d / 140"),D.hp),43,35,1.f,Paper);
+    Label(FString::Printf(TEXT("Qarovulçu     %d / 94"),D.enemyHp),W-289,35,1.f,Paper);
+    Rect(43,67,246,6,Ink);Rect(43,67,246.f*D.hp/140.f,6,Jade);
+    Rect(W-289,67,246,6,Ink);Rect(W-289,67,246.f*D.enemyHp/94.f,6,Red);
+    Rect(C-236,24,472,66,Ink);
+    const int32 Seconds=FMath::Max(0,360-int32(D.elapsed));
+    const FString Status=D.contested?TEXT("Meydan uğrunda döyüş"):D.owner==1?TEXT("Meydan səndədir"):
+        D.owner==-1?TEXT("Qarovulçu meydandadır"):TEXT("Meydanda 30 saniyə tək qal");
+    Label(FString::Printf(TEXT("%02d:%02d     %s     %02d/30"),Seconds/60,Seconds%60,*Status,int32(D.hold)),C,36,.98f,Paper,true);
+    Rect(C-212,67,424,6,Ink);Rect(C-212,67,424.f*float(D.hold/30.),6,D.owner==1?Jade:Red);
+    if(D.weapon==2){
+        const FVector Muzzle=QalaVisual::Position(D.player)+FVector(0,0,D.mounted?233:141);
+        const FVector Heading=FRotator(FMath::RadiansToDegrees(S.Pitch),FMath::RadiansToDegrees(S.Yaw),0).Vector();
+        const double Speed=(18.+10.*D.draw)*100.;
+        // Predict a point on the current trajectory at 12 m. No homing or target data.
+        const double T=1200./Speed;
+        FVector2D Mark;
+        if(PC->ProjectWorldLocationToScreen(Muzzle+Heading*1200.-FVector(0,0,490.5*T*T),Mark,true)){
+            const float X=float(Mark.X)/Scale,Y=float(Mark.Y)/Scale;
+            Rect(X-10,Y,20,1.6f,Paper);Rect(X,Y-10,1.6f,20,Paper);
+            Rect(X-26,Y+18,52,4,Ink);Rect(X-26,Y+18,52.f*float(D.draw),4,Gold);
+        }
+    }
+    const TCHAR* Use=D.mounted?(D.canDismount()?TEXT("F   Atdan en"):TEXT("Enmək üçün dayan")):
+        (D.canMount()?TEXT("F   Ata min"):TEXT("Shift   Qaç"));
+    Rect(26,H-82,315,55,Ink);
+    Label(FString::Printf(TEXT("%s     /     %s"),D.weapon==1?TEXT("Qılınc"):TEXT("Yay"),Use),42,H-65,.99f,Gold);
+    Rect(W-396,H-82,370,55,Ink);
+    Label(FString::Printf(TEXT("1   Qılınc     2   Yay   ·   %d ox     Esc   Fasilə"),D.ammo),W-378,H-65,.93f,Paper);
+    if(D.elapsed<10.){
+        Rect(C-241,H-143,482,43,Ink);
+        Label(TEXT("WASD  Hərəkət     Sol klik  Hücum     Sağ klik  Müdafiə"),C,H-132,.89f,Paper,true);
+    }
+}
+
+void UQalaReturnSubsystem::Tick(float)
+{
+    UWorld* Active = GetWorld();
+    if (!Active || !Active->IsGameWorld()) return;
+    APlayerController* Owner=Active->GetFirstPlayerController();
+    if (!Owner || !Owner->IsLocalController() || !Owner->WasInputKeyJustPressed(EKeys::F10)) return;
+    if (UGameplayStatics::GetCurrentLevelName(Active,true)!=TEXT("Baku"))return;
+    UGameplayStatics::OpenLevel(Active,FName(TEXT("/Engine/Maps/Entry")),true,
+        TEXT("game=/Script/QalaQapisi.QalaGameMode"));
+}
