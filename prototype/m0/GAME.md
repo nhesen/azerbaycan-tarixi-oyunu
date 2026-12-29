@@ -689,3 +689,11 @@ QA-133/134 açıqdır. Yeni müşahidə köhnə tabelik əmri Saxla olan varisin
 Chromium 141-də dörd real gediş, səkkiz ölçü, beş şrift seçimi və dörd miqyas. Səhifə böyütməsi CSS ölçüsü və cihaz piksel nisbəti ilə modelləşdirildi, yalnız mətnin böyüməsi ayrıca yoxlandı. Hər seriyada 640 hal, 0 üfüqi daşma, 0 örtüşmə, 0 əlçatmaz düymə. Standart 160 halın hamısı sürüşməsizdir. Böyüdüləndə şaquli sürüşmə qala bilər. Əlavə nəticə yoxlaması 15/15. Tək qol `node check.js` 385/385, yerli inteqrasiyada adi və `--release` ayrı-ayrılıqda 584/584, buraxılan 0. 12 brauzer qrupu və Dar döngə cütü keçdi. HTML SHA-256 `44167ef118619a809644f91d6180db86fbc4fed9ad90aa026c913e23fd471e83`.
 
 Canlı döyüşdə 300 CSS pikselindən dar görünüşdə əmr düymələri ayrıca düzəliş tələb edir. Fiziki cihaz və QA-133/134 açıqdır.
+
+## 29 dekabr · Sərkərdənin aktiv qərarı ilə atların arasından çıxışı
+
+Əsas `6000ed9`, inteqrasiya `dab058a`, QA `cc1547e`. `battle.js`, `game-leader-route.test.js`. Dar döngə, ehtiyat. 2,16 s piyada, 6,50 s süvari irəli. 6,86 s-dən D+Space, 7,84 s-dən W+Space, 10,40–11,42 s yalnız Space. B01 öz hücum qərarını versə də, əvvəlki Saxla vəziyyəti boş atların yanından yol tapmağa mane olurdu. Artıq yalnız aktiv yürüş üçün təyin olunmuş meydan hədəfi əsas götürülür. Yeni Saxla, yerli təhdid, zərbə, qat və oyunçu məhdudiyyətləri qalır.
+
+Chromium 141-də həmin düymələrlə 14,14–17,14 s arasındakı 150 canlı addımda 34 → 0 kəskin dönüş, 5,074 → 1,026 m yol, meydanda 0 → 117 addım. Tərs siyahı və piyada, süvari varisləri daxil 1/4 → 4/4. Tək qol 389/389, yerli inteqrasiya `node check.js` və `--release` hərəsi 588/588, buraxılan 0. 12 brauzer qrupu, Dar döngə cütü və 5 324 gedişli sıx sınaq keçdi. `node qa-campaign.test.js --stress 418192 4096` 9 383 454 addım, 53 689 əmr, 48 195 keçid, 0 üst-üstə düşmə. HTML SHA-256 `bb2679c87f401cbe5606951d7c9e7fc3ae836c75bc975b33213f99cfc3373bc9`.
+
+Əsas B04/B06 ölçüləri dəyişmədi. QA-133/134 açıqdır. Oxsuz B05 və Q1 növbəsində əvvəlki əmrdən asılılıq ayrıca tapılıb. Geniş yol nümunəsində B04 ilə təmas 16 istiqamət dəyişikliyi yaradır, araşdırılır.

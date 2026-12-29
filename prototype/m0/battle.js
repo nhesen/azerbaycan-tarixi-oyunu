@@ -635,7 +635,9 @@
   }
 
   function recovery(s,u,goal,threat){
-    if(!goal || threat || u.order!=='advance' || !contains(goal,court) || u.layer || u.hit || u.attack){
+    // A post is assigned only during an advance. A leader's current
+    // decision can supersede the last order received as a subordinate.
+    if(!goal || threat || !contains(goal,court) || u.layer || u.hit || u.attack){
       stalled.delete(u);return;
     }
     let m=stalled.get(u);
