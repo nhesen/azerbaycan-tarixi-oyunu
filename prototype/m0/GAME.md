@@ -697,3 +697,11 @@ Canlı döyüşdə 300 CSS pikselindən dar görünüşdə əmr düymələri ayr
 Chromium 141-də həmin düymələrlə 14,14–17,14 s arasındakı 150 canlı addımda 34 → 0 kəskin dönüş, 5,074 → 1,026 m yol, meydanda 0 → 117 addım. Tərs siyahı və piyada, süvari varisləri daxil 1/4 → 4/4. Tək qol 389/389, yerli inteqrasiya `node check.js` və `--release` hərəsi 588/588, buraxılan 0. 12 brauzer qrupu, Dar döngə cütü və 5 324 gedişli sıx sınaq keçdi. `node qa-campaign.test.js --stress 418192 4096` 9 383 454 addım, 53 689 əmr, 48 195 keçid, 0 üst-üstə düşmə. HTML SHA-256 `bb2679c87f401cbe5606951d7c9e7fc3ae836c75bc975b33213f99cfc3373bc9`.
 
 Əsas B04/B06 ölçüləri dəyişmədi. QA-133/134 açıqdır. Oxsuz B05 və Q1 növbəsində əvvəlki əmrdən asılılıq ayrıca tapılıb. Geniş yol nümunəsində B04 ilə təmas 16 istiqamət dəyişikliyi yaradır, araşdırılır.
+
+## 29 dekabr · Oxsuz oxçunun sərkərdə olduqdan sonrakı qərarı
+
+Əsas `595fe20`, inteqrasiya `dab058a`, QA `cc1547e`. `battle.js` və `game-archer-leader.test.js`. Eyni meydanda 6,4 m aralı, sursatı qurtarmış iki oxçu. 8-ci saniyədə hər ikisi varisdir, A05 oyunçuda qalır, B05 isə hücumu seçir. İdarə olunan sınaq quruluşunda B05-in əvvəllər aldığı Saxla əmri 360 s heç-heçə və 0 zərbə, İrəli isə 12,58 s B qələbəsi və 4 zərbə verirdi. Yaxınlaşma artıq hazırda qüvvədə olan qərarı bir dəfə oxuyur. Yalnız ortaq meydanda görünən rəqibə aiddir. Yeni Saxla zamanı yaxınlaşma yoxdur, ilk qərardan əvvəlki əmr qorunur. Atış, görmə radiusu və AI dəyişməyib.
+
+Eyni cüt indi hər iki əvvəlki əmrdə eyni 4 zərbə və B qələbəsi verir. Altı sınaq 2/6 → 6/6, varis və oxçu ilə birlikdə 18/18. Tək qol 395/395. Yerli inteqrasiyada `node check.js` və `node check.js --release` hərəsi 594/594, buraxılan 0. Chromium 141-də 12 qrup və Dar döngə cütü keçdi. HTML SHA-256 `6891a6caca06ae54ca4a57669ff49254cabda9e202ab7f4a1200ff0c8392d8b8`.
+
+Q1-də növbə eyni köhnə əmri oxuya bilir. İki piyada üçün 33 saniyədən uzun dayanma ayrıca təkrarlandı. QA-133/134 açıq qalır.

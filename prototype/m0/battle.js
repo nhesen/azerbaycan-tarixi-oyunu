@@ -688,7 +688,7 @@
     let threat=nearest(s,u,guard?1.65:bow?19:advancing?6:2.7);
     // Empty quivers leave the two archers' assigned posts farther apart
     // than melee detection. Only close on a visible rival inside the court.
-    if (!threat && u.n===5 && !bow && advancing && u.order==='advance' && s.zone.contested && inZone(u))
+    if (!threat && u.n===5 && !bow && advancing && s.zone.contested && inZone(u))
       threat=nearest(s,u,sightRadius,inZone);
     let goal=null, attack=false, block=false, bowLine=false, aim;
     if (threat) {
