@@ -131,8 +131,10 @@ func _input(event: InputEvent) -> void:
 			KEY_SPACE: _jump=true
 			KEY_F: _mount=true
 			KEY_1,KEY_2:
-				_next_weapon=1 if k==KEY_1 else 2
-				if _next_weapon!=weapon:
+				# During a swing the equipped weapon can lag behind the selected one.
+				var requested := 1 if k==KEY_1 else 2
+				if requested!=_next_weapon:
+					_next_weapon=requested
 					duel.cancel()
 					_attack=false
 					_latched=false
@@ -153,8 +155,9 @@ func _input(event: InputEvent) -> void:
 	if event is InputEventMouseButton:
 		if event.button_index==MOUSE_BUTTON_LEFT:
 			# A blocked bow needs a new press, whichever button is released first.
-			_attack=event.pressed and not (_block and _next_weapon==2)
-			_latched=_latched or _attack
+			var pressed: bool = event.pressed and not (_block and _next_weapon==2)
+			_latched=_latched or (pressed and not _attack)
+			_attack=pressed
 		elif event.button_index==MOUSE_BUTTON_RIGHT:
 			_block=event.pressed
 			if _block:
@@ -241,6 +244,10 @@ func _physics_process(dt: float) -> void:
 			int(Input.is_physical_key_pressed(KEY_S))-int(Input.is_physical_key_pressed(KEY_W)))
 	var pace := .48 if _block else (.56 if weapon==2 and (_attack or duel.draw>0.) else 1.)
 	var attack := _attack or _latched
+	# A new press on an existing draw means release and press arrived in one tick.
+	# Fire the first arrow now. The held button can draw again after reload.
+	if _latched and duel.draw>0.:
+		attack=false
 	if weapon==2 and _latched and duel.ammo<=0: hud.toast("Ox bitdi   ·   1   Qılınc")
 	var aiming := attack or _block or weapon==2 or duel.player_swing>0.
 	var face := _last_yaw if duel.player_swing>0. else yaw
