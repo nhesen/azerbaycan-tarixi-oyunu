@@ -574,7 +574,7 @@
   }
 
   const reach = u => u.mounted?2.22:1.65;
-  function bot(s,u) {
+  function bot(s,u,dt) {
     const bow=u.n===5 && u.ammo>0;
     const leader=u.id===s.commanders.B;
     const directive=leader && s.adaptive ? dispatchers.get(s)?.active : null;
@@ -635,7 +635,32 @@
         if(Math.cos(delta)>0 && Math.abs(Math.sin(delta))*span<u.r+.8)
           ang+=(Math.sin(delta)>=0?-1:1)*1.14;
       }
-      dx=Math.cos(ang); dy=Math.sin(ang);
+      // Two nearby mounts can reverse the last steering correction.
+      // Before turning back, try a continuous route around both of them.
+      const turn=u.mounted && stalled.get(u);
+      if(turn && !detour && Math.cos(ang-u.dir)<0){
+        const seen=s.horses.filter(h=>canSeePoint(u,h));
+        if(seen.filter(h=>!inGate(h) && distance(u,h)<u.r+1.8).length>=2){
+          const path=escapeRoute(u,goal,seen);
+          if(path){
+            Object.assign(turn,{path,x:u.x,y:u.y,t:s.t,last:s.t,turning:true});
+            goal=path[0];
+            ang=Math.atan2(goal.y-u.y,goal.x-u.x);
+          }
+        }
+      }
+      let pace=1;
+      if(turn?.turning && turn.path){
+        // Limit yaw by the riding speed around a loose horse. Shorten the
+        // stride during the arc to avoid overshooting a nearby waypoint.
+        const arc=Math.atan2(Math.sin(ang-u.dir),Math.cos(ang-u.dir));
+        const clearance=u.r+.75,maxTurn=5.9*dt/clearance;
+        if(Math.abs(arc)>maxTurn){
+          ang=u.dir+Math.sign(arc)*maxTurn;
+          pace=Math.min(u.r,distance(u,goal))/(2*clearance);
+        }else turn.turning=false;
+      }
+      dx=pace*Math.cos(ang); dy=pace*Math.sin(ang);
       aim=ang;
     }
     // A full draw still needs a visible, unobstructed target at release.
@@ -872,7 +897,7 @@
         const move=u.id===s.selected?input:{};
         return {dx:move.dx,dy:move.dy,aim:accepted.aim};
       }
-      return u.id===s.selected?input:s.bots?bot(s,u):{cancel:true};
+      return u.id===s.selected?input:s.bots?bot(s,u,dt):{cancel:true};
     });
     for(let i=0;i<alive.length;i++) drive(s,alive[i],dt,intents[i],alive[i].id===s.selected,releases,swings,paths[i]);
     separate(s,alive,paths); separate(s,alive,paths);

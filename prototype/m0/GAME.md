@@ -374,3 +374,21 @@
 **Sınaq.** İlk 12 sınaq 1/12-dən 12/12-yə keçdi. Əlavə itələmə halında tək hərəkət düzəlişi yetmədi, birləşmiş yolun yoxlaması ilə 13/13 oldu. 11 üz, iki sürət, blok, 7 məsafə və 4 vaxt addımında 1 232 yaxınlaşmada erkən dayanma, batma, ilişmə və artıq sürət qeydə alınmadı. Chromium 141-də idarə olunan mövqelərlə həqiqi S, D, W və Space girişləri işlədi. D2-də ox 0,1302645774 s-də dəydi, artıq məsafədən qılınc zərəri olmadı. Q1-də dar və keçilə bilən iki boşluq ayrıldı.
 
 **Yığım.** Tək oyun qolu 288/288. İnteqrasiya ilə `node check.js` və `node check.js --release` 487/487, 0 buraxılan. 12 brauzer qrupu, taktika cütü və əlavə `--dense` sınağında 5 324 gediş keçdi. Maili sürüşmənin son mövqeyi addım ölçüsündən bir qədər asılı qala bilir. QA-157 piyada və süvarinin canlı gedişi üçün əlavə sübut istəyir.
+
+## 29 dekabr · QA-133, QA-134 və QA-157 · İki at arasında süvari manevri
+
+**Baza.** Oyun `20422c4`, inteqrasiya `7da8624`, QA `3d01dfc`, AI `9fba0cb`, WG `1273b95`. Fayllar `battle.js`, `game-live-mount.test.js`, `GAME.md`. İki görünən at yanaşı olduqda B06 irəli əmrini icra edərkən hər addımda sükanı əks tərəfə çevirə bilirdi. İndi belə dönüşdən əvvəl hər iki maneənin yanından keçən yol axtarır, dönərkən addımını qısaldır. Əmr, can, zərər, rəqib görünüşü və saat qaydaları dəyişməyib.
+
+**İnteqrasiya sınağı.** Əsas Dar döngədə 3,20 / 4,38 / 27,24 saniyə əmrləri ilə B06 əvvəl 13 dəfə kəskin geriyə dönürdü. İndi 34,20–35,00 aralığında 40/40 addım irəliləyir, kəskin dönüş 0. Meydana 34,56 əvəzinə 34,34-də qayıdır, 35,02-də dayanma əmri alır. 35,725-də ölür, əvvəl 35,876 idi. Hər iki gedişdə B 67,966-da nəzarətlə qalib gəlir.
+
+| Ölçü | Canlı addım | Meydanda canlı addım |
+|---|---:|---:|
+| B04, 14,98–24,98 | 500/500 | 447/500 |
+| B04, qayıdışdan sonra 16,06–26,06 | 500/500 | 500/500 |
+| B06, 34,20 ətrafında 32,70–35,70 | 150/150 | 69/150 |
+| B06, əvvəlki 32,80–35,80 | 146/150 | 70/150 |
+| B06, ilkin 34,20–37,20 | 76/150 | 70/150 |
+
+**Sərhəd.** Hərəkət, sağ qalma və meydanda olma ayrı ölçülür. 150 canlı addımın müşahidəsi maneə anının hər iki tərəfinə bərabər bölünüb. Köhnə və ilkin aralıqlar döyüş itkisinə görə tam keçmir. Gec gedişdə yalnız ilkin yürüş ölçülür. QA-157 üzrə yekun hökm QA-ya aiddir.
+
+**Yoxlama.** Yeni tələblərlə əvvəl 8/10, sonra 10/10. Tək oyun qolu 290/290. İnteqrasiya ilə `node check.js` və `node check.js --release` 489/489, buraxılan 0. 5 324 taktiki gediş, Chromium 141-də 12 ümumi qrup, taktika cütü, ±60 ms daxil altı gediş və ayrıca B04 qayıdışı keçdi. Növbəti qüsur xəritənin xarici kənarında tez dayanma və yanlış silah təmasıdır.
