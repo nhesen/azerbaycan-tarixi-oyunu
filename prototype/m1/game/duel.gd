@@ -272,5 +272,6 @@ func _physics_process(dt: float) -> void:
 	rules.advance(duel.player_hp>0,duel.enemy_hp>0,Rules.inside(hero.position),Rules.inside(foe.position))
 	_animate(dt,false)
 	if not rules.result.is_empty():
+		duel.discard_arrows()
 		_set_state(State.OVER)
 	hud.queue_redraw()

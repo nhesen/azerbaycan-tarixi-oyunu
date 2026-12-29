@@ -71,6 +71,11 @@ func setup(hero: CharacterBody3D, foe: CharacterBody3D) -> void:
 	_block_confirmed = false
 	_foe.velocity = Vector3.ZERO
 	cancel()
+	discard_arrows()
+
+
+func discard_arrows() -> void:
+	# A finished round cannot advance a shot. Pause preserves it for resume.
 	for arrow in _arrows:
 		arrow.mesh.queue_free()
 	_arrows.clear()
