@@ -146,6 +146,41 @@ h1{font:normal clamp(46px,5.6vw,92px)/1.13 Georgia,'Times New Roman',serif;lette
   #target{margin-left:2px}
   .player small{font-size:11px}
 }
+/* A zoomed portrait viewport can be narrower than the four key labels.
+   Keep the command names, including both actions and unit switching. */
+@media(max-width:300px){
+  #hud{display:grid;grid-template-columns:minmax(0,1fr) auto;align-content:start;gap:2px;padding:2px}
+  #hud :is(.top,.tools,#zone,#observations,#notice){
+    position:static;transform:none;line-height:1.18;max-width:100%;min-width:0
+  }
+  .top{justify-content:center}
+  .team,.clock{padding:3px;min-width:0}
+  .clock strong,.team b{font-size:13px}
+  .clock small,.bottom kbd{display:none}
+  .tools{grid-area:1/2;gap:2px}
+  .tools button{font-size:10px;min-width:22px;padding:4px}
+  #zone,#observations,#notice{
+    grid-column:1/-1;justify-self:center;font-size:10px;padding:2px 3px;white-space:normal;text-align:center
+  }
+  #hud #zone{gap:4px;padding-bottom:4px;width:100%;transform:translateX(0)}
+  #hold{white-space:nowrap}
+  #observations{width:100%}
+  #clue{font-size:10px}
+  #hud #notice{width:fit-content;max-width:100%;overflow-wrap:anywhere}
+  .bottom{width:calc(100% - 4px);gap:2px;line-height:1.18;bottom:2px}
+  .actions{padding:2px;gap:2px}
+  .actions div{gap:2px}
+  .actions button,#groups button,.swapBox button{
+    min-width:0;padding:4px 1px;font-size:clamp(10px,5.7vw,12px);white-space:normal;overflow-wrap:anywhere
+  }
+  .actions button:not(:disabled){flex:auto}
+  #target{margin:0}
+  .player,.swapBox{padding:2px;white-space:normal;overflow-wrap:anywhere}
+  .player .body{min-width:0}
+  .player small,.swapBox small{display:block;font-size:10px}
+  .player strong{font-size:11px}
+  .swapBox small{text-align:center}
+}
 @media(max-height:720px){#scenarios{margin-bottom:8px}#scenarios button{padding:6px}#explain{font-size:13px;min-height:2.6em;margin-top:4px}#guide{padding:5px 0}#guide>div{padding:2px;min-height:22px}#topic{margin-top:12px}#buttons{margin-top:12px}}
 
 #summary{max-width:366px;border-top:1px solid var(--edge);padding:12px 0}

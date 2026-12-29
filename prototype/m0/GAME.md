@@ -721,3 +721,11 @@ QA-133/134 açıqdır. Qapıdakı iki nəfərlik cüt üzrə nəticə bütün s�
 Chromium 141-də 320×568, 568×320, 1366×768 və 100/125/150/200% modellərində Tab, Space, Escape, siçan təkəri və klik ilə 12/12 menyu gedişi. Üfüqi daşma 0, kiçik ölçüdə şaquli sürüşmə işləyir. Tək qol `node check.js` 396/396, inteqrasiyada adi və `--release` hərəsi 595/595, buraxılan 0. 12 brauzer qrupu və Dar döngə cütü keçdi. HTML SHA-256 `e60ed15282a230eea5983e689ae8810225b1feae6c826930515ab54e82d76a23`.
 
 Canlı HUD-un hədəfləri menyudan ayrıdır. 24 hədəfdən 5-i tam görünmür, 3-nün mərkəzi əlçatmazdır. Dar görünüşdə idarəetmə və kameranın birlikdə yoxlanması davam edir. QA-133/134 açıqdır.
+
+## 29 dekabr · Yüksək böyütmədə əmr düymələri və kamera
+
+Əsas `43178c7`, inteqrasiya `dab058a`, QA `2c5c1a2`. `style.css`, `app.js`, `ui-tests.js`. 320×568 görünüşündə 100/125/150/200% modelləri. Əvvəl 24 hədəfin 19-u tam ekranda idi. 160×284 CSS ölçüsündə Oxçu düyməsinin sol kənarı 209 pikselə düşürdü. Əmr və dəstə adları qalır, təkrarlanan klaviatura nişanları 300 CSS pikselinə qədər gizlənir. Saat, xəritə, fasilə, nəzarət və müşahidə ayrı sahələrdədir. Kamera həmin panel boşluqlarına uyğunlaşdırıldı.
+
+Chromium 141-də həqiqi siçan hadisələri ilə 24/24 klik qəbul edildi. İki ssenaridə altı döyüş vəziyyəti və dörd ölçü üzrə 48 müşahidədə idarə hədəfi kəsilmədi, seçilmiş döyüşçünün mərkəzi örtülmədi. İki genişləndirilmiş proyeksiya sınağı 0/2 → 2/2. Tək qol 396/396, yerli inteqrasiyada `node check.js` və `--release` hərəsi 595/595, buraxılan 0. 12 brauzer qrupu və Dar döngə cütü keçdi. HTML SHA-256 `42a543feb82563e8109ab071b0a02fe13d0f627dc63fa81ca04299b63476159c`.
+
+Bu ölçmələr portret görünüşünə aiddir. Çox alçaq üfüqi ekranda xəritə kiçilə və nişan düyməyə düşə bilər. Fiziki toxunma sınağı aparılmayıb. QA-133/134 açıqdır.

@@ -473,7 +473,8 @@ test('QA-107 · ekrandakı vaxt həqiqi nəzarəti qabaqlamır',()=>{
 // layout is checked separately. This fixture checks only camera projection.
 const viewports=[
   [1366,768,120,100],[1280,800,120,100],[1024,600,96,86],
-  [844,390,96,86],[640,480,96,86],[320,568,154,132]
+  [844,390,96,86],[640,480,96,86],[320,568,154,132],
+  [256,454,110,120],[213,378,110,120],[160,284,110,120]
 ];
 test('Xəritə · hər iki uc və künclər statusla düymələrin arasında qalır',()=>{
   const g=host();
