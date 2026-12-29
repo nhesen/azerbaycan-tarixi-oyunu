@@ -5,6 +5,7 @@ import argparse, json, os, shutil, sys, tempfile, time, urllib.request
 from adapter import base, check_data, lock, mirror_files, MOD, validate
 from connected import connect, ground, templates
 from readiness import inspect_city
+import packs
 
 GIB=1024**3
 
@@ -42,30 +43,55 @@ def developer_source(cache,ue):
             folder.rename(source)
     mirror_files(ue,original)
 
-def prepare(root,engine,cache,output,installer,code=developer_source):
+def required_bytes(cache, *, low_disk=False, copied_bytes=0):
+    """Additional space on the volume holding CityTemp, Runtime and the cache."""
+    entries=[r for group in packs.manifest().values() for r in group]
+    size=sum(r['size'] for r in entries)
+    # A pinned, plain tar bounds the member bytes. Only private-stage Content is
+    # hardlinked into Runtime, so this amount is counted once, not two times.
+    missing=[]
+    for row in entries:
+        path=cache/row['name']
+        if not path.is_file() or path.stat().st_size!=row['size']:
+            missing.append(row['size'])
+    # Free space already excludes prior cache data. In compact mode incomplete
+    # .part files are left untouched, so budget one entire new part from scratch.
+    downloads=max(missing,default=0) if low_disk else sum(missing)
+    return size+downloads+max(12*GIB,8*GIB+copied_bytes)
+
+def prepare(root,engine,cache,output,installer,code=developer_source,*,low_disk=False):
     if output.exists(): raise FileExistsError('Runtime artıq var. Əvvəl mövcud nüsxəni ayrıca saxla.')
-    if cache.is_symlink(): raise ValueError('Cache link')
-    for name,p in templates(engine,root/'MissingTemplates').items():
+    if cache.is_symlink() or getattr(cache,'is_junction',lambda:False)(): raise ValueError('Cache link')
+    layout=templates(engine,root/'MissingTemplates')
+    for name,p in layout.items():
         if not p.is_dir():raise FileNotFoundError('UE Templates — '+name+' '+str(p))
     if not (engine/'Templates/TP_VehicleAdv/Content/VehicleTemplate/Blueprints/BP_VehicleAdvGameMode.uasset').is_file():
         raise FileNotFoundError('TP_VehicleAdv nümunə rejimi tapılmadı')
-    manifest=json.loads((base/'packs.json').read_text())
-    entries=[p for group in manifest.values() for p in group]
-    size=sum(p['size'] for p in entries)
-    cached=sum(min(p['size'],(cache/p['name']).stat().st_size) for p in entries if (cache/p['name']).is_file())
-    required=2*size-cached+12*GIB
+    folders=[*layout.values(),*(root.parent/name for name in ('Tools','Atlas','Notices','Content/Scene','Source'))]
+    copied=sum(p.stat().st_size for folder in folders for p in folder.rglob('*') if p.is_file())
+    required=required_bytes(cache,low_disk=low_disk,copied_bytes=copied)
     if shutil.disk_usage(root).free<required:
-        raise OSError('Diskdə ən azı %.1f GB boş yer lazımdır.'%(required/1e9))
+        raise OSError('Diskdə ən azı %d bayt boş yer lazımdır (%.2f GB).'%(required,required/1e9))
     cache.mkdir(exist_ok=True)
     with tempfile.TemporaryDirectory(prefix='CityTemp-',dir=root) as tmp:
         dev=Path(tmp)/'developer'
         ue=dev/'unreal'
         ue.mkdir(parents=True)
+        # Avoid downloading 19.6 GB onto a volume where assembly cannot succeed.
+        probe=Path(tmp)/'probe'
+        probe.touch()
+        try:
+            os.link(probe,Path(tmp)/'probe-link')
+        except OSError as exc:
+            raise OSError('Hard link dəstəyi tələb olunur. Yerli NTFS diskindən istifadə et.') from exc
         print('1/3  Mənbə kodu yoxlanır',flush=True)
         code(cache,ue)
         validate(ue)
         print('2/3  Yerli şəhər və model paketləri yoxlanır',flush=True)
-        installer(cache,dev)
+        if low_disk:
+            installer(cache,dev,low_disk=True)
+        else:
+            installer(cache,dev)
         print('3/3  Qala və Bakı birləşdirilir',flush=True)
         return connect(dev,output,root.parent,engine,private_stage=True)
 
@@ -82,14 +108,15 @@ if __name__=='__main__':
     args.add_argument('--engine',type=Path)
     args.add_argument('--check',action='store_true')
     args.add_argument('--download',action='store_true',help='download the pinned developer packs, about 19.6 GB')
+    args.add_argument('--low-disk',action='store_true',help='verify then consume one temporary part at a time. New downloads are not retained for restart.')
     o=args.parse_args()
+    if o.low_disk and (not o.download or o.check):args.error('--low-disk requires --download')
     if hasattr(sys.stdout,'reconfigure'):sys.stdout.reconfigure(errors='replace')
     try:
         runtime=base/'Runtime'
         if o.check:check(runtime)
         elif o.download and o.engine:
-            import packs
-            n=prepare(base,o.engine,base/'.cache-city',runtime,packs.install)
+            n=prepare(base,o.engine,base/'.cache-city',runtime,packs.install,low_disk=o.low_disk)
             print('Ground:',n)
             print('UE_Baki/Runtime/Baslat.cmd')
         else:args.error('Choose --check or --download --engine PATH')

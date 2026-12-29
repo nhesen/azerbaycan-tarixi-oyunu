@@ -11,6 +11,7 @@ import os
 from pathlib import Path
 import shutil
 import sys
+import tarfile
 import tempfile
 import unittest
 from unittest.mock import Mock, patch
@@ -77,9 +78,9 @@ class Install(unittest.TestCase):
             marker(self.stage / 'City' / (level + '.umap'))
         self.original = hashes(self.stage)
 
-    def prepare(self):
+    def prepare(self, *, low_disk=False):
         with patch.object(shutil, 'disk_usage', return_value=self.free), redirect_stdout(io.StringIO()):
-            return city.prepare(self.root, self.engine, self.cache, self.output, self.install)
+            return city.prepare(self.root, self.engine, self.cache, self.output, self.install, low_disk=low_disk)
 
     def tearDown(self):
         self.assertEqual((self.cache / 'keep').read_bytes(), b'untouched')
@@ -93,6 +94,81 @@ class Install(unittest.TestCase):
         self.http.assert_not_called()
         self.install.assert_not_called()
         self.assertFalse(self.output.exists())
+
+    def test_disk_estimates(self):
+        self.assertEqual(city.required_bytes(self.cache), 52_055_420_928)
+        self.assertEqual(city.required_bytes(self.cache,low_disk=True), 34_462_455_808)
+        self.assertEqual(city.required_bytes(self.cache,low_disk=True,copied_bytes=5*city.GIB),
+                         34_462_455_808+city.GIB)
+        # Synthetic sizes only. Account for complete files, leave partial files out.
+        manifest={'models':[{'name':'m','size':42}], 'city':[{'name':'c','size':71}]}
+        with patch.object(city.packs,'manifest',return_value=manifest):
+            (self.cache/'c').write_bytes(bytes(71))
+            (self.cache/'m.part').write_bytes(bytes(39))
+            self.assertEqual(city.required_bytes(self.cache,low_disk=True),12*city.GIB+113+42)
+            (self.cache/'m').write_bytes(bytes(42))
+            self.assertEqual(city.required_bytes(self.cache,low_disk=True),12*city.GIB+113)
+
+    def test_low_disk_space_and_link_checks_before_download(self):
+        self.free=self.free._replace(free=city.required_bytes(self.cache,low_disk=True)-1)
+        with self.assertRaisesRegex(OSError,'34462455808'):
+            self.prepare(low_disk=True)
+        self.free=self.free._replace(free=self.free.free+1)
+        with self.assertRaisesRegex(OSError,'52055420928'):
+            self.prepare()
+        with patch.object(os,'link',side_effect=OSError('unsupported')):
+            with self.assertRaisesRegex(OSError,'NTFS'):
+                self.prepare(low_disk=True)
+        self.http.assert_not_called()
+        self.install.assert_not_called()
+        self.assertFalse(self.output.exists())
+
+    def test_normal_mode_requires_hardlinks_before_transfers(self):
+        self.free=self.free._replace(free=city.required_bytes(self.cache))
+        with patch.object(os,'link',side_effect=OSError('unsupported')):
+            with self.assertRaisesRegex(OSError,'NTFS'):
+                self.prepare()
+        self.http.assert_not_called()
+        self.install.assert_not_called()
+        self.assertFalse(self.output.exists())
+
+    def test_low_disk_end_to_end(self):
+        # Eleven tiny uncompressed tar parts, the real locked source and the
+        # same transfer, unpack, verify and link paths used by the CLI.
+        self.stage_project()
+        self.fixture(self.cache, self.project/'Synthetic')
+        manifest,blobs={},{}
+        for name,count in [('models',3),('city',8)]:
+            manifest[name]=[]
+            buffer=io.BytesIO()
+            with tarfile.open(fileobj=buffer,mode='w') as tar:
+                for rel in sorted(self.original):
+                    if (rel.parts[0]=='City')!=(name=='city'):
+                        continue
+                    arcname=rel if name=='city' else Path('unreal/Content')/rel
+                    tar.add(self.stage/rel,arcname=arcname.as_posix())
+            raw=buffer.getvalue()
+            for i in range(count):
+                piece=name+'.tar.'+chr(97+i)
+                chunk=raw[i*len(raw)//count:(i+1)*len(raw)//count]
+                blobs[piece]=chunk
+                manifest[name].append(dict(name=piece,size=len(chunk),id=1,
+                    sha256=hashlib.sha256(chunk).hexdigest()))
+        def download(partial,row,url):
+            self.assertEqual(list(partial.parent.iterdir()),[])
+            partial.write_bytes(blobs.pop(row['name']))
+        self.install=city.packs.install
+        with patch.object(city.packs,'manifest',return_value=manifest), patch.object(
+                city.packs,'_download',side_effect=download):
+            self.assertEqual(self.prepare(low_disk=True),2)
+        self.assertFalse(blobs)
+        self.assertEqual({p.name for p in self.cache.iterdir()},{'keep',city.lock['commit']})
+        for rel,digest in self.original.items():
+            stored=self.output/'Content'/rel
+            self.assertEqual(hashlib.sha256(stored.read_bytes()).digest(),digest)
+            self.assertEqual(stored.stat().st_nlink,1)
+        with redirect_stdout(io.StringIO()):
+            city.check(self.output)
 
     def test_missing_engine_template(self):
         self.mode.unlink()
@@ -153,6 +229,8 @@ class Install(unittest.TestCase):
         linked = []
 
         def broken_link(src, dst, **kwargs):
+            if Path(src).name=='probe':
+                return real_link(src,dst,**kwargs)
             if linked:
                 raise OSError('simulated link error')
             real_link(src, dst, **kwargs)

@@ -25,10 +25,10 @@ Yerli UE 5.8 mühitində Baslat.cmd --smoke və ya bash Baslat.command --smoke s
 
 | Əmr | Nəticə | Sərhəd |
 |---|---:|---|
-| python3 -B Tests/Packs.py | 12/12 | Süni hissələr, ötürmənin bərpası, arxiv və SHA-256 xətaları |
-| python3 -B Tests/Readiness.py | 19/19 | Süni metro, avtobus və əlavə giriş məlumatlarının yoxlanması |
-| python3 -B Tests/Installed.py /yol/baku-drive | 6/6 | 171 mənbə, süni səhnə və UE şablonları ilə yerli hazırlıq |
-| python3 -B Tests/CityRun.py --test | 12/12 | Yalnız jurnal oxuyucusu, süni məlumat |
+| python3 -B Tests/Packs.py | 17/17 | Süni hissələr, ötürmənin bərpası, arxiv və SHA-256 xətaları |
+| python3 -B Tests/Readiness.py | 26/26 | Süni küçə qrafı, beş girişin radiusu, metro, avtobus və əlavə məlumatlar |
+| python3 -B Tests/Installed.py /yol/baku-drive | 10/10 | 171 mənbə, süni səhnə və UE şablonları ilə yerli hazırlıq |
+| python3 -B Tests/CityRun.py --test | 250/250 | Beş girişin süni jurnalları, yanlış mövqe, hadisə sırası, qayıdış və nəqliyyat |
 | python3 -B Tests/AtlasBrowser.py | keçdi | Chromium-da 5 məkan, axtarış, ölçü, sürüşdürmə, böyütmə, telefon ölçüsü və oflayn rejim |
 
 Son sınaq üçün Playwright və Chromium lazımdır. QALA_CHROMIUM ilə mövcud brauzerin yolunu, QALA_ATLAS ilə təkfayllı nüsxəni seçmək olar. Qala mənbəyi və təkfayllı nüsxə ayrıca yoxlanıb. Tests/CityRun.py əmrini --test olmadan işlətmək üçün qurulmuş UE 5.8 və yığılmış [yerli şəhər](../UE_Baki/OXU.md) lazımdır. Mühərrikdə işləyən sınaq bu mühitdə aparılmayıb.

@@ -43,6 +43,42 @@ def _number(value):
     return type(value) in (float, int) and math.isfinite(value)
 
 
+# Metres in the same east/south frame as QalaSites in the UE adapter.
+SITES = ((-447.67, 428.18), (-767.86, 424.73), (-494.81, -88.61),
+         (-949.11, 633.94), (6540.47, -6665.73))
+
+
+def _streets(path):
+    # UBakuHelp reads each point, but only segment starts can spawn a walker.
+    # The radius only establishes candidates. UE still has to trace the surface.
+    streets = _json(path)['streets']
+    if not isinstance(streets, list) or not streets:
+        raise ValueError('küçə siyahısı boşdur')
+    pending = set(range(len(SITES)))
+    for i, street in enumerate(streets):
+        if (not isinstance(street, dict) or not isinstance(street['kind'], str)
+                or not _number(street['width']) or street['width'] <= 0):
+            raise ValueError(f'küçə məlumatı yanlışdır — {i}')
+        line = street['line']
+        if not isinstance(line, list) or len(line) < 2:
+            raise ValueError(f'küçə xətti natamamdır — {i}')
+        prev = None
+        for point in line:
+            if (not isinstance(point, list) or len(point) < 3
+                    or not all(map(_number, point[:3]))):
+                raise ValueError(f'küçə koordinatı yanlışdır — {i}')
+            if pending and prev and prev[:2] != point[:2]:
+                x, north, z = prev[:3]
+                for j in tuple(pending):
+                    a, b = SITES[j]
+                    if math.hypot(x-a, north+b, z) < 400:
+                        pending.remove(j)
+            prev = point
+    if pending:
+        raise ValueError('400 m daxilində giriş yolu yoxdur — ' +
+                         ', '.join(str(j+1) for j in sorted(pending)))
+
+
 def _records(f, fmt, count):
     while count:
         batch = min(count, 4096)
@@ -153,6 +189,7 @@ def inspect_city(content: Path) -> dict:
         except (OSError, ValueError, TypeError, KeyError, IndexError, OverflowError, RecursionError) as exc:
             result['warnings' if optional else 'errors'].append(f'{key} — {exc}')
 
+    check('City/Data/city.json', _streets)
     check('City/Data/traffic.bin', _traffic)
     check('City/Kits/Cars/CityBus.uasset', _package)
     check('Metro/Data/metro.json', _metro)
@@ -160,7 +197,7 @@ def inspect_city(content: Path) -> dict:
         check('Metro/' + name + '.uasset', _package)
     check('City/Data/walks.bin', _walks, True)
     check('City/Data/people.json', _people, True)
-    for name in ('city.json', 'map.json', 'map.png', 'FiraSans-Bold.ttf'):
+    for name in ('map.json', 'map.png', 'FiraSans-Bold.ttf'):
         check('City/Data/' + name, _header, True)
     for path in ('Night/M_Lamps', 'Bike/Rough', 'Metro/Paint/M_MetroSign'):
         check(path + '.uasset', _package, True)

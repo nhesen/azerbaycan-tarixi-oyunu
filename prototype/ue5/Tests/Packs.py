@@ -73,9 +73,84 @@ class PackTests(unittest.TestCase):
             (self.cache / name).write_bytes(chunk)
             self.packs[group].append(row(chunk, name))
 
-    def setup_content(self):
+    def setup_content(self, *, low_disk=False):
         with patch.object(p, 'manifest', return_value=self.packs):
-            return p.install(self.cache, self.dev)
+            return p.install(self.cache, self.dev, low_disk=low_disk)
+
+    def simulated_downloads(self, keep=()):
+        blobs={}
+        for path in self.cache.iterdir():
+            if path.name not in keep:
+                blobs[path.name]=path.read_bytes()
+                path.unlink()
+        def download(partial, record, url):
+            self.assertIn(self.dev,partial.parents)
+            # Previous part must be closed AND released, not just dereferenced.
+            self.assertEqual(list(partial.parent.iterdir()),[])
+            partial.write_bytes(blobs[record['name']])
+        mock=patch.object(p,'_download',side_effect=download)
+        self.addCleanup(mock.stop)
+        return blobs,mock.start()
+
+    def test_low_disk_split_reuses_cache_preserves_partials(self):
+        self.write('city',self.city+[('City/Ground_1.umap',b'layout'*400000)])
+        keep=['models.tar.b','city.tar.a']
+        _,fetch=self.simulated_downloads(keep)
+        (self.cache/'city.tar.c.part').write_bytes(b'existing interrupted download')
+        original={file.name:file.read_bytes() for file in self.cache.iterdir()}
+        self.assertEqual(self.setup_content(low_disk=True),5)
+        self.assertEqual(fetch.call_count,4)
+        self.assertEqual((self.content/'City/Ground_1.umap').read_bytes(),b'layout'*400000)
+        self.assertEqual((self.content/'City/Baku.umap').read_bytes(),self.city[0][1])
+        self.assertEqual(original,{file.name:file.read_bytes() for file in self.cache.iterdir()})
+        self.assertEqual(list(self.content.parent.iterdir()),[self.content])
+
+    def test_low_disk_rejects_corruption_then_can_retry(self):
+        self.write('city',self.city)
+        blobs,_=self.simulated_downloads()
+        original=blobs['city.tar.b']
+        blobs['city.tar.b']=b'X'*len(original)
+        with self.assertRaisesRegex(ValueError,'SHA-256 mismatch'):
+            self.setup_content(low_disk=True)
+        self.assertEqual(list(self.content.parent.iterdir()),[])
+        self.assertEqual(list(self.cache.iterdir()),[])
+        blobs['city.tar.b']=original
+        self.assertEqual(self.setup_content(low_disk=True),4)
+
+    def test_low_disk_verifies_final_padding_part(self):
+        self.write('city',self.city)
+        # The reader already saw an end-of-archive marker before the last part.
+        path=self.cache/'city.tar.c'
+        path.write_bytes(path.read_bytes()+bytes(256*1024))
+        self.packs['city'][-1]=row(path.read_bytes(),path.name)
+        self.packs['city'].append(row(b'\0'*1024,'city.tar.d'))
+        bad=self.cache/'city.tar.d'
+        bad.write_bytes(b'X'*1024)
+        with self.assertRaisesRegex(ValueError,'Bad cached part'):
+            self.setup_content(low_disk=True)
+        self.assertEqual(bad.read_bytes(),b'X'*1024)
+        self.assertFalse(self.content.exists())
+
+    def test_low_disk_rejects_link_and_cleans_open_scratch(self):
+        self.write('city',[('link.uasset',None)]+self.city+[('City/Large.bin',bytes(256*1024))])
+        self.simulated_downloads()
+        with self.assertRaisesRegex(ValueError,'Links or special'):
+            self.setup_content(low_disk=True)
+        self.assertEqual(list(self.content.parent.iterdir()),[])
+        self.assertEqual(list(self.cache.iterdir()),[])
+
+    def test_low_disk_interrupted_download(self):
+        self.write('city',self.city)
+        blobs,fetch=self.simulated_downloads()
+        def interrupted(partial,record,url):
+            partial.write_bytes(blobs[record['name']][:10])
+            raise ConnectionError('offline')
+        fetch.side_effect=interrupted
+        with self.assertRaises(OSError):
+            self.setup_content(low_disk=True)
+        self.assertEqual(fetch.call_count,4)
+        self.assertEqual(list(self.content.parent.iterdir()),[])
+        self.assertEqual(list(self.cache.iterdir()),[])
 
     def test_manifest(self):
         data = p.manifest()

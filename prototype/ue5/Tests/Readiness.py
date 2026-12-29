@@ -29,7 +29,11 @@ def make_fixture(content):
         + points + struct.pack('<ifi', 0, 1, 0))
     put('City/Data/walks.bin', struct.pack('<4ifii', 1, 2, 0, 2, 1, -1, -1) + points)
     put('City/Data/people.json', b'{"people":[{"name":"Test"}]}')
-    for name in ['map.png', 'city.json', 'map.json', 'FiraSans-Bold.ttf']:
+    starts = [(-448, -428), (-768, -425), (-495, 89), (-949, -634), (6540, 6666)]
+    put('City/Data/city.json', json.dumps({'streets': [
+        {'kind': 'residential', 'width': 5, 'line': [[x, y, 0], [x+15, y, 0]]}
+        for x, y in starts]}).encode())
+    for name in ['map.png', 'map.json', 'FiraSans-Bold.ttf']:
         put('City/Data/' + name, b'{}')
     rail = {'points': [[0, 0, 0, 0], [30, 0, 0, 30]]}
     train = {'HeadCar': {}, 'MiddleCar': {}}
@@ -49,6 +53,7 @@ class Check(unittest.TestCase):
         self.content = Path(tmp.name) / 'Content'
         make_fixture(self.content)
         self.traffic = self.content / 'City/Data/traffic.bin'
+        self.city = self.content / 'City/Data/city.json'
         self.metro = self.content / 'Metro/Data/metro.json'
 
     def issue(self, key, kind='errors'):
@@ -71,6 +76,52 @@ class Check(unittest.TestCase):
 
     def test_complete(self):
         self.assertEqual(inspect_city(self.content), {'errors': [], 'warnings': []})
+
+    def test_missing_streets(self):
+        self.city.unlink()
+        self.issue('city.json')
+
+    def test_empty_streets(self):
+        self.city.write_bytes(b'{"streets":[]}')
+        self.issue('city.json')
+
+    def test_unreachable_stadium(self):
+        data = json.loads(self.city.read_bytes())
+        data['streets'].pop()
+        self.city.write_text(json.dumps(data))
+        self.issue('city.json')
+
+    def test_bad_street_data(self):
+        original = self.city.read_bytes()
+        for field, value in [('line', [[1, 1, 1], [2, 2]]),
+                             ('line', [[1, float('nan'), 0], [2, 2, 0]]),
+                             ('width', False), ('kind', None)]:
+            with self.subTest(field=field, value=value):
+                data = json.loads(original)
+                data['streets'][0][field] = value
+                self.city.write_text(json.dumps(data))
+                self.issue('city.json')
+
+    def test_segment_start_only(self):
+        # A final endpoint next to the stadium does not add a lane there.
+        data = json.loads(self.city.read_bytes())
+        data['streets'][-1]['line'][0][0] += 450
+        self.city.write_text(json.dumps(data))
+        self.issue('city.json')
+
+    def test_inverted_north(self):
+        data = json.loads(self.city.read_bytes())
+        for xyz in data['streets'][-1]['line']:
+            xyz[1] *= -1
+        self.city.write_text(json.dumps(data))
+        self.issue('city.json')
+
+    def test_road_too_high(self):
+        data = json.loads(self.city.read_bytes())
+        for xyz in data['streets'][-1]['line']:
+            xyz[2] = 405
+        self.city.write_text(json.dumps(data))
+        self.issue('city.json')
 
     def test_missing_bus(self):
         (self.content / 'City/Kits/Cars/CityBus.uasset').unlink()

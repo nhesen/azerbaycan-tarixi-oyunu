@@ -56,13 +56,22 @@ def edit(key,s):
         s=once(s,'\t\tKinds.Add({ *It, FVector(Box.X, Box.Y, Box.Z), Box.Center, Mass, Share });',
                  '\t\tBus = Kinds.Add({ *It, FVector(Box.X, Box.Y, Box.Z), Box.Center, Mass, Share });')
         s=once(s,'if (bOn && (!Read() || Shares == 0))','if (bOn && (!Read() || !Kinds.IsValidIndex(Bus)))')
-        s=span(s,'\tint32 Pick = Dice.RandRange(0, Shares - 1)', '\tconst FKind& Kind = Kinds[k];','''	if (!QalaCity::CanScheduleBus(Bus, Rank, BusRank, Dice.FRand(), BusShare)) { return false; }
+        s=span(s,'\tint32 Pick = Dice.RandRange(0, Shares - 1)', '\tconst FKind& Kind = Kinds[k];','''	// With no cars to fill the remaining 95%, take the first suitable
+	// bus route on arrival. Further vehicles keep the normal arrival rate.
+	const float QalaShare = bFirst && Cars.IsEmpty() ? 1.0f : BusShare;
+	if (!QalaCity::CanScheduleBus(Bus, Rank, BusRank, Dice.FRand(), QalaShare)) { return false; }
 	for (const FCar& Other : Cars)
 	{
 		if (!QalaCity::EnoughSpace(FVector::DistSquared2D(Other.Body->GetComponentLocation(), At))) { return false; }
 	}
 	const int32 k = Bus;
 ''')
+        # Registration loads the street graph and removes parked cars. Wait for
+        # the pawn's final position before placing buses around the player.
+        s=span(s,'\tAgain();\n\tUE_LOG(LogBakuDrive, Log, TEXT("Traffic:', '\n}',
+               '\tUE_LOG(LogBakuDrive, Log, TEXT("Traffic data ready in %.0f ms"), (FPlatformTime::Seconds() - Began) * 1000.0);')
+        fill='\tfor (int32 i = 0; bOn && i < 400 && Cars.Num() < Most; i++) { Add(true); }'
+        s=once(s,fill,fill+'\n\tUE_LOG(LogBakuDrive, Log, TEXT("Traffic: %d lanes, %d turns, %d kinds of cars, %d on the road"), Lanes, Paths.Num() - Lanes, Kinds.Num(), Cars.Num());')
         # The carrier no longer presents an obstacle to buses.
         s=span(s,'\tconst USkeletalMeshComponent* His_ = ', '\t// The motorcycle, ridden or not.', '')
         s=span(s,'void UBakuTraffic::Leave(const FLook& Look, const FTransform& Stands)\n{','\n}', 'void UBakuTraffic::Leave(const FLook& Look, const FTransform& Stands)\n{\n\t// No player vehicle is ever deposited on a street.')
@@ -80,8 +89,9 @@ def edit(key,s):
 ''')
     elif key=='BakuDrivePawn.cpp':
         s=once(s,'#include "BakuDrivePawn.h"','#include "BakuDrivePawn.h"\n#include "Engine/World.h"')
-        # Locate the nearby road before the optional bike tests its parking spaces.
-        anchor='\t// The motorcycle stands beside the car.'
+        # Place the pawn after road and parking initialization, before the
+        # pedestrian population and the bike sample the player's location.
+        anchor='\tNewObject<UBakuTrafficSound>'
         s=once(s,anchor,"""	// Five fixed geographic anchors in metres relative to Baku's east/south origin.
 	// Use the original lane height and the walker clearance probe, never roof height.
 	if (Help)
@@ -96,14 +106,16 @@ def edit(key,s):
 			FVector Room;
 			if (Help->RoadNear(QalaTarget, float(GetActorRotation().Yaw), Nearby) &&
 				FVector::Dist2D(QalaTarget, Nearby.GetLocation()) < 40000.0 &&
-				RoomBeside(Nearby, FVector::ZeroVector, Room))
+				RoomBeside(Nearby, FVector::ZeroVector, Room) &&
+				SetActorTransform(Nearby, false, nullptr, ETeleportType::TeleportPhysics) &&
+				FVector::Dist2D(QalaTarget, GetActorLocation()) < 40000.0)
 			{
-				SetActorTransform(Nearby, false, nullptr, ETeleportType::TeleportPhysics);
 				UE_LOG(LogBakuDrive, Log, TEXT("QALA_SITE_READY %d"), QalaSite);
 			}
 			else { UE_LOG(LogBakuDrive, Warning, TEXT("QALA_SITE_FALLBACK %d"), QalaSite); }
 		}
 	}
+	if (Traffic->IsOn()) { Traffic->Again(); }
 """+anchor)
         # Keep the component owner. Deleting this pawn triggers an automatic vehicle respawn.
         s=span(s,'\tGetWorld()->GetTimerManager().SetTimer(FlipCheckTimer,','\n','')
@@ -137,12 +149,17 @@ def edit(key,s):
 	{
 		if (!RoomBeside(StartFrame, Step, Safe)) { continue; }
 		ABakuWalker* Foot = PutOut(Hand, Safe, Facing, Facing);
-		if (!Foot) { return; }
+		if (!Foot || Hand->GetPawn() != Foot)
+		{
+			UE_LOG(LogBakuDrive, Error, TEXT("QALA_CITY_FOOT_FAILED"));
+			if (Foot) { Foot->Destroy(); Walker.Reset(); }
+			return;
+		}
 		Hand->SetViewTarget(Foot);
 		Help->Tell(Foot->Keys());
 		// Keep the parked-car queries made by the pedestrian system far below street level.
 		SetActorLocation(GetActorLocation() - FVector(0.0,0.0,10000.0), false, nullptr, ETeleportType::TeleportPhysics);
-		UE_LOG(LogBakuDrive, Log, TEXT("QALA_CITY_FOOT_READY"));
+		UE_LOG(LogBakuDrive, Log, TEXT("QALA_CITY_FOOT_READY %d"), FCString::Atoi(GetWorld()->URL.GetOption(TEXT("QalaSite="), TEXT("0"))));
 		return;
 	}
 	// Streaming may not have brought in the pavement yet. Retry next tick.''')

@@ -3,6 +3,7 @@
 #include "Engine/Canvas.h"
 #include "Engine/Engine.h"
 #include "Engine/Font.h"
+#include "Engine/World.h"
 #include "Engine/GameViewportClient.h"
 #include "HAL/PlatformMisc.h"
 #include "HAL/PlatformProcess.h"
@@ -12,11 +13,38 @@
 #include "Misc/PackageName.h"
 #include "Modules/ModuleManager.h"
 #include "InputCoreTypes.h"
+#include "InputKeyEventArgs.h"
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
 #include "UnrealClient.h"
 
 enum class EQalaView {Title, Duel, Pause, Result, Quarter, Lane, Error};
+
+namespace
+{
+    // Send test input through the normal controller rather than calling OpenLevel from the test.
+    void QalaSendKey(APlayerController& PC, const FKey& Key, EInputEvent Event)
+    {
+        if (UGameViewportClient* Client=PC.GetWorld()->GetGameViewport())
+        {
+            PC.InputKey(FInputKeyEventArgs(Client->Viewport,FInputDeviceId::CreateFromInternalId(0),
+                                         Key,Event,FPlatformTime::Cycles64()));
+        }
+    }
+
+    int32 QalaSmokeSite()
+    {
+        int32 Number=1;
+        FParse::Value(FCommandLine::Get(),TEXT("QalaSmokeSite="),Number);
+        return Number;
+    }
+
+    void QalaSmokeFailed(const TCHAR* Reason)
+    {
+        UE_LOG(LogTemp,Error,TEXT("QALA_CITY_FAILED %s"),Reason);
+        FPlatformMisc::RequestExit(false);
+    }
+}
 
 struct FQalaSession
 {
@@ -34,6 +62,10 @@ struct FQalaSession
     bool Streaming=false;
     FString CityStatus;
     int32 Site=1;
+    int32 SmokeSite=0;
+    bool bDigitSent=false;
+    bool bOpenKeySent=false;
+    bool bOpeningCity=false;
     FString Location() const
     {
         const TCHAR* Names[]={TEXT("Qız qalası"),TEXT("Şirvanşahlar sarayı"),TEXT("Fəvvarələr meydanı"),TEXT("Filarmoniya"),TEXT("Olimpiya stadionu")};
@@ -46,23 +78,25 @@ struct FQalaSession
         if(!FPaths::FileExists(File)){CityStatus=TEXT("Atlas/Baki.html tapılmadı.");return;}
         FPlatformProcess::LaunchFileInDefaultExternalApplication(*File);
     }
-    void OpenCity()
+    bool OpenCity()
     {
         CityStatus=TEXT("Xəritə qoşulmayıb. UE_Baki/OXU.md faylına bax.");
-        if(!FModuleManager::Get().IsModuleLoaded(FName(TEXT("BakuDrive"))))return;
+        if(!FModuleManager::Get().IsModuleLoaded(FName(TEXT("BakuDrive"))))return false;
         for(const TCHAR* Path : {TEXT("/Game/City/Baku"),TEXT("/Game/City/Ground_0"),
                 TEXT("/Game/VehicleTemplate/Blueprints/BP_VehicleAdvGameMode")}){
             if(!FPackageName::DoesPackageExist(FString(Path))){
                 UE_LOG(LogTemp,Error,TEXT("Incomplete city package %s"),Path);
                 CityStatus=TEXT("Şəhər faylları natamamdır. Jurnala bax.");
-                return;
+                return false;
             }
         }
         // Persistent level travel, not a second game or another editor window.
         // Its own native world subsystem supplies streaming, day/night, crowds and transit.
         CityStatus=TEXT("Bakı yüklənir. F10 ilə menyuya qayıt.");
+        UE_LOG(LogTemp,Display,TEXT("QALA_CITY_REQUEST %d"),Site);
         UGameplayStatics::OpenLevel(World,FName(TEXT("/Game/City/Baku")),true,
             FString::Printf(TEXT("game=/Game/VehicleTemplate/Blueprints/BP_VehicleAdvGameMode.BP_VehicleAdvGameMode_C?QalaSite=%d"),Site));
+        return true;
     }
     bool InStreet() const {return Screen==EQalaView::Lane || Screen==EQalaView::Quarter;}
     bool Pressed(APlayerController& PC, const FKey& Key) const {return PC.WasInputKeyJustPressed(Key);}
@@ -180,9 +214,38 @@ struct FQalaSession
         }
         if(Screen==EQalaView::Title){
             const FKey Keys[]={EKeys::One,EKeys::Two,EKeys::Three,EKeys::Four,EKeys::Five};
-            for(int32 i=0;i<5;++i)if(Hit(Keys[i])){Site=i+1;CityStatus.Reset();}
+            if(SmokeSite){
+                if(World->GetTimeSeconds()>45.f){QalaSmokeFailed(TEXT("menu timeout"));return;}
+                if(bOpeningCity || World->GetTimeSeconds()<.5f)return;
+                if(!bDigitSent){
+                    QalaSendKey(PC,Keys[SmokeSite-1],IE_Pressed);
+                    bDigitSent=true;
+                    return;
+                }
+            }
+            for(int32 i=0;i<5;++i)if(Hit(Keys[i])){
+                Site=i+1;
+                CityStatus.Reset();
+                if(SmokeSite){
+                    if(Site!=SmokeSite || bOpenKeySent){QalaSmokeFailed(TEXT("unexpected selection"));return;}
+                    QalaSendKey(PC,Keys[i],IE_Released);
+                    UE_LOG(LogTemp,Display,TEXT("QALA_CITY_SELECTED %d"),Site);
+                    QalaSendKey(PC,EKeys::U,IE_Pressed);
+                    bOpenKeySent=true;
+                    return;
+                }
+            }
             if(Hit(EKeys::K)){Atlas();return;}
-            if(Hit(EKeys::U)){OpenCity();return;}
+            if(Hit(EKeys::U)){
+                if(SmokeSite && !bOpenKeySent){QalaSmokeFailed(TEXT("early travel"));return;}
+                if(SmokeSite)QalaSendKey(PC,EKeys::U,IE_Released);
+                const bool Opened=OpenCity();
+                if(SmokeSite){
+                    bOpeningCity=Opened;
+                    if(!Opened)QalaSmokeFailed(TEXT("could not open city"));
+                }
+                return;
+            }
             if(Hit(EKeys::Enter))Reset(true);
             else if(Hit(EKeys::B)||Hit(EKeys::V)){Street(Hit(EKeys::V));return;}
         }else if(Screen==EQalaView::Pause || Screen==EQalaView::Result){
@@ -286,12 +349,24 @@ void AQalaController::BeginPlay()
         UE_LOG(LogTemp,Error,TEXT("QALA_LOAD_FAILED. Check source files and materials."));
     }
     if(Session->View)SetViewTarget(Session->View);
+    const TCHAR* Returned=GetWorld()->URL.GetOption(TEXT("QalaReturned="),nullptr);
+    const int32 Previous=Returned ? FCString::Atoi(Returned) : 0;
+    if(Previous>=1 && Previous<=5)Session->Site=Previous;
     if(FParse::Param(FCommandLine::Get(),TEXT("QalaCitySmoke"))){
+        const int32 Expected=QalaSmokeSite();
         if(!Ready || !FModuleManager::Get().IsModuleLoaded(FName(TEXT("BakuDrive")))){
             UE_LOG(LogTemp,Error,TEXT("QALA_CITY_MISSING")); FPlatformMisc::RequestExit(false);
-        }else if(GetWorld()->URL.GetOption(TEXT("QalaReturned="),nullptr)){
-            UE_LOG(LogTemp,Display,TEXT("QALA_CITY_RETURN_OK")); FPlatformMisc::RequestExit(false);
-        }else {Session->OpenCity();}
+        }else if(Expected<1 || Expected>5 ||
+                 UWorld::RemovePIEPrefix(GetWorld()->GetOutermost()->GetName())!=TEXT("/Engine/Maps/Entry")){
+            QalaSmokeFailed(TEXT("unexpected start map or site"));
+        }else if(Returned){
+            if(Previous!=Expected || Session->Screen!=EQalaView::Title){
+                QalaSmokeFailed(TEXT("incorrect return"));
+            }else{
+                UE_LOG(LogTemp,Display,TEXT("QALA_CITY_RETURN_OK %d"),Previous);
+                FPlatformMisc::RequestExit(false);
+            }
+        }else {Session->SmokeSite=Expected;}
         return;
     }
     if(FParse::Param(FCommandLine::Get(),TEXT("QalaSmoke"))){
@@ -421,20 +496,45 @@ void AQalaHUD::DrawHUD()
     }
 }
 
-void UQalaReturnSubsystem::Tick(float)
+void UQalaReturnSubsystem::Tick(float DeltaTime)
 {
-    UWorld* Active = GetWorld();
-    if (!Active || !Active->IsGameWorld()) return;
+    UWorld* Active=GetWorld();
+    if (!Active || !Active->IsGameWorld() || bReturning) return;
     APlayerController* Owner=Active->GetFirstPlayerController();
     if (!Owner || !Owner->IsLocalController()) return;
     const bool Testing=FParse::Param(FCommandLine::Get(),TEXT("QalaCitySmoke"));
-    if (!Testing && !Owner->WasInputKeyJustPressed(EKeys::F10)) return;
-    if (UGameplayStatics::GetCurrentLevelName(Active,true)!=TEXT("Baku"))return;
+    const bool ReturnPressed=Owner->WasInputKeyJustPressed(EKeys::F10);
+    if (!Testing && !ReturnPressed) return;
+    if (UWorld::RemovePIEPrefix(Active->GetOutermost()->GetName())!=TEXT("/Game/City/Baku")) return;
+    const int32 Site=FCString::Atoi(Active->URL.GetOption(TEXT("QalaSite="),TEXT("1")));
     if (Testing) {
-        ACharacter* Walker=Cast<ACharacter>(Owner->GetPawn());
-        if(!Walker || !Walker->GetCharacterMovement()->IsMovingOnGround() || Active->GetTimeSeconds()<12.f)return;
-        UE_LOG(LogTemp,Display,TEXT("QALA_CITY_ON_GROUND"));
+        if (Site!=QalaSmokeSite() || Active->GetTimeSeconds()>90.f) {
+            QalaSmokeFailed(TEXT("wrong site or city timeout"));
+            return;
+        }
+        if (!bSmokeSentReturn) {
+            const ACharacter* Walker=Cast<ACharacter>(Owner->GetPawn());
+            const UCharacterMovementComponent* Move=Walker ? Walker->GetCharacterMovement() : nullptr;
+            if (!Move || !Move->IsMovingOnGround() || !Move->CurrentFloor.IsWalkableFloor() ||
+                Owner->GetViewTarget()!=Walker) {
+                StableGroundSeconds=0.f;
+                return;
+            }
+            StableGroundSeconds+=FMath::Min(DeltaTime,.1f);
+            if (StableGroundSeconds<.5f || Active->GetTimeSeconds()<12.f) return;
+            const FVector At=Walker->GetActorLocation();
+            UE_LOG(LogTemp,Display,TEXT("QALA_CITY_ON_GROUND %d X=%.2f Y=%.2f Z=%.2f"),
+                   Site,At.X/100.,At.Y/100.,At.Z/100.);
+            QalaSendKey(*Owner,EKeys::F10,IE_Pressed);
+            bSmokeSentReturn=true;
+            return;
+        }
     }
+    // Both manual and automated travel require an actual controller F10 edge.
+    if (!ReturnPressed) return;
+    if (Testing) QalaSendKey(*Owner,EKeys::F10,IE_Released);
+    UE_LOG(LogTemp,Display,TEXT("QALA_CITY_F10 %d"),Site);
+    bReturning=true;
     UGameplayStatics::OpenLevel(Active,FName(TEXT("/Engine/Maps/Entry")),true,
-        Testing ? TEXT("game=/Script/QalaQapisi.QalaGameMode?QalaReturned=1") : TEXT("game=/Script/QalaQapisi.QalaGameMode"));
+        FString::Printf(TEXT("game=/Script/QalaQapisi.QalaGameMode?QalaReturned=%d"),Site));
 }

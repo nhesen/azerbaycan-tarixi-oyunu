@@ -47,4 +47,8 @@ public:
     {
         RETURN_QUICK_DECLARE_CYCLE_STAT(UQalaReturnSubsystem, STATGROUP_Tickables);
     }
+private:
+    bool bSmokeSentReturn = false;
+    bool bReturning = false;
+    float StableGroundSeconds = 0.f;
 };

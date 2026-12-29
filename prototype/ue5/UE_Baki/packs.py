@@ -3,7 +3,7 @@
 Baku Drive by orzazade, https://github.com/orzazade/baku-drive
 The two packs follow setup.zsh. No finished game, trailers or soundtrack.
 """
-from contextlib import ExitStack
+from contextlib import ExitStack, closing
 import hashlib
 import http.client
 import json
@@ -101,7 +101,8 @@ def _link(p):
     return p.is_symlink() or getattr(p, 'is_junction', lambda: False)()
 
 
-def _part(cache, row):
+def _cached(cache, row):
+    """Only fully verified, private files are eligible for reuse."""
     final = cache / row['name']
     partial = cache / (row['name'] + '.part')
     for file in (final, partial):
@@ -111,6 +112,15 @@ def _part(cache, row):
         if not _verified(final, row):
             raise ValueError('Bad cached part. Move it aside before retrying: ' + str(final))
         return final
+    return None
+
+
+def _part(cache, row):
+    cached = _cached(cache, row)
+    if cached is not None:
+        return cached
+    final = cache / row['name']
+    partial = cache / (row['name'] + '.part')
     url = API + str(row['id'])
     for attempt in range(4):
         try:
@@ -136,6 +146,21 @@ def _part(cache, row):
                 raise ValueError('Release data changed, SHA-256 mismatch: ' + row['name'])
         time.sleep(2 ** attempt)
     raise OSError('Download failed: ' + row['name'])
+
+
+def _stream_verified(rows, cache, scratch):
+    """One verified tar part at a time, with no writes to the prior archive cache."""
+    for row in rows:
+        print('SHA-256:', row['name'], flush=True)
+        existing = _cached(cache, row)
+        path = existing if existing is not None else _part(scratch, row)
+        try:
+            with path.open('rb') as stream:
+                yield stream
+        finally:
+            # Close the handle before unlinking on Windows. Never remove a prior download.
+            if existing is None:
+                path.unlink()
 
 
 class _Joined:
@@ -183,10 +208,19 @@ def _path(name, group):
     return Path(*parts) if suffix in allowed else None
 
 
-def _extract(root, group, paths, seen):
+def _extract(root, group, rows, seen, cache, scratch):
     count = 0
     with ExitStack() as stack:
-        joined = _Joined(stack.enter_context(p.open('rb')) for p in paths)
+        if scratch is None:
+            paths = []
+            for row in rows:
+                print('SHA-256:', row['name'], flush=True)
+                paths.append(_part(cache, row))
+            streams = (stack.enter_context(p.open('rb')) for p in paths)
+        else:
+            streams = stack.enter_context(closing(_stream_verified(rows, cache, scratch)))
+        print('Extracting', group, flush=True)
+        joined = _Joined(streams)
         archive = stack.enter_context(tarfile.open(fileobj=joined, mode='r|', bufsize=128*1024))
         for entry in archive:
             if not entry.isdir() and (not entry.isfile() or entry.issparse()):
@@ -205,13 +239,18 @@ def _extract(root, group, paths, seen):
                 if target.tell() != entry.size:
                     raise ValueError('Short archive member: ' + entry.name)
             count += 1
+        # Tar can stop at an end marker before the final padding part.
+        # Still require *every* pinned part, including any unread tail.
+        if scratch is not None:
+            for _ in streams:
+                pass
     if not count:
         raise ValueError('No developer content in ' + group)
     return count
 
 
-def install(cache: Path, dev: Path) -> int:
-    """Populate a fresh developer workspace. Keep all verified pieces in cache for retry."""
+def install(cache: Path, dev: Path, *, low_disk=False) -> int:
+    """Keep verified packs by default. Opt in to temporary single-part downloads."""
     cache, dev = Path(cache), Path(dev)
     project = dev / 'unreal'
     content = project / 'Content'
@@ -227,14 +266,12 @@ def install(cache: Path, dev: Path) -> int:
     count = 0
     with tempfile.TemporaryDirectory(dir=project, prefix='QalaPacks-') as tmp:
         root = Path(tmp) / 'Content'
+        scratch = Path(tmp) / 'part' if low_disk else None
+        if scratch is not None:
+            scratch.mkdir()
         for group in ('models', 'city'):
-            paths = []
-            for row in packs[group]:
-                print('SHA-256:', row['name'], flush=True)
-                paths.append(_part(cache, row))
-            print('Extracting', group, flush=True)
             try:
-                count += _extract(root, group, paths, seen)
+                count += _extract(root, group, packs[group], seen, cache, scratch)
             except (tarfile.TarError, EOFError) as exc:
                 raise ValueError('Incomplete developer pack: ' + group) from exc
         if not (root/'City/Baku.umap').is_file() or not (root/'City/Ground_0.umap').is_file():

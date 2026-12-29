@@ -17,11 +17,16 @@ if errorlevel 1 goto nopy
 :ready
 echo Baku Drive by orzazade, https://github.com/orzazade/baku-drive
 echo Map data ODbL, models CC BY 4.0. UE_Baki\OXU.md
-echo About 19.6 GB of downloads. Allow 53 GB or more plus the UE shader cache.
-choice /C YN /M "Baki seherini bu komputer ucun hazirlamaq isteyirsen"
-if errorlevel 2 exit /b 1
+echo About 19.6 GB of downloads. Allow extra space for the UE shader cache.
+echo Y = normal, about 53 GB free. Keep downloaded parts for restart.
+echo S = compact, about 35 GB free. Retry may need the same downloads again.
+echo N = cancel. These are estimates. Large UE templates may need more space.
+set "MODE="
+choice /C YSN /M "Baki seherini bu komputer ucun hazirlamaq isteyirsen"
+if errorlevel 3 exit /b 1
 if not errorlevel 1 exit /b 1
-"%PY%" -B "%ROOT%UE_Baki\install_city.py" --download --engine "%UE%"
+if errorlevel 2 set "MODE=--low-disk"
+"%PY%" -B "%ROOT%UE_Baki\install_city.py" --download --engine "%UE%" %MODE%
 if errorlevel 1 goto failed
 :existing
 if not exist "%ROOT%UE_Baki\Runtime\Baslat.cmd" goto failed
