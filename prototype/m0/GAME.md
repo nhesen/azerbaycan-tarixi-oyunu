@@ -430,3 +430,9 @@
 **Əks sınaq.** Əvvəl 0/4, birinci düzəlişlə 4/4. Beşinci sınaq son nöqtə düz divara düşəndə yuvarlaqlaşdırma səbəbindən 8,34 sm addımın itə bildiyini üzə çıxardı. Həmin sərhədi də düzəltdik. Beşi də, əlaqəli 28/28 də keçdi. 11 üz üzrə 2 464 yaxınlaşma və 6 400 künc sınağında batma, ilişmə, sürət aşımı və küncü kəsmə olmadı. Chromium 141-də uzaq ox və qılınc dəymədi. Yaxın təmaslar 0,1373160355 və 0,04 saniyədə düzgün qaldı.
 
 **Yığım.** Tək oyun qolu 312/312. İnteqrasiya ilə `node check.js` və `node check.js --release` 511/511, buraxılan 0. 12 brauzer qrupu və taktika cütü keçdi. Ayrıca, daş üzündəki bu dəyişiklikdən əvvəlki `a100bf2` inteqrasiyasında `node qa-campaign.test.js --stress 410000 4096` 4 096 döyüş, 9 372 438 addım, 53 113 əmr, 47 598 keçid və 4 096 təkrarı xətasız tamamladı. Təsadüfi giriş balans ölçüsü deyil. Növbəti iş dar ekranda Tab keçidinin siçanla seçilən dəstənin düyməsini sürüşdürməməsidir.
+
+## 29 dekabr · Dar ekranlarda keçid zamanı dəstə seçimi
+
+**Baza.** Oyun `9d658da`, inteqrasiya `7da8624`, QA `3d01dfc`, AI `9fba0cb`, WG `1273b95`. Fayllar `style.css`, `GAME.md`. 320, 390, 568 və 619 piksel enində oxçuya keç, 4 düyməsinin sağ kənarından 2 piksel içəridə siçanı bas, Tab ilə komandirə qayıt, həmin nöqtədə burax. Əvvəl seçilmiş qrup Hamı qalırdı. Dar ekranda alt panelin eni mətn uzunluğundan asılı idi. İndi iki sütun mövcud eni bərabər bölür.
+
+**Yoxlama.** Chromium 141-də həqiqi klaviatura və siçan girişi ilə əvvəl 8/12, indi 12/12. Düymələr keçid zamanı 0 piksel sürüşdü. Zərbə və son ox zamanı kənar nöqtələrdə 36/36 klik, varis və oxçu itkisi üzrə 16/16 gediş keçdi. Tək oyun qolu 312/312. İnteqrasiya ilə `node check.js` və `node check.js --release` 511/511, buraxılan 0. 12 brauzer qrupu və taktika cütü keçdi. Sınaqlar fiziki telefon və Windows üzərində aparılmayıb. Növbəti məsələ oyunçuya 30 saniyəlik məqsədə nə qədər yaxınlaşdığını döyüşdən sonra göstərməkdir.

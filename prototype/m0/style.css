@@ -132,12 +132,19 @@ h1{font:normal clamp(46px,5.6vw,92px)/1.13 Georgia,'Times New Roman',serif;lette
   #hud:has(#observations:not([hidden])) #zone{top:97px}
   #notice{top:81px;left:50%;right:auto;transform:translateX(-50%);padding:4px 6px;width:max-content;max-width:calc(100% - 10px);font-size:11px}
   #hud:has(#observations:not([hidden])) #notice{top:128px}
-  .bottom{display:grid;grid-template-columns:1fr 1fr;align-items:stretch;bottom:4px}
+  /* Keep group targets still when a longer label replaces the swap prompt. */
+  .bottom{display:grid;width:min(370px,calc(100% - 8px));grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch;bottom:4px}
   .player,.swapBox{padding:4px 7px}
   .hp{margin:2px 0 0}
   .actions{grid-column:span 2;grid-row:2;padding:4px;gap:3px}
   .actions button,#groups button{padding:3px 4px}
   .swapBox{width:auto;justify-content:center}
+}
+@media(max-width:365px){
+  .swapBox{padding-inline:3px}
+  .swapBox button{font-size:11px;padding-inline:2px}
+  #target{margin-left:2px}
+  .player small{font-size:11px}
 }
 @media(max-height:720px){#scenarios{margin-bottom:8px}#scenarios button{padding:6px}#explain{font-size:13px;min-height:2.6em;margin-top:4px}#guide{padding:5px 0}#guide>div{padding:2px;min-height:22px}#topic{margin-top:12px}#buttons{margin-top:12px}}
 
