@@ -1,8 +1,18 @@
 # Qala qapısı · QA qüsur dəftəri
 
-**29 dekabr 2026, 05:47 Bakı · QA təhvili bitdi, M0 qəbulu açıqdır.** Bu sənəd müstəqil yoxlamadır. Başlıqdakı vaxt son sübutun vaxtıdır. Sıra P0, P1, P2, P3-dür. P0 əsas qaydanı pozur, P1 prototipin qəbulunu saxlayır, P2 inkişaf zamanı düzəlir, P3 təkmilləşdirmədir. Tapıntılar aşağıdakı konkret versiyalara aiddir.
+**29 dekabr 2026, 05:50 Bakı · QA təhvili bitdi, M0 qəbulu açıqdır.** Bu sənəd müstəqil yoxlamadır. Başlıqdakı vaxt son sübutun vaxtıdır. Sıra P0, P1, P2, P3-dür. P0 əsas qaydanı pozur, P1 prototipin qəbulunu saxlayır, P2 inkişaf zamanı düzəlir, P3 təkmilləşdirmədir. Tapıntılar aşağıdakı konkret versiyalara aiddir.
 
-## Cari qəbul · 05:47 Bakı
+## Cari qəbul · 05:50 Bakı
+
+**Yeni faktiki dəyişiklik — m0-game 1df9d5d86c4de12dc2cc97aa16b990cedbb76073.** Ləğv edilmiş meydan nəzarət həddi artıq qılınc və ox addımını qabağa çəkmir. Hədd yalnız meydan/itki hadisələrinin sıralanma nöqtəsi kimi istifadə olunur, uçan zərbə və hərəkət öz vaxtında həll edilir.
+
+| Prioritet | Reproduksiya və nəticə | Qəbul şərti |
+|---|---|---|
+| P1 · QA-180 · GAME · bağlandı | Təmiz nüsxədə `node check.js --release` və `node check.js` 385/385 keçdi. `node --test game-court-deadline.test.js` 3/3 keçdi. 359,985 s meydan girişi, 359,995 s uçan ox, 359,984 s real nəzarət, eyni-anlı itki, gecikmiş ox, bot oxu, roster tərsi və müdafiəsiz nəzarət ssenariləri yoxlandı. Deadline kəsilməsini söndürən mənfi nüsxə 3 sınaqdan 1-ni uğursuz etdi, qaytarılmış kod 1. | Ləğv edilmiş nəzarət həddi döyüş zərbəsini qabağa çəkməməli, uçan oxun/hücumun vaxtını dəyişməməli, real 30 saniyə nəzarətini, itki və heç-heçə hökmlərini qoruyub roster sırasından asılı olmamalıdır. Bu SHA-da sınaqlarla ödənir. |
+
+**Açıq risk.** QA-133/134-ün canlı addım nəticələri hələ əsas qəbul həddinə çatmır və m0-night son game SHA-sına inteqrasiya olunmayıb.
+
+## Əvvəlki qəbul · 05:47 Bakı
 
 **Yeni faktiki dəyişiklik — m0-game eac28e5d3adb07cc50705ff022c9d78c905088d3.** Oyun kodu dəyişmədən QA-133/134 üçün ayrıca canlı addım və təmas sübut testi əlavə olunub. Test yalnız üç oyunçu əmri verir, 20 ms intervalın hər iki ucunda döyüşçünü canlı sayır və hərəkət, meydan, təmas və itki vaxtını ayırır.
 
