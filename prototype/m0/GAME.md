@@ -358,3 +358,11 @@
 **Mənfi nəzarət.** Yayınmanı söndürəndə 2/8, aktiv olanda 8/8. Tək oyun qolundakı köhnə komandir B06-ya 13,02-də dayanma əmri verir. Test əvvəlcə yürüşü və bu əmrin icrasını yoxlayır, sonra ayrıca gedişdə 34,20-də B05-dən irəli əmri verir. Cari inteqrasiyada əlavə əmr verilmir. Chromium 141-də 2, 3, 4 və E düymələri ilə cədvəldəki altı gediş 6/6, brauzer xətası 0.
 
 **Yığım.** Tək oyun qolu 272/272. İnteqrasiya ilə `node check.js` və `node check.js --release` 471/471, buraxılan 0. 12 ümumi brauzer qrupu və taktika cütü keçdi. QA-dan ayrıca qəbul gözlənilir. PM üçün `4e8b912` üzərinə oyun qolundan son `game-facing.test.js` və `game-bow-reload.test.js` də götürülməlidir. Onların 14 əlavə yoxlaması inteqrasiyanın 447 sınağına daxil deyildi. Növbəti risk nişanı çevirəndə əvvəlki atış xəttinə aid xəbərin qalmasıdır.
+
+## 29 dekabr · Gərilmiş yayın cari atış xətti
+
+**Baza.** Oyun `f2b38d6`, inteqrasiya `2bfb361`, QA `a1e2302`, AI `9fba0cb`, WG `1273b95`. Dəyişənlər `app.js`, `ui-tests.js`, `GAME.md`. Açıq yol və Dar döngədə əvvəlki A03 xəbəri yay başqa tərəfə yönələndə qalırdı. İndi yay gərilərkən panel nişan xəttindəki ilk görünən təması göstərir. Dost A03, dost A06, divar, rəqib və görünən hədəfin olmaması ayrılır. Müşahidə tarixi saxlanılır. Mətn görünüşdən kənara çıxmır və oxun gələcək nəticəsini proqnozlaşdırmır.
+
+**Sınaq.** İlkin iki DOM halı 0/2-dən 2/2-yə keçdi. Atışın və ya ləğvin ilk 19 ms ərzində əvvəlki göstərişi saxlaması ayrıca təkrarlandı. Yekunda 3/3. Chromium 141-də iki döngə və 8 ölçüdə nişanın rəngi ilə mətn uyğun oldu. 16/16. İki ölçüdə 5 giriş yolunun 0, 1, 19, 20 ms-dəki 80 müşahidəsində köhnə nişan və faiz qalmadı. Xəritə, atış, Shift, sağ düymə, göstərici itkisi, Space və idarə keçidi yoxlandı.
+
+**Yığım.** Tək oyun qolu 275/275. İnteqrasiya ilə `node check.js` və `node check.js --release` 474/474, buraxılan 0. Brauzerdə 12 ümumi qrup və taktika cütü keçdi. Növbəti iş divar küncündə maili hərəkət zamanı iki qanuni mövqe arasında qadağan sahədən keçidi yoxlamaqdır.

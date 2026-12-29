@@ -206,6 +206,17 @@
     else if(waiting)set('tip','Yay hazırlanır · '+left);
     else set('tip',drawing?'Gərilmə '+strength+' · Burax':'Boşluq · Yayı gər və burax');
   }
+  function aimClue(u,visible){
+    // Match the tactical guide. A clear visible segment says nothing about
+    // the rest of the trajectory or where a moving fighter will be later.
+    const length=Math.min(Battle.sightRadius,Battle.arrowRange(u.draw));
+    const end={x:u.x+length*Math.cos(u.dir),y:u.y+length*Math.sin(u.dir)};
+    const units=s.units.filter(v=>visible.has(v.id));
+    const {t,target}=Battle.firstHit({units},u,end,u.id,.045);
+    if(t>1)return 'Nişan · Hədəf görünmür';
+    if(!target)return 'Nişan · Divar';
+    return target.side===u.side?'Nişan · Dost '+target.id:'Nişan · Rəqib';
+  }
   function updateHud(){
     lastHud=s.t;
     const u=chosen();
@@ -228,7 +239,8 @@
       const elsewhere=bendCheck?.elsewhere?'. Başqa yerdə göründü.':'';
       set('road',checked?stamp(bendCheck)+' · Döngədə süvari görünmədi'+elsewhere:
         road?stamp(road)+' · Yolda süvari göründü':'Geniş yolu yoxla');
-      set('clue',shield?stamp(shield)+' · '+shield.id+' atış xəttini kəsdi':
+      const aiming=archer && u.draw>0 && u.ammo && !u.block;
+      set('clue',aiming?aimClue(u,visible):shield?stamp(shield)+' · '+shield.id+' atış xəttini kəsdi':
         checked?'M ilə xəritəyə bax.':!road && !archer && canScout?'Tab ilə oxçunun mövqeyindən bax.':
         road && canOrderHorse?'3 ilə süvarini seç. Q ilə saxla, E ilə irəli göndər.':
         road?'M ilə xəritədə meydanı yoxla.':'Qapı və sağ yolu müşahidə et.');
@@ -299,7 +311,7 @@
     if(key==='Space')pulse=true;
     if(key==='ShiftLeft' || key==='ShiftRight'){
       shiftPulse=true;
-      if(chosen()?.n===5)Battle.cancel(s);
+      if(chosen()?.n===5)cancelAim();
     }
     if(key==='Escape' || key==='KeyP')panel('pause');
     else if(key==='Tab')swap();
@@ -314,13 +326,18 @@
       lastHud=-1;
     }
   }
+  function cancelAim(owner){
+    Battle.cancel(s,owner);
+    lastHud=-1;
+  }
   function releaseBow(byPointer){
     if(mode!=='play' || mouse.left || down('Space') || mouse.right || rightPulse ||
        shiftPulse || down('ShiftLeft','ShiftRight'))return;
     const u=chosen();
     if(!u?.draw)return;
     const p=byPointer?World.unproject(mouse.x,mouse.y,view):null;
-    Battle.acceptRelease(s,p?Math.atan2(p.y-u.y,p.x-u.x):u.dir);
+    // Releasing changes the visible bow before the next 20 ms step.
+    if(Battle.acceptRelease(s,p?Math.atan2(p.y-u.y,p.x-u.x):u.dir))lastHud=-1;
   }
   addEventListener('keyup',e=>{
     if(!keys.has(e.code) || !activeAtInput())return;
@@ -336,7 +353,7 @@
     if(left && !mouse.left)pointerPulse=true;
     if(right && !mouse.right){
       rightPulse=true;
-      if(chosen()?.n===5)Battle.cancel(s);
+      if(chosen()?.n===5)cancelAim();
     }
     mouse.left=left;mouse.right=right;
     if(released)releaseBow(true);
@@ -366,7 +383,7 @@
     if(!ownsPointer(e))return;
     const owner=mouse.owner;
     clearPointer(); rearm();
-    if(!down('Space'))Battle.cancel(s,owner);
+    if(!down('Space'))cancelAim(owner);
   }
   field.addEventListener('pointercancel',losePointer);
   field.addEventListener('lostpointercapture',losePointer);

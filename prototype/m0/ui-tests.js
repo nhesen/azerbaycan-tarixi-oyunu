@@ -1010,3 +1010,76 @@ test('Oxçu · blok tək basılanda və ya ləğvdən sonra fasilə veriləndə 
   assert.match(tip(),/Yayı gər/);
   assert.equal(bow.draw,0);assert.equal(bow.ammo,8);
 });
+
+function aimingGame(random=()=>.25){
+  const g=host(random);
+  g.el('bend').onclick();g.el('go').onclick();
+  g.tap('Tab');g.tick(0);g.s.bots=false;
+  const u=g.s.units.find(v=>v.id==='A05');
+  const clue=()=>g.el('clue').textContent;
+  const point=(type,x,y)=>{
+    const p=g.project(x,y,g.view);
+    g.el('field')[type]({pointerId:21,buttons:type==='pointerup'?0:1,
+      button:0,clientX:p.x,clientY:p.y});
+    g.tick(20);
+  };
+  return {...g,u,clue,point};
+}
+
+test('Nişan · gərilən yayda köhnə A03 xəbəri ilə hazırkı istiqamət ayrılır',()=>{
+  const {s,u,clue,point,tap,tick}=aimingGame();
+  assert.match(clue(),/A03/);
+  point('pointerdown',0,-4);assert.equal(clue(),'Nişan · Dost A03');
+  point('pointermove',-2,-5);assert.equal(clue(),'Nişan · Divar');
+  point('pointermove',14,2);assert.equal(clue(),'Nişan · Rəqib');
+  point('pointermove',10,u.y);assert.equal(clue(),'Nişan · Dost A06');
+  point('pointermove',-5,u.y);assert.equal(clue(),'Nişan · Hədəf görünmür');
+  tap('KeyM');tick(0);assert.equal(clue(),'Nişan · Hədəf görünmür');
+  assert.equal(s.intel.shield.id,'A03');assert.equal(u.ammo,8);
+  tap('ShiftLeft');tick(20);assert.match(clue(),/A03 atış xəttini kəsdi/);
+  point('pointerup',10,u.y);assert.equal(u.ammo,8);assert.equal(s.arrows.length,0);
+});
+
+test('Nişan · baxışdan kənar düşmən, başqa qat və itki gizli qalır',()=>{
+  for(const x of [null,22.01,22.8,12]){
+    const {s,u,point,clue,tap,tick}=aimingGame(()=>.75);
+    Object.assign(u,{x:-4,y:-10});tick(20);
+    const v=s.units.find(v=>v.id==='B04');
+    if(x!==null)Object.assign(v,{x:u.x+x,y:u.y,layer:x===12?1:0});
+    point('pointerdown',10,u.y);tick(980);
+    assert.equal(clue(),'Nişan · Hədəf görünmür');
+    tap('KeyM');tick(0);point('pointermove',10,u.y);
+    assert.equal(clue(),'Nişan · Hədəf görünmür');
+    Object.assign(v,{x:u.x+12,y:u.y,layer:0});tick(20);
+    assert.equal(clue(),'Nişan · Rəqib');
+    v.hp=0;tick(20);assert.equal(clue(),'Nişan · Hədəf görünmür');
+    assert.equal(u.ammo,8);
+  }
+});
+
+test('Nişan · atış və ləğv addımlararası kadrda əvvəlki hədəfi saxlamır',()=>{
+  for(const action of ['up','lost','shift','right','space']){
+    const {s,u,point,clue,press,release,tick,el}=aimingGame();
+    const field=el('field');
+    if(action==='space'){press('Space');tick(20);}
+    else point('pointerdown',14,2);
+    assert.match(clue(),/^Nişan/);assert.ok(u.draw>0);
+    const before=s.t;
+    const p={pointerId:21,clientX:100,clientY:200};
+    if(action==='up')field.pointerup({...p,buttons:0,button:0});
+    if(action==='lost')field.lostpointercapture(p);
+    if(action==='shift')press('ShiftRight');
+    if(action==='right')field.pointermove({...p,buttons:3,button:2});
+    if(action==='space')release('Space');
+    assert.equal(u.draw,0);
+    for(const ms of [0,1,18]){
+      tick(ms);
+      assert.equal(s.t,before);
+      assert.doesNotMatch(clue(),/^Nişan/);
+      assert.doesNotMatch(el('tip').textContent,/%/);
+      assert.equal(u.ammo,8);
+    }
+    tick(1);
+    assert.equal(u.ammo,action==='up'||action==='space'?7:8);
+  }
+});
