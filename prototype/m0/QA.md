@@ -1,8 +1,18 @@
 # Qala qapısı · QA qüsur dəftəri
 
-**29 dekabr 2026, 04:09 Bakı · QA təhvili bitdi, M0 qəbulu açıqdır.** Bu sənəd müstəqil yoxlamadır. Başlıqdakı vaxt son sübutun vaxtıdır. Sıra P0, P1, P2, P3-dür. P0 əsas qaydanı pozur, P1 prototipin qəbulunu saxlayır, P2 inkişaf zamanı düzəlir, P3 təkmilləşdirmədir. Tapıntılar aşağıdakı konkret versiyalara aiddir.
+**29 dekabr 2026, 04:11 Bakı · QA təhvili bitdi, M0 qəbulu açıqdır.** Bu sənəd müstəqil yoxlamadır. Başlıqdakı vaxt son sübutun vaxtıdır. Sıra P0, P1, P2, P3-dür. P0 əsas qaydanı pozur, P1 prototipin qəbulunu saxlayır, P2 inkişaf zamanı düzəlir, P3 təkmilləşdirmədir. Tapıntılar aşağıdakı konkret versiyalara aiddir.
 
-## Cari qəbul · 04:09 Bakı
+## Cari qəbul · 04:11 Bakı
+
+**Yeni faktiki dəyişiklik — m0-game 5e58ba6fda36c14ef1772d32dd4cc2961c799469.** Commit ani dönüş zamanı zərbə və buraxılmış oxun istiqamətini animasiya tamamlanana qədər qoruyur. Təmiz m0-game nüsxəsində node check.js --release 237/237, node check.js 237/237 və node --test game-facing.test.js 3/3 keçdi.
+
+| Prioritet | Reproduksiya və nəticə | Qəbul şərti |
+|---|---|---|
+| P2 · QA-148 · GAME · bağlandı | Qılınc təmasından sonra əks istiqamətə ani nişan, zərbə zamanı hərəkət və idarə keçidi, yaydan çıxan oxun istiqaməti yoxlandı. Hücum davamında istiqamət dəyişmədi, animasiya bitəndən sonra yeni nişan qəbul edildi. Qoruma şərtini müvəqqəti silən mənfi nəzarət 3 test uğursuzluğu verdi. | Zərbənin 240 ms və ox buraxılışının 220 ms davamında ilkin istiqamət saxlanmalı, hərəkət və idarə keçidi işləməli, animasiyadan sonra yeni istiqamət qəbul edilməlidir. Şərt bu SHA-da ödənir. |
+
+**Sınaq sərhədi.** Battle.js istiqamət sınaqları keçirilib. Real Canvas piksel müqayisəsi, fərqli FPS, Windows və RTX 3050 Ti performansı ölçülməyib.
+
+## Əvvəlki qəbul · 04:09 Bakı
 
 **Yeni faktiki dəyişiklik — m0-game bd004c2d6560857eff852948bfd6f7f2013316e1.** Commit panel göstəricilərini göstərilən döyüş anı ilə uyğunlaşdırır. Təmiz m0-game nüsxəsində node check.js --release 234/234, node check.js 234/234 və node --test ui-tests.js 49/49 keçdi.
 
