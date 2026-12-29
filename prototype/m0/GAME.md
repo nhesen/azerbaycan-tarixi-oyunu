@@ -366,3 +366,11 @@
 **Sınaq.** İlkin iki DOM halı 0/2-dən 2/2-yə keçdi. Atışın və ya ləğvin ilk 19 ms ərzində əvvəlki göstərişi saxlaması ayrıca təkrarlandı. Yekunda 3/3. Chromium 141-də iki döngə və 8 ölçüdə nişanın rəngi ilə mətn uyğun oldu. 16/16. İki ölçüdə 5 giriş yolunun 0, 1, 19, 20 ms-dəki 80 müşahidəsində köhnə nişan və faiz qalmadı. Xəritə, atış, Shift, sağ düymə, göstərici itkisi, Space və idarə keçidi yoxlandı.
 
 **Yığım.** Tək oyun qolu 275/275. İnteqrasiya ilə `node check.js` və `node check.js --release` 474/474, buraxılan 0. Brauzerdə 12 ümumi qrup və taktika cütü keçdi. Növbəti iş divar küncündə maili hərəkət zamanı iki qanuni mövqe arasında qadağan sahədən keçidi yoxlamaqdır.
+
+## 29 dekabr · D1–D3 və Q1 · Divarla ilk təmas
+
+**Baza.** Oyun `56ef20a`, inteqrasiya `7da8624`, QA `b7b4c48`, AI `9fba0cb`, WG `1273b95`. Dəyişənlər `battle.js`, `game-wall-sweep.test.js`, `game-wall-stop.test.js`, `GAME.md`. İki qanuni mövqenin arasındakı maili yol bəzən daş küncü kəsirdi. Son oxlar sınağında 20 və 10 ms-də B, 5 və 1 ms-də A qalib gəlirdi. İndi hər dördündə A qalibdir. Sürüşmə zamanı başqa döyüşçünün itələməsi də yoxlanır. Tək toxunuş sərbəst qalır. Düz addımda idarədəki döyüşçü divardan bir addım qabaq dayanmaq əvəzinə ilk maneəyə qədər hərəkət edir.
+
+**Sınaq.** İlk 12 sınaq 1/12-dən 12/12-yə keçdi. Əlavə itələmə halında tək hərəkət düzəlişi yetmədi, birləşmiş yolun yoxlaması ilə 13/13 oldu. 11 üz, iki sürət, blok, 7 məsafə və 4 vaxt addımında 1 232 yaxınlaşmada erkən dayanma, batma, ilişmə və artıq sürət qeydə alınmadı. Chromium 141-də idarə olunan mövqelərlə həqiqi S, D, W və Space girişləri işlədi. D2-də ox 0,1302645774 s-də dəydi, artıq məsafədən qılınc zərəri olmadı. Q1-də dar və keçilə bilən iki boşluq ayrıldı.
+
+**Yığım.** Tək oyun qolu 288/288. İnteqrasiya ilə `node check.js` və `node check.js --release` 487/487, 0 buraxılan. 12 brauzer qrupu, taktika cütü və əlavə `--dense` sınağında 5 324 gediş keçdi. Maili sürüşmənin son mövqeyi addım ölçüsündən bir qədər asılı qala bilir. QA-157 piyada və süvarinin canlı gedişi üçün əlavə sübut istəyir.

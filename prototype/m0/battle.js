@@ -418,6 +418,17 @@
     if (x < -8+r || x > 20-r || y < -26+r || y > 30-r) return false;
     return !walls.some(w=>x>=w[0]-r && x<=w[2]+r && y>=w[1]-r && y<=w[3]+r);
   }
+  // A diagonal can enter and leave an expanded wall in one step.
+  // A single tangent point is safe. Keep the existing face slide.
+  function clearStep(u,x,y,from=u) {
+    if (!onGround(u,x,y)) return false;
+    if (x===from.x || y===from.y) return true;
+    const end={x,y};
+    return !walls.some(w=>{
+      const span=clip(from,end,w,u.r);
+      return span && span[1]-span[0]>EPS;
+    });
+  }
   // A centred loose horse leaves only 1 m per side in the 3.2 m gate.
   const horseRadius=(u,h)=>u.r+(inGate(h) ? gateClearance : .75);
 
@@ -441,9 +452,9 @@
   // Preserve the original walking speed until the first blocked point.
   // Using the shortened displacement over the entire tick would delay
   // court entry and change relative arrow contacts.
-  function approach(s,u,dx,dy,path) {
-    if (!onGround(u,u.x+dx,u.y+dy)) return;
-    const limit=walkLimit(s,u,dx,dy);
+  function approach(s,u,dx,dy,path,wall=1) {
+    if (!clearStep(u,u.x+dx*wall,u.y+dy*wall)) return;
+    const limit=Math.min(wall,walkLimit(s,u,dx,dy));
     if (limit<=EPS) return;
     u.x+=dx*limit;u.y+=dy*limit;
     if (limit<1-EPS) {
@@ -451,24 +462,38 @@
       path.stopX=u.x;path.stopY=u.y;
     }
   }
-  function move(s,u,dx,dy,path) {
-    if (path && s.horses.length && onGround(u,u.x+dx,u.y+dy))
+  function move(s,u,dx,dy,path,origin) {
+    // Keep the clear part of a straight player step. Stay a few floating
+    // point units off the closed stone face so lateral motion stays legal.
+    if (path && u.id===s.selected && (!dx || !dy) && !onGround(u,u.x+dx,u.y+dy)) {
+      const hit=wallHit(u,{x:u.x+dx,y:u.y+dy},u.r);
+      if (hit<=1) {
+        const stop=hit-64*Number.EPSILON/Math.hypot(dx,dy);
+        if (stop>EPS) approach(s,u,dx,dy,path,stop);
+        return;
+      }
+    }
+    if (path && s.horses.length && clearStep(u,u.x+dx,u.y+dy))
       return approach(s,u,dx,dy,path);
-    const clear=(x,y)=>onGround(u,u.x+x,u.y+y) && (!s.horses.length || walkLimit(s,u,x,y)===1);
+    // The contact resolver sees a single segment from the tick origin.
+    // A body push must also keep this composed segment out of stone.
+    const clear=(x,y)=>clearStep(u,u.x+x,u.y+y) &&
+      (!origin || clearStep(u,u.x+x,u.y+y,origin)) &&
+      (!s.horses.length || walkLimit(s,u,x,y)===1);
     if (clear(dx,dy)) {u.x+=dx; u.y+=dy;}
     else if (dx && clear(dx,0)) u.x+=dx;
     else if (dy && clear(0,dy)) u.y+=dy;
   }
 
-  function separate(s,alive) {
+  function separate(s,alive,paths) {
     for (let i=0;i<alive.length;i++) for(let j=i+1;j<alive.length;j++) {
       const u=alive[i], v=alive[j], d=distance(u,v);
       const overlap=u.r+v.r-d;
       if (overlap<=0 || u.layer!==v.layer) continue;
       const dx=d>EPS?(v.x-u.x)/d:1, dy=d>EPS?(v.y-u.y)/d:0;
       const a=u.id===s.selected ? .18 : v.id===s.selected ? .82 : .5;
-      move(s,u,-dx*overlap*a,-dy*overlap*a);
-      move(s,v,dx*overlap*(1-a),dy*overlap*(1-a));
+      move(s,u,-dx*overlap*a,-dy*overlap*a,null,paths[i]);
+      move(s,v,dx*overlap*(1-a),dy*overlap*(1-a),null,paths[j]);
     }
   }
 
@@ -850,7 +875,7 @@
       return u.id===s.selected?input:s.bots?bot(s,u):{cancel:true};
     });
     for(let i=0;i<alive.length;i++) drive(s,alive[i],dt,intents[i],alive[i].id===s.selected,releases,swings,paths[i]);
-    separate(s,alive); separate(s,alive);
+    separate(s,alive,paths); separate(s,alive,paths);
     resolveTick(s,dt,paths,swings,releases);
   }
 
