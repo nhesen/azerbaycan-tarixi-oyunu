@@ -324,7 +324,11 @@ func _physics_process(dt: float) -> void:
 			else: hud.toast("Enmək üçün boş yer yoxdur",.8)
 		else:
 			_clear_controls()
-			yaw=hero.rotation.y
+			# When already trailing the horse, align a small idle heading difference.
+			# Keep a deliberate side or front view, even if the mouse has stopped.
+			var trailing := absf(angle_difference(yaw,hero.rotation.y))<deg_to_rad(camera.fov*.5)
+			if trailing and (_look_delay<=0. or _arm(4.1,Vector2.ZERO).distance_to(hero.pivot())<1.85):
+				yaw=hero.rotation.y
 			_begin_seat_change()
 			hud.toast("A / D   Dön   ·   S   Yavaşıt" if hero.mounted else "Piyada")
 		_mount=false
