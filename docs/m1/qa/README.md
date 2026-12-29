@@ -1,14 +1,16 @@
 # M1 · Müstəqil QA qəbul meyarları
 
 **Başlanğıc** · `bd514e793b15d78234f1decb8568af940cd80fac` · 29 dekabr 2026  
-**Son yoxlama · M1 vizual qəbulu açıqdır.** [P2 · M1-QA-001](M1-QA-001/README.md) · İxracı yoxlayan alət səhv ilk animasiya kadrını qəbul edir. Təklif olunan düzəliş ayrıca yerli nüsxədə yoxlanıb.
+**Son yoxlama · M1 vizual qəbulu açıqdır.** [P3 · M1-QA-002](M1-QA-002/README.md) · Keşikçinin model kartında istinad kodları düzəldilməlidir.
+
+[P2 · M1-QA-001](M1-QA-001/README.md) · İxracı yoxlayan alət səhv ilk animasiya kadrını qəbul edir. Təklif olunan düzəliş ayrıca yerli nüsxədə yoxlanıb.
 
 | Qol | Son görünən SHA | Müstəqil nəticə |
 |---|---|---|
 | m1-integration | `298aa959d827f10cf68e9dafa2064e2f2706c129` | Bu SHA-da P01 icra edildi. Orijinal nümunə keçdi, beş mənfi nəzarətin dördü düzgün rədd edildi. Daha əvvəl `976c591d35253930fe83c5b7585b1456eade9d4c` yalnız TEAM.md tələblərini gətirdi. |
 | m1-world | `bd514e793b15d78234f1decb8568af940cd80fac` | Yeni model, material və lisenziya təhvili yox idi. |
 | m1-game | `bd514e793b15d78234f1decb8568af940cd80fac` | Yeni səhnə və Windows paketi yox idi. |
-| m1-ai | `bd514e793b15d78234f1decb8568af940cd80fac` | Yeni rəqib təhvili yox idi. |
+| m1-ai | `d946f13cef977daac79f02132e88f9b03c32d8c0` | Tarix və vizual kataloqun dörd sənədi oxundu, V07 və seçilmiş əşyalar tutuşduruldu. M1-QA-002 açıqdır. Rəqibin qərar kodu bu təhvildə yoxdur. |
 
 **Asılılıqlar** · Real oyun kadrları və eyni bucaq müqayisəsi, oyun modellərinin idxalı, mexanika, kamera, AI, Windows, RTX 3050 Ti 4 GB, FPS, RAM və VRAM yoxlanmayıb. Üç nişanla texniki idxal sınağı bu sahələri bağlamır. M0 sınaqlarının sayı M1-in vizual qəbuluna təsir etmir.
 
