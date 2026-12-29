@@ -598,7 +598,7 @@
 
   // Recover only when normal avoidance has failed on the way to the court.
   // Test candidate lines against stone and observed horses, never unseen units.
-  const stalled=new WeakMap();
+  const stalled=new WeakMap(), yielding=new WeakMap();
   const ridingNear=(u,v,gap)=>v!==u && v.mounted && v.side===u.side && live(v) &&
     distance(u,v)<u.r+v.r+gap && canSeePoint(u,v);
   function escapeRoute(u,goal,horses,riders=[]){
@@ -643,9 +643,12 @@
     }
   }
 
-  function pressingAlly(u,v,dx,dy){
+  function touchingAlly(u,v){
     return u!==v && u.side===v.side && inZone(v) && distance(u,v)<=u.r+v.r+EPS &&
-      dx*(v.x-u.x)+dy*(v.y-u.y)>0 && canSeePoint(u,v);
+      canSeePoint(u,v);
+  }
+  function pressingAlly(u,v,dx,dy){
+    return touchingAlly(u,v) && dx*(v.x-u.x)+dy*(v.y-u.y)>0;
   }
   function recovery(s,u,goal,threat){
     // A post is assigned only during an advance. A leader's current
@@ -707,6 +710,55 @@
   }
   const reach = u => u.mounted?2.22:1.65;
   const hasBow = u => u.n===5 && u.ammo>0;
+  // After two allies yield to one another, an enemy across the court may
+  // be visible beyond overlapping horse clearances. Seek a clear approach
+  // to melee range, not a path all the way to the target's centre.
+  function approachRival(s,u,enemy,memory){
+    const obstacles=s.horses.filter(h=>canSeePoint(u,h)).concat(
+      s.units.filter(v=>v!==u && v.side===u.side && canSeePoint(u,v) && live(v)));
+    const clear=(a,b)=>wallHit(a,b,u.r)===Infinity && obstacles.every(v=>{
+      const r=v.r?u.r+v.r:horseRadius(u,v);
+      if(distance(a,v)<=r+EPS)
+        return (a.x-v.x)*(b.x-a.x)+(a.y-v.y)*(b.y-a.y)>=-EPS && distance(b,v)>r;
+      return bodyHit(a,b,v,r)===Infinity;
+    });
+    const canReach=p=>{
+      const k=(reach(u)-routeMargin)/distance(p,enemy);
+      return k>=1 || clear(p,{x:enemy.x+(p.x-enemy.x)*k,y:enemy.y+(p.y-enemy.y)*k});
+    };
+    if(canReach(u))return enemy;
+    const old=memory.via;
+    if(old && distance(u,old)>.06 && clear(u,old) && canReach(old))return old;
+    let best=Infinity, via;
+    const approaches=[];
+    for(let i=0;i<16;i++){
+      const angle=i*Math.PI/8;
+      for(let d=u.r;d<=(court[2]-court[0])/2;d+=u.r){
+        const p={x:u.x+d*Math.cos(angle),y:u.y+d*Math.sin(angle)};
+        if(!contains(p,court) || !clear(u,p))break;
+        approaches.push(p);
+        const length=d+distance(p,enemy);
+        if(length<best && canReach(p)){via=p;best=length;}
+      }
+    }
+    // A single bend may not clear a horse when the fighter starts at its
+    // shoulder. Try a second point on the far side of a visible mount.
+    if(!via)for(const h of obstacles){
+      if(h.r || distance(u,h)>2*(u.r+.75))continue;
+      const span=horseRadius(u,h)+routeMargin;
+      for(let i=0;i<16;i++){
+        const angle=i*Math.PI/8;
+        const q={x:h.x+span*Math.cos(angle),y:h.y+span*Math.sin(angle)};
+        if(!contains(q,court) || !canReach(q))continue;
+        for(const p of approaches){
+          const length=distance(u,p)+distance(p,q)+distance(q,enemy);
+          if(length<best && clear(p,q)){via=p;best=length;}
+        }
+      }
+    }
+    memory.via=via;
+    return via;
+  }
   // Select an automatic aim before any fighter moves. Contact still uses
   // the actual collision positions. A manual aim always takes precedence.
   function playerIntent(s,u,input) {
@@ -731,10 +783,22 @@
     // fire decision. A local defensive strike is still possible.
     const guard=bow && u.side==='A' && !advancing && s.scenario!=='classic';
     let threat=nearest(s,u,guard?1.65:bow?19:advancing?pursuitRange:2.7);
-    // Empty quivers leave the two archers' assigned posts farther apart
-    // than melee detection. Only close on a visible rival inside the court.
-    if (!threat && u.n===5 && !bow && advancing && s.zone.contested && inZone(u))
-      threat=nearest(s,u,sightRadius,inZone);
+    // Archers with empty quivers can be posted outside melee detection.
+    // A pair yielding on the court can also close on a visible opponent
+    // after three seconds, or sooner if the ally has moved out of contact.
+    const waiting=yielding.get(u);
+    const recent=waiting && s.t-waiting.last<=.02+EPS;
+    const contest=!bow && advancing && s.zone.contested && inZone(u);
+    if(!threat && contest){
+      const elapsed=recent ? s.t-waiting.since : 0;
+      if(u.n===5 || elapsed>=3-EPS || (elapsed>=.3-EPS && !s.units.some(v=>touchingAlly(u,v))))
+        threat=nearest(s,u,sightRadius,inZone);
+      // A detour can take the fighter outside the usual pursuit range.
+      if(!threat && recent && waiting.target && visible(s,u,waiting.target) && inZone(waiting.target))
+        threat=waiting.target;
+    }
+    const closing=recent && contest && threat && inZone(threat);
+    if(closing)waiting.target=threat;
     let goal=null, attack=false, block=false, bowLine=false, aim;
     if (threat) {
       const d=distance(u,threat);
@@ -764,7 +828,12 @@
       }
     }
     let dx=0,dy=0;
-    const detour=recovery(s,u,goal,threat);
+    let detour=recovery(s,u,goal,threat);
+    if(closing && goal===threat)detour=approachRival(s,u,threat,waiting) || (waiting.partner ? u : null);
+    if((detour===u && s.zone.contested) || closing){
+      if(recent)waiting.last=s.t;
+      else yielding.set(u,{since:s.t,last:s.t});
+    }else if(waiting && !recent)yielding.delete(u);
     if(detour)goal=detour;
     if (goal && distance(u,goal)>(detour ? .06 : .18)) {
       const point=detour||route(s,u,goal);
@@ -1080,6 +1149,11 @@
         const v=alive[j],p=intents[j];
         if(p.post && v.id!==s.selected && inZone(v) && pressingAlly(v,alive[i],p.dx,p.dy)){
           p.dx=p.dy=0;p.aim=undefined;
+          if(s.zone.contested) {
+            const prev=yielding.get(v);
+            if(prev && s.t-prev.last<=.02+EPS)prev.last=s.t;
+            else yielding.set(v,{since:s.t,last:s.t,partner:true});
+          }
         }
       }
     }
