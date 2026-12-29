@@ -15,7 +15,7 @@ Bu mərhələdə bir oyunçu, bir at və bir rəqib var. Modellər müvəqqətid
 | ParkedHorse | StaticBody3D | Sahibsiz at. Minəndə görünüş və fiziki iştirak sönür. Düşəndə at son yerdə qalır |
 | Guard | CharacterBody3D | Ayaq səviyyəsində kök, radius 0,39 m, hündürlük 1,84 m |
 | Hər üç bədənin vizual övladı | `game/costume.gd` | Uyğun GLB-ni seçir. Mövcud olmayan və ya natamam modelin yerinə `rig.gd` işləyir |
-| Combat | `game/combat.gd` | Qarovulçunun qərarı, zərbə anı, qalxan, ox, can və animasiyanın normallaşdırılmış fazası |
+| Combat | `game/combat.gd` | AI sorğusu, zərbə anı, qalxan, ox, can və animasiyanın normallaşdırılmış fazası |
 | ThirdPerson | Camera3D | Dünyada müstəqil kamera. Atın və döyüşçünün animasiyası kameranı idarə etmir |
 | CanvasLayer | `game/hud.gd` | Azərbaycan dilində menyu, sağlamlıq, yay, vaxt, meydan, nəticə |
 
@@ -67,8 +67,53 @@ Kamera dayağı yerdən piyada 1,55 m, atda 2,52 m yuxarıdır. Sağ çiyin ofse
 
 [M0 qərarları](../decisions/M0.md) qüvvədədir. 330-cu saniyədən 360-a fasiləsiz tək nəzarət qələbə verir. Son döyüşçünün ölümü dərhal nəticə yaradır, eyni addımda iki itki heç-heçədir. R02 üçün sağ qalanların ən kiçik sabit identifikatoru ilə varis seçimi ayrıca sınaqdadır. Birəbir səhnədə ehtiyat döyüşçü yoxdur. M0-ın 6-ya 6 dəstə əmrləri və Tab keçidi bu birəbir səhnəyə daxil edilməyib.
 
-Piyada sürəti 3,45 m/s, atın adi sürəti 5,9 m/s, çapma 10,5 m/s-dir. Qılıncın baza məsafəsi 1,65 m və ya atda 2,22 m-dir. Zərbədə qarşı tərəfin bədən radiusu da nəzərə alınır. Səkkiz ox, saniyədə 18–28 m başlanğıc sürəti, 9,81 m/s² cazibə və 0,86 s yenidən hazırlıq tətbiq edilir. Qarovulçu 22 m daxilində maneəsiz müşahidə edir və son görünən mövqeyi 3,5 s xatırlayır.
+Piyada sürəti 3,45 m/s, atın adi sürəti 5,9 m/s, çapma 10,5 m/s-dir. Qılıncın baza məsafəsi 1,65 m və ya atda 2,22 m-dir. Zərbədə qarşı tərəfin bədən radiusu da nəzərə alınır. Səkkiz ox, saniyədə 18–28 m başlanğıc sürəti, 9,81 m/s² cazibə və 0,86 s yenidən hazırlıq tətbiq edilir.
 
 **Birləşdirmə yoxlaması.** World komandasının fayllarını ayrıca inteqrasiya nüsxəsində əlavə et. [README](../../prototype/m1/README.md) əmrlərini təmiz idxaldan sonra işə sal. Godot çıxışında `M1 model contract failed` xəbərdarlığını və Remote ağacında aktiv modeli yoxla. Oyunda yəhər, ayaq səviyyəsi, zərbə fazası, tağın altı, dar divar arxasında kamera, menyu və təkrar döyüşü sına. Hazırkı vizual adapter ayrıca sınaq nüsxəsində animasiya adları uyğunlaşdırılmış GLB ilə yeddi vəziyyətdə yoxlanıb. Bu sınaq World agentinin yekun modellərinin qəbulunu əvəz etmir.
 
 **Performans hədəfi** HP Victus, RTX 3050 Ti 4 GB, 1920×1080-də 60 FPS-dir. Windows cihazında ölçülməyib. İxracı həmin cihazda yerli ekran ayırdetməsində aç, qapı keçidi, çapma, oxatma və yaxın döyüş üçün kadr müddəti və VRAM istifadəsini ölç. 60 Hz fizika addımı, headless sınaqlar və WebGL görüntü yoxlaması FPS nəticəsi vermir.
+
+## 6. AI inteqrasiyası və maneələr
+
+[M1 AI](https://github.com/nhesen/azerbaycan-tarixi-oyunu/commit/f2e5e214ab29d31551be4d1374c89b3c4b79e148) modulunun GDScript faylları dəyişdirilmədən götürülüb. Hər qarşılaşmada `Combat.setup` yeni `Opponent` və `GuardSteering` yaradır. Başdan başlama köhnə yaddaşı, marşrutu, oxları və blok təsdiqini təmizləyir. At minə bilən oyunçuya qarşı burada bir piyada qarovulçu oynayır.
+
+| Mərhələ | Səhnədə icra |
+|---|---|
+| Görmə | `ai/sight.gd` maksimum 22 m, tam 120°, göz səviyyəsi 1,55 m. 1 və 2 maskaları ilə şüanın ilk təması oyunçunun gövdəsi olmalıdır. Döş səviyyəsi piyada 1,14 m, atlı 2,02 m-dir. Dayanmış atın üzərindən görmək mümkündür. At hərəkəti və zərbələri saxlayır. |
+| Müşahidə | Hər saniyədə 30-a qədər nümunə, 0,20 s gecikmə və son müşahidədən 1,60 s yaddaş. Yalnız görünən mövqe və əvvəlki addımın pozu ötürülür. Qalxanın qoruduğu tərəf nəzərə alınır. Oyunçunun düymələri, canı və gələcək mövqeyi qərar moduluna verilmir. HUD ayrıca kameradan görünüşü yoxlayır. |
+| Qərar | `game/combat.gd` hər fizika addımında bir dəfə `Opponent.tick` çağırır. `ai/duel_brain.gd` hücum, blok, əks-hücum, dövrə vurma, geriçəkilmə və axtarışı seçir. Qalxana dəyən ox və ya qılınc bir addımlıq təsdiq yaradır. Yalnız qarşı tərəfin öz qalxanı bu əks-hücumu işə sala bilər. |
+| Hərəkət | `game/guard_steering.gd` yaxın döyüşdə bağlı tərəfi dəyişir. Təkrar uzun hazırlıq görəndə yana addım ata bilir. Zərbə başlayanda istiqamət sabitlənir. Rəqibin gövdəsini addımda bir dəfə `move_and_slide()` hərəkət etdirir. |
+| Təmas | Qarovulçu hücuma 0,22, saxladığı zərbəyə 0,12 dözüm sərf edir. Hücumdan kənarda saniyədə 0,26, qalxanı qaldıranda 0,04 bərpa olunur. Qılıncın fazası 0,44-ü keçəndə məsafə, bucaq, hündürlük, maneə və qalxan birlikdə yoxlanır. Animasiyadan əlavə zərər tətbiq olunmur. |
+
+### Marşrut
+
+`game/navigation.gd` son müşahidə edilmiş nöqtəyə düz yol axtarır. Yol bağlıdırsa 0,4 m şəbəkədə səkkiz istiqamətli çəkili A* işə düşür. Hər kənar və qısaldılan yol 0,39 m radiuslu, 1,84 m hündürlüklü kapsulla yoxlanır. Səthlə kiçik kəsişmənin ilişmə yaratmaması üçün üfüqi yoxlama 2 sm yuxarıdan aparılır. Qapı, daş və sahibsiz at 1 və 4 maskalarındadır. Canlılar marşrut hesabına daxil olmur, faktiki hərəkət zamanı onlarla toqquşma qalır.
+
+Bir addımda növbədən ən çox 48 element çıxarılır. Bir axtarışda hədd 6144 xanadır. Uğursuz cəhdin təkrarına 0,5 s fasilə verilir. Düz yol açıldıqda gözləmə dərhal bitir. Hədəf görünməyəndə göstərilən son nöqtə istifadə olunur. Yaddaş bitəndə axtarış və saxlanan yol silinir. Düz meydan üçün nəzərdə tutulub. Çox dar keçid, pilləkən və çoxmərtəbəli ərazi üçün keçid zəmanəti yoxdur.
+
+### Oyun sınağı
+
+Godot 4.8 Stable, Linux x86-64, GodotPhysics3D, `main.tscn`, 60 Hz. `tests/balance_test.gd` klaviatura və siçan hadisələri göndərir. Cədvəl World meydanı ilə konkret ssenarilərin oyun vaxtını göstərir. Bunlar insan oyunçuların qələbə faizi və ya FPS ölçüsü deyil.
+
+| İdarəetmə ssenarisi | Müşahidə |
+|---|---|
+| Müdaxiləsiz gözləmə | 12,30 s-də məğlubiyyət. İlk zərbə xəbərdarlığından təmasa 25 fizika addımı |
+| Hücuma uyğun müdafiə | 8 s-də 3 blok, 140 can qaldı |
+| Eyni tərəfdə qaldırılmış qalxan | Qarovulçu atın açıq tərəfindən dolandı. İlk zərbə 8,23 s-də, 12 s sonra oyunçuda 24 can |
+| Erkən və fasiləsiz qılınc | Qarovulçu blokdan əks-hücuma keçdi. Oyunçu 4,83 s-də 82 canla qalib gəldi |
+| Müdafiə və cavab zərbəsi | 4,45 s-də qələbə, 111 can |
+| Yay | Sabit nişanla 2 oxdan 1-i dəydi. İkinci atışda yana addımı izləyəndə 3,17 s-də qələbə |
+| Atlı təqib | 3 uğurlu zərbə, rəqibin 2 bloku. 9,67 s-də qələbə, 111 can. Müvəqqəti meydanda vaxt 10,50 s oldu |
+| Divar arxası | Ox daşa dəydi. Tərəflər zərər almadı. Bağlı qapı arxasında iki fərqli gedişin 120 addımında AI-nin mövqeyi və qərarları eyni qaldı |
+| Alçaq U formalı maneə | Yalnız sınaqda səhnəyə əlavə edildi. Qarovulçu kənardan dolandı və World meydanında 576-cı addımda bir zərbə endirdi |
+
+`tests/navigation_test.gd` müşahidə vaxtından asılı olmadan marşrutu ayrıca yoxlayır. `tests/pursuit_test.gd` isə eyni oyunda görmə, qərar, maneə və təması birlikdə sınayır. `tests/history_test.py` [QA-002](https://github.com/nhesen/azerbaycan-tarixi-oyunu/blob/289dcfd8f8d05cdc3bd013bc638856f12f212f88/docs/m1/qa/M1-QA-002/README.md) üçün [piyada kartını](history/README.md) və cədvəllərin 20 kod istinadını yoxlayır.
+
+### Windows paketini təkrarlamaq
+
+`m1-game` təkbaşına müvəqqəti meydanda işləyir. Bu buraxılışın Windows paketində [World komandasının ed54ec7 nüsxəsi](https://github.com/nhesen/azerbaycan-tarixi-oyunu/tree/ed54ec75464ad88689f40675c22dcfc45bf3dc66/prototype/m1) ilə sınaqdan keçirilmiş qala və landşaft da var. Təmiz ixrac nüsxəsində həmin versiyanın `prototype/m1/` qovluğundan aşağıdakı faylları eyni nisbi yollarla əlavə et. Mövcud faylların üzərinə yazma.
+
+- `assets/gate.glb`, `assets/landscape.glb`, `assets/ASSET_LICENSES.md`
+- `world/courtyard.tscn`, `world/assemble_yard.gd`
+
+Sonra [işəsalma və sınaq əmrlərini](../../prototype/m1/README.md) yerinə yetir. Paketdə World mənbə qeydlərini də saxla. `mounted_review.tscn` ayrıca baxış səhnəsidir. `rider.glb` oturaq pozadadır, `horse.glb` yalnız dayanma və addım klipləri verir. Döyüş üçün tam kliplər və rəqib modeli çatmadığından oyun hələ müvəqqəti insan və at modellərindən istifadə edir.

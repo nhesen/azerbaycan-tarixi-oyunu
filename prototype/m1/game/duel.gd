@@ -238,7 +238,13 @@ func _physics_process(dt: float) -> void:
 	duel.tick(dt,attack,_block,weapon,_aim_point() if weapon==2 else Vector3.ZERO,hero.mounted)
 	_latched=false
 	_jump=false
-	_visible_foe=duel.enemy_aware and not camera.is_position_behind(foe.position)
+	# The guard looking away must not hide its health bar. Trace from the camera.
+	var chest := foe.global_position + Vector3.UP * 1.14
+	_visible_foe = false
+	if camera.is_position_in_frustum(chest):
+		var sight := PhysicsRayQueryParameters3D.create(camera.global_position, chest, 7, [hero.get_rid()])
+		sight.hit_from_inside = true
+		_visible_foe = get_world_3d().direct_space_state.intersect_ray(sight).get("collider") == foe
 	rules.advance(duel.player_hp>0,duel.enemy_hp>0,Rules.inside(hero.position),Rules.inside(foe.position))
 	_animate(dt,false)
 	if not rules.result.is_empty():

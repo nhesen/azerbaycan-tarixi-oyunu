@@ -60,7 +60,14 @@ func _run() -> void:
 	for body in [hero, foe]:
 		body.collision_layer = 2
 		body.collision_mask = 7
-		_shape(body, Vector3(0.76, 1.8, 0.76), Vector3.UP * 0.9)
+		# Same footprint as Guard in main.tscn. A rotated box has wider corners.
+		var collision := CollisionShape3D.new()
+		var capsule := CapsuleShape3D.new()
+		capsule.radius = 0.39
+		capsule.height = 1.84
+		collision.position.y = 0.92
+		collision.shape = capsule
+		body.add_child(collision)
 		root.add_child(body)
 	root.add_child(duel)
 	duel.feedback.connect(func(kind: String, _pos: Vector3) -> void: events.append(kind))
@@ -85,13 +92,16 @@ func _run() -> void:
 	_expect(duel.player_hp == 140 and events.has("block"), "frontal guard")
 	_reset()
 	hero.rotation.y = PI
-	_ticks(128, false, true)
+	_ticks(45, false, true)
 	_expect(duel.player_hp == 111 and not events.has("block"), "unguarded back")
 	_reset()
 	duel.player_hp = 29
 	duel.enemy_hp = 29
-	# Enemy telegraphs on frame 90; blade contacts on frame 115.
-	_ticks(100)
+	# First reaction after 12 ticks. Offset the two different windups
+	# so both contacts land at tick 38, even on a lethal exchange.
+	_ticks(12)
+	_expect(not duel.enemy_aware and not duel.enemy_swing, "no pre-reaction strike")
+	_ticks(11)
 	_ticks(15, true)
 	_expect(duel.player_hp == 0 and duel.enemy_hp == 0, "simultaneous defeat")
 	var last := events.size()
@@ -149,15 +159,21 @@ func _run() -> void:
 	_expect(duel.enemy_hp == 30, "mounted arrow descends toward foot target")
 	_reset()
 	await physics_frame
-	_ticks(95)
-	_expect(duel.enemy_swing > 0.0 and duel.player_hp == 140, "opponent telegraphs before contact")
-	_ticks(36, false, true)
-	_expect(duel.player_hp == 140 and events.has("block"), "guard after telegraph")
-	_ticks(32)
-	_expect(duel.enemy_block, "enemy raises shield in recovery")
-	_ticks(5, true, false, 2)
-	_ticks(8, false, false, 2)
+	_ticks(18)
+	_expect(duel.enemy_swing > 0.0 and duel.enemy_swing < duel.CONTACT and duel.player_hp == 140, "opponent telegraphs before contact")
+	_ticks(24, false, true)
+	_expect(duel.player_hp == 140 and events.count("block") == 1, "guard after telegraph")
+	_ticks(33, true, false, 2)
+	_expect(duel.enemy_block and not duel.enemy_swing, "enemy raises shield after recovery on visible draw")
+	_ticks(4, false, false, 2)
 	_expect(duel.enemy_hp == 94 and events.count("block") == 2, "shield catches frontal arrow")
+	_expect(duel._block_confirmed and duel.enemy_stamina < 0.9, "contact confirms guard and costs stamina")
+	_ticks(10)
+	_expect(not duel._block_confirmed and not duel.enemy_swing, "single confirmation with counter delay")
+	_ticks(1)
+	_expect(duel.enemy_action == "counter" and events.count("enemy_swing") == 2, "one riposte after confirmed contact")
+	_ticks(26)
+	_expect(duel.player_hp == 111 and events.count("player_hit") == 1, "counter uses normal damage exactly once")
 	_reset(23.0)
 	_ticks(160)
 	_expect(not duel.enemy_aware and foe.position.z == -23.0, "sight range")

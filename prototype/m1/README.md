@@ -1,6 +1,6 @@
 # Qala qapısı · M1
 
-Birəbir, üçüncü şəxs kamerası ilə oynanan **ilk sınaq səhnəsi**. Qala, döyüşçülər və at müvəqqəti modellərdir. Məkan bədii tərtibatdır. Oyunun dili Azərbaycan dilidir.
+Birəbir, üçüncü şəxs kamerası ilə oynanan **ilk sınaq səhnəsi**. Bu qolda müvəqqəti meydan açılır. Windows paketinə World komandasının Bakı qalası və landşaftı əlavə olunub. Döyüşçülər və at hələ müvəqqəti modellərdir. Məkan bədii tərtibatdır. Oyunun dili Azərbaycan dilidir.
 
 ## Başlamaq
 
@@ -24,7 +24,7 @@ Qarovulçunu məğlub et və ya darvazanın o tərəfində qızılı sərhədin 
 | Sağ düymə | Öndən gələn zərbəni dəf et və ya oxu sərf etmədən yayı endir |
 | Esc | Fasilə ver və ya davam et. Menyuda R ilə yenidən başla |
 
-İlk sınaqda **2** bas, nişangahı qarovulçunun sinəsinə gətir, yayı bir saniyə gər və burax. Rəqib yaxınlaşanda **1** ilə qılınca keç. Müdafiəni zərbədən sonra burax. Atlı qılınc zərbəsi atın yönünə gedir.
+İlk sınaqda **2** bas, nişangahı qarovulçunun sinəsinə gətir, yayı bir saniyə gər və burax. Rəqib yaxınlaşanda **1** ilə qılınca keç. Qalxanı rəqibə tərəf çevir. Eyni istiqamətdə dayansan, rəqib yan tərəfə keçə bilər. İkinci ox üçün yenidən nişan al. Atlı qılınc zərbəsi atın yönünə gedir.
 
 ## Təkrarlanan yoxlamalar
 
@@ -36,6 +36,11 @@ godot --headless --fixed-fps 60 --path . --script tests/motor_test.gd
 godot --headless --fixed-fps 60 --path . --script tests/combat_test.gd
 godot --headless --fixed-fps 60 --path . --script tests/rig_test.gd
 godot --headless --fixed-fps 60 --path . --script tests/scene_test.gd
+godot --headless --fixed-fps 60 --path . --script tests/navigation_test.gd
+godot --headless --fixed-fps 60 --path . --script tests/pursuit_test.gd
+godot --headless --fixed-fps 60 --path . --script tests/balance_test.gd
+python3 ai/tests/run.py
+python3 tests/history_test.py
 mkdir build
 godot --headless --path . --export-release "Windows Desktop" build/QalaQapisi.exe
 ```
