@@ -1,8 +1,19 @@
 # Qala qapısı · QA qüsur dəftəri
 
-**29 dekabr 2026, 05:41 Bakı · QA təhvili bitdi, M0 qəbulu açıqdır.** Bu sənəd müstəqil yoxlamadır. Başlıqdakı vaxt son sübutun vaxtıdır. Sıra P0, P1, P2, P3-dür. P0 əsas qaydanı pozur, P1 prototipin qəbulunu saxlayır, P2 inkişaf zamanı düzəlir, P3 təkmilləşdirmədir. Tapıntılar aşağıdakı konkret versiyalara aiddir.
+**29 dekabr 2026, 05:44 Bakı · QA təhvili bitdi, M0 qəbulu açıqdır.** Bu sənəd müstəqil yoxlamadır. Başlıqdakı vaxt son sübutun vaxtıdır. Sıra P0, P1, P2, P3-dür. P0 əsas qaydanı pozur, P1 prototipin qəbulunu saxlayır, P2 inkişaf zamanı düzəlir, P3 təkmilləşdirmədir. Tapıntılar aşağıdakı konkret versiyalara aiddir.
 
-## Cari qəbul · 05:41 Bakı
+## Cari qəbul · 05:44 Bakı
+
+**Yeni faktiki dəyişikliklər — m0-game d7a9dd23baeac9485738acb23a78dc959d8c934f və ceede1b91c1607536b52a148871c0120b06cf917.** Oxçu bütün sursatını bitirdikdən sonra yeni atış-xətti xəbərdarlığı yaranmır, əvvəlki qanuni müşahidə qalır. Enter və NumpadEnter menyuda eyni başlat/davam/yenidən başlat davranışına qoşulub.
+
+| Prioritet | Reproduksiya və nəticə | Qəbul şərti |
+|---|---|---|
+| P2 · QA-177 · GAME · bağlandı | Son nüsxədə node check.js --release və node check.js 376/376 keçdi. node --test ui-tests.js 90/90 keçdi. 8+0 və 7+1 ox ssenariləri, əvvəlki müşahidənin qorunması, həqiqi hökm və təkrar yoxlandı. Sursat-xəbər məntiqini əvvəlki vəziyyətə qaytaran mənfi nüsxə UI sınaqlarında uğursuz oldu. | Son oxdan sonra yeni atış xəbərdarlığı yaradılmamalı, əvvəl yaranmış qanuni müşahidə tarixçədə qalmalı və yekun statistikası dəyişməməlidir. Bu SHA-da sınaqlarla ödənir. |
+| P2 · QA-178 · GAME · bağlandı | Eyni release/source 376/376 və UI 90/90 nəticələrində Enter və NumpadEnter üçün fokuslu düymə, repeat, pause, start, end və restart halları keçdi. NumpadEnter normallaşdırmasını çıxaran mənfi nüsxə 90 sınaqdan 2-ni uğursuz etdi, qaytarılmış kod 1. | Enter və NumpadEnter eyni menyu hərəkətlərini verməli, fokuslu düymənin standart davranışını pozmamalı, basılı repeat yeni döyüş açmamalıdır. Bu SHA-da DOM sınaqları ilə ödənir. |
+
+**Açıq risk.** QA-133/134, qısa ekranlarda fiziki uzun mətn davranışı və m0-night inteqrasiyası açıq qalır.
+
+## Əvvəlki qəbul · 05:41 Bakı
 
 **Yeni faktiki dəyişikliklər — m0-game a69060e432c227e5d799e86ecb50f0c51ed04ca0 və 22129cebddbe8064d7f470b4c194a9ad560ceb1d.** Birinci commit ardıcıl varislərin hadisə vaxtını və icmal sırasını düzəldir. İkinci commit qısa ekranlarda yekun, hadisələr və təkrar düymələrini eyni görünən paneldə yerləşdirir.
 
