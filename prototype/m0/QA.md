@@ -1,8 +1,18 @@
 # Qala qapısı · QA qüsur dəftəri
 
-**29 dekabr 2026, 05:25 Bakı · QA təhvili bitdi, M0 qəbulu açıqdır.** Bu sənəd müstəqil yoxlamadır. Başlıqdakı vaxt son sübutun vaxtıdır. Sıra P0, P1, P2, P3-dür. P0 əsas qaydanı pozur, P1 prototipin qəbulunu saxlayır, P2 inkişaf zamanı düzəlir, P3 təkmilləşdirmədir. Tapıntılar aşağıdakı konkret versiyalara aiddir.
+**29 dekabr 2026, 05:28 Bakı · QA təhvili bitdi, M0 qəbulu açıqdır.** Bu sənəd müstəqil yoxlamadır. Başlıqdakı vaxt son sübutun vaxtıdır. Sıra P0, P1, P2, P3-dür. P0 əsas qaydanı pozur, P1 prototipin qəbulunu saxlayır, P2 inkişaf zamanı düzəlir, P3 təkmilləşdirmədir. Tapıntılar aşağıdakı konkret versiyalara aiddir.
 
-## Cari qəbul · 05:25 Bakı
+## Cari qəbul · 05:28 Bakı
+
+**Yeni faktiki dəyişiklik — m0-game e26c1f8b3d51736ea64c934eb7d9607d1efc8db6.** Qısa sağ klik artıq göstərilən dünya istiqamətini bir addımlıq müdafiəyə saxlayır. Xəritə və resize bucağı dəyişmir, ləğv edilmiş blok tətbiq olunmur, əvvəlki sol klik sağ klik istiqamətini əvəz etmir.
+
+| Prioritet | Reproduksiya və nəticə | Qəbul şərti |
+|---|---|---|
+| P2 · QA-169 · GAME · bağlandı | Təmiz nüsxədə `node check.js --release` 363/363, sonra `node check.js` 363/363 keçdi. Mənbə yığımından sonra `node --test ui-tests.js` 82/82 keçdi. A01/A05, ön/arxa, xəritə, resize, uzun basma və ləğv olmaqla 20 yeni vəziyyət keçdi. Sağ klik istiqamətini silən mənfi nüsxə 82 sınaqdan 3-ni uğursuz etdi, qaytarılmış kod 1. | Qısa sağ klik göstərilən tərəfdən gələn zərbəni bloklamalı, arxa tərəfi açıq saxlamalı, xəritə/resize ilə dönməməli və ləğvdə blok yaratmamalıdır. Bu SHA-da deterministik UI sınaqları ilə ödənir. |
+
+**Açıq risk.** GAME.md-də yeddi nəfərlik uzun sırada təmas emal sırasının 10 sm həddini aşa bilməsi qeyd olunur. Bu sessiyada həmin risk ayrıca yenidən ölçülməyib. QA-133/134 və m0-night inteqrasiyasının bu son game SHA-sına keçirilməsi də açıqdır.
+
+## Əvvəlki qəbul · 05:25 Bakı
 
 **Yeni faktiki dəyişikliklər — m0-game 97698b590ea253211b5a0e7724b21d36b0c8e9cb və 85178dee8da6ce36beb8bda47daaf79d687707b6.** Birinci commit ayrı döyüşçü sıralarının itələnməsini təcrid edir və süvari sıxlığını azaldır. İkinci commit bir addımdan qısa klikdə yay, qılınc və boş oxçunun dünya istiqamətini xəritə/ölçü dəyişikliyindən qoruyur.
 
