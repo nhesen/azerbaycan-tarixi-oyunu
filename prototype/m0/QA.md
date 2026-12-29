@@ -1,8 +1,18 @@
 # Qala qapısı · QA qüsur dəftəri
 
-**29 dekabr 2026, 04:02 Bakı · QA təhvili bitdi, M0 qəbulu açıqdır.** Bu sənəd müstəqil yoxlamadır. Başlıqdakı vaxt son sübutun vaxtıdır. Sıra P0, P1, P2, P3-dür. P0 əsas qaydanı pozur, P1 prototipin qəbulunu saxlayır, P2 inkişaf zamanı düzəlir, P3 təkmilləşdirmədir. Tapıntılar aşağıdakı konkret versiyalara aiddir.
+**29 dekabr 2026, 04:03 Bakı · QA təhvili bitdi, M0 qəbulu açıqdır.** Bu sənəd müstəqil yoxlamadır. Başlıqdakı vaxt son sübutun vaxtıdır. Sıra P0, P1, P2, P3-dür. P0 əsas qaydanı pozur, P1 prototipin qəbulunu saxlayır, P2 inkişaf zamanı düzəlir, P3 təkmilləşdirmədir. Tapıntılar aşağıdakı konkret versiyalara aiddir.
 
-## Cari qəbul · 04:02 Bakı
+## Cari qəbul · 04:03 Bakı
+
+**Yeni faktiki dəyişiklik — m0-ai 9fba0cb1426a44a48e804eabb90c1b525f932408.** Bu commit AI.md-də QA-139 ölçmə intervalını düzəldir və QA-140 üzrə qolun öz nəticəsini yerli inteqrasiya nəticəsindən ayırır. Təmiz m0-ai nüsxəsində node check.js --release 175/175, node check.js 175/175 və node --test ai-history.test.js 2/2 keçdi.
+
+| Prioritet | Reproduksiya və nəticə | Qəbul şərti |
+|---|---|---|
+| P3 · QA-140 · AI · bağlandı | Əvvəlki qeyddə 354/354 və 16/21 nəticələri m0-ai qolunda təkrar edilə bilmirdi. Yeni §13 m0-ai üçün 175/175 nəticəsini ayrıca göstərir, yerli inteqrasiya nəticəsini ayrıca izah edir və hədəf sınağı faylları yoxdursa testin çıxış kodu 1 verməsi üçün fayl varlığı və sıfır-test qoruması əlavə edir. Təmiz branch-də mövcud check.js nəticəsi 175/175, tarix mənfi nəzarəti 2/2-dir. | Branch və inteqrasiya nəticələri ayrı göstərilməli, hər nəticə öz SHA-sı ilə təkrar edilə bilməli, çatışmayan test faylları uğurlu sıfır-test nəticəsi verməməlidir. Şərt bu SHA-da sənədləşmə baxımından ödənir. |
+
+**Sınaq sərhədi.** Bu commit əsasən sənədləşmədir. Tarix redaktorunun təsdiqi, tam 3D, real Windows və RTX 3050 Ti performansı açıq qalır.
+
+## Əvvəlki qəbul · 04:02 Bakı
 
 **Yeni faktiki dəyişiklik — m0-game 797765cec5b85f7aa82b3eb47e834001931c42bd.** Commit maili hərəkətdə atın sərhədini və xətt üzrə ilk toxunma nöqtəsini hesablayır. Təmiz m0-game nüsxəsində node check.js --release və node check.js ayrı-ayrılıqda 228/228 keçdi. Yeni game-horse-sweep.test.js 6/6 keçdi, 0 buraxılan.
 
