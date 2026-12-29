@@ -648,3 +648,13 @@
 **Sınaq.** DOM-da əvvəl 8+0 halı uğursuz oldu, düzəlişdən sonra 8+0 və 7+1 keçdi. Chromium 141-də köhnə və yeni oflayn yığımların hər ikisində hər iki variant, 4/4 gözlənən nəticə. Hər döyüş həqiqi hökmə qədər oynanıb. Tək oyun qolu 375/375, inteqrasiya `node check.js` və `node check.js --release` hərəsi 574/574, buraxılan 0. 12 brauzer qrupu və Dar döngə cütü keçdi. HTML SHA-256 `0fc38dd5bcb2cb7bab1de89aab8eba2e18315d52da2fc2a521ad93f0ad16e099`.
 
 **Növbəti iş.** Menyunun rəqəm panelindəki Enter düyməsinə cavabını əsas Enter ilə uyğunlaşdırmaq. QA-133/134 üçün canlı və yarımçıq müşahidələri ayrı sənədləşdirmək.
+
+## 29 dekabr · Rəqəm panelinin Enter düyməsi
+
+**Baza.** Oyun `d7a9dd2`, PM `dab058a`, QA `fe74c8b`, AI `9fba0cb`, WG `1273b95`. Fayllar `app.js`, `ui-tests.js`, `GAME.md`.
+
+**Qüsur.** Fokus səhifənin özündə olanda əsas Enter oyunu başlatdı və fasilədən qaytardı, NumpadEnter hər iki halda cavabsız idi. İndi hər ikisi eyni qısa yolu istifadə edir. Düymə fokusdadırsa onun standart fəaliyyəti saxlanır. Basılı düymədən gələn təkrarla yeni döyüş açılmır.
+
+**Sınaq.** Chromium 141-də real vaxtla 550×320 ölçüdə əsas Enter 2/2, rəqəm paneli 0/2 → 2/2. DOM-da fokus, təkrar, fasilə, oyun və yekunda yenidən başlama sınaqları keçdi. Tək oyun qolu 376/376, inteqrasiya `node check.js` və `node check.js --release` hərəsi 575/575, buraxılan 0. 12 brauzer qrupu və Dar döngə cütü keçdi. HTML SHA-256 `16e4c735328f0d46d0ddc375297fb7fe65816b5ff4cce80d2e14eb1bece5d2f1`.
+
+**Açıq məsələ.** QA-133/134 əsas pəncərələrində canlı addımla meydanda olma müddətini ayırmaq və təmasın vaxtını birbaşa oxun yoluna görə tutuşdurmaq.

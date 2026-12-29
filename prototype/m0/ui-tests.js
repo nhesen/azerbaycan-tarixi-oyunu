@@ -1682,3 +1682,28 @@ test('İcmal · son oxdan sonra keçmiş xəbər qalır, yeni atış xəbərdarl
     assert.equal(el('timeline').textContent.includes('A03 oxçunun atış xəttini kəsdi'),shots===7);
   }
 });
+
+test('Menyu · hər iki Enter oyunu başlayır, davam etdirir və fokuslanmış düyməyə müdaxilə etmir',()=>{
+  for(const code of ['Enter','NumpadEnter']){
+    const {el,event,document,tap,tick,s}=host();
+    const key=(repeat=false)=>{
+      let prevented=false;
+      event('keydown',{code,repeat,preventDefault(){prevented=true;}});
+      event('keyup',{code});
+      return prevented;
+    };
+    document.activeElement={tagName:'BUTTON',blur(){}};
+    assert.equal(key(),false);assert.ok(s.paused);
+    document.activeElement={tagName:'BODY',blur(){}};
+    assert.equal(key(true),true);assert.ok(s.paused);
+    key();tick(20);assert.ok(!s.paused && s.t>0);
+    assert.equal(key(),true);
+    tap('Escape');assert.ok(s.paused);
+    key();assert.ok(!s.paused);
+    s.t=359.98;tick(20);assert.ok(s.result);
+    const round=s.id;
+    assert.equal(key(true),true);assert.equal(s.id,round);
+    key();assert.equal(s.id,round+1);assert.ok(!s.paused && !s.result);
+    assert.equal(el('summary').hidden,true);
+  }
+});

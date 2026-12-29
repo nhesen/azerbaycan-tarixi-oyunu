@@ -367,12 +367,12 @@
   const down=(...codes)=>codes.some(k=>keys.has(k));
   addEventListener('keydown',e=>{
     if(e.ctrlKey || e.altKey || e.metaKey)return;
-    const key=e.code;
+    const key=e.code==='NumpadEnter'?'Enter':e.code;
     if(mode!=='play'){
       if(e.repeat){
         // A held attack or Enter can outlive gameplay. Native button
         // activation still happens if we only return from this handler.
-        if(key==='Space' || key==='Enter' || key==='NumpadEnter')e.preventDefault();
+        if(key==='Space' || key==='Enter')e.preventDefault();
         return;
       }
       if((key==='Escape'||key==='KeyP') && mode==='pause')start();
@@ -381,6 +381,7 @@
     }
     if(['Space','Tab','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Enter'].includes(key))e.preventDefault();
     if(e.repeat || !activeAtInput())return;
+    if(key==='Enter')return;
     keys.add(key);
     if(key==='Space')pulse=true;
     if(key==='ShiftLeft' || key==='ShiftRight'){
