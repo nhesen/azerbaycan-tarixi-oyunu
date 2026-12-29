@@ -38,6 +38,7 @@ var _seat_offset := Vector2.ZERO
 var _last_yaw := 0.
 var _look_delay := 0.
 var _capture_pending := false
+var _paused_at := -1
 var _end_time := 0.
 var _can_mount := false
 var _can_dismount := false
@@ -102,6 +103,8 @@ func _clear_controls() -> void:
 
 func _set_state(next: int) -> void:
 	state=next
+	if state==State.PAUSE:
+		_paused_at=Engine.get_physics_frames()
 	_capture_pending=state==State.PLAY
 	_clear_controls()
 	Input.mouse_mode=Input.MOUSE_MODE_CAPTURED if state==State.PLAY else Input.MOUSE_MODE_VISIBLE
@@ -129,6 +132,9 @@ func _input(event: InputEvent) -> void:
 				_set_state(State.PLAY)
 			return
 		if state!=State.PLAY:
+			# A jump in the same input batch as Esc must not activate Resume.
+			if state==State.PAUSE and k==KEY_SPACE and Engine.get_physics_frames()==_paused_at:
+				return
 			if k==KEY_ENTER or k==KEY_KP_ENTER or k==KEY_SPACE:
 				menu(0)
 			elif k==KEY_R and state!=State.INTRO:
