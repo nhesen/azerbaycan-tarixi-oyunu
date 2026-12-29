@@ -1,8 +1,18 @@
 # Qala qapısı · QA qüsur dəftəri
 
-**29 dekabr 2026, 04:21 Bakı · QA təhvili bitdi, M0 qəbulu açıqdır.** Bu sənəd müstəqil yoxlamadır. Başlıqdakı vaxt son sübutun vaxtıdır. Sıra P0, P1, P2, P3-dür. P0 əsas qaydanı pozur, P1 prototipin qəbulunu saxlayır, P2 inkişaf zamanı düzəlir, P3 təkmilləşdirmədir. Tapıntılar aşağıdakı konkret versiyalara aiddir.
+**29 dekabr 2026, 04:23 Bakı · QA təhvili bitdi, M0 qəbulu açıqdır.** Bu sənəd müstəqil yoxlamadır. Başlıqdakı vaxt son sübutun vaxtıdır. Sıra P0, P1, P2, P3-dür. P0 əsas qaydanı pozur, P1 prototipin qəbulunu saxlayır, P2 inkişaf zamanı düzəlir, P3 təkmilləşdirmədir. Tapıntılar aşağıdakı konkret versiyalara aiddir.
 
-## Cari qəbul · 04:21 Bakı
+## Cari qəbul · 04:23 Bakı
+
+**Yeni faktiki dəyişiklik — m0-game 308d5f179c433b63ca07975b8d80341cea52d6a3.** Commit meydan sərhədində üzən nöqtə fərqini eyni qaydaya salır və uzaq oxun 30 saniyəlik nəzarəti sıfırlamasının qarşısını alır. Təmiz m0-game nüsxəsində node check.js --release 257/257, node check.js 257/257 və node --test game-guard-stop.test.js 3/3 keçdi.
+
+| Prioritet | Reproduksiya və nəticə | Qəbul şərti |
+|---|---|---|
+| P1 · QA-151 · GAME · bağlandı | 640 hərəkət və at, daş, ox, sipər ssenarisi, 4 meydan kənarı, künclər, 1e-6 və 1e-8 hədləri, 20/10/5/1 ms addımlar yoxlandı. Uzaq ox meydanın kənarında dayanan komandirin 29,99 saniyəlik nəzarətini sıfırlamadı. Sərhəd normallaşdırmasını müvəqqəti çıxaran mənfi nəzarət 3 test uğursuzluğu verdi. | Eyni sərhəd qaydası hərəkət və meydan qərarında istifadə edilməli, uzaq ox nəzarəti kəsməməli, kənar və künc testləri addım ölçüsündən asılı qalmamalıdır. Şərt bu SHA-da ödənir. |
+
+**Sınaq sərhədi.** Deterministik Battle.js sınaqları keçirilib. Real Canvas, Windows, RTX 3050 Ti və fiziki insan oynanışı ayrıca açıq qalır.
+
+## Əvvəlki qəbul · 04:21 Bakı
 
 **Yeni faktiki dəyişiklik — m0-night 03ba4640d0c4cbacc6e0910f93a621519a96016f.** Bu inteqrasiya commitində dörd rolun mənbələri, tarix faylları, 54 test faylı və yığılmış HTML birlikdədir. Təmiz nüsxədə əvvəl node check.js --release 433/433, sonra node check.js 433/433 keçdi. Ayrı node --test *.test.js əmri 290/290 keçdi.
 
