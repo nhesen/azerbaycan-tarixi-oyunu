@@ -825,3 +825,32 @@ test('Oxçunun göstəricisi · ilk addım, tam gərmə, atış və ləğv bir k
     assert.equal(g.bow.ammo,7);
   }
 });
+
+test('Meydan və saat · giriş, çıxış və saniyə dəyişikliyi ilk göstərilən kadrdadır',()=>{
+  const g=host();g.el('go').onclick();g.s.bots=false;
+  const u=g.s.units[0];
+  Object.assign(u,{x:5.05,y:9});
+  g.press('KeyA');g.tick(20);g.release('KeyA');
+  assert.equal(g.s.zone.side,'A');assert.equal(g.el('status').textContent,'Meydan səndədir');
+  g.press('KeyD');g.tick(20);g.release('KeyD');
+  assert.equal(g.s.zone.side,null);assert.equal(g.el('status').textContent,'Meydan boşdur');
+  assert.equal(g.el('hold').textContent,'');assert.equal(g.el('progress').style.width,'0%');
+  g.tick(940);assert.equal(g.el('clock').textContent,'06:00');
+  g.tick(20);assert.equal(g.s.t,1);assert.equal(g.el('clock').textContent,'05:59');
+});
+
+test('Görünən rəqib sayı və can zolağı kadrda döyüş vəziyyətinə uyğundur',()=>{
+  const g=host();g.el('open').onclick();g.el('go').onclick();g.tick(0);
+  const s=g.s,u=s.units[0];s.bots=false;
+  for(const v of s.units)if(v.side==='B')Object.assign(v,{x:2*v.n,y:29});
+  Object.assign(u,{x:13,y:-10});
+  Object.assign(s.units.find(v=>v.id==='B06'),{x:13,y:12.05});
+  g.tap('KeyM');assert.equal(g.el('enemy').textContent,'0');
+  s.arrows.push({id:++s.serial,owner:'B05',x:u.x,y:u.y,vx:28,vy:0,damage:35,life:1,layer:0});
+  g.press('KeyW');g.tick(20);g.release('KeyW');
+  assert.equal(u.hp,105);assert.equal(g.el('enemy').textContent,'1');
+  assert.equal(g.el('bar').style.width,'75%');
+  assert.match(g.el('stats').textContent,/105/);
+  g.press('KeyS');g.tick(20);g.release('KeyS');
+  assert.equal(g.el('enemy').textContent,'0');
+});

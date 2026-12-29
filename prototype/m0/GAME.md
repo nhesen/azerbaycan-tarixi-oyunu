@@ -268,3 +268,11 @@
 **Baza.** `m0-game 919782d`, `m0-night c2de54a`, `m0-ai 1320b7e`, `m0-world 1273b95`, QA `1a043d1`. `app.js`, `ui-tests.js`, `GAME.md`. Yayı 240 ms gərəndə ekranda 20% qala bilirdi. Dar pəncərədə ipucu CSS ilə gizlənirdi. İndi həmin kadrın gərilmə faizi geniş görünüşdə əvvəlki yerində, yığcam görünüşdə ox sayının yanındadır. Atış və blok zamanı faiz silinir.
 
 **Sınaq.** İlk 20 ms, 240 ms, tam gərmə, atış, blok və sursat üçün üç ölçülü yeni sınaq düzəlişdən əvvəl qırıldı və sonra keçdi. Chromium 141-də klaviatura ilə eyni atış zamanı 12 ölçü × 4 an üzrə mətn və panel sərhədlərinin 3/48-i uyğun idi, indi 48/48. Səhifə xətası olmadı. Tək GD `node check.js` 232/232. Əlavə QA ilə inteqrasiya yığımı 398/398, birgə yığım 431/431, hər iki yoxlama üsulunda 0 buraxılan. Həmin baxışda hələ meydan və görünən rəqib sayının yeni vəziyyətdən geri qala bildiyini təkrar etdim.
+
+## 29 dekabr · Paneli göstərilən döyüş anına uyğunlaşdırmaq
+
+**Baza.** `m0-game d33479b`, `m0-night c2de54a`, `m0-ai 1320b7e`, `m0-world 1273b95`, QA `cb4c680`. Fayllar `app.js`, `ui-tests.js` və `GAME.md`. Meydan tutulanda panel bir müddət “Meydan boşdur” yaza, ekrana çıxmış süvarinin görünən rəqib sayğacı hələ sıfır qala bilirdi. Hər kadrın əvvəlində hesablanan son vəziyyətlə panel yenilənir. Vaxt dəyişməyibsə eyni işi təkrarlamır. Ölçü dəyişikliyi, əmr, keçid və itki ayrıca yenilənir.
+
+**Sübut.** İki yeni sınaq əvvəl 0/2, sonra 2/2. Chromium 141-də piyada və süvari daxil hamıya irəli əmri verdim, Tab ilə idarəni dəyişdim. Üç səhnə, o cümlədən iki Dar döngə variantı, hərəsində 128 kadr. 20–344 ms aralı 512 kadrda əvvəl nəzarət müddətində 122, saatda 21, statusda 6 və rəqib sayında 3 fərq vardı. Bunlar ayrı göstəricilərdir, eyni kadrda üst-üstə düşə bilər. Sonda hər dördündə 0 fərq. Can, tərəfin sayı və idarə ID-si də uyğundur. 48 ekran ölçüsü və yay vəziyyəti müqayisəsi, ilkin taktika cütü və ümumi 12 brauzer qrupu keçdi. Bu sınaq FPS ölçmür.
+
+**Təkrar.** Tək GD `node check.js` 234/234. Əlavə QA ilə inteqrasiya yoxlamaları 400/400, tam birgə mənbədə `node check.js` və `node check.js --release` 433/433, buraxılan 0. Növbəti risk sürətli istiqamət dəyişikliyində qılıncın göstərilən istiqaməti ilə artıq hesablanmış təmasın fərqidir.

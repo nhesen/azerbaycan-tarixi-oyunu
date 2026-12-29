@@ -62,6 +62,7 @@
   const fixed=.02;
   function fit(){
     frozenFrame=false;
+    lastHud=-1;
     const dpr=Math.min(devicePixelRatio||1,2);
     view.w=innerWidth; view.h=innerHeight;
     field.width=Math.round(view.w*dpr); field.height=Math.round(view.h*dpr);
@@ -183,8 +184,7 @@
     updateHud();
   }
   function toggleMap(){overview=!overview; snap=true; updateHud();}
-  // The rest of the HUD is sampled less often. Draw strength, ammo and
-  // block need to match this frame even on a compact screen without tips.
+  // Compact screens show draw strength beside ammo instead of in a tip.
   function combatReadout(u){
     const archer=u.n===5, drawing=archer && u.ammo && u.draw>0;
     const compact=view.w<=1030 || view.h<=620;
@@ -379,7 +379,7 @@
     else {
       if(u.id!==s.selected){clear();snap=true;flash('İdarə komandirə keçdi · '+s.commanders.A);}
       if(before!==s.commanders.A)flash('Yeni komandir · '+s.commanders.A);
-      if(u.id!==s.selected || before!==s.commanders.A || allies!==count('A') || s.t-lastHud>=.08) updateHud();
+      if(u.id!==s.selected || before!==s.commanders.A || allies!==count('A'))updateHud();
     }
   }
   function pause(){
@@ -414,7 +414,9 @@
     }
     if(mode==='play'||mode==='welcome')view.time+=Math.min(dt,.1);
     const u=chosen();
-    if(mode==='play' && u)combatReadout(u);
+    // A delayed frame may include many simulation steps. Paint the public
+    // counters once for the same state as the board, never for an older step.
+    if(mode==='play' && s.t!==lastHud)updateHud();
     // Reserve the HUD strips defined in style.css, without reading layout
     // or hidden units. The field is [-8,20] × [-26,30], foreshortened by .8.
     const narrow=view.w<620, compact=view.w<=1030 || view.h<=620;
