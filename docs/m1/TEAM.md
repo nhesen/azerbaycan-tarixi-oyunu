@@ -39,3 +39,9 @@ Hər model, animasiya və tekstura üçün rolun öz qovluğunda `ASSET_LICENSES
 3. Qala silueti, daşın ölçüsü, aşınma, işıq və kölgə bir-birinə uyğun olmalıdır. Eyni dövrün sənədli nümunələri ilə bədii seçimləri ayırın. Qəhrəman, rəqib və zərbənin istiqaməti aydın seçilməlidir.
 4. Hücum, blok, məsafədən kənar zərbə, toqquşma və yenidən başlama yoxlanmalıdır. Cihaz, qrafik rejimi, ölçü və ölçülmüş kadr vaxtını qeyd edin. 1080p/60 FPS hədəfdir. Başsız sınaq vizual qəbul və ya cihaz ölçümü vermir.
 5. PM yalnız yoxladığı SHA və yolları birləşdirir. Lisenziya sübutu olmayan fayl, boş qol və ya tək render işlək səhnə kimi qəbul edilmir. Son vizual qərarı layihə sahibi verir.
+
+## İxracın ilkin yoxlaması
+
+Repo kökündə `python tools/m1/check_pipeline.py` işlədin. Python 3, Blender və Godot 4 lazımdır. Əmrlər PATH-də deyilsə, `BLENDER` və `GODOT` mühit dəyişənlərində tam yolları verin. Yoxlama müvəqqəti qovluqda üç nişan yaradır, GLB-ni ixrac edir və Godot-a import edir. Bu kiçik nümunə yalnız ölçü, oxlar və bir hərəkət klipini yoxlayır. Oyun modellərinin və vizual keyfiyyətin ayrıca baxışı qalır.
+
+Blender 4.3.2 və Godot 4.8 stable ilə 24 kadr/s sürətində 1–25 kadrlarını ixrac etdikdə bu nümunədə müddət 1,04167 saniyə oldu. 0–24 ilə 1,000 saniyə alındı. Klipi sıfırdan başladın və ya ixracda başlanğıc sürüşməsini düzəldin. Sınaq 10 sm yəhər hərəkətini orta nöqtədə 2 mm, sabit mövqeləri 1 mm, müddəti 0,01 saniyə dəqiqliklə yoxlayır. İrəli nişanı tərs çevriləndə də sınaq xətanı tutdu.
