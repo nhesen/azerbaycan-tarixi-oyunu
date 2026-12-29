@@ -24,6 +24,7 @@
   let previous=null, roundForReset=s.id, lastHud=-1, snap=true, pulse=false;
   let cameraTarget=null, frozenFrame=false, previousFrame=null;
   let notes=[], orders=0, swaps=0, learnedRoad=false, learnedShield=false, checkedBend=false, sawElsewhere=false;
+  let firstReport=null, firstChange=null;
   const bestHold={A:0,B:0};
   const holdText=t=>(Math.floor(t*10)/10).toFixed(1).replace('.',',');
   // A challenge can reset the timer between two steps. Account for the
@@ -41,11 +42,16 @@
       start=e.t;
     }
   }
-  function logNote(note,t=s.t){
+  function logNote(note,t=s.t,kind=''){
     const stamp=clock(Math.floor(t));
     if(notes.length>0 && notes.at(-1).note===note && notes.at(-1).stamp===stamp)return;
-    notes.push({note,stamp});
-    if(notes.length>7)notes.shift();
+    const entry={note,stamp};
+    notes.push(entry);
+    // Keep the first observation and the first actual order change
+    // after it. Preserve chronology without claiming why it was given.
+    if(kind==='report' && !firstReport)firstReport=entry;
+    if(kind==='change' && firstReport && !firstChange)firstChange=entry;
+    if(notes.length>7)notes.splice(notes.findIndex(e=>e!==firstReport && e!==firstChange),1);
   }
   function observe(){
     // The publicly visible timer resets on a challenge. Sample it at
@@ -55,22 +61,23 @@
     const {road,shield,bendCheck}=s.intel;
     if(bendCheck && !checkedBend){
       checkedBend=true;
-      logNote('Oxçu döngədə süvari görmədi',bendCheck.t);
+      logNote('Oxçu döngədə süvari görmədi',bendCheck.t,'report');
     }
     if(bendCheck?.elsewhere && !sawElsewhere){
       sawElsewhere=true;
-      logNote('Oxçu süvarini başqa yerdə gördü',bendCheck.t);
+      logNote('Oxçu süvarini başqa yerdə gördü',bendCheck.t,'report');
     }
     if(road && !learnedRoad){
       learnedRoad=true;
-      logNote(road.viewer+' süvarini yolda gördü',road.t);
+      logNote(road.viewer+' süvarini yolda gördü',road.t,'report');
     }
     if(shield && !learnedShield){
       learnedShield=true;
-      logNote(shield.id+' oxçunun atış xəttini kəsdi',shield.t);
+      logNote(shield.id+' oxçunun atış xəttini kəsdi',shield.t,'report');
     }
   }
   function beginLog(){
+    firstReport=firstChange=null;
     notes=[]; orders=swaps=0; learnedRoad=learnedShield=checkedBend=sawElsewhere=false;
     bestHold.A=bestHold.B=0;
     showRecords();
@@ -234,9 +241,10 @@
       button.setAttribute('aria-pressed',String(active));
   }
   function issue(cmd){
+    const changed=firstReport && !firstChange && Battle.recipients(s,group).some(u=>u.order!==cmd);
     if(Battle.order(s,cmd,group)){
       const title=names[group]+' · '+(cmd==='hold'?'Mövqeyi saxla':'İrəlilə');
-      orders++; logNote(title); flash(title);
+      orders++; logNote(title,s.t,changed?'change':''); flash(title);
     } else flash(count('A')===1?'Əmr alacaq başqa döyüşçü qalmayıb.':'Bu dəstədə əmr alacaq döyüşçü yoxdur.');
     updateHud();
   }

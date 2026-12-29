@@ -1574,3 +1574,46 @@ test('İdarəetmə · başlanğıc və fasilədə klaviatura və siçan eyni hə
   tick(220);assert.equal(s.t,t);
   tap('Escape');tick(20);assert.ok(s.t>t);
 });
+
+test('Yekun · uzun döyüşdə kəşf və ondan sonra dəyişən ilk əmr qalır',()=>{
+  for(const roll of [.25,.75]){
+    const g=host(()=>roll),{el,tap,tick}=g;
+    el('bend').onclick();el('go').onclick();tick(20);
+    const s=g.s;s.bots=false;
+    tap('Digit2');tap('KeyE'); // Before scouting.
+    tap('Tab');tap('Tab');
+    tap('Digit3');tap('KeyQ'); // Already holding.
+    tick(1000);
+    tap('KeyE'); // First changed order after the report.
+    tap('Digit2');
+    for(let i=0;i<56;i++)tap(i%2?'KeyE':'KeyQ');
+    assert.equal(s.events.length,48);
+    s.t=359.98;tick(20);
+    const lines=el('timeline').textContent.split('\n');
+    assert.equal(lines.length,7);
+    assert.match(lines[0],roll<.5?/00:00 +A05 süvarini yolda gördü/:/00:00 +Oxçu döngədə süvari görmədi/);
+    assert.match(lines[1],/00:01 +Süvari · İrəlilə/);
+    assert.match(lines.at(-1),/Piyadalar · İrəlilə/);
+    assert.match(el('totals').textContent,/59 əmr.*2 keçid.*0 ox/);
+    el('go').onclick();g.s.bots=false;tick(20);
+    g.s.t=359.98;tick(20);
+    assert.doesNotMatch(el('timeline').textContent,/süvari|Süvari/);
+  }
+});
+
+test('Yekun · kəşf yoxdursa və ya əmr dəyişməyibsə olmayan əlaqə əlavə edilmir',()=>{
+  for(const scout of [false,true]){
+    const g=host(),{el,tap,tick}=g;
+    el('bend').onclick();el('go').onclick();tick(20);
+    const s=g.s;s.bots=false;
+    if(scout){tap('Tab');tap('Tab');}
+    tap('Digit3');tap('KeyQ');
+    for(let i=0;i<10;i++){tap(i%2?'Digit2':'Digit4');tap('KeyQ');}
+    s.t=359.98;tick(20);
+    const rows=el('timeline').textContent.split('\n');
+    assert.equal(rows.length,7);
+    assert.equal(rows.some(r=>r.includes('A05 süvarini')),scout);
+    assert.ok(!rows.some(r=>r.includes('Süvari ·')));
+    assert.match(el('totals').textContent,/11 əmr/);
+  }
+});

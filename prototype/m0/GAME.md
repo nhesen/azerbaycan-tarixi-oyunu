@@ -608,3 +608,13 @@
 **Sınaq.** Yeni sınaq əvvəl 1–4 göstərişinin olmamasını aşkarladı, sonra menyu, əmr, xəritə və fasilə keçdi. 568×320-də başlanğıc düyməsinin altı əvvəllər ekran sərhədindən 189 piksel aşağı idi. İndi Dar döngədə 20 piksel yuxarıdır. Chromium 141-də 13 ölçü × 3 ssenari və fasilə, cəmi 52 yoxlamada təlimat və əsas düymə görünür. 1366×768, 568×320 və 320×568 şəkilləri də ayrıca nəzərdən keçirildi. Tək oyun qolu 371/371. İnteqrasiya `node check.js` və `node check.js --release` hərəsi 570/570, buraxılan 0. 12 brauzer qrupu və Dar döngə cütü keçdi. HTML SHA-256 `40132600b2753612021f5d12e9bac779fe44368de003508552409428b1bde3a9`.
 
 **Sərhəd.** Ekran ölçüsünün yoxlanması sensor oyun dəstəyi demək deyil. Hədəf klaviatura və siçandır. Uzun döyüşdə ilk kəşf qeydi və ondan sonra dəyişən ilk əmr yeddi sətirlik icmaldan silinə bilir.
+
+## 29 dekabr · Kəşfin və ilk əmr dəyişikliyinin icmalda saxlanması
+
+**Baza.** Oyun `ce13d0f`, PM `dab058a`, QA `4ce6a3a`, AI `9fba0cb`, WG `1273b95`. Fayllar `app.js`, `ui-tests.js`, `GAME.md`.
+
+**Davranış.** Yeddi sətir dolanda ilk kəşf və sonrakı ilk həqiqi əmr dəyişikliyi itirdi. Hər ikisi indi xronoloji ardıcıllıqla qalır. Dəstə üzvlərindən azı birinin əmrini dəyişən ilk qəbul edilmiş göstəriş seçilir. Əvvəldən verilmiş əmrin təkrarı sayğacda sayılır, lakin dəyişiklik kimi ayrılmır. Səbəb barədə fərziyyə irəli sürülmür. İcmal yalnız oyunçunun öz müşahidə və əmrlərindən istifadə edir. Yeni oyunda hər iki yaddaş silinir.
+
+**Sınaq.** Yeni DOM sınaqları 0/2 → 2/2. Hər iki döngə, kəşfsiz gediş, dəyişməyən əmr və 48 hadisəlik buferin dolması yoxlanıb. Chromium 141-də 1366×768 və 320×568, hər iki döngə variantında 58 əmr və 2 keçiddən sonra düzgün 7 sətir, təkrarda təmiz icmal, 4/4 gediş və 4/4 təkrar. Tək oyun qolu 373/373. İnteqrasiya `node check.js` və `node check.js --release` hərəsi 572/572, buraxılan 0. 12 brauzer qrupu və Dar döngə cütü keçdi. HTML SHA-256 `92f9f9f0132ac21cca60332c7cf5cc9e7419ab9055a3d89e7129d39e8a1fbecb`.
+
+**Növbəti risk.** Eyni addımda iki ardıcıl komandan itkisi baş verdikdə aralıq varis yekunda itir. Qısa ekranlarda yekun düymələrinə çatmaq üçün sürüşdürmək lazım gəlir.
