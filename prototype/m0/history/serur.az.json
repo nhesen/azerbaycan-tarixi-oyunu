@@ -1,6 +1,6 @@
 {
   "id": "serur-1501",
-  "version": 1,
+  "version": 3,
   "locale": "az",
   "title": "Cəbanidən Şərura",
   "status": "Redaksiya layihəsi",
@@ -17,7 +17,7 @@
       "id": "cebani-1500",
       "year": 1500,
       "title": "Gülüstan qalasının yaxınlığında",
-      "fact": "Cəbanidə İsmayılın qızılbaşları Şirvanşah Fərrux Yasarı məğlub etdilər. Fərrux Yasar döyüşdə həlak oldu. Şirvanşahlar bundan sonra da bir müddət hakimiyyətdə qaldılar.",
+      "fact": "1500-cü ildə Cəbanidə İsmayılın qızılbaşları Şirvanşah Fərrux Yasarı məğlub etdilər. Fərrux Yasar döyüşdə həlak oldu. Şirvanşahlar asılı vəziyyətdə hakimiyyətlərini 1538-ci ilədək saxladılar.",
       "fiction": "Gülüstan tərəfdən bir çapar gəlir. Onun gətirdiyi xəbəri ilk kim eşidəcək?",
       "limit": "Çaparın yolu və xəbəri kimə çatdırdığı məlum deyil.",
       "evidence": "Hadisə",
@@ -39,11 +39,11 @@
       "id": "serur-1501-vadi",
       "year": 1501,
       "title": "Araz vadisində",
-      "fact": "Şərurda İsmayılın qızılbaşları ilə Əlvənd Mirzənin Ağqoyunlu ordusu qarşılaşdı. Döyüş Araz vadisində baş verdi.",
+      "fact": "İsmayılın qızılbaşları ilə Əlvənd Mirzənin Ağqoyunlu ordusu Naxçıvanda, Araz vadisindəki Şərur düzündə qarşılaşdı.",
       "fiction": "Atlı oxçunun baxışına keç. Sərkərdənin görə bilmədiyi cinahdan nə görünür?",
-      "limit": "Qoşunların dəqiq sayı və düzülüşü müəyyənləşməyib. Atlı oxçu uydurma obrazdır.",
+      "limit": "Oyun üçün 1501-ci ili seçmişik. Bəzi nəşrlər döyüşü 1502-ci ilin yazına aid edir. Qoşunların dəqiq sayı və düzülüşü məlum deyil. Atlı oxçu bədii obrazdır.",
       "evidence": "Hadisə",
-      "sources": ["B02", "B03", "B04", "JAOS827"]
+      "sources": ["B02", "B03", "B04", "JAOS827", "NK17", "TDV1", "TDV2", "W6", "HG221", "MATM907"]
     },
     {
       "id": "serur-1501-netice",
@@ -53,7 +53,7 @@
       "fiction": "Gördüyün cinahı əvvəl aldığın xəbərlə tutuşdur. Sərkərdəyə qayıdanda hansı əmri dəyişərdin?",
       "limit": "Verilən əmrlərin sözləri və hər dəstənin döyüşdə tutduğu yer məlum deyil.",
       "evidence": "Hadisə",
-      "sources": ["B03", "B04", "JAOS827"]
+      "sources": ["B03", "B04", "JAOS827", "NK17"]
     },
     {
       "id": "serur-1501-tebriz",
@@ -61,9 +61,9 @@
       "title": "Təbrizdə yeni hakimiyyət",
       "fact": "Şərur qələbəsindən sonra İsmayıl Təbrizə daxil oldu. O, özünü şah elan etdi və adına pul kəsdirdi.",
       "fiction": "Zərbxanada bir usta yeni sikkə üçün qəlib hazırlayır. Hökmdarın adını sikkə üzərində necə tanıyardın?",
-      "limit": "Ustanın kimliyini bilmirik. Taxtaçıxma haqqında rəvayətdən döyüşün dəqiq gününü çıxarmaq olmur.",
+      "limit": "Bu epizod üçün də 1501-ci ili seçmişik. Taxtaçıxma rəvayəti döyüşün dəqiq gününü göstərmir. Usta bədii obrazdır.",
       "evidence": "Hadisə",
-      "sources": ["B03", "B04", "JAOS827"]
+      "sources": ["B03", "B04", "JAOS827", "TDV1", "TDV2", "W6"]
     }
   ],
   "equipment": [
@@ -72,23 +72,39 @@
       "year": 1501,
       "title": "Qızılbaş süvarisi",
       "fact": "Erkən Səfəvi ordusunda süvarilər yay və oxdan, nizədən, qılıncdan istifadə edirdilər.",
-      "fiction": "Bu səhnədə atlı oxçuya yay və qılınc verilir. Nizə başqa süvaridədir.",
-      "limit": "Həmin gün hər süvarinin hansı silahı daşıdığı, ox ehtiyatı və atının cinsi məlum deyil.",
+      "fiction": "Atlı oxçuya yay, ox və toppuz verilir. Yanındakı süvari nizə və qalxan daşıyır.",
+      "limit": "Süvarilərin bu təsviri sonrakı illərə aiddir. Şərurda hər süvarinin silah dəsti, ox ehtiyatı və atının cinsi məlum deyil.",
       "evidence": "Dövr üzrə müqayisə",
-      "sources": ["B06"]
+      "sources": ["B06", "GR115", "NM30"]
     },
     {
       "id": "serur-1501-agqoyunlu",
       "year": 1501,
       "title": "Ağqoyunlu süvarisi",
-      "fact": "Daha əvvəl, 1473-cü ildə Otluqbeli döyüşündə Ağqoyunlu ordusunda zirehli nizəli süvarilər vardı. Dövrün təsvirlərində halqalarla birləşdirilmiş metal lövhələrdən ibarət zireh də qeyd olunur.",
+      "fact": "1473-cü ildə Otluqbeli döyüşündə Ağqoyunlu ordusunun zirehli süvariləri nizə daşıyırdılar. Cövşən adlanan zirehin bir növündə dəmir halqalara metal lövhələr bərkidilirdi.",
       "fiction": "Bu səhnədə bir süvariyə lövhəli zireh və nizə verilir. Dəbilqənin forması üçün XV əsrin sonundan bir nümunə seçilir.",
       "limit": "Otluqbeli ilə Şərurun heyətləri fərqlidir. Muzey nümunələrinin Əlvənd Mirzəyə və ya onun əsgərlərinə məxsusluğu təsdiqlənməyib.",
       "evidence": "Dövr üzrə müqayisə",
-      "sources": ["A25", "A26", "D05", "D06"]
+      "sources": ["A25", "A26", "D05", "D06", "PS97", "BAR66"]
     }
   ],
   "museum": [
+    {
+      "id": "muzey-yaqub-debilqe",
+      "title": "Dəbilqədə kimin adı var?",
+      "fact": "Metropoliten Muzeyində saxlanan çalma formalı dəbilqənin üzərində Ağqoyunlu hökmdarı Sultan Yaqubun adı yazılıb. Muzey bu əşyanı 1478-ci ildən təxminən 1490-cı ilədək olan dövrə aid edir.",
+      "limit": "Yazı dəbilqəni kimin taxdığını və onun Şərur döyüşünə aparılıb-aparılmadığını göstərmir.",
+      "evidence": "Muzey qeydi",
+      "sources": ["MET211", "A26"]
+    },
+    {
+      "id": "muzey-tebriz-907",
+      "title": "Bir sikkə, iki mümkün il",
+      "fact": "Numizmat Əli Rəcəbli I İsmayılın adına Təbrizdə kəsilmiş gümüş şahini hicri 907-ci ilə aid edir. Bu hicri il miladi 1501 və 1502-ci illərin bir hissəsini əhatə edir.",
+      "limit": "Sikkənin tarixi Şərur döyüşünün gününü göstərmir. Müəllif döyüşü yazılı mənbələrə əsasən 1502-ci ilin yazına aid edir.",
+      "evidence": "Numizmatik nəşr",
+      "sources": ["MATM907", "W6"]
+    },
     {
       "id": "muzey-tebriz-sahi",
       "title": "Sikkə nə deyir?",

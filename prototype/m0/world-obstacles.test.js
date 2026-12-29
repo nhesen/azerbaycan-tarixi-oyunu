@@ -195,4 +195,53 @@ if(!Canvas){
       assert.ok(b.equals(seconds()));
     }
   });
+  test('Xəritə · tam can və 30 saniyə halqaları sıfıra qayıtmır',()=>{
+    const s=Battle.create({bots:false}),a=s.units[1];
+    const aqua=(data,radius,margin,sy=1)=>{
+      let count=0;
+      for(let y=200-radius-margin;y<=200+radius+margin;y++){
+        for(let x=195-radius-margin;x<=195+radius+margin;x++){
+          if(Math.abs(Math.hypot(x-195,(y-200)/sy)-radius)>margin)continue;
+          const i=(y*390+x)*4;
+          if(data[i]<75&&data[i+1]>163&&data[i+2]>160)count++;
+        }
+      }
+      return count;
+    };
+    Object.assign(a,{x:0,y:-9});
+    const unit=hp=>{
+      a.hp=hp;
+      return aqua(frame(s,{scale:32,overview:true,y:-9}),11,3);
+    };
+    const weak=unit(7),half=unit(a.maxHp/2),full=unit(a.maxHp);
+    assert.ok(weak<half&&full>half*1.6,'Can · '+[weak,half,full]);
+    const ring=time=>{
+      s.zone={side:'A',time,contested:false};
+      const data=frame(s,{scale:24,overview:true,y:9});
+      return aqua(data,79,4,.8);
+    };
+    const early=ring(1),late=ring(29.92),done=ring(30);
+    assert.ok(early<late&&done>late*.95,'Meydan · '+[early,late,done]);
+  });
+  test('Qala · sağ cinahdan keçən piyada soldakı bürcü və tağı soldurmur',()=>{
+    const s=Battle.create({bots:false});
+    const a=s.units.find(u=>u.id==='A03');
+    const v={x:0,y:1.9,scale:20,overview:false};
+    const blank=frame(s,v);
+    Object.assign(a,{x:8.5,y:1.65});
+    const side=frame(s,v);
+    assert.ok(!side.equals(blank),'Sağ cinahdakı piyada görünmədi');
+    function masonry(data){
+      const rows=[];
+      for(let y=134;y<247;y++){
+        rows.push(data.subarray((y*390+42)*4,(y*390+303)*4));
+      }
+      return Buffer.concat(rows);
+    }
+    assert.ok(masonry(side).equals(masonry(blank)),'Kənar hərəkət bütün qapını sildi');
+    Object.assign(a,{x:0,y:2});
+    assert.ok(!masonry(frame(s,v)).equals(masonry(blank)),'Keçid görünmədi');
+    Object.assign(a,{x:8.5,y:1.65});
+    assert.ok(side.equals(frame(s,v)),'Keçiddə əvvəlki kadrın izi qaldı');
+  });
 }

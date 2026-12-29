@@ -65,9 +65,12 @@
     if (u) { u.draw=0; u.block=false; }
   }
 
-  function cancel(s) {
+  function cancel(s,source=null) {
+    if (source && (source.battle!==s.id || source.id!==s.selected)) return;
     lowerBow(s);
-    s.pendingRelease=null;
+    // Pause cancels all input. A pointer loss belongs to its own fighter.
+    const shot=s.pendingRelease;
+    if (!source || (shot?.battle===source.battle && shot.id===source.id)) s.pendingRelease=null;
   }
 
   // A button release belongs to this draw, even across a control handoff.
@@ -161,14 +164,19 @@
     const from=unit(s,s.selected);
     if (!live(from) || from.side!=='A') return;
     const sensed=sight(s);
-    // Only the checked bend, never a claim about the entire road.
-    if (s.scenario==='bend' && from.n===5 && canSeePoint(from,{x:14,y:2}) && !sensed.has('B06'))
+    // Check only the rider in the current observer's sight. A rider seen
+    // off the road can coexist with a negative observation of the bend.
+    const rider=sensed.has('B06')?unit(s,'B06'):null;
+    const onRoad=rider && contains(rider,[8,-22,20,23]);
+    if (s.scenario==='bend' && from.n===5 && !onRoad && canSeePoint(from,{x:14,y:2})) {
       s.intel.bendCheck={viewer:from.id,t:s.t};
+      if (rider) s.intel.bendCheck.elsewhere=true;
+    }
     for (const u of s.units) {
       if (u.side===from.side || !sensed.has(u.id)) continue;
       const note={x:u.x,y:u.y,t:s.t,viewer:from.id};
       s.intel.seen[u.id]=note;
-      if (u.id==='B06' && contains(u,[8,-22,20,23])) s.intel.road={...note};
+      if (u===rider && onRoad) s.intel.road={...note};
       if (from.n===5 && u.id==='B03') {
         const hit=firstHit({units:s.units.filter(v=>sensed.has(v.id))},from,u,from.id,.045).target;
         if (hit && hit.side===from.side && hit.n>=2 && hit.n<=4)
@@ -183,8 +191,12 @@
     const c=x*x+y*y-r*r, len=dx*dx+dy*dy, dot=x*dx+y*dy;
     if (c<=0) return 0;
     const discriminant=dot*dot-len*c;
-    if (discriminant<0 || dot>0 || len<EPS) return Infinity;
-    const t=(-dot-Math.sqrt(discriminant))/len;
+    // At tangency the two terms cancel. Scale the error bound with the
+    // products in this particular sweep; do not widen the physical radius.
+    const roundoff=16*Number.EPSILON*(dot*dot+len*(x*x+y*y+r*r));
+    if (discriminant < -roundoff || dot>0 || len===0) return Infinity;
+    const root=discriminant<=roundoff?0:Math.sqrt(discriminant);
+    const t=(-dot-root)/len;
     return t>=-EPS && t<=1+EPS?clamp(t,0,1):Infinity;
   }
 
@@ -308,29 +320,80 @@
 
   // Precompute routes between the expanded corners of D1, D2 and D3. Two
   // clearance classes, no dynamic global path map and no hidden-unit input.
-  function navGraph(radius) {
+  const gateHalfWidth=1.6, gateClearance=.91, routeMargin=.07;
+  function navGraph(radius,horses=[]) {
     const nodes=[];
-    const d=radius+.07;
+    const blocked=(a,b,pad)=>wallHit(a,b,pad)!==Infinity ||
+      horses.some(h=>bodyHit(a,b,h,pad+gateClearance)!==Infinity);
+    const d=radius+routeMargin;
     for (const [l,b,r,t] of walls) {
       for (const x of [l-d,r+d]) for (const y of [b-d,t+d]) {
         if (x>=-8+radius && x<=20-radius) nodes.push({x,y});
       }
     }
-    const cost=nodes.map(a=>nodes.map(b=>wallHit(a,b,radius)===Infinity?distance(a,b):Infinity));
+    for(const h of horses){
+      for(const dx of [-1,1])for(const dy of [-1,0,1])
+        nodes.push({x:h.x+dx*(gateClearance+d),y:h.y+dy*(gateClearance+d)});
+    }
+    const cost=nodes.map(a=>nodes.map(b=>blocked(a,b,radius)?Infinity:distance(a,b)));
     for (let k=0;k<nodes.length;k++) for (let i=0;i<nodes.length;i++) for (let j=0;j<nodes.length;j++)
       cost[i][j]=Math.min(cost[i][j],cost[i][k]+cost[k][j]);
-    return {nodes,cost};
+    return {nodes,cost,blocked};
   }
   const walk=navGraph(.39), ride=navGraph(.61);
-  function route(u,goal) {
-    if (wallHit(u,goal,u.r-.001)===Infinity) return goal;
-    const {nodes,cost}=u.mounted?ride:walk;
+  const inGate=h=>Math.abs(h.x)<=gateHalfWidth && Math.abs(h.y)<=1;
+  const gateMemory=new WeakMap();
+  function waitTurn(s,u,goal,h){
+    // If only one soldier fits, the nearest marching ally goes first.
+    const space=gateHalfWidth+Math.abs(h.x)-gateClearance-2*u.r;
+    if(space<routeMargin || space>2*u.r || u.mounted)return false;
+    const dir=Math.sign(goal.y-h.y);
+    const slot={x:-Math.sign(h.x)*(gateHalfWidth-u.r-space/2),y:h.y};
+    const gap=distance(u,slot);
+    if(!dir || dir*(u.y-h.y)>=0 || gap>3.4)return false;
+    return s.units.some(v=>{
+      if(v===u || v.side!==u.side || !live(v) || v.mounted || v.layer!==u.layer ||
+         v.id===s.selected || v.order!=='advance' || distance(u,v)>u.r+v.r+.4)return false;
+      if(dir*(v.y-h.y)>=0)return true;
+      const diff=distance(v,slot)-gap;
+      return diff<-EPS || (Math.abs(diff)<=EPS && v.n<u.n);
+    });
+  }
+  function route(s,u,goal) {
+    // A loose horse never moves during this round. Remember only the
+    // obstacles this fighter observed, so turning away cannot undo a detour.
+    let memory=gateMemory.get(u);
+    if(memory && memory.layer!==u.layer)memory=null;
+    for(const h of s.horses){
+      if(!inGate(h) || (h.layer||0)!==u.layer || (s.scenario!=='classic' && !canSeePoint(u,h)))continue;
+      if(!memory){
+        memory={horses:[],layer:u.layer};
+        gateMemory.set(u,memory);
+      }
+      if(!memory.horses.some(v=>v.id===h.id)){
+        memory.horses.push({id:h.id,x:h.x,y:h.y});
+        memory.graph=navGraph(u.r,memory.horses);
+      }
+    }
+    if(memory){
+      for(const h of memory.horses){
+        // A falling rider can leave a soldier inside the new clearance ring.
+        // Back out along the gate before seeking a collision-free route.
+        if(distance(u,h)<=u.r+gateClearance+EPS){
+          const side=Math.sign(u.y-h.y)||Math.sign(goal.y-h.y)||1;
+          return {x:u.x,y:h.y+side*(u.r+1)};
+        }
+      }
+      if(!goal.id && memory.horses.some(h=>waitTurn(s,u,goal,h)))return null;
+    }
+    const {nodes,cost,blocked}=memory?.graph || (u.mounted?ride:walk);
+    if (!blocked(u,goal,u.r-.001)) return goal;
     let best=Infinity, first=goal;
-    const last=nodes.map(p=>wallHit(p,goal,u.r-.001)===Infinity?distance(p,goal):Infinity);
+    const last=nodes.map(p=>blocked(p,goal,u.r-.001)?Infinity:distance(p,goal));
     for (let i=0;i<nodes.length;i++) {
       const p=nodes[i];
       const len=distance(u,p);
-      if (len<.02 || wallHit(u,p,u.r-.001)!==Infinity) continue;
+      if (len<.02 || blocked(u,p,u.r-.001)) continue;
       for (let j=0;j<nodes.length;j++) {
         const total=len+cost[i][j]+last[j];
         if (total<best) { best=total; first=p; }
@@ -339,26 +402,51 @@
     return first;
   }
 
-  function canStand(s,u,x,y) {
+  function onGround(u,x,y) {
     const r=u.r;
     if (x < -8+r || x > 20-r || y < -26+r || y > 30-r) return false;
-    if (walls.some(w=>x>=w[0]-r && x<=w[2]+r && y>=w[1]-r && y<=w[3]+r)) return false;
-    return !s.horses.some(h=>{
-      if ((h.layer||0)!==u.layer) return false;
-      // QA §5.3. A centred loose horse leaves just 1 m on each side
-      // in the 3.2 m gate. Require the passing clearance, not only body width.
-      const narrow=Math.abs(h.x)<=1.6 && Math.abs(h.y)<=1;
-      const minimum=r+(narrow ? .91 : .75);
-      const next=Math.hypot(x-h.x,y-h.y);
-      // A mount may appear beside another person. Allow them to back out.
-      return next<minimum && next<=distance(u,h)+EPS;
-    });
+    return !walls.some(w=>x>=w[0]-r && x<=w[2]+r && y>=w[1]-r && y<=w[3]+r);
+  }
+  // A centred loose horse leaves only 1 m per side in the 3.2 m gate.
+  const horseRadius=(u,h)=>u.r+(inGate(h) ? gateClearance : .75);
+
+  // A legal endpoint can hide a short chord through a horse. Ignore true
+  // tangencies. Use the closest point before solving for the first contact.
+  function walkLimit(s,u,dx,dy){
+    const len=dx*dx+dy*dy;
+    if (!len) return 1;
+    let limit=1;
+    for (const h of s.horses) {
+      if ((h.layer||0)!==u.layer) continue;
+      const x=u.x-h.x, y=u.y-h.y, r=horseRadius(u,h);
+      const t=Math.min(1,-(x*dx+y*dy)/len);
+      // A soldier caught inside a new clearance ring may still move out.
+      if (t<=0 || Math.hypot(x+t*dx,y+t*dy)>=r-1e-12) continue;
+      limit=Math.min(limit,bodyHit(u,{x:u.x+dx,y:u.y+dy},h,r));
+    }
+    return limit;
   }
 
-  function move(s,u,dx,dy) {
-    if (canStand(s,u,u.x+dx,u.y+dy)) {u.x+=dx; u.y+=dy;}
-    else if (dx && canStand(s,u,u.x+dx,u.y)) u.x+=dx;
-    else if (dy && canStand(s,u,u.x,u.y+dy)) u.y+=dy;
+  // Preserve the original walking speed until the first blocked point.
+  // Using the shortened displacement over the entire tick would delay
+  // court entry and change relative arrow contacts.
+  function approach(s,u,dx,dy,path) {
+    if (!onGround(u,u.x+dx,u.y+dy)) return;
+    const limit=walkLimit(s,u,dx,dy);
+    if (limit<=EPS) return;
+    u.x+=dx*limit;u.y+=dy*limit;
+    if (limit<1-EPS) {
+      path.stop=(path.stop??1)*limit;
+      path.stopX=u.x;path.stopY=u.y;
+    }
+  }
+  function move(s,u,dx,dy,path) {
+    if (path && s.horses.length && onGround(u,u.x+dx,u.y+dy))
+      return approach(s,u,dx,dy,path);
+    const clear=(x,y)=>onGround(u,u.x+x,u.y+y) && (!s.horses.length || walkLimit(s,u,x,y)===1);
+    if (clear(dx,dy)) {u.x+=dx; u.y+=dy;}
+    else if (dx && clear(dx,0)) u.x+=dx;
+    else if (dy && clear(0,dy)) u.y+=dy;
   }
 
   function separate(s,alive) {
@@ -373,15 +461,80 @@
     }
   }
 
-  function nearest(s,u,range) {
+  function nearest(s,u,range,eligible=null) {
     let enemy=null;
     for (const v of s.units) {
-      if (!live(v) || u.side===v.side || u.layer!==v.layer) continue;
+      if (!live(v) || u.side===v.side || u.layer!==v.layer || (eligible && !eligible(v))) continue;
       const d=distance(u,v);
       if (d>range || !visible(s,u,v)) continue;
       enemy=v; range=d;
     }
     return enemy;
+  }
+
+  // Recover only when normal avoidance has failed on the way to the court.
+  // Test candidate lines against stone and observed horses, never unseen units.
+  const stalled=new WeakMap();
+  function escapeRoute(u,goal,horses){
+    const open=(a,b)=>onGround(u,b.x,b.y) && wallHit(a,b,u.r)===Infinity && horses.every(h=>{
+      const r=horseRadius(u,h);
+      if(distance(a,h)<=r+EPS){
+        // From inside a newly fallen mount's clearance, only move outwards.
+        return (a.x-h.x)*(b.x-a.x)+(a.y-h.y)*(b.y-a.y)>=0 && distance(b,h)>r;
+      }
+      return bodyHit(a,b,h,r)===Infinity;
+    });
+    const entry={x:clamp(u.x,court[0]+u.r,court[2]-u.r),
+                 y:clamp(u.y,court[1]+u.r,court[3]-u.r)};
+    // A narrow pocket between mounts can make the assigned post
+    // inaccessible. Keep the nearest legal ground within the court.
+    const ends=[goal,entry];
+    const first=Math.min(...horses.map(h=>bodyHit(u,goal,h,horseRadius(u,h))));
+    const along=first-routeMargin/distance(u,goal);
+    if(along>0 && along<1){
+      const p={x:u.x+along*(goal.x-u.x),y:u.y+along*(goal.y-u.y)};
+      if(contains(p,court))ends.push(p);
+    }
+    ends.sort((a,b)=>distance(a,goal)-distance(b,goal));
+    for(const end of ends){
+      if(open(u,end))return [end];
+      let via=null, best=Infinity;
+      for(let i=0;i<16;i++){
+        const angle=i*Math.PI/8, span=u.r+1.2;
+        const p={x:u.x+span*Math.cos(angle),y:u.y+span*Math.sin(angle)};
+        if(distance(p,end)<best && open(u,p) && open(p,end)){
+          via=p;best=distance(p,end);
+        }
+      }
+      if(via)return [via,end];
+    }
+  }
+
+  function recovery(s,u,goal,threat){
+    if(!goal || threat || u.order!=='advance' || !contains(goal,court) || u.layer || u.hit || u.attack){
+      stalled.delete(u);return;
+    }
+    let m=stalled.get(u);
+    if(m && s.t-m.last>.02+EPS){stalled.delete(u);m=null;}
+    if(m?.path){
+      if(distance(m,u)>.25){m.x=u.x;m.y=u.y;m.t=s.t;}
+      if(s.t-m.t<.3-EPS || (inZone(u) && distance(u,m.path.at(-1))<=.06)){
+        m.last=s.t;
+        if(m.path.length>1 && distance(u,m.path[0])<.07)m.path.shift();
+        return m.path[0];
+      }
+    }
+    if(inZone(u) || !s.horses.some(h=>canSeePoint(u,h) && !inGate(h) && distance(u,h)<u.r+1.8)){
+      stalled.delete(u);return;
+    }
+    if(!m || distance(m,u)>.25){
+      stalled.set(u,{x:u.x,y:u.y,t:s.t,last:s.t});return;
+    }
+    m.last=s.t;
+    if(s.t-m.t<.3-EPS)return;
+    m.t=s.t;
+    m.path=escapeRoute(u,goal,s.horses.filter(h=>canSeePoint(u,h)));
+    return m.path?.[0];
   }
 
   const reach = u => u.mounted?2.22:1.65;
@@ -397,7 +550,11 @@
     // In the tactical exercises the held A05 waits for the player's
     // fire decision. A local defensive strike is still possible.
     const guard=bow && u.side==='A' && !advancing && s.scenario!=='classic';
-    const threat=nearest(s,u,guard?1.65:bow?19:advancing?6:2.7);
+    let threat=nearest(s,u,guard?1.65:bow?19:advancing?6:2.7);
+    // Empty quivers leave the two archers' assigned posts farther apart
+    // than melee detection. Only close on a visible rival inside the court.
+    if (!threat && u.n===5 && !bow && advancing && u.order==='advance' && s.zone.contested && inZone(u))
+      threat=nearest(s,u,sightRadius,inZone);
     let goal=null, attack=false, block=false, bowLine=false, aim;
     if (threat) {
       const d=distance(u,threat);
@@ -427,12 +584,15 @@
       }
     }
     let dx=0,dy=0;
-    if (goal && distance(u,goal)>.18) {
-      const point=route(u,goal);
+    const detour=recovery(s,u,goal,threat);
+    if(detour)goal=detour;
+    if (goal && distance(u,goal)>(detour ? .06 : .18)) {
+      const point=detour||route(s,u,goal);
+      if(!point)return {cancel:bow};
       let ang=Math.atan2(point.y-u.y,point.x-u.x);
       // Slide around a grounded rider's mount instead of pushing through it.
-      for (const h of s.horses) {
-        if ((h.layer||0)!==u.layer) continue;
+      if(!detour) for (const h of s.horses) {
+        if ((h.layer||0)!==u.layer || inGate(h)) continue;
         const span=distance(u,h);
         if (span>u.r+1.6 || (s.scenario!=='classic' && !canSeePoint(u,h))) continue;
         const delta=Math.atan2(h.y-u.y,h.x-u.x)-ang;
@@ -446,17 +606,21 @@
     return {dx,dy,aim,attack,block,cancel:bow && u.draw>0 && !bowLine};
   }
 
-  function drive(s,u,dt,input,player,releases,swings) {
+  function drive(s,u,dt,input,player,releases,swings,path) {
     u.cool=Math.max(0,u.cool-dt); u.attack=Math.max(0,u.attack-dt); u.hit=Math.max(0,u.hit-dt);
     const dx=input.dx||0,dy=input.dy||0;
     const d=Math.hypot(dx,dy);
     const face=Number.isFinite(input.aim)?input.aim:null;
-    if (face!==null) u.dir=face;
-    else if (player && input.attack) {
-      const target=nearest(s,u,u.n===5?22:reach(u)+.75);
-      if (target) u.dir=Math.atan2(target.y-u.y,target.x-u.x);
-      else if (d) u.dir=Math.atan2(dy,dx);
-    } else if (d && !u.draw) u.dir=Math.atan2(dy,dx);
+    // Keep the follow-through aligned with the contact or released arrow.
+    // Walking is independent, and a fresh aim is valid after the animation.
+    if (u.attack<=EPS) {
+      if (face!==null) u.dir=face;
+      else if (player && input.attack) {
+        const target=nearest(s,u,u.n===5?22:reach(u)+.75);
+        if (target) u.dir=Math.atan2(target.y-u.y,target.x-u.x);
+        else if (d) u.dir=Math.atan2(dy,dx);
+      } else if (d && !u.draw) u.dir=Math.atan2(dy,dx);
+    }
 
     u.block=!!input.block && !u.attack;
     const bow=u.n===5 && u.ammo>0;
@@ -478,7 +642,7 @@
     if (d) {
       const speed=(u.mounted?5.9:3.45)*(u.block ? .48 : u.draw ? .56 : 1);
       const k=speed*dt/Math.max(1,d);
-      move(s,u,dx*k,dy*k);
+      move(s,u,dx*k,dy*k,path);
     }
   }
 
@@ -519,25 +683,31 @@
     // Replaying the path to the contact also places a fallen rider's mount
     // where the hit occurred instead of at the end of the intended move.
     const cuts=[1], windows=[];
+    let horizon=1;
     for (const path of paths) {
       const {u,x,y}=path;
-      path.dx=u.x-x; path.dy=u.y-y;
+      // A later body separation can replace the originally clipped walk.
+      if (path.stop && (u.x!==path.stopX || u.y!==path.stopY)) path.stop=1;
+      const stop=path.stop??1;
+      horizon=Math.min(horizon,stop);
+      path.dx=(u.x-x)/stop; path.dy=(u.y-y)/stop;
       path.endX=u.x; path.endY=u.y;
       if (u.layer) continue;
       const span=clip(path,u,court);
       if (!span) continue;
-      const [lo,hi]=span;
+      const lo=span[0]*stop, hi=span[1]===1?1:span[1]*stop;
       windows.push({u,lo,hi});
       if (lo>EPS && lo<1-EPS) cuts.push(lo);
       if (hi<1-EPS) cuts.push(hi);
     }
+    if (horizon<1) cuts.push(horizon);
     const queue=contacts(s,dt,paths);
     for (const {k} of queue) if (k<1-EPS) cuts.push(k);
     cuts.sort((a,b)=>a-b);
     const spent=new Set();
     let prev=0,index=0;
     for (let i=0;i<cuts.length;i++) {
-      const k=cuts[i];
+      const k=Math.abs(cuts[i]-horizon)<=EPS?horizon:cuts[i];
       if (i && k<=prev+EPS) continue;
       const last=k===1;
       const elapsed=(k-prev)*dt, now=time(s.t+elapsed);
@@ -568,8 +738,23 @@
         a.x+=elapsed*a.vx; a.y+=elapsed*a.vy; a.life-=elapsed;
         return a.life>0 && contains(a,[-8,-26,20,30]);
       });
+      const priorMounts=s.horses.length;
       resolveBoundary(s,elapsed,last?{releases}:{},last);
       if (s.result || last) return;
+      if (s.horses.length!==priorMounts || k===horizon) {
+        // Each split consumes a stop or a mounted loss. Recheck the
+        // untravelled path without restarting attacks or spending cooldown.
+        const remaining=[];
+        for (const {u,endX,endY,stop=1} of paths) if (live(u)) {
+          const tail={u,x:u.x,y:u.y};
+          remaining.push(tail);
+          if (stop<=k+EPS) continue;
+          if (stop<1) tail.stop=(stop-k)/(1-k);
+          approach(s,u,endX-u.x,endY-u.y,tail);
+          if (tail.stop) {tail.stopX=u.x;tail.stopY=u.y;}
+        }
+        return resolveTick(s,(1-k)*dt,remaining,swings,releases);
+      }
       // The boundary itself belongs to the court. Drop exiting fighters only
       // after resolving simultaneous arrivals, losses and the verdict there.
       zoneUpdate(s,0,windows.filter(w=>live(w.u) && w.lo<=k+EPS && w.hi>k+EPS).map(w=>w.u));
@@ -623,7 +808,7 @@
       }
       return u.id===s.selected?input:s.bots?bot(s,u):{cancel:true};
     });
-    for(let i=0;i<alive.length;i++) drive(s,alive[i],dt,intents[i],alive[i].id===s.selected,releases,swings);
+    for(let i=0;i<alive.length;i++) drive(s,alive[i],dt,intents[i],alive[i].id===s.selected,releases,swings,paths[i]);
     separate(s,alive); separate(s,alive);
     resolveTick(s,dt,paths,swings,releases);
   }

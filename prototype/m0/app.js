@@ -12,7 +12,7 @@
     open:{title:'Açıq yol',hint:'Sərkərdənin mövqeyindən geniş yolu yoxla. Yalnız gördüyün rəqiblər xəritədə görünəcək.'},
     bend:{title:'Dar döngə',hint:'Süvarinin yeri dəyişə bilər. Tab ilə oxçuya keç, sağdakı döngəni yoxla və əmr ver.'}
   };
-  const keys = new Set(), mouse = {id:null,left:false,right:false,x:0,y:0};
+  const keys = new Set(), mouse = {id:null,owner:null,left:false,right:false,x:0,y:0};
   let s = Battle.create();
   const view={w:0,h:0,x:0,y:0,scale:1,time:0};
   const unit = id => s.units.find(u=>u.id===id);
@@ -21,9 +21,9 @@
   const clock = sec=>[Math.floor(sec/60),sec%60].map(n=>('0'+n).slice(-2)).join(':');
   const set=(id,value)=>{if($(id).textContent!==value)$(id).textContent=value;};
   let mode='welcome', group='all', overview=false, flashUntil=0, accumulator=0;
-  let previous=0, roundForReset=s.id, lastHud=-1, snap=true, pulse=false;
-  let cameraTarget=null, frozenFrame=false;
-  let notes=[], orders=0, swaps=0, learnedRoad=false, learnedShield=false, checkedBend=false;
+  let previous=null, roundForReset=s.id, lastHud=-1, snap=true, pulse=false;
+  let cameraTarget=null, frozenFrame=false, previousFrame=null;
+  let notes=[], orders=0, swaps=0, learnedRoad=false, learnedShield=false, checkedBend=false, sawElsewhere=false;
   function logNote(note,t=s.t){
     const stamp=clock(Math.floor(t));
     if(notes.length>0 && notes.at(-1).note===note && notes.at(-1).stamp===stamp)return;
@@ -36,6 +36,10 @@
       checkedBend=true;
       logNote('Oxçu döngədə süvari görmədi',bendCheck.t);
     }
+    if(bendCheck?.elsewhere && !sawElsewhere){
+      sawElsewhere=true;
+      logNote('Oxçu süvarini başqa yerdə gördü',bendCheck.t);
+    }
     if(road && !learnedRoad){
       learnedRoad=true;
       logNote(road.viewer+' süvarini yolda gördü',road.t);
@@ -46,7 +50,7 @@
     }
   }
   function beginLog(){
-    notes=[]; orders=swaps=0; learnedRoad=learnedShield=checkedBend=false;
+    notes=[]; orders=swaps=0; learnedRoad=learnedShield=checkedBend=sawElsewhere=false;
     logNote(scenarios[s.scenario].title+' · Başlanğıc');
     observe();
   }
@@ -58,6 +62,7 @@
   const fixed=.02;
   function fit(){
     frozenFrame=false;
+    lastHud=-1;
     const dpr=Math.min(devicePixelRatio||1,2);
     view.w=innerWidth; view.h=innerHeight;
     field.width=Math.round(view.w*dpr); field.height=Math.round(view.h*dpr);
@@ -71,7 +76,7 @@
   }
   let mouseAim=false, pointerPulse=false, rightPulse=false, shiftPulse=false, bowCancelled=false;
   function clearPointer(){
-    mouse.id=null;
+    mouse.id=mouse.owner=null;
     mouse.left=mouse.right=mouseAim=pointerPulse=rightPulse=false;
   }
   function clear(){
@@ -121,7 +126,8 @@
     if(mode==='play'){
       // Hidden tabs may receive no animation frames throughout a pause.
       // Never charge time before resume to either side of the battle.
-      previous=Math.max(previous,globalThis.performance?.now?.()??previous);
+      const now=globalThis.performance?.now?.();
+      if(Number.isFinite(now)) previous=Math.max(previous??now,now);
       document.activeElement?.blur();
       if(!s.t)flash('1–4 ilə dəstə seç. E ilə irəli göndər.');
       lastHud=-1;
@@ -178,6 +184,17 @@
     updateHud();
   }
   function toggleMap(){overview=!overview; snap=true; updateHud();}
+  // Compact screens show draw strength beside ammo instead of in a tip.
+  function combatReadout(u){
+    const archer=u.n===5, drawing=archer && u.ammo && u.draw>0;
+    const compact=view.w<=1030 || view.h<=620;
+    const strength=Math.round(100*u.draw)+'%';
+    const health=u.hp+' / '+u.maxHp;
+    const ammo=archer?' · '+u.ammo+' ox':'';
+    const action=u.block?' · Blok':drawing && compact?' · '+strength:'';
+    set('stats',health+ammo+action);
+    set('tip',archer && u.ammo?(drawing?'Gərilmə '+strength+' · Burax':'Boşluq · Yayı gər və burax'):'Boşluq · Zərbə　 Shift · Blok');
+  }
   function updateHud(){
     lastHud=s.t;
     const u=chosen();
@@ -185,6 +202,8 @@
     set('round','DÖYÜŞ '+String(s.id).padStart(2,'0'));
     set('clock',clock(Math.ceil(Math.max(0,360-s.t)-1e-7)));
     set('ally',String(count('A')));
+    const archer=u.n===5, canScout=unit('A05').hp>0;
+    const canOrderHorse=unit('A06').hp>0 && s.commanders.A!=='A06';
     const restricted=s.scenario==='open'||s.scenario==='bend';
     $('observations').hidden=!restricted;
     if(restricted){
@@ -195,11 +214,13 @@
       const {road,shield,bendCheck}=s.intel;
       const stamp=e=>clock(Math.floor(e.t));
       const checked=bendCheck && (!road || bendCheck.t>road.t);
-      set('road',checked?stamp(bendCheck)+' · Döngədə süvari görünmədi':
+      const elsewhere=bendCheck?.elsewhere?'. Başqa yerdə göründü.':'';
+      set('road',checked?stamp(bendCheck)+' · Döngədə süvari görünmədi'+elsewhere:
         road?stamp(road)+' · Yolda süvari göründü':'Geniş yolu yoxla');
       set('clue',shield?stamp(shield)+' · '+shield.id+' atış xəttini kəsdi':
-        !road && u.id!== 'A05'?'Tab ilə oxçunun mövqeyindən bax.':
-        road?'3 ilə süvarini seç. Q ilə saxla, E ilə irəli göndər.':'Qapı və sağ yolu müşahidə et.');
+        checked?'M ilə xəritəyə bax.':!road && !archer && canScout?'Tab ilə oxçunun mövqeyindən bax.':
+        road && canOrderHorse?'3 ilə süvarini seç. Q ilə saxla, E ilə irəli göndər.':
+        road?'M ilə xəritədə meydanı yoxla.':'Qapı və sağ yolu müşahidə et.');
     }else {
       set('enemyTitle','Rəqib'); set('enemy',String(count('B')));
     }
@@ -211,11 +232,10 @@
     set('unitTag',u.id);
     set('role',roles[u.n]+(u.n!==1 && u.id===s.commanders.A?' · Komandir':''));
     $('bar').style.width=(100*u.hp/u.maxHp)+'%';
-    set('stats',u.hp+' / '+u.maxHp+(u.n===5?'    ·    '+u.ammo+' ox':'')+(u.block?'    ·    Blok':''));
-    const archer=u.n===5;
-    set('target',archer?(s.commanders.A===s.selected?'Komandir sənsən':'Komandirə qayıt'):unit('A05').hp>0?'Oxçuya keç':'Oxçu sıradan çıxıb');
-    $('swap').disabled=(!archer && unit('A05').hp<=0);
-    set('tip',archer && u.ammo?(u.draw?'Gərilmə '+Math.round(100*u.draw)+'% · Burax':'Boşluq · Yayı gər və burax'):'Boşluq · Zərbə　 Shift · Blok');
+    combatReadout(u);
+    const commandsAsArcher=archer && s.commanders.A===s.selected;
+    set('target',archer?(commandsAsArcher?'Komandir sənsən':'Komandirə qayıt'):canScout?'Oxçuya keç':'Oxçu sıradan çıxıb');
+    $('swap').disabled=!canScout || commandsAsArcher;
     $('map').classList.toggle('active',overview);
     for(const b of groups)b.classList.toggle('active',b.dataset.group===group);
     const receivers=s.units.filter(x=>x.hp>0 && x.side==='A' && x.id!==s.commanders.A &&
@@ -227,31 +247,43 @@
     }
     $('orderReason').hidden=!empty;
     set('orderReason',!empty?'':count('A')===1?'Əmr alan qalmayıb':'Dəstədə əmr alan yoxdur');
-    if(count('A')===1)set('tip','Başqa döyüşçü qalmayıb');
     if(s.t>=flashUntil)$('notice').style.opacity=0;
   }
   for(const id of Object.keys(scenarios))$(id).onclick=()=>pick(id);
   $('home').onclick=menu;
   $('go').onclick=start;
   $('reset').onclick=reset;
-  $('pause').onclick=()=>panel('pause');
-  $('swap').onclick=swap;
-  $('map').onclick=toggleMap;
-  groups.forEach(b=>b.onclick=()=>{group=b.dataset.group;updateHud();});
-  commands.forEach(b=>b.onclick=()=>issue(b.dataset.order));
+  $('pause').onclick=pause;
+  // Resolve only complete steps, with the controls that actually preceded
+  // this input. The elapsed time may itself end or pause the battle.
+  function activeAtInput(){
+    if(mode!=='play')return false;
+    const now=globalThis.performance?.now?.();
+    if(Number.isFinite(now))advanceClock(now);
+    return mode==='play';
+  }
+  $('swap').onclick=()=>{if(activeAtInput())swap();};
+  $('map').onclick=()=>{if(activeAtInput())toggleMap();};
+  groups.forEach(b=>b.onclick=()=>{if(activeAtInput()){group=b.dataset.group;updateHud();}});
+  commands.forEach(b=>b.onclick=()=>{if(activeAtInput())issue(b.dataset.order);});
   document.querySelectorAll('button').forEach(b=>b.addEventListener('mousedown',e=>e.preventDefault()));
   const down=(...codes)=>codes.some(k=>keys.has(k));
   addEventListener('keydown',e=>{
     if(e.ctrlKey || e.altKey || e.metaKey)return;
     const key=e.code;
     if(mode!=='play'){
-      if(e.repeat)return;
+      if(e.repeat){
+        // A held attack or Enter can outlive gameplay. Native button
+        // activation still happens if we only return from this handler.
+        if(key==='Space' || key==='Enter' || key==='NumpadEnter')e.preventDefault();
+        return;
+      }
       if((key==='Escape'||key==='KeyP') && mode==='pause')start();
       else if(key==='Enter' && document.activeElement?.tagName!=='BUTTON')start();
       return;
     }
     if(['Space','Tab','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Enter'].includes(key))e.preventDefault();
-    if(e.repeat)return;
+    if(e.repeat || !activeAtInput())return;
     keys.add(key);
     if(key==='Space')pulse=true;
     if(key==='ShiftLeft' || key==='ShiftRight'){
@@ -277,11 +309,12 @@
     Battle.acceptRelease(s,p?Math.atan2(p.y-u.y,p.x-u.x):u.dir);
   }
   addEventListener('keyup',e=>{
+    if(!keys.has(e.code) || !activeAtInput())return;
     if(keys.delete(e.code) && e.code==='Space')releaseBow(false);
     rearm();
   });
-  addEventListener('blur',()=>{if(mode==='play')panel('pause');});
-  document.addEventListener('visibilitychange',()=>{if(document.hidden && mode==='play')panel('pause');});
+  addEventListener('blur',pause);
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)pause();});
   field.oncontextmenu=e=>e.preventDefault();
   function pointer(e,left,right){
     const released=mouse.left && !left;
@@ -296,24 +329,30 @@
     rearm();
   }
   field.addEventListener('pointerdown',e=>{
-    if(mode!=='play' || mouse.id!==null || (e.button!==0 && e.button!==2))return;
+    if(mouse.id!==null || e?.pointerId==null || (e.button!==0 && e.button!==2) || !activeAtInput())return;
     field.setPointerCapture(e.pointerId);
     mouse.id=e.pointerId;
+    mouse.owner={battle:s.id,id:s.selected};
     pointer(e,e.button===0,e.button===2);
   });
   // Additional mouse buttons change during pointermove, not a second pointerdown.
+  function ownsPointer(e){
+    // Catch-up can transfer control and clear the old pointer.
+    return mouse.id!==null && e?.pointerId===mouse.id && activeAtInput() && e.pointerId===mouse.id;
+  }
   field.addEventListener('pointermove',e=>{
-    if(e.pointerId===mouse.id)pointer(e,!!(e.buttons&1),!!(e.buttons&2));
+    if(ownsPointer(e))pointer(e,!!(e.buttons&1),!!(e.buttons&2));
   });
   field.addEventListener('pointerup',e=>{
-    if(mouse.id===null || e?.pointerId!==mouse.id)return;
+    if(!ownsPointer(e))return;
     pointer(e,false,false);
-    mouse.id=null; // The normal lostpointercapture after release must preserve the shot.
+    mouse.id=mouse.owner=null; // Normal capture loss follows a valid release.
   });
   function losePointer(e){
-    if(mouse.id===null || e?.pointerId!==mouse.id)return;
+    if(!ownsPointer(e))return;
+    const owner=mouse.owner;
     clearPointer(); rearm();
-    if(!down('Space'))Battle.cancel(s);
+    if(!down('Space'))Battle.cancel(s,owner);
   }
   field.addEventListener('pointercancel',losePointer);
   field.addEventListener('lostpointercapture',losePointer);
@@ -340,18 +379,16 @@
     else {
       if(u.id!==s.selected){clear();snap=true;flash('İdarə komandirə keçdi · '+s.commanders.A);}
       if(before!==s.commanders.A)flash('Yeni komandir · '+s.commanders.A);
-      if(u.id!==s.selected || before!==s.commanders.A || allies!==count('A') || s.t-lastHud>=.08) updateHud();
+      if(u.id!==s.selected || before!==s.commanders.A || allies!==count('A'))updateHud();
     }
   }
-  function frame(now){
-    const dt=previous?Math.max(0,(now-previous)/1000):0;
-    previous=Math.max(previous,now);
-    // Keep the frame clock current. A frozen board needs just one draw
-    // on entry, window resize or context restoration.
-    if(frozenFrame){
-      requestAnimationFrame(frame);
-      return;
-    }
+  function pause(){
+    if(activeAtInput())panel('pause');
+  }
+  function advanceClock(now){
+    const start=previous??now;
+    previous=Math.max(start,now);
+    const dt=(previous-start)/1000;
     if(mode==='play'){
       // A stalled browser must not silently skip the player's input window.
       if(dt>1)panel('pause');
@@ -363,8 +400,23 @@
         advance();
       }
     }
+  }
+  function frame(now){
+    // Input events advance simulation time, never camera/animation time.
+    const dt=Math.max(0,now-(previousFrame??now))/1000;
+    previousFrame=Math.max(previousFrame??now,now);
+    advanceClock(now);
+    // Keep the frame clock current. A frozen board needs just one draw
+    // on entry, window resize or context restoration.
+    if(frozenFrame){
+      requestAnimationFrame(frame);
+      return;
+    }
     if(mode==='play'||mode==='welcome')view.time+=Math.min(dt,.1);
     const u=chosen();
+    // A delayed frame may include many simulation steps. Paint the public
+    // counters once for the same state as the board, never for an older step.
+    if(mode==='play' && s.t!==lastHud)updateHud();
     // Reserve the HUD strips defined in style.css, without reading layout
     // or hidden units. The field is [-8,20] × [-26,30], foreshortened by .8.
     const narrow=view.w<620, compact=view.w<=1030 || view.h<=620;

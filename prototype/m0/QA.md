@@ -1,6 +1,146 @@
 # Qala qapısı · QA qüsur dəftəri
 
-**29 dekabr 2026, 03:33 Bakı · oynanılan M0 üçün qəbul açıqdır.** Bu sənəd müstəqil yoxlamadır. Başlıqdakı vaxt son sübutun vaxtıdır. Sıra P0, P1, P2, P3-dür. P0 əsas qaydanı pozur, P1 prototipin qəbulunu saxlayır, P2 inkişaf zamanı düzəlir, P3 təkmilləşdirmədir. Tapıntılar aşağıdakı konkret versiyalara aiddir.
+**29 dekabr 2026, 04:09 Bakı · QA təhvili bitdi, M0 qəbulu açıqdır.** Bu sənəd müstəqil yoxlamadır. Başlıqdakı vaxt son sübutun vaxtıdır. Sıra P0, P1, P2, P3-dür. P0 əsas qaydanı pozur, P1 prototipin qəbulunu saxlayır, P2 inkişaf zamanı düzəlir, P3 təkmilləşdirmədir. Tapıntılar aşağıdakı konkret versiyalara aiddir.
+
+## Cari qəbul · 04:09 Bakı
+
+**Yeni faktiki dəyişiklik — m0-game bd004c2d6560857eff852948bfd6f7f2013316e1.** Commit panel göstəricilərini göstərilən döyüş anı ilə uyğunlaşdırır. Təmiz m0-game nüsxəsində node check.js --release 234/234, node check.js 234/234 və node --test ui-tests.js 49/49 keçdi.
+
+| Prioritet | Reproduksiya və nəticə | Qəbul şərti |
+|---|---|---|
+| P2 · QA-147 · GAME · bağlandı | Piyada və süvari ilə meydanın giriş-çıxışı, saatın 06:00-dan 05:59-a keçidi, görünən rəqib sayının 0-dan 1-ə və yenidən 0-a dəyişməsi, can zolağının 75% olması yoxlandı. HUD yeniləməsini müvəqqəti söndürən mənfi nəzarət ui-tests.js-də 1 uğursuzluq verdi. | Meydan, saat, görünən rəqib sayı, can və idarə ID-si eyni simulyasiya kadrını göstərməlidir. Şərt bu SHA-da ödənir. |
+
+**Sınaq sərhədi.** DOM və Node simulyasiyası keçirilib. Real FPS, fiziki ekran ölçüləri, Windows və RTX 3050 Ti performansı ölçülməyib.
+
+## Əvvəlki qəbul · 04:07 Bakı
+
+**Yeni faktiki dəyişiklik — m0-game d33479bf0ab1b4320902b1c77ffb2150cc903481.** Commit oxçunun gərilmə faizini hər kadrda yeniləyir və yığcam ekranda sursat göstəricisinin yanında saxlayır. Təmiz m0-game nüsxəsində node check.js --release 232/232, node check.js 232/232 və node --test ui-tests.js 47/47 keçdi.
+
+| Prioritet | Reproduksiya və nəticə | Qəbul şərti |
+|---|---|---|
+| P2 · QA-146 · GAME · bağlandı | 1366×768, 800×600 və 320×568 ölçülərində ilk addım, 240 ms, tam gərilmə, atış və blok sınaqdan keçirildi. Geniş və yığcam görünüşdə faiz doğru kadrda göstərildi, atış və blokda silindi, ox sayı 7 oldu. Kadr yeniləməsini müvəqqəti söndürən mənfi nəzarət ui-tests.js-də 1 uğursuzluq verdi. | Üç ekran ölçüsündə gərilmə faizi 2/24/100% kimi düzgün görünsün, atış və blokda faiz gizlənsin, sursat uçotu dəyişməsin. Şərt bu SHA-da ödənir. |
+
+**Sınaq sərhədi.** DOM ölçü simulyasiyası keçirilib. Real brauzer ekranı, font ölçüsü, Windows və RTX 3050 Ti performansı ölçülməyib.
+
+## Əvvəlki qəbul · 04:06 Bakı
+
+**Yeni faktiki dəyişiklik — m0-game 919782d3c259644b801a593c924239e1a29952d3.** Commit itkilərdən sonra idarə panelində artıq mümkün olmayan keçid və əmr göstərişlərini gizlədir. Təmiz m0-game nüsxəsində node check.js --release 231/231, node check.js 231/231 və node --test ui-tests.js 46/46 keçdi.
+
+| Prioritet | Reproduksiya və nəticə | Qəbul şərti |
+|---|---|---|
+| P1 · QA-145 · GAME · bağlandı | Bütün piyada və atlıların itirilməsi, oxçunun komandirə çevrilməsi və son oxçunun atışı yoxlandı. Ölü oxçuya keçid, itirilmiş süvariyə əmr tövsiyəsi göstərilmədi. Son oxçu bir ox atdı. swap məhdudiyyətini müvəqqəti çıxaran mənfi nəzarət ui-tests.js-də 1 uğursuzluq verdi. | Mümkün olmayan keçid və əmr düymələri deaktiv olmalı, son canlı oxçuya uyğun yay və əmr göstərişi qalmalı, real idarə əmri bir dəfə işləməlidir. Şərt bu SHA-da ödənir. |
+
+**Sınaq sərhədi.** DOM və Node testləri keçirilib. Real ekran oxunaqlılığı, fiziki klaviatura, Windows və RTX 3050 Ti performansı ölçülməyib.
+
+## Əvvəlki qəbul · 04:04 Bakı
+
+**Yeni faktiki dəyişiklik — m0-game fed348870acbafa5ed3852b8084ded6419260255.** Bu commit game-horse-sweep.test.js-ə sıx həndəsə sınağı əlavə edir və GAME.md-də təkrar qaydasını sənədləşdirir. Təmiz m0-game nüsxəsində node check.js --release 229/229, node check.js 229/229 və node --test game-horse-sweep.test.js --dense 7/7 keçdi.
+
+| Prioritet | Reproduksiya və nəticə | Qəbul şərti |
+|---|---|---|
+| P3 · QA-144 · GAME · bağlandı | Ayaq və atlı hərəkət, sağ və sol güzgü, 7 istiqamət, 9 təmas bucağı, 7 təmas vaxtı və 20/5/1 ms addımlar sıx sınaqda yoxlandı. Yeni yol düzəlişini müvəqqəti söndürən mənfi nəzarət 2 test uğursuzluğu verdi. | Sıx həndəsə sınağı 7/7 keçməli, addım ölçüsü nəticəni dəyişməməli və yol atın içindən keçməməlidir. Şərt bu SHA-da ödənir. |
+
+**Sınaq sərhədi.** Bu, müstəqil Battle.js həndəsə sınağıdır. Real 3D renderer, Windows klaviaturası və RTX 3050 Ti performansı ölçülməyib.
+
+## Əvvəlki qəbul · 04:03 Bakı
+
+**Yeni faktiki dəyişiklik — m0-ai 9fba0cb1426a44a48e804eabb90c1b525f932408.** Bu commit AI.md-də QA-139 ölçmə intervalını düzəldir və QA-140 üzrə qolun öz nəticəsini yerli inteqrasiya nəticəsindən ayırır. Təmiz m0-ai nüsxəsində node check.js --release 175/175, node check.js 175/175 və node --test ai-history.test.js 2/2 keçdi.
+
+| Prioritet | Reproduksiya və nəticə | Qəbul şərti |
+|---|---|---|
+| P3 · QA-140 · AI · bağlandı | Əvvəlki qeyddə 354/354 və 16/21 nəticələri m0-ai qolunda təkrar edilə bilmirdi. Yeni §13 m0-ai üçün 175/175 nəticəsini ayrıca göstərir, yerli inteqrasiya nəticəsini ayrıca izah edir və hədəf sınağı faylları yoxdursa testin çıxış kodu 1 verməsi üçün fayl varlığı və sıfır-test qoruması əlavə edir. Təmiz branch-də mövcud check.js nəticəsi 175/175, tarix mənfi nəzarəti 2/2-dir. | Branch və inteqrasiya nəticələri ayrı göstərilməli, hər nəticə öz SHA-sı ilə təkrar edilə bilməli, çatışmayan test faylları uğurlu sıfır-test nəticəsi verməməlidir. Şərt bu SHA-da sənədləşmə baxımından ödənir. |
+
+**Sınaq sərhədi.** Bu commit əsasən sənədləşmədir. Tarix redaktorunun təsdiqi, tam 3D, real Windows və RTX 3050 Ti performansı açıq qalır.
+
+## Əvvəlki qəbul · 04:02 Bakı
+
+**Yeni faktiki dəyişiklik — m0-game 797765cec5b85f7aa82b3eb47e834001931c42bd.** Commit maili hərəkətdə atın sərhədini və xətt üzrə ilk toxunma nöqtəsini hesablayır. Təmiz m0-game nüsxəsində node check.js --release və node check.js ayrı-ayrılıqda 228/228 keçdi. Yeni game-horse-sweep.test.js 6/6 keçdi, 0 buraxılan.
+
+| Prioritet | Reproduksiya və nəticə | Qəbul şərti |
+|---|---|---|
+| P1 · QA-142 · GAME · bağlandı | Sağ və sol güzgü ssenarilərində 20, 5 və 1 ms addımlar yoxlandı. Maili yol meydan sərhədinə atdan əvvəl çatdıqda, atla təmasdan yayınanda və ayrı qatdakı atda nəticələr sabit qaldı. Yeni yol alqoritmini müvəqqəti söndürən mənfi nəzarət game-horse-sweep.test.js-də 1 uğursuzluq verdi. | 6 həndəsə ssenarisi hər iki istiqamətdə və üç zaman addımında keçməli, atın daxilindən keçid olmamalı, sərhəd qərarı addım ölçüsündən asılı qalmamalıdır. Şərt bu SHA-da ödənir. |
+
+**Sınaq sərhədi.** Həndəsə və Node Canvas sınaqları keçirilib. Real Windows, RTX 3050 Ti, fiziki klaviatura və tam 3D səhnə ölçülməyib.
+
+## Əvvəlki qəbul · 04:00 Bakı
+
+**Yeni faktiki dəyişiklik — m0-game d9ff5a77ce9f93a424df4b687f342b795b2a59f6.** Commit fasilə menyusunda basılı Space, Enter və NumpadEnter düymələrinin təkrar siqnalının yeni döyüş açmasını dayandırır. Təmiz m0-game nüsxəsində əvvəl node check.js --release, sonra node check.js işlətdim. Hər iki dəst 222/222 keçdi, 0 uğursuz, 0 buraxılan. node --test ui-tests.js 44/44 keçdi.
+
+| Prioritet | Reproduksiya və nəticə | Qəbul şərti |
+|---|---|---|
+| P1 · QA-141 · GAME · bağlandı | Fasilə vəziyyətində Space, Enter və NumpadEnter basılı saxlanılır, sonra buraxılır. Düzəlişli kodda vaxt, döyüş ID-si, fasilə və ox sursatı dəyişmədi. Yeni ayrıca basış yalnız bir dəfə yeni döyüş açdı. Düzəliş sətrini müvəqqəti if(false) ilə söndürən mənfi nəzarətdə ui-tests.js 1 test uğursuz oldu. | Üç düymənin təkrar siqnalı fasilədə yeni döyüş açmamalı, real yeni basış bir dəfə sıfırlamalı, check.js və ui-tests.js tam keçməlidir. Şərt bu SHA-da ödənir. |
+
+**Sınaq sərhədi.** Chromium davranışı DOM simulyasiyası ilə yoxlanıb. Fiziki klaviatura, fərqli brauzerlər və real Windows build-i ayrıca açıq qalır.
+
+## Əvvəlki qəbul · 03:58 Bakı
+
+**Yeni faktiki dəyişiklik — m0-ai 1320b7e2eaf111c08ce00d8b22a790f4651fc422.** Bu commit AI.md, ai-history.test.js, history/serur.az.json və history/serur-sources.md fayllarını dəyişir. Təmiz nüsxə üzərində əvvəl node check.js --release, sonra node check.js işlətdim. Hər iki dəst 175/175 keçdi, 0 uğursuz, 0 buraxılan. node --test ai-history.test.js qa-history.test.js nəticəsi 2/2-dir. Tarix testinin daxilindəki mənfi nəzarət sınağı iki Təbriz sikkəsinin faktını eyniləşdirmə cəhdini assert.throws ilə rədd etdi və keçdi. Bu, məzmunların qarışdırılmasına qarşı qorumanın işlədiyini göstərir. Yeni kartlar mənbə id-lərini ayırır və 907/928 hicri tarixlərini bir-birinin əvəzi kimi qəbul etmir. İki sikkənin döyüş gününü sübut etmədiyi məhdudiyyəti də açıq saxlanılıb.
+
+| Prioritet | Tapıntı və reproduksiya | Nəticə | Qəbul şərti |
+|---|---|---|---|
+| P3 · QA-140 · AI | AI.md §12-də node check.js və node check.js --release üçün 354/354, ayrıca hədəf sınağı üçün 16/21 yazılıb. Təmiz m0-ai@1320b7e2 nüsxəsində node check.js və --release 175/175 verdi. Hesabatda sadalanan qa-bow-infantry.test.js, qa-bow-path.test.js, qa-mount-path.test.js, qa-horse-path.test.js, game-cross-plan.test.js və game-archer-melee.test.js faylları bu branch-də yoxdur. node --test qa-*.test.js real QA faylı tapmadı və 0 test göstərdi. | Nəticələr bu branch üçün müstəqil təkrar edilə bilmir. Bu, kod qüsuru sübut etmir, amma audit izi və təhvil hesabatı etibarsızlaşır. | Ya sadalanan test faylları eyni commitdə saxlanılsın, ya da AI.md yalnız bu branch-də həqiqətən işləyən əmrlərin və 175/175 nəticəsinin SHA ilə yenilənsin. Hədəf sınağı fayl tapılmadıqda sıfır testlə uğurlu çıxmamalıdır. |
+
+**Sınaq sərhədi.** Bu təkrar Node və mənbə Canvas yığımındadır. Real Windows, RTX 3050 Ti, 3D görüntü, tarixi mənbə PDF-lərinin tam vizual yoxlanması və istifadəçi oynanışı bu icraya daxil deyil.
+
+## Əvvəlki qəbul · 03:54 Bakı
+
+**QA təhvili — Bitdi. Oyun qəbulu — Asılılıq var.** Son birgə mənbə yığımında 411 sınağın 409-u keçdi. İki uğursuzluq hərəkət sisteminə aiddir. Yeni birləşmədə əvvəlki P0 QA-136 təkrarlanmadı. Dərc olunmuş HTML bu yerli yığımı hələ əhatə etmir.
+
+| Mənbə | Yoxlanmış başlıq |
+|---|---|
+| m0-night | `c2de54af254b814f2236045bf058bf79625bd89b` |
+| m0-game | `b20f40f8097cd864315df9734d817f9f227a0058` |
+| m0-world | `1273b95577001eb07a50261e7d2e62e0321d40ea` |
+| m0-ai | `99e28bcabf88cb92e385d979efe4b98c5ec10ff4` · yalnız AI.md yenilənib. İcra mənbəyi `d891fe2475ccb3e4a0261fe51e410da81649590e` |
+| m0-qa | `a5f7d5f13a4e351c4e49b44e6919a0831e679a61` · bu qeyddən əvvəlki sınaq dəsti |
+
+### Açıq qalan məsələlər
+
+| Prioritet | Təkrar və sübut | Qəbul şərti |
+|---|---|---|
+| P1 · QA-133 · GD | Klassik, piyada 4,24 s, süvari 5,90 s, oxçu 22,56 s irəli. B04 40–50 s-də 500 addımın hamısında sahibsiz atın yanındadır. Rəqib ən azı 23,62 m aralıdır. Yerdəyişmə 0 m. | Döyüşü dayandırmadan maneədən yan keçsin. [Sınaqda](qa-mount-path.test.js) əvvəlcə hərəkət təsdiqlənsin, 500 addımlıq ilişmə aradan qalxsın. |
+| P2 · QA-134 · GD + AI | Dar döngə, ehtiyat. Piyada 3,20, süvari 4,38, oxçu 27,24 s irəli. 34,20–37,20 s-də B06 17,70 m yol, cəmi 0,1764 m yayılma, 135 kəskin dönüş. 150 addımın 134-də at yaxınlıqdadır. | Maneə qarşısında yayınma istiqamətini saxla. Həm əsas, həm 60 ms erkən nəzarət variantı keçsin. Bütün hərəkəti dayandırmaq qəbul edilmir. |
+| P3 · QA-139 · AI + QA | AI.md §11, sətir 167-də örtüşmə üzrə altı ardıcıl addım qeyd olunub. [Sürücü](qa-campaign.test.js) 52, 54, 61-ci sətirlərdə yalnız hər beşinci 20 ms addımı götürür. | Həddi altı ardıcıl 100 ms aralı müşahidə kimi yaz. Birinci və altıncı ölçü arasında 500 ms var. Aradakı bütün addımlarda fasiləsiz örtüşmə nəticəsi çıxarılmamalıdır. |
+
+### Düzəlişlərin müstəqil təkrarı
+
+- **P0 QA-136 bağlandı.** `node --test qa-horse-path.test.js game-horse-contact.test.js` əmrində yalnız battle.js-i 439d63650-yə qaytaranda 7/12, b20f40f80 ilə 12/12. 359,98 s-dən sonra B06 üçün X=3,85 m olduqda meydan xətti maneədən 1 sm əvvəl keçilir. 20/5/1 ms, iki ayrı at itkisi və ikinci ox daxil olmaqla [qalan yol](qa-horse-path.test.js) sınaqları keçir.
+- **P1 QA-137 və P2 QA-138 cari birləşmədə keçir.** GD 439d63650 sabit saxlanıldı. `node --test ai-reserve.test.js game-cross-plan.test.js game-archer-melee.test.js` əmrində əvvəlki AI fd70f0562 ilə 11/14, yeni d891fe247 ilə 14/14. Tab 0,5 və 1 s, piyada 2 s, oxçu 11 s. Süvari 6,50/6,60/6,70-də yol və ehtiyat üzrə A/B, 7,50/7,60/7,70-də B/A verir. `node game-cross-plan.test.js --batch` də keçdi. QA-138 üçün GD sınağı yenə konkret gedişdə iki oxçunun yaşamasına bağlıdır. Müstəqil sabit həndəsə sınaqlarını saxla.
+- **Yığım.** Təmiz yerli birləşmədə əvvəl `node check.js --release` köhnə c2de54af2 HTML-i ilə gözlənildiyi kimi uyğunsuzluğu tutdu. Ayrı mənbə nüsxəsində `node check.js` 346/346. Yenidən yığılan 150 574 baytlıq HTML iki nüsxədə eynidir. SHA-256 `1377acf104f0b703ffcf7b1ab2b1a0f9df7a74b82c84c5dcfb8aeb087b736199`. Tam dəstlə `--release` 409/411, çıxış 1. Ayrı `node --test qa-*.test.js` 127/129. Hər üç dəstdə 0 buraxılan. Saylar üst-üstə düşür, toplanmır.
+- **P3 QA-139 üçün təkrar.** AI.md-dəki sınağı GD `439d63650` və AI `d891fe247` ilə `node qa-campaign.test.js --stress 425984 4096` əmri ilə təkrarladım. Çıxış 0. A 38, B 4 042, heç-heçə 16. 9 338 732 addım, 53 086 əmr, 48 412 keçid, 45 678 serial, 7 918 at itkisi, 4 096 yenidən başlatma. Örtüşmə sayğacı 0-dır. Rəqəmlər hesabatla üst-üstə düşür. Bu seçim paylarından oyun balansı barədə nəticə çıxarılmır.
+- **Ölçmə sərhədi.** Bu təhvil Node və Canvas yoxlamalarına əsaslanır. Canlı Windows, RTX 3050 Ti, 3D performansı və insan müşahidəsi açıqdır.
+
+## Əvvəlki qəbul · 03:49 Bakı
+
+**İnteqrasiya üçün hökm — saxla.** Son birgə işçi yığımında 408 sınağın 402-si keçdi, 6-sı uğursuz oldu, 0 buraxıldı. Altı uğursuz yoxlama dörd ayrı məsələyə aiddir. Aşağıdakı cədvəl cari prioritetdir. Arxiv bölmələrindəki rəqəmlər həmin vaxt sınanmış SHA-lara aiddir.
+
+| Prioritet | Məsələ | Qərar və təkrar şərti |
+|---|---|---|
+| P0 | QA-136 · GD · 3 uğursuz | Meydan xətti maneədən 1 sm əvvəl keçilir. Tək at, iki at və ikinci oxda 20/5/1 ms nəticələri eyni olmalıdır. [Sınaq](qa-horse-path.test.js) |
+| P1 | QA-133 · GD + AI · 1 uğursuz | B04 atın arxasından çıxa bilmir. 500 addımlıq nəzarəti, atlı və atsız nümunəni birgə yoxla. [Sınaq](qa-mount-path.test.js) |
+| P1 | QA-137 · GD + AI + PM · 1 uğursuz | Yeni AI ilə əvvəldən gözlənən iki çarpaz taktika eyni nəticəni vermir. Altı vaxt cütünü birlikdə qəbul et. |
+| P2 | QA-138 · GD · 1 uğursuz | Sursatsız oxçu düzəlişi müstəqil 7/7 keçdi, GD sınağının ilkin vəziyyəti başqa AI ilə yaranmır. |
+
+### QA-138 · P2 · Dəyişən taktika sınağın ilkin şərtini pozur
+
+**GD · f516b84a1, 439d63650 + AI fd70f0562 · game-archer-melee.test.js 64–76.** 81924 gedişində 30 s-də A05-in canı 0, B05-in 78, oxları 1 və 3-dür. Meydan B-dədir. 43,8142006015-də B qazanır. 71-ci sətir məcburi olaraq iki sağ, sursatsız oxçu və mübahisəli meydan axtarır. Bu səbəbdən faktiki davranışa çatmadan sınaq dayanır. Bu məhdudiyyət QA-nın əvvəlki sınağında da var idi.
+
+Canlı gedişdə durğunluğu yalnız uyğun vəziyyət yarananda ölç. Eyni vəziyyəti sabit həndəsə ilə də ayrıca məcburi yarat. [İki oxçu](qa-bow-path.test.js) və [oxçu ilə piyada](qa-bow-infantry.test.js) əvvəl 3/7, yeni GD ilə 7/7 verdi. Əvvəl vaxt bitən 19 nümunə yeni GD və üç AI variantının hər birində 0/19-a endi. Geriləməni tutmaq üçün hərəkəti tam söndürən dəyişiklik ayrıca rədd edilməlidir.
+
+### Son ölçmələr
+
+| Yığım | Faktiki nəticə |
+|---|---|
+| Dərc olunan m0-night c2de54af2 | Təmiz 290/290. Yeni QA faylları daxil edilən ayrıca nüsxə 322/355. Yeni AI imkanlarına bağlı yoxlamalar da var. 33-ü ayrı oyun xətası kimi sayma. |
+| c2de54af2 üzərində GD f516b84a1, AI fd70f0562, WG 1273b9557 və bütün QA | 389/404. |
+| Eyni yığımda GD 439d63650 | **402/408**. 4 GD sınağı əlavə olunub. QA-135 üçün 9 uğursuzluq aradan qalxıb. Gec düymə, buraxılış, siçan, əmrlər, fasilə və davam sınaqları keçir. |
+| Yerli HTML | 149 220 bayt, SHA-256 `72b2bf86169cbee9b2b27e86856a7d994895354bedfddefceaf9d3771d573249`. GitHub-a bu HTML göndərilməyib. |
+
+[Qarışıq gediş sürücüsü](qa-campaign.test.js) standart yoxlamada 4 ssenarini işlədir. `node qa-campaign.test.js --stress 410000 4096` ilə 334b80995 + 6790d75ea mənbələrində nəticə iki dəfə eyni oldu. Bu təkrar 8192 unikal sınaq demək deyil. 9 537 364 addımda 4096 döyüş uğurla sıfırlandı. Beş süni qüsurun hər biri dörd qısa ssenarinin hamısını uğursuz etdi. Bunlar köhnə əmrin qəbulu, döyüş ID-sinin dəyişməməsi, ox azalmasının itməsi, at yaranmaması və ikiqat nəticədir.
+
+**Digər statuslar.** QA-123, 124, 126, 127, 128, 129, 130, 131, 132, 135 üçün uyğun təkrarlar və ya hesabat düzəlişi işçi qollarda təsdiqləndi. QA-134 son düzülüşdə təkrarlanmır, səbəb ayrıca yoxlanmalıdır. Bu nəticələr canlı Windows, RTX 3050 Ti, iştirakçı və 3D qəbulu əvəzi deyil.
+
+## İlk ölçmə bazası
 
 | Qol | Sınanmış SHA | Yoxlama |
 |---|---|---|
@@ -10,7 +150,117 @@
 
 İki nüsxədə oyun mənbələri və HTML eynidir. Yoxlama əmri, README və DAVAM fərqlidir. Node v24.24.0. Paket SHA-256 `e6e7a1377c5262559803e807e53c6dc83e10afd4895128e407c04959836f2a8e`. Hər iki nüsxədə aşağıdakı davranışlar təkrarlanıb. UI yoxlamaları HTML-dəki real skriptlər və sadələşdirilmiş DOM ilə aparılıb. Canlı brauzer, Victus, 3D və beş iştirakçı üzrə nəticə yoxdur.
 
-## Cari qəbul · 03:33 Bakı
+## Əvvəlki qəbul · 03:46 Bakı
+
+### QA-137 · P1 · Son iki işçi qol birləşəndə süvarinin vaxt sınağı pozulur
+
+**GD 61a11c861 + AI 6790d75ea · game-cross-plan.test.js, son iki gözlənti.** Döyüş kodu 334b80995 ilə eynidir. Dar döngədə 0,5 və 1 s Tab, 2 s piyada, 11 s oxçu irəli. Süvari vaxtından başqa giriş dəyişmir. Hər xanada əvvəl road, sonra reserve qalibidir.
+
+| Süvari vaxtı | AI eed1a4ebd | AI 6790d75ea |
+|---|---|---|
+| 6,50 | A / B | B / B |
+| 6,60 | A / B | B / A |
+| 6,70 | A / B | B / A |
+| 7,50 | B / A | A / A |
+| 7,60 | B / A | A / A |
+| 7,70 | B / A | A / A |
+
+Cədvəli ilk uğursuzluqda dayanmayan sürücü ilə ayrıca çıxardım. Yeni əmr və itki sırası sınaqları 3/3 keçir. QA-122-dəki əsas cədvəl də işləyir. Uyğunsuzluq bu yeni əlavə cədvəldədir. PM bu əlavə davranışı qəbul şərti edirsə hər iki düzülüşdə əks nəticələri və zaman dayanıqlığını birləşdirilmiş versiyada yenidən sübut etmək lazımdır. Əks halda cədvəli balans ölçüsü kimi ayrıca saxlayıb əsas taktikanın sınağını məcburi et. Sadəcə gözlənən qalibin adını dəyişmək problemi örtər.
+
+### Müstəqil təkrarlar
+
+- **QA-135 və QA-136** üçün [gec əmrlər](qa-late-actions.test.js) və [maneəyə qədərki yol](qa-horse-path.test.js) sınaqları 334b80995 ilə hər iki AI versiyasında 2/9 keçdi. Təmasdan əvvəlki yol tək at, ikinci at və ikinci ox hallarında kəsilir. Fasiləsiz gec giriş düymələri, siçan və Space üçün də təkrarlanır.
+- **QA-132** üçün [yenilənmiş sınaq](qa-bow-path.test.js) həm 81924, həm 98404 tam döyüşünü və iki sabit həndəsəni yoxlayır. Hər iki AI ilə 3/6. Hər iki sabit ssenari və bir real gediş uğursuzdur. Botu tam dayandıran dəyişiklik 0/6, insanın hərəkətini söndürən 1/6, təcrid olunmuş 7 m yaxınlaşma nümunəsi 6/6. Sonuncu yalnız diaqnostikadır.
+- **QA-127** üzrə 6790d75ea artıq düzülüşləri ayrıca ölçür. 18 432 müqayisəli simulyasiyada altı sətrin hamısı ilkin döyüş versiyasında təkrarlandı. 334b80995 ilə 104469 ehtiyat gedişi dəyişir. Hərəkətli dəstdə B 1135→1203, əvvəlki mənbədə 1136→1204 idi. Bu fərq hesablamadan deyil, döyüş versiyasından gəlir.
+- **Geniş sınaq** üçün yerli sürücü 334b80995 + 6790d75ea ilə 410000–414095 aralığında 4096 ayrı giriş ardıcıllığı işlətdi. 9 537 364 addım, 54 446 qəbul edilmiş əmr, 49 485 keçid, 45 567 atış, 4096 təkrar. Saat, sursat, varis, meydan, keçmiş döyüş ID-si, tək hökm və sıfırlama pozuntusu 0. A 26, B 4046, heç-heçə 24. A tərəfinin hərəkəti təsadüfidir. Bu nisbət insan çətinliyi ölçüsü kimi işlədilməməlidir.
+- **Tam yerli yığım** c2de54af2 üzərində GD 61a11c861, AI 6790d75ea, WG 1273b9557, həmin anda bütün QA faylları ilə 373/390, 17 uğursuz, 0 buraxılan. QA-137 üçün bir, QA-132 üçün üç, QA-133 üçün bir, QA-135 üçün doqquz, QA-136 üçün üç sınaq uğursuzdur. QA-134 bu taktika ilə təkrarlanmadı. Həndəsə dəyişdiyindən səbəbin aradan qalxması ayrıca yoxlanmalıdır.
+
+## Əvvəlki qəbul · 03:44 Bakı
+
+### QA-136 · P0 · Atın qarşısında qanuni hərəkət hissəsi də kəsilir
+
+**GD · R01a, R05 · 334b80995, battle.js 638–649.** QA-128 ilkin nümunəsi artıq keçir. Burada maneəyə çatmadan əvvəl döyüşçü meydan xəttini keçə bilir. 330-da A05=(5,089 m / 9 m), B06=(3,85 m / 9 m), 48 can, B02=(0,9). Botlar bağlı, A05 seçilir. 358,94-də qərbə yayı 1 s gər, 20 ms-də burax, 359,96-dan qərbə get. 359,98-də X=5,02. 359,9808571429-da sahibsiz at yaranır. A05 hələ maneədən 1,167 m aralıdır.
+
+Atın şərq sərhədi 3,85+1,14=4,99-dur. X=5 xətti bundan əvvəl, 359,9857971014-də keçilir. Deməli meydan mübahisəlidir və nəticə vaxt üzrə heç-heçə olmalıdır. 20 ms-də A05 X=5,01704, 5 ms-də X=5,00275 qalır, B nəzarətlə qalib olur. 1 ms-də X=4,9924 və düzgün heç-heçədir. Qalan yolun son nöqtəsi qadağan edildiyindən bütün hissə silinir. Hərəkəti ilk təmasa qədər saxla, yalnız sonrakı maneəli hissəni kəs. Üç addımda da X=3,85 və 3,79 ssenariləri heç-heçə, X=3,87 ssenarisi B olmalıdır.
+
+**Qarışıq sınaq, dərc edilməyən yerli yığım.** c2de54af2 üzərində GD 334b80995, AI 6790d75ea və WG 1273b9557 ilə əsas 326/326. QA-132-nin 81924 gedişində indi iki sursatsız oxçu qalmır. Bu səbəbdən iki sınaq ilkin şərti itirib. Onları qüsur sayı kimi təqdim etmirəm. Yeni 98404 gedişində 0,66 s piyada, 7,66 s oxçu və 8,82 s süvari əmrləri eyni 330 s durğunluğu yenidən yaradır. QA-135 üçün əlavə təbii giriş Dar döngədə 38,20-də son kadr, 100 ms boşluq, E, Tab, Q, 20 ms-dir. 38,2898550725-də artıq B qalib olmalıdır. Kadr gecikəndə 38,20-yə 2 əmr və 1 keçid yazılır. Vaxtında gələn kadrla qəbul edilən əmr və keçid 0-dır.
+
+## Əvvəlki qəbul · 03:41 Bakı
+
+### QA-135 · P0 · Kadr gecikəndə sonradan basılan düymə keçmişi dəyişir
+
+**GD · R01a · c2de54af2 və 334b80995 · app.js keydown, keyup, advanceClock · [7 sınaq](qa-input-time.test.js).** Fasilə yoxdur. Adi klassik döyüşdə ilk 400 ms düyməsiz, sonra D və 20 ms. 400 ms-də kadr çatanda A01 sağa 0,118 m gedir. Kadr olmayanda eyni 20 ms basılma ilə 2,478 m gedir. Hər iki döyüşdə vaxt 0,42 s-dir. Düymənin yeni vəziyyəti əvvəlki 400 ms-ə tətbiq edilir.
+
+Eyni fərq qalibi dəyişir. Botlar bağlı, 330-da B02 meydanda (0,9), A05 seçilir və (5,02 m / 9 m) nöqtəsindədir. B 29,98 s nəzarətdədir. Son 20 ms tamamlandıqdan 1 ms sonra A basılır. Bu anda hökm artıq B-nin xeyrinə olmalıdır. Kadr gecikəndə A05 geri tarixlə meydanı kəsir, nəticə heç-heçədir. Əvvəldən A basılı olub 21 ms-də buraxılanda səhv əks istiqamətdədir. 100 ms də təkrarlanır. 19 ms nəzarətində iki giriş eynidir.
+
+Giriş vəziyyətini dəyişməzdən əvvəl həmin ana qədər tamamlanmış addımları köhnə girişlə hesabla, nəticə yaranıbsa sonrakı əmri rədd et. Eyni məntiqi siçan, keçid və əmrlər üçün də yoxla. Sınaq 2/7. Yalnız basmanı düzəldən yerli nüsxə 5/7, yalnız buraxılış 4/7, hər ikisi 7/7. Qəbul üçün bu 7 hal, QA-121 və QA-131 birlikdə keçməlidir. Məhsul kodunda düzəliş hələ təsdiqlənməyib.
+
+**İşçi qollar üzrə təkrar.** d80cdd145-də QA-128 və 129 açıqdan yaşıl nəticəyə keçdi. GD 334b80995, WG 874a097cf, AI eed1a4ebd, c2de54af2 bazası ilə əsas yoxlama 317/317. Əlavə QA 103/111, 0 buraxılan. QA-131 yeni mənbədə keçir, QA-135 ondan müstəqildir. Qalan səkkiz uğursuz sınaq QA-132, 133, 134 və 135-ə aiddir. 317 ilə 111-i toplamaq olmaz, ortaq fayllar var.
+
+## Əvvəlki qəbul · 03:40 Bakı
+
+### QA-133 · P1 · Piyada atın arxasında ilişir və sərkərdə olduqdan sonra da çıxa bilmir
+
+**GD + AI · c2de54af2 və 6e5e87d49 · battle.js canStand, bot · [sınaq](qa-mount-path.test.js).** Klassik, 12 döyüşçü, 20 ms. 4,24 s piyada, 5,90 s süvari, 22,56 s oxçu irəli. B04 14,4-dən 360-a qədər yerindədir. 32,32-də sərkərdə olur. 36,16-dan yalnız A01 və B04 sağdır, meydan boşdur. 40–50 s müddətində yerini 0 m dəyişir, ən yaxın rəqib 23,62 m aralıdır. B06-nın boş atına məsafə təqribən 1,027 m, tələb olunan 1,14 m. Yalnız həmin atı diaqnostik nüsxədə çıxarmaqla B04 0,12 saniyədə 0,4 m-dən çox irəliləyir. A06-nın atını götürəndə qüsur qalır. 60 ms erkən əmrlər də qüsuru təkrarlayır. Maneədən uzaqlaşdıran yan addım və yolun təkrar hesabı lazımdır. Qəbul üçün öncə botun hərəkət etdiyini təsdiqlə, sonra təhlükə və döyüş olmayan 500 addım boyunca ilişmə qalmasın. Atı silmək düzəliş deyil.
+
+### QA-134 · P2 · Süvari üç saniyədə 135 dəfə istiqamət dəyişir
+
+**GD + AI · eyni versiyalar və sınaq.** Dar döngə, ehtiyat. 3,20-də piyada, 4,38-də süvari, 27,24-də oxçu irəli. 34,20–37,20 s ərzində B06 17,70 m qət edir, başlanğıcdan ən çox 0,176 m uzaqlaşır. 150 addımın 135-də istiqamət 90°-dən çox dəyişir. Ən yaxın rəqib 17,04 m aralıdır. 60 ms erkən əmrlər titrəməni aradan qaldırır. Yayınma tərəfini bir neçə addım saxla və irəliləyiş olmayanda yenidən yol qur. Eyni 150 addımda 15 m-dən çox yol, 0,4 m-dən az uzaqlaşma və 75-dən çox dönüş birgə təkrarlanmamalıdır.
+
+**Sınaq düzəlişi.** Bot əvvəldən dayandırılanda ilkin sınaq gözlənilən səhnəyə çatmadan keçirdi. İndi ilkin mövqedən azı 1 m uzaqlaşma da yoxlanır. Hər üç hal tam dayanma nümunəsini tutur. Ayrı D3 küncündə 103 məsafə × 3 düzülüşdə irəli əmri ilə 309/309 maneəni keçdi. Gözlə əmri ilə 309/309 yerində qaldı. Ümumi divar qüsuru demək üçün əsas yoxdur.
+
+**Son işçi sınaq.** c2de54af2 üstündə ddabecc9e, 874a097cf, eed1a4ebd birlikdə əsas 309/309, ayrıca 104 QA sınağında 92 keçdi, 12 uğursuz, 0 buraxılan. İki dəstdə ortaq sınaqlar var. QA-123, 124, 126 və 130 üçün düzəlişlər bu birləşmədə təsdiqləndi. QA-131 [əlavə canlı ssenaridə](qa-prepause.test.js) də təkrarlanır. Fasilədən əvvəlki kadr gəlməyən 16 ms və fasilədən sonrakı 4 ms bir addım olmalıdır, faktiki 0-dır.
+
+## Əvvəlki qəbul · 03:37 Bakı
+
+**Qəbul hələ açıqdır.** `c2de54af254b814f2236045bf058bf79625bd89b` təmiz paketində 290/290. HTML 137 361 bayt, SHA-256 `a4387cfd604a1fc764b54e9e072c4fbedbabd156ceed2323e0071f8ecc422750`. Geniş yoxlama 306/313, ayrıca iki yeni fayl 4/8. Heç bir buraxılma yoxdur. Fərqli nəticə verən ciddi risklər aşağıdadır.
+
+| Prioritet | Qüsurlar və qərar |
+|---|---|
+| P0 | QA-128 sahibsiz at və QA-131 fasilədən əvvəlki vaxt qalibi dəyişir. |
+| P1 | QA-129 toxunan ox. QA-123 inteqrasiyada açıq idi, GD 23e2a7eea ilə 7/7 keçir. |
+| P2 | QA-126 şahid surəti, QA-127 ölçmə əhatəsi, QA-132 sursatsız oxçular. QA-124 ddabecc9e ilə düzəlib, inteqrasiya gözlənir. |
+| P3 | QA-130 qərarın vaxt dəqiqliyi. QA-120 mənbə qeydi AI 124f4d27c-də düzəlib. |
+| Təsdiq | Əvvəlki düzəlişlərə əlavə olaraq QA-109, 112, 118 bu paketdə keçir. QA-121 fasilədə keçən vaxt üçündür, QA-131 isə fasiləyə qədərki fəal vaxtı ölçür. |
+
+### QA-131 · P0 · Son kadrdan fasiləyə qədərki aktiv vaxt silinir
+
+**GD + PM · 6e5e87d49, c2de54af2 · app.js 100–106, 124, 237, 261, 283–284, 346–365 · [sınaq](qa-pause-boundary.test.js).** Klassik, botlar bağlı. 330-da B02=(0,9), A05=(5,02 m / 9 m), A05 seçilir. Meydan yenilənir, 29,98 s keçir. İlk 15 ms kadrdan sonra 6 ms fəal vaxt, gizlət, 500 ms gözlə, Davam, sola 20 ms. 6 ms-in sonunda kadr çatdırılsa 360-da B qalibdir. Çatdırılmasa həmin vaxt itir, A05 X=4,951 nöqtəsinə keçir, heç-heçə yaranır. Eyni fərq 5 ms-də var. 4 ms-də hər iki halda heç-heçə düzgündür. Gizlətmə, Esc, fokus itkisi və ekran düyməsi sınaqdan keçib.
+
+Fasilə girişinə qədərki vaxtı əvvəlki əmrlə hesabla. Hökm yaranıbsa onu fasilə paneli ilə əvəz etmə. 10 × (16 ms kadr + 5 ms aktiv kadrarası vaxt) indi 0,16 s verir, 0,20 s və 0,01 s qalıq olmalıdır. 3/6 keçir. İzolyasiya edilmiş nümunədə 6/6. Qalıq silmə, təkrarda qalıq daşıma, fasiləni sayma və hökmü gizlətmə süni qüsurları tutulub. QA-121 və QA-131 eyni versiyada birlikdə keçməlidir.
+
+### QA-132 · P2 · İrəli əmri alan sursatsız oxçu 330 saniyə tərpənmir
+
+**GD + AI · c2de54af2 · battle.js bot · [sınaq](qa-bow-path.test.js).** Açıq yol, adaptiv rəqib, normal 12 nəfər, heç bir mövqe dəyişmir. 1,34-də piyada, 6,14-də oxçu, 9,52-də süvari irəli. 30-cu saniyədən 360-a qədər iki oxçu 6,6432 m aralı, hərəsində 22 can və 0 ox, bir-birini görürlər, xətt açıqdır. A05 irəli əmrinə baxmayaraq heç tərpənmir. Təkrar irəli, yalnız Tab və diaqnostika üçün atları çıxarma dəyişiklik vermir. Tab, 0,24 s W və Tab ilə A 31,92-də qalib gəlir. Vaxt hökmü düzgün işləyir, taktiki durğunluq oyunu ləngidir. Sursatsız, irəli əmrli oxçuya mübahisəli meydanda görünən hədəfə yaxınlaşma ver. Təklif olunan qəbul 10 s-də ən azı 0,5 m yaxınlaşma, zərər, mübahisənin və ya döyüşün bitməsidir. Yeni balans meyarıdır.
+
+**İşçi qollar.** c2de54af2 ilə GD 23e2a7eea 297/297. Üstəlik WG d55ed8cc1 və AI 124f4d27c ilə yerli yığım 303/303. Yeni tarix dəftəri 1500 və 1538-i ayırır, A26-nı avadanlığa məhdudlaşdırır. GD ddabecc9e ayrıca 299/299. 32-ci addımda döngə, 33-də kənardakı süvari barədə əlavə məlumat var. Həmin məlumat Tab-dan sonra qalır.
+
+## Əvvəlki qəbul · 03:34 Bakı
+
+**m0-night 6e5e87d49f9f3603e0fc1586396f9bd34a56a4eb** · Təmiz buraxılış 267/267. Əlavə QA sınaqları, yerli monoton saat və aktiv sağ düymə ləğvi ilə 293/304, 11 uğursuz, buraxılan 0. HTML 133 403 bayt, SHA-256 `61e3f4b17fd07bb4bd57a1a8bb1cf36222fb60cdbedeb8221277597ce45b65ec`. Yeni at ssenarisi ayrıca təkrarlandı, bu saya daxil deyil. QA-121 indi 6/6, QA-125 8/8, QA-122 ikinci taktika ilə keçir. Bu halları inteqrasiyada bağlayıram. QA-123, 126, 109, 112, 118 hələ təkrarlanır.
+
+### QA-128 · P0 · Son anda yaranmış at maneəsi qalibi dəyişir
+
+**GD · R01a, R05 · b770fd774 və 6e5e87d49 · battle.js 342–361, 517–584.** Botlar bağlıdır. 330-da B02=(0,9), B06=(3,98 m / 9 m) 48 can, A05=(5,06 m / 9 m). A05-i seç, meydanı yenilə, 28,96 s keç. Qərbə bir saniyə gər, 20 ms-də burax, 359,98-dən son 20 ms sola hərəkət et. Gerçək atış 359,9951785714-də B06-nı sıradan çıxarır. A05 hələ meydandan kənarda, boş at maneəsinə icazə veriləndən yaxındır.
+
+| Son addım | A05 son X | Faktiki hökm |
+|---|---|---|
+| 1 × 20 ms | 4,991 | 359,9973913043-də meydan mübahisəli olur, 360-da heç-heçə |
+| 20 × 1 ms | 5,0048 | Meydana girmir, 360-da B nəzarətlə qalib |
+
+Əvvəlcədən hesablanan yol at yarananda yenilənmir. Maneənin içindən uzaqlaşmağa icazə verən canStand qaydasına görə daha da yaxınlaşmaq olmaz. Yeni maneə yaranan anda qalan yolu və meydan keçidlərini yenidən hesabla. Qəbul üçün hər iki ölçüdə B qalib gəlməli, B06 112 canla sağ qalanda və ya X=3,88-də sonradan itiriləndə hər ikisi heç-heçə qalmalıdır.
+
+### QA-129 · P1 · Ox bədənə tam toxunanda nəticə addımdan asılıdır
+
+**GD · R06 · 6e5e87d49, battle.js 181–188 · [sınaq](qa-tangent.test.js).** Son iki döyüşçü, B05=(10,0) şərqə 359,7-də 28 m/s-lə atır. A02=(11,5 m / 0,435 m) 30 can, şaquli fərq radiusların cəmidir. 20 ms heç-heçə, 1 ms B qalib. X=13 olduqda tərsinədir. Diskriminantın sıfıra çox yaxın mənfi qiymətini kiçik miqyaslı dözümlülüklə idarə et. Qəbul üçün iki nöqtədə də iki addım eyni nəticə verməlidir. 1 mm içəridə B, 1 mm çöldə heç-heçə qalmalıdır. Bu nadir süni sərhədin real tezliyi məlum deyil.
+
+### QA-130 · P3 · Dörd saniyəlik AI həddi erkən işə düşür
+
+**AI · 52f3dc5f7 və 6e5e87d49 · commander.js publicZone, firstWave · [sınaq](qa-stagger.test.js).** İki müşahidə olunan hədəf meydandadır. 3,9994-də müdafiə qalır, 3,9996-da vaxtı 4 kimi qəbul edən AI irəli gedir. Mövqe həddinin əvvəlki 0,4 mm qüsuru düzəlib. Zaman müqayisəsini yuvarlaqlaşdırmadan qabaq et və ya məlumatın ±0,5 ms dəqiqliyini sənədləşdir. Dəqiq hədd siyasətində 4/4 gözlənir, indi 3/4. Hədd siyasətini PM müəyyənləşdirir.
+
+**AI hesabatına dəqiqləşdirmə.** 36 864 müqayisəli simulyasiyanın tərkibi 4 × 7936 + 2 × 1536 + 2 × 1024-dür. Mənbə versiyalarında cədvəllərin hesabları təkrarlandı. 79663723f və iki AI ilə 81920-dən başlayan 1024 gedişdə B 695→691, vaxt hər ikisində 8. QA-127 nəticəsi əhatə dairəsinə aiddir.
+
+## Əvvəlki qəbul · 03:33 Bakı
 
 **İnteqrasiya 79663723f** · 204/204 əsas yoxlama, 237/257 geniş yoxlama, 0 buraxılan. SHA-256 `b23ca4363c4a95b8c77fbf7e6cf9715f7ed24050f3896b9038774b5fa45e4deb`. Bu hesab divar və məlumat mənbəyi üzrə son 8 sınaqdan əvvəldir. QA-115 üçün tək boş sınaqla 68 qaydanın itirilməsi indi çıxış 1 verir. **QA-121 açıq qalır.**
 
@@ -31,7 +281,7 @@
 
 ### QA-126 · P2 · Eyni şahidin zidd xəbərini əlavə surət bərpa edir
 
-**AI · yalnız 52f3dc5f7 · commander.js 171–190 · [sınaq](https://github.com/nhesen/azerbaycan-tarixi-oyunu/blob/391346c2d3ebfc6b0e12e7908cdff2c712eca76a/prototype/m0/qa-ai-origin.test.js).** B02 t=8-də A02-ni x=1 və 14, y=8-də eyni G1 ilə bildirir. T=10-da çatır. Ayrı B04 şahidinin A03 barədə G3 xəbəri var. Tək zidd cüt çıxarılır. İlk məzmunun G5 surəti 10 və ya 11-də göndərildikdə yaddaşa düşür və B02/B04 əmri dəyişir. G1/G2 nəzarəti düzgündür. 3/5 keçir. Ziddiyyəti mənşə üzrə yaddaş müddətində saxla, başqa şahidi silmə. Həm gec, həm də dərhal təkrarda eyni 5/5 alınmalıdır. Süni məlumat girişidir. Canlı oyunda zidd xəbər istehsalı aşkarlanmayıb. Köhnə, mərhələli hücumu olmayan commander.js ilə bu testi qiymətləndirmə.
+**AI · yalnız 52f3dc5f7 · commander.js 171–190 · [sınaq](qa-ai-origin.test.js).** B02 t=8-də A02-ni x=1 və 14, y=8-də eyni G1 ilə bildirir. T=10-da çatır. Ayrı B04 şahidinin A03 barədə G3 xəbəri var. Tək zidd cüt çıxarılır. İlk məzmunun G5 surəti 10 və ya 11-də göndərildikdə yaddaşa düşür və B02/B04 əmri dəyişir. G1/G2 nəzarəti düzgündür. 3/5 keçir. Ziddiyyəti mənşə üzrə yaddaş müddətində saxla, başqa şahidi silmə. Həm gec, həm də dərhal təkrarda eyni 5/5 alınmalıdır. Süni məlumat girişidir. Canlı oyunda zidd xəbər istehsalı aşkarlanmayıb. Köhnə, mərhələli hücumu olmayan commander.js ilə bu testi qiymətləndirmə.
 
 ### QA-127 · P2 · AI qiymətləndirməsi iki xəritəni ayırmır
 
@@ -51,7 +301,7 @@ Oyna rejiminə keçiddə monoton saatın istinad anını təzələ. Təhvil və 
 
 ### QA-123 · P1 · Yeni idarə olunan döyüşçünün ləğvi əvvəlki oxçunun atışını silir
 
-**GD · 23ad30b55 və c37ced818 · app.js pointercancel, battle.js 68–70 · [sınaq](https://github.com/nhesen/azerbaycan-tarixi-oyunu/blob/391346c2d3ebfc6b0e12e7908cdff2c712eca76a/prototype/m0/qa-handoff.test.js).** QA-102 əsas halı, QA-116 və QA-117 bu mənbədə keçir. Dar döngə, 20 ms, Tab, Space 15 × 20 ms, burax, Tab. İndi A01 üçün yeni sağ düymə id=4, eyni kadrda pointercancel və ya lostpointercapture, sonra 40 ms. A05-in qəbul edilmiş atışı 8/0 olur. Shift, adi buraxılış, yad id=5 və 20 ms gecikmiş ləğv 7/1 verir. Ləğvi döyüş, idarəçi və göstərici ilə bağla. Öz atıcısının ləğvi 8/0, yeni idarəçinin ləğvi 7/1 qalmalıdır. 5/7, yalnız müvəqqəti düzəlişlə 7/7.
+**GD · 23ad30b55 və c37ced818 · app.js pointercancel, battle.js 68–70 · [sınaq](qa-handoff.test.js).** QA-102 əsas halı, QA-116 və QA-117 bu mənbədə keçir. Dar döngə, 20 ms, Tab, Space 15 × 20 ms, burax, Tab. İndi A01 üçün yeni sağ düymə id=4, eyni kadrda pointercancel və ya lostpointercapture, sonra 40 ms. A05-in qəbul edilmiş atışı 8/0 olur. Shift, adi buraxılış, yad id=5 və 20 ms gecikmiş ləğv 7/1 verir. Ləğvi döyüş, idarəçi və göstərici ilə bağla. Öz atıcısının ləğvi 8/0, yeni idarəçinin ləğvi 7/1 qalmalıdır. 5/7, yalnız müvəqqəti düzəlişlə 7/7.
 
 ### QA-124 · P2 · Yol müşahidə olunsa da panel yenə müşahidə istəyir
 

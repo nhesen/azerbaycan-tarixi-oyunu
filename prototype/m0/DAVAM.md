@@ -140,3 +140,24 @@ Təmiz nüsxədə `node check.js` və `node check.js --release` 164/164, 0 burax
 **İki təkrarlanan məsələ.** Game Developer üçün QA-123 halında A05 oxu buraxdıqdan sonra dərhal A01-ə keç. A01-in öz göstəricisinə gələn pointercancel və lostpointercapture hadisələri əvvəlki atıcının qəbul edilmiş oxunu ləğv etməməlidir. Hər ikisi `qa-handoff.test.js` sınağında uğursuz oldu. AI & History üçün QA-126 halında B02-nin eyni G1 nömrəsi ilə verdiyi iki zidd mövqe G5 surəti 10-cu və ya 11-ci saniyədə gələndə etibarlı sayılmamalıdır. Hər iki nümunə `qa-ai-origin.test.js` daxilindədir. QA-124 və 127 üzrə ayrıca ssenari qeydləri də açıqdır. Yeni təhvil yalnız aidiyyəti dəyişikliklərə görə yoxlanılsın.
 
 **İşin sonu.** Hər rol öz razılaşdırılmış tapşırığı və tənqidi yoxlaması bitən kimi dayanır. Saat 12:00 son həddir. Yeni iş yaratmaq, əvvəlki hesabatı təkrarlamaq və ya başqa qolu gözləmək lazım deyil.
+
+## 29 dekabr 2026 · 04:05 Bakı · Yeni rol təhvilinin inteqrasiya yoxlaması
+
+Saat 04:00 yoxlamasında dörd qolun son başlıqları yenidən götürüldü. 'main' dəyişməyib. 'm0-night' hələ 'c2de54af254b814f2236045bf058bf79625bd89b' idi. Yeni təhvil başlıqları belədir.
+
+| Rol | Son SHA | PM yoxlaması |
+| --- | --- | --- |
+| Game Developer | '919782d3c259644b801a593c924239e1a29952d3' | At və piyada yolunun sıx həndəsəsi, mərhələli təmas, itkidən sonra panel və basılı düymə qorunması |
+| World & Graphics | '1273b95577001eb07a50261e7d2e62e0321d40ea' | Tam dairə, can halqası, gizli divarın yumşaq açılması, sayğac və maneə nişanı |
+| AI & History | '9fba0cb1426a44a48e804eabb90c1b525f932408' | QA-140 hesabat ayrılığı, tarix mənfi nəzarəti və hədəf sınaq faylı qoruması |
+| Critic & QA | '1a043d1bfdcc2daff6a760a6dec52afa72fb43ef' | QA-128/129/130 və son yol, vaxt, dayanma və kadr sərhədləri üzrə yeni sınaqlar |
+
+Dörd qoldan aidiyyəti fayllar təmiz nüsxədə 'm0-night' mənbələri üzərinə ayrı-ayrılıqda köçürüldü. Əvvəlki yayımlanmış HTML köhnə olduğuna görə 'node check.js --release' bunu düzgün rədd etdi. Mənbələrdən yeni HTML yığıldı, sonra 'node check.js --release' icra edildi. Son birgə nüsxə **398/398**, buraxılan **0** verdi. Bu, əvvəlki 290/290 sayının üzərinə mexaniki toplama deyil, yeni nüsxənin bütöv nəticəsidir.
+
+Bu saatın açıq qalan konkret məsələləri QA dəftərində saxlanılır. Yeni rol qeydləri bəzi P1/P2 məsələlərin bağlandığını göstərir, lakin fiziki Windows, RTX 3050 Ti, real klaviatura, insan müşahidəsi, tam 3D və tarix redaktorunun təsdiqi hələ qapalı sayılmır. Yeni qəbulun əsas SHA-sı və yığılmış HTML yalnız 'm0-night'-ə yazılacaq.
+
+## 29 dekabr 2026 · 04:08 Bakı · Son təhvilin yenidən yoxlanması
+
+Saat 04:08-də başlıqlar yenidən oxundu. `main` və `m0-night` dəyişməyib. `m0-game` yeni `bd004c2d6560857eff852948bfd6f7f2013316e1`, `m0-qa` yeni `758e9c9a715a3a48d309de9e92e46a85305c8bbf` oldu; `m0-world 1273b95577001eb07a50261e7d2e62e0321d40ea` və `m0-ai 9fba0cb1426a44a48e804eabb90c1b525f932408` sabit qaldı.
+
+`app.js`, `battle.js`, `world.js`, `commander.js`, bütün yeni rol/QA sınaqları, `GAME.md`, `WORLD.md`, `AI.md` və `QA.md` yeni başlıqlardan təmiz nüsxəyə köçürüldü. Yeni yığımın `node check.js --release` nəticəsi **433/433**, buraxılan **0** oldu; HTML SHA-256 `978c4cb5110ae874d6ea1e35cc053d1b38f308799cd11585372cad86267eb935`. Bu rəqəm əvvəlki nəticəyə əlavə deyil, yeni bütöv nüsxənin nəticəsidir. `m0-night`-ə yazılarkən yalnız yeni qəbul edilmiş nüsxə, `DAVAM.md` və yığılmış HTML istifadə ediləcək.

@@ -236,7 +236,7 @@ h1{font:normal clamp(46px,5.6vw,92px)/1.13 Georgia,'Times New Roman',serif;lette
   const token = v => typeof v==='string' && /^[a-zA-Z0-9_-]{1,40}$/.test(v);
   const origin = r => [r.observer,r.kind,r.event,r.observed].join('/');
   const contradicts = (a,b) => a.x!==b.x || a.y!==b.y || a.sector!==b.sector ||
-    a.private!==b.private || a.layer!==b.layer || a.onCourt!==b.onCourt || a.east!==b.east;
+    a.private!==b.private || a.layer!==b.layer || a.onCourt!==b.onCourt || a.east!==b.east || a.rear!==b.rear;
 
   // Input proportions are in thousandths to avoid floating-point ties.
   // Excluded strategies appear in the audit trail but cannot be selected.
@@ -278,20 +278,26 @@ h1{font:normal clamp(46px,5.6vw,92px)/1.13 Georgia,'Times New Roman',serif;lette
       kind:raw.kind, observed, sent, received, private:!!raw.private};
     if (raw.kind==='sound' && ['west','centre','east'].includes(raw.sector))
       return {...report,sector:raw.sector};
+    // A foot unit reports only its own blocked approach. Do not retain the
+    // mount's position, rider identity, affiliation or other road traffic.
+    if (raw.kind==='passage' && /^[AB]0[234]$/.test(raw.observer) &&
+        raw.event==='Q1_'+raw.observer) return report;
     if (raw.kind!=='sight' || !Number.isFinite(raw.x) || !Number.isFinite(raw.y)) return null;
     const x=precision(raw.x), y=precision(raw.y), layer=raw.layer===undefined?0:raw.layer;
     if (!Number.isFinite(x) || !Number.isFinite(y) || !Number.isSafeInteger(layer) || layer<0) return null;
     // Classify the actual observation with Battle.inZone's bounds before
     // rounding for the replay log. No live target or supplied flags survive.
     const onCourt=layer===0 && Math.abs(raw.x)<=5+1e-8 && raw.y>=5-1e-8 && raw.y<=13+1e-8;
-    return {...report,x,y,layer,onCourt,east:layer===0 && raw.x>=8};
+    const rear=layer===0 && Math.abs(raw.x)<=5 && (side==='B'?raw.y<=-7:raw.y>=25);
+    return {...report,x,y,layer,onCourt,east:layer===0 && raw.x>=8,rear};
   }
 
   function publicZone(raw) {
     const contested=!!raw?.contested;
     const side=!contested && ['A','B'].includes(raw?.side)?raw.side:null;
     const time=side && Number.isFinite(raw?.time)?Math.max(0,Math.min(30,raw.time)):0;
-    return {contested,side,time:precision(time)};
+    // Preserve the public clock. Rounding belongs in the HUD, after decisions.
+    return {contested,side,time};
   }
 
   // The report stream can contain multiple couriers and old revisions.
@@ -313,7 +319,7 @@ h1{font:normal clamp(46px,5.6vw,92px)/1.13 Georgia,'Times New Roman',serif;lette
     }
     return [...events.values()].map(({latest,witnesses,reports})=>{
       const age=precision(t-latest.observed);
-      const base=latest.kind==='sight' ? .75 : .30;
+      const base=latest.kind==='sound' ? .30 : .75;
       // Independent witnesses are distinct from reports confirming the
       // current position. Old, conflicting messages cannot revive a threat.
       const confirmed=new Set(reports.filter(r=>latest.observed-r.observed<=2 &&
@@ -327,37 +333,53 @@ h1{font:normal clamp(46px,5.6vw,92px)/1.13 Georgia,'Times New Roman',serif;lette
 
   // Neutral estimates stand in for missing information. These are working
   // game parameters, not observed likelihoods. The plan threshold is strict.
-  function assess(side,roster,zone,memory) {
+  function assess(side,roster,zone,memory,reserve,concentrated) {
     const enemyOnCourt=!!zone.side && zone.side!==side;
     const defending=zone.side===side && !zone.contested;
     const road=memory.some(r=>r.kind==='sight' && r.east && r.confidence>=.5);
     const both=road && memory.some(r=>r.kind==='sight' && r.layer===0 && !r.east && r.confidence>=.5);
     const options={};
     if (!roster.length) return options;
-    options.hold=[defending?1000:enemyOnCourt?150:500,road?300:500,1000,1000];
+    // A vacant court makes waiting worse than advancing by more than the
+    // switch threshold. Contested ground can still justify standing fast.
+    const holdCourt=defending?1000:enemyOnCourt?150:zone.contested?500:350;
+    options.hold=reserve?[900,900,1000,1000]:[holdCourt,road?300:500,1000,1000];
     if (roster.length>1 && roster.includes(side+'06'))
-      options.split=[defending?900:800,both?1000:road?850:500,800,500];
+      options.split=[defending?900:800,concentrated?500:both?1000:road?850:500,800,500];
     options.commit=[enemyOnCourt?1000:defending?200:850,enemyOnCourt?950:road?400:500,700,0];
     return options;
   }
 
-  // When a team has lost its relief rider, briefly stagger the approach.
-  // Require two distinct, fresh visual contacts on the court, not two couriers.
-  // Give the mounted leader and bow a head start. Never park the infantry
-  // if the force is depleted, the bow is empty, or time is running out.
-  function firstWave(input,side,recipients,zone,memory,plan) {
-    if (plan!=='commit' || input.leader!==side+'01' || input.t>=350 || input.nearFront===true ||
-        !zone.side || zone.side===side || zone.time>=4 || input.hasBow!==true ||
-        recipients.includes(side+'06') || !recipients.includes(side+'05') ||
-        recipients.filter(id=>['2','3','4'].includes(id[2])).length<2) return null;
-    const contacts=memory.filter(r=>r.kind==='sight' && input.t-r.observed<=2 && r.confidence>=.5 &&
-      r.onCourt);
-    return contacts.length>=2 ? contacts.slice(0,2).map(r=>r.id) : null;
+  // The bow aims within 19 m of its anchor (B y=12.2, A y=5.8).
+  // Two fresh court contacts plus a distant rear contact justify keeping
+  // the mounted commander in reserve while the bow moves up. An accepted
+  // bow order lets us continue briefly on an older report.
+  function deployment(input,side,recipients,zone,memory,previousReserve) {
+    const idle={reserve:null,stagger:null,concentrated:false};
+    if (input.leader!==side+'01' || input.t>=350 || !zone.side || zone.side===side ||
+        zone.time>=6 || input.hasBow!==true || !recipients.includes(side+'05') ||
+        recipients.filter(id=>['2','3','4'].includes(id[2])).length<2) return idle;
+    const sightings=memory.filter(r=>r.kind==='sight' && r.confidence>=.5 && r.layer===0);
+    const court=sightings.filter(r=>input.t-r.observed<=2 && r.onCourt);
+    if (court.length<2) return idle;
+    if (court.length>=4) return {...idle,concentrated:true};
+    // Four or more contacts require immediate joint support. With three
+    // send infantry too, unless a second line remains visible behind them.
+    const rear=!recipients.includes(side+'06') && sightings.find(r=>r.rear &&
+      input.t-r.observed<=(input.bowAdvancing===true && previousReserve===r.id?5:3));
+    // A detour already costs time. Release the foot group immediately;
+    // each marcher still uses Battle's own local route and visibility.
+    const detouring=memory.some(r=>r.kind==='passage' && recipients.includes(r.observer) &&
+      input.t-r.observed<=3);
+    const wait=!detouring && zone.time<4 && input.nearFront!==true &&
+      !recipients.includes(side+'06') && (court.length===2 || rear);
+    return {reserve:rear?.id??null,stagger:wait?court.slice(0,2).map(r=>r.id):null};
   }
 
   function create({battle=1,side='B'}={}) {
     if (!['A','B'].includes(side)) throw new RangeError('Invalid side');
     let pending=[], delivered=[], lastTime=-1, lastLeader=null, current=null, decision=0;
+    let previousReserve=null;
     // A receipt identifies the original observation, not its courier. Keep only
     // spent serials after expiry, never the old position or an enemy reference.
     const spent=new Set();
@@ -386,7 +408,7 @@ h1{font:normal clamp(46px,5.6vw,92px)/1.13 Georgia,'Times New Roman',serif;lette
       }
       for (const [key,observed] of rejected) if (t-observed>25) rejected.delete(key);
       // A private plan is not a delivered order. Battle keeps accepted orders.
-      if (lastLeader!==input.leader) current=null;
+      if (lastLeader!==input.leader) { current=null; previousReserve=null; }
       lastLeader=input.leader;
       const arriving=pending.filter(r=>r.received<=t).sort((a,b)=>
         a.received-b.received || compare(a.id,b.id) || a.sent-b.sent || compare(a.via.join(''),b.via.join('')));
@@ -396,7 +418,7 @@ h1{font:normal clamp(46px,5.6vw,92px)/1.13 Georgia,'Times New Roman',serif;lette
       // decision before its delivery. Check both the serial and its origin.
       const groups=new Map();
       for (let i=0;i<arriving.length;) {
-        const r=arriving[i++];
+        const start=i, r=arriving[i++];
         let conflict=false;
         while (i<arriving.length && arriving[i].received===r.received && arriving[i].id===r.id) {
           const other=arriving[i++];
@@ -404,7 +426,18 @@ h1{font:normal clamp(46px,5.6vw,92px)/1.13 Georgia,'Times New Roman',serif;lette
         }
         if (spent.has(r.id)) continue;
         spent.add(r.id);
-        if (conflict || (r.private && input.leader!==r.observer) || t-r.observed>25 ||
+        if (conflict) {
+          // A repeated serial can carry contradictory payloads. Quarantine
+          // each affected origin, including aliases with a fresh serial.
+          // A later collision must not retract an earlier clean delivery.
+          for (let j=start;j<i;j++) {
+            const other=arriving[j], key=origin(other);
+            if (t-other.observed<=25 && !(groups.get(key)?.received<other.received))
+              rejected.set(key,other.observed);
+          }
+          continue;
+        }
+        if ((r.private && input.leader!==r.observer) || t-r.observed>25 ||
             r.observed>(lostAt.get(r.observer)??Infinity)) continue;
         const key=origin(r), first=groups.get(key);
         if (!first) groups.set(key,r);
@@ -417,17 +450,18 @@ h1{font:normal clamp(46px,5.6vw,92px)/1.13 Georgia,'Times New Roman',serif;lette
       }
       const memory=summarize(delivered,t);
       const zone=publicZone(input.zone);
-      const choice=choose(assess(side,recipients,zone,memory),current);
+      const {reserve,stagger,concentrated}=deployment(input,side,recipients,zone,memory,previousReserve);
+      previousReserve=reserve;
+      const choice=choose(assess(side,recipients,zone,memory,reserve,concentrated),current);
       const previous=current;
       current=choice.plan;
-      const stagger=firstWave(input,side,recipients,zone,memory,current);
       const orders=recipients.map(id=>{
-        const advance=current==='commit' ? !stagger || id===side+'05' :
+        const advance=(reserve || current==='commit') ? !stagger || id===side+'05' :
           current==='split' && id!==side+'05';
         return {id,cmd:advance?'advance':'hold'};
       });
       return {battle,side,t,decision:++decision,leader:input.leader,zone,memory,
-        previous,...choice,orders,stagger};
+        previous,...choice,orders,stagger,reserve};
     }
     return Object.freeze({submit,decide});
   }
@@ -438,6 +472,15 @@ h1{font:normal clamp(46px,5.6vw,92px)/1.13 Georgia,'Times New Roman',serif;lette
     return (observer.layer||0)===(p.layer||0) &&
       Math.hypot(observer.x-p.x,observer.y-p.y)<=rules.sightRadius+1e-8 &&
       rules.wallHit(observer,p)===Infinity;
+  }
+
+  function gateClosed(rules,state,observer) {
+    if (observer.n<2 || observer.n>4 || observer.layer || observer.y> -1 ||
+        observer.y< -6 || Math.abs(observer.x)>2.8) return false;
+    // Q1 half-width 1.60, foot radius .39, horse clearance .91. If the
+    // widest possible side gap still cannot fit a foot unit, both sides fail.
+    return state.horses.some(h=>seesPoint(rules,observer,h) &&
+      Math.abs(h.y)<=1 && 1.6+Math.abs(h.x)<=2*observer.r+.91+1e-9);
   }
 
   function connect(rules,state,side='B') {
@@ -457,13 +500,16 @@ h1{font:normal clamp(46px,5.6vw,92px)/1.13 Georgia,'Times New Roman',serif;lette
       priorLeader=leader;
       for (const observer of own) {
         if (handoff && observer.id!==leader) continue;
+        const direct=observer.id===leader, observed=state.t;
+        const received=direct?observed:Math.round((observed+2)*1e10)/1e10;
+        if (gateClosed(rules,state,observer))
+          relay.submit({battle,observer:observer.id,kind:'passage',event:'Q1_'+observer.id,
+            id:observer.id+'_Q1_'+t+(direct?'_own':''),observed,sent:observed,received,private:direct});
         for (const target of state.units) {
           if (target.side===side || !rules.visible(state,observer,target)) continue;
-          const direct=observer.id===leader;
-          const observed=state.t;
           relay.submit({battle,observer:observer.id,kind:'sight',event:target.id,
             id:observer.id+'_'+target.id+'_'+t+(direct?'_own':''),x:target.x,y:target.y,layer:target.layer,
-            observed,sent:observed,received:direct?observed:Math.round((observed+2)*1e10)/1e10,private:direct});
+            observed,sent:observed,received,private:direct});
         }
       }
       const captain=own.find(u=>u.id===leader);
@@ -473,7 +519,8 @@ h1{font:normal clamp(46px,5.6vw,92px)/1.13 Georgia,'Times New Roman',serif;lette
         nearFront:own.some(u=>u.n>=2 && u.n<=4 && u.id!==leader && u.order==='advance' &&
           !u.layer && seesPoint(rules,captain,u) &&
           Math.hypot(Math.max(0,Math.abs(u.x)-5),Math.max(0,Math.abs(u.y-9)-4))<=2),
-        hasBow:own.some(u=>u.id===side+'05' && u.ammo>0),zone:state.zone});
+        hasBow:own.some(u=>u.id===side+'05' && u.ammo>0),
+        bowAdvancing:own.some(u=>u.id===side+'05' && u.order==='advance'),zone:state.zone});
     };
   }
 
@@ -549,9 +596,12 @@ h1{font:normal clamp(46px,5.6vw,92px)/1.13 Georgia,'Times New Roman',serif;lette
     if (u) { u.draw=0; u.block=false; }
   }
 
-  function cancel(s) {
+  function cancel(s,source=null) {
+    if (source && (source.battle!==s.id || source.id!==s.selected)) return;
     lowerBow(s);
-    s.pendingRelease=null;
+    // Pause cancels all input. A pointer loss belongs to its own fighter.
+    const shot=s.pendingRelease;
+    if (!source || (shot?.battle===source.battle && shot.id===source.id)) s.pendingRelease=null;
   }
 
   // A button release belongs to this draw, even across a control handoff.
@@ -645,14 +695,19 @@ h1{font:normal clamp(46px,5.6vw,92px)/1.13 Georgia,'Times New Roman',serif;lette
     const from=unit(s,s.selected);
     if (!live(from) || from.side!=='A') return;
     const sensed=sight(s);
-    // Only the checked bend, never a claim about the entire road.
-    if (s.scenario==='bend' && from.n===5 && canSeePoint(from,{x:14,y:2}) && !sensed.has('B06'))
+    // Check only the rider in the current observer's sight. A rider seen
+    // off the road can coexist with a negative observation of the bend.
+    const rider=sensed.has('B06')?unit(s,'B06'):null;
+    const onRoad=rider && contains(rider,[8,-22,20,23]);
+    if (s.scenario==='bend' && from.n===5 && !onRoad && canSeePoint(from,{x:14,y:2})) {
       s.intel.bendCheck={viewer:from.id,t:s.t};
+      if (rider) s.intel.bendCheck.elsewhere=true;
+    }
     for (const u of s.units) {
       if (u.side===from.side || !sensed.has(u.id)) continue;
       const note={x:u.x,y:u.y,t:s.t,viewer:from.id};
       s.intel.seen[u.id]=note;
-      if (u.id==='B06' && contains(u,[8,-22,20,23])) s.intel.road={...note};
+      if (u===rider && onRoad) s.intel.road={...note};
       if (from.n===5 && u.id==='B03') {
         const hit=firstHit({units:s.units.filter(v=>sensed.has(v.id))},from,u,from.id,.045).target;
         if (hit && hit.side===from.side && hit.n>=2 && hit.n<=4)
@@ -667,8 +722,12 @@ h1{font:normal clamp(46px,5.6vw,92px)/1.13 Georgia,'Times New Roman',serif;lette
     const c=x*x+y*y-r*r, len=dx*dx+dy*dy, dot=x*dx+y*dy;
     if (c<=0) return 0;
     const discriminant=dot*dot-len*c;
-    if (discriminant<0 || dot>0 || len<EPS) return Infinity;
-    const t=(-dot-Math.sqrt(discriminant))/len;
+    // At tangency the two terms cancel. Scale the error bound with the
+    // products in this particular sweep; do not widen the physical radius.
+    const roundoff=16*Number.EPSILON*(dot*dot+len*(x*x+y*y+r*r));
+    if (discriminant < -roundoff || dot>0 || len===0) return Infinity;
+    const root=discriminant<=roundoff?0:Math.sqrt(discriminant);
+    const t=(-dot-root)/len;
     return t>=-EPS && t<=1+EPS?clamp(t,0,1):Infinity;
   }
 
@@ -792,29 +851,80 @@ h1{font:normal clamp(46px,5.6vw,92px)/1.13 Georgia,'Times New Roman',serif;lette
 
   // Precompute routes between the expanded corners of D1, D2 and D3. Two
   // clearance classes, no dynamic global path map and no hidden-unit input.
-  function navGraph(radius) {
+  const gateHalfWidth=1.6, gateClearance=.91, routeMargin=.07;
+  function navGraph(radius,horses=[]) {
     const nodes=[];
-    const d=radius+.07;
+    const blocked=(a,b,pad)=>wallHit(a,b,pad)!==Infinity ||
+      horses.some(h=>bodyHit(a,b,h,pad+gateClearance)!==Infinity);
+    const d=radius+routeMargin;
     for (const [l,b,r,t] of walls) {
       for (const x of [l-d,r+d]) for (const y of [b-d,t+d]) {
         if (x>=-8+radius && x<=20-radius) nodes.push({x,y});
       }
     }
-    const cost=nodes.map(a=>nodes.map(b=>wallHit(a,b,radius)===Infinity?distance(a,b):Infinity));
+    for(const h of horses){
+      for(const dx of [-1,1])for(const dy of [-1,0,1])
+        nodes.push({x:h.x+dx*(gateClearance+d),y:h.y+dy*(gateClearance+d)});
+    }
+    const cost=nodes.map(a=>nodes.map(b=>blocked(a,b,radius)?Infinity:distance(a,b)));
     for (let k=0;k<nodes.length;k++) for (let i=0;i<nodes.length;i++) for (let j=0;j<nodes.length;j++)
       cost[i][j]=Math.min(cost[i][j],cost[i][k]+cost[k][j]);
-    return {nodes,cost};
+    return {nodes,cost,blocked};
   }
   const walk=navGraph(.39), ride=navGraph(.61);
-  function route(u,goal) {
-    if (wallHit(u,goal,u.r-.001)===Infinity) return goal;
-    const {nodes,cost}=u.mounted?ride:walk;
+  const inGate=h=>Math.abs(h.x)<=gateHalfWidth && Math.abs(h.y)<=1;
+  const gateMemory=new WeakMap();
+  function waitTurn(s,u,goal,h){
+    // If only one soldier fits, the nearest marching ally goes first.
+    const space=gateHalfWidth+Math.abs(h.x)-gateClearance-2*u.r;
+    if(space<routeMargin || space>2*u.r || u.mounted)return false;
+    const dir=Math.sign(goal.y-h.y);
+    const slot={x:-Math.sign(h.x)*(gateHalfWidth-u.r-space/2),y:h.y};
+    const gap=distance(u,slot);
+    if(!dir || dir*(u.y-h.y)>=0 || gap>3.4)return false;
+    return s.units.some(v=>{
+      if(v===u || v.side!==u.side || !live(v) || v.mounted || v.layer!==u.layer ||
+         v.id===s.selected || v.order!=='advance' || distance(u,v)>u.r+v.r+.4)return false;
+      if(dir*(v.y-h.y)>=0)return true;
+      const diff=distance(v,slot)-gap;
+      return diff<-EPS || (Math.abs(diff)<=EPS && v.n<u.n);
+    });
+  }
+  function route(s,u,goal) {
+    // A loose horse never moves during this round. Remember only the
+    // obstacles this fighter observed, so turning away cannot undo a detour.
+    let memory=gateMemory.get(u);
+    if(memory && memory.layer!==u.layer)memory=null;
+    for(const h of s.horses){
+      if(!inGate(h) || (h.layer||0)!==u.layer || (s.scenario!=='classic' && !canSeePoint(u,h)))continue;
+      if(!memory){
+        memory={horses:[],layer:u.layer};
+        gateMemory.set(u,memory);
+      }
+      if(!memory.horses.some(v=>v.id===h.id)){
+        memory.horses.push({id:h.id,x:h.x,y:h.y});
+        memory.graph=navGraph(u.r,memory.horses);
+      }
+    }
+    if(memory){
+      for(const h of memory.horses){
+        // A falling rider can leave a soldier inside the new clearance ring.
+        // Back out along the gate before seeking a collision-free route.
+        if(distance(u,h)<=u.r+gateClearance+EPS){
+          const side=Math.sign(u.y-h.y)||Math.sign(goal.y-h.y)||1;
+          return {x:u.x,y:h.y+side*(u.r+1)};
+        }
+      }
+      if(!goal.id && memory.horses.some(h=>waitTurn(s,u,goal,h)))return null;
+    }
+    const {nodes,cost,blocked}=memory?.graph || (u.mounted?ride:walk);
+    if (!blocked(u,goal,u.r-.001)) return goal;
     let best=Infinity, first=goal;
-    const last=nodes.map(p=>wallHit(p,goal,u.r-.001)===Infinity?distance(p,goal):Infinity);
+    const last=nodes.map(p=>blocked(p,goal,u.r-.001)?Infinity:distance(p,goal));
     for (let i=0;i<nodes.length;i++) {
       const p=nodes[i];
       const len=distance(u,p);
-      if (len<.02 || wallHit(u,p,u.r-.001)!==Infinity) continue;
+      if (len<.02 || blocked(u,p,u.r-.001)) continue;
       for (let j=0;j<nodes.length;j++) {
         const total=len+cost[i][j]+last[j];
         if (total<best) { best=total; first=p; }
@@ -823,26 +933,51 @@ h1{font:normal clamp(46px,5.6vw,92px)/1.13 Georgia,'Times New Roman',serif;lette
     return first;
   }
 
-  function canStand(s,u,x,y) {
+  function onGround(u,x,y) {
     const r=u.r;
     if (x < -8+r || x > 20-r || y < -26+r || y > 30-r) return false;
-    if (walls.some(w=>x>=w[0]-r && x<=w[2]+r && y>=w[1]-r && y<=w[3]+r)) return false;
-    return !s.horses.some(h=>{
-      if ((h.layer||0)!==u.layer) return false;
-      // QA §5.3. A centred loose horse leaves just 1 m on each side
-      // in the 3.2 m gate. Require the passing clearance, not only body width.
-      const narrow=Math.abs(h.x)<=1.6 && Math.abs(h.y)<=1;
-      const minimum=r+(narrow ? .91 : .75);
-      const next=Math.hypot(x-h.x,y-h.y);
-      // A mount may appear beside another person. Allow them to back out.
-      return next<minimum && next<=distance(u,h)+EPS;
-    });
+    return !walls.some(w=>x>=w[0]-r && x<=w[2]+r && y>=w[1]-r && y<=w[3]+r);
+  }
+  // A centred loose horse leaves only 1 m per side in the 3.2 m gate.
+  const horseRadius=(u,h)=>u.r+(inGate(h) ? gateClearance : .75);
+
+  // A legal endpoint can hide a short chord through a horse. Ignore true
+  // tangencies. Use the closest point before solving for the first contact.
+  function walkLimit(s,u,dx,dy){
+    const len=dx*dx+dy*dy;
+    if (!len) return 1;
+    let limit=1;
+    for (const h of s.horses) {
+      if ((h.layer||0)!==u.layer) continue;
+      const x=u.x-h.x, y=u.y-h.y, r=horseRadius(u,h);
+      const t=Math.min(1,-(x*dx+y*dy)/len);
+      // A soldier caught inside a new clearance ring may still move out.
+      if (t<=0 || Math.hypot(x+t*dx,y+t*dy)>=r-1e-12) continue;
+      limit=Math.min(limit,bodyHit(u,{x:u.x+dx,y:u.y+dy},h,r));
+    }
+    return limit;
   }
 
-  function move(s,u,dx,dy) {
-    if (canStand(s,u,u.x+dx,u.y+dy)) {u.x+=dx; u.y+=dy;}
-    else if (dx && canStand(s,u,u.x+dx,u.y)) u.x+=dx;
-    else if (dy && canStand(s,u,u.x,u.y+dy)) u.y+=dy;
+  // Preserve the original walking speed until the first blocked point.
+  // Using the shortened displacement over the entire tick would delay
+  // court entry and change relative arrow contacts.
+  function approach(s,u,dx,dy,path) {
+    if (!onGround(u,u.x+dx,u.y+dy)) return;
+    const limit=walkLimit(s,u,dx,dy);
+    if (limit<=EPS) return;
+    u.x+=dx*limit;u.y+=dy*limit;
+    if (limit<1-EPS) {
+      path.stop=(path.stop??1)*limit;
+      path.stopX=u.x;path.stopY=u.y;
+    }
+  }
+  function move(s,u,dx,dy,path) {
+    if (path && s.horses.length && onGround(u,u.x+dx,u.y+dy))
+      return approach(s,u,dx,dy,path);
+    const clear=(x,y)=>onGround(u,u.x+x,u.y+y) && (!s.horses.length || walkLimit(s,u,x,y)===1);
+    if (clear(dx,dy)) {u.x+=dx; u.y+=dy;}
+    else if (dx && clear(dx,0)) u.x+=dx;
+    else if (dy && clear(0,dy)) u.y+=dy;
   }
 
   function separate(s,alive) {
@@ -857,15 +992,80 @@ h1{font:normal clamp(46px,5.6vw,92px)/1.13 Georgia,'Times New Roman',serif;lette
     }
   }
 
-  function nearest(s,u,range) {
+  function nearest(s,u,range,eligible=null) {
     let enemy=null;
     for (const v of s.units) {
-      if (!live(v) || u.side===v.side || u.layer!==v.layer) continue;
+      if (!live(v) || u.side===v.side || u.layer!==v.layer || (eligible && !eligible(v))) continue;
       const d=distance(u,v);
       if (d>range || !visible(s,u,v)) continue;
       enemy=v; range=d;
     }
     return enemy;
+  }
+
+  // Recover only when normal avoidance has failed on the way to the court.
+  // Test candidate lines against stone and observed horses, never unseen units.
+  const stalled=new WeakMap();
+  function escapeRoute(u,goal,horses){
+    const open=(a,b)=>onGround(u,b.x,b.y) && wallHit(a,b,u.r)===Infinity && horses.every(h=>{
+      const r=horseRadius(u,h);
+      if(distance(a,h)<=r+EPS){
+        // From inside a newly fallen mount's clearance, only move outwards.
+        return (a.x-h.x)*(b.x-a.x)+(a.y-h.y)*(b.y-a.y)>=0 && distance(b,h)>r;
+      }
+      return bodyHit(a,b,h,r)===Infinity;
+    });
+    const entry={x:clamp(u.x,court[0]+u.r,court[2]-u.r),
+                 y:clamp(u.y,court[1]+u.r,court[3]-u.r)};
+    // A narrow pocket between mounts can make the assigned post
+    // inaccessible. Keep the nearest legal ground within the court.
+    const ends=[goal,entry];
+    const first=Math.min(...horses.map(h=>bodyHit(u,goal,h,horseRadius(u,h))));
+    const along=first-routeMargin/distance(u,goal);
+    if(along>0 && along<1){
+      const p={x:u.x+along*(goal.x-u.x),y:u.y+along*(goal.y-u.y)};
+      if(contains(p,court))ends.push(p);
+    }
+    ends.sort((a,b)=>distance(a,goal)-distance(b,goal));
+    for(const end of ends){
+      if(open(u,end))return [end];
+      let via=null, best=Infinity;
+      for(let i=0;i<16;i++){
+        const angle=i*Math.PI/8, span=u.r+1.2;
+        const p={x:u.x+span*Math.cos(angle),y:u.y+span*Math.sin(angle)};
+        if(distance(p,end)<best && open(u,p) && open(p,end)){
+          via=p;best=distance(p,end);
+        }
+      }
+      if(via)return [via,end];
+    }
+  }
+
+  function recovery(s,u,goal,threat){
+    if(!goal || threat || u.order!=='advance' || !contains(goal,court) || u.layer || u.hit || u.attack){
+      stalled.delete(u);return;
+    }
+    let m=stalled.get(u);
+    if(m && s.t-m.last>.02+EPS){stalled.delete(u);m=null;}
+    if(m?.path){
+      if(distance(m,u)>.25){m.x=u.x;m.y=u.y;m.t=s.t;}
+      if(s.t-m.t<.3-EPS || (inZone(u) && distance(u,m.path.at(-1))<=.06)){
+        m.last=s.t;
+        if(m.path.length>1 && distance(u,m.path[0])<.07)m.path.shift();
+        return m.path[0];
+      }
+    }
+    if(inZone(u) || !s.horses.some(h=>canSeePoint(u,h) && !inGate(h) && distance(u,h)<u.r+1.8)){
+      stalled.delete(u);return;
+    }
+    if(!m || distance(m,u)>.25){
+      stalled.set(u,{x:u.x,y:u.y,t:s.t,last:s.t});return;
+    }
+    m.last=s.t;
+    if(s.t-m.t<.3-EPS)return;
+    m.t=s.t;
+    m.path=escapeRoute(u,goal,s.horses.filter(h=>canSeePoint(u,h)));
+    return m.path?.[0];
   }
 
   const reach = u => u.mounted?2.22:1.65;
@@ -881,7 +1081,11 @@ h1{font:normal clamp(46px,5.6vw,92px)/1.13 Georgia,'Times New Roman',serif;lette
     // In the tactical exercises the held A05 waits for the player's
     // fire decision. A local defensive strike is still possible.
     const guard=bow && u.side==='A' && !advancing && s.scenario!=='classic';
-    const threat=nearest(s,u,guard?1.65:bow?19:advancing?6:2.7);
+    let threat=nearest(s,u,guard?1.65:bow?19:advancing?6:2.7);
+    // Empty quivers leave the two archers' assigned posts farther apart
+    // than melee detection. Only close on a visible rival inside the court.
+    if (!threat && u.n===5 && !bow && advancing && u.order==='advance' && s.zone.contested && inZone(u))
+      threat=nearest(s,u,sightRadius,inZone);
     let goal=null, attack=false, block=false, bowLine=false, aim;
     if (threat) {
       const d=distance(u,threat);
@@ -911,12 +1115,15 @@ h1{font:normal clamp(46px,5.6vw,92px)/1.13 Georgia,'Times New Roman',serif;lette
       }
     }
     let dx=0,dy=0;
-    if (goal && distance(u,goal)>.18) {
-      const point=route(u,goal);
+    const detour=recovery(s,u,goal,threat);
+    if(detour)goal=detour;
+    if (goal && distance(u,goal)>(detour ? .06 : .18)) {
+      const point=detour||route(s,u,goal);
+      if(!point)return {cancel:bow};
       let ang=Math.atan2(point.y-u.y,point.x-u.x);
       // Slide around a grounded rider's mount instead of pushing through it.
-      for (const h of s.horses) {
-        if ((h.layer||0)!==u.layer) continue;
+      if(!detour) for (const h of s.horses) {
+        if ((h.layer||0)!==u.layer || inGate(h)) continue;
         const span=distance(u,h);
         if (span>u.r+1.6 || (s.scenario!=='classic' && !canSeePoint(u,h))) continue;
         const delta=Math.atan2(h.y-u.y,h.x-u.x)-ang;
@@ -930,17 +1137,21 @@ h1{font:normal clamp(46px,5.6vw,92px)/1.13 Georgia,'Times New Roman',serif;lette
     return {dx,dy,aim,attack,block,cancel:bow && u.draw>0 && !bowLine};
   }
 
-  function drive(s,u,dt,input,player,releases,swings) {
+  function drive(s,u,dt,input,player,releases,swings,path) {
     u.cool=Math.max(0,u.cool-dt); u.attack=Math.max(0,u.attack-dt); u.hit=Math.max(0,u.hit-dt);
     const dx=input.dx||0,dy=input.dy||0;
     const d=Math.hypot(dx,dy);
     const face=Number.isFinite(input.aim)?input.aim:null;
-    if (face!==null) u.dir=face;
-    else if (player && input.attack) {
-      const target=nearest(s,u,u.n===5?22:reach(u)+.75);
-      if (target) u.dir=Math.atan2(target.y-u.y,target.x-u.x);
-      else if (d) u.dir=Math.atan2(dy,dx);
-    } else if (d && !u.draw) u.dir=Math.atan2(dy,dx);
+    // Keep the follow-through aligned with the contact or released arrow.
+    // Walking is independent, and a fresh aim is valid after the animation.
+    if (u.attack<=EPS) {
+      if (face!==null) u.dir=face;
+      else if (player && input.attack) {
+        const target=nearest(s,u,u.n===5?22:reach(u)+.75);
+        if (target) u.dir=Math.atan2(target.y-u.y,target.x-u.x);
+        else if (d) u.dir=Math.atan2(dy,dx);
+      } else if (d && !u.draw) u.dir=Math.atan2(dy,dx);
+    }
 
     u.block=!!input.block && !u.attack;
     const bow=u.n===5 && u.ammo>0;
@@ -962,7 +1173,7 @@ h1{font:normal clamp(46px,5.6vw,92px)/1.13 Georgia,'Times New Roman',serif;lette
     if (d) {
       const speed=(u.mounted?5.9:3.45)*(u.block ? .48 : u.draw ? .56 : 1);
       const k=speed*dt/Math.max(1,d);
-      move(s,u,dx*k,dy*k);
+      move(s,u,dx*k,dy*k,path);
     }
   }
 
@@ -1003,25 +1214,31 @@ h1{font:normal clamp(46px,5.6vw,92px)/1.13 Georgia,'Times New Roman',serif;lette
     // Replaying the path to the contact also places a fallen rider's mount
     // where the hit occurred instead of at the end of the intended move.
     const cuts=[1], windows=[];
+    let horizon=1;
     for (const path of paths) {
       const {u,x,y}=path;
-      path.dx=u.x-x; path.dy=u.y-y;
+      // A later body separation can replace the originally clipped walk.
+      if (path.stop && (u.x!==path.stopX || u.y!==path.stopY)) path.stop=1;
+      const stop=path.stop??1;
+      horizon=Math.min(horizon,stop);
+      path.dx=(u.x-x)/stop; path.dy=(u.y-y)/stop;
       path.endX=u.x; path.endY=u.y;
       if (u.layer) continue;
       const span=clip(path,u,court);
       if (!span) continue;
-      const [lo,hi]=span;
+      const lo=span[0]*stop, hi=span[1]===1?1:span[1]*stop;
       windows.push({u,lo,hi});
       if (lo>EPS && lo<1-EPS) cuts.push(lo);
       if (hi<1-EPS) cuts.push(hi);
     }
+    if (horizon<1) cuts.push(horizon);
     const queue=contacts(s,dt,paths);
     for (const {k} of queue) if (k<1-EPS) cuts.push(k);
     cuts.sort((a,b)=>a-b);
     const spent=new Set();
     let prev=0,index=0;
     for (let i=0;i<cuts.length;i++) {
-      const k=cuts[i];
+      const k=Math.abs(cuts[i]-horizon)<=EPS?horizon:cuts[i];
       if (i && k<=prev+EPS) continue;
       const last=k===1;
       const elapsed=(k-prev)*dt, now=time(s.t+elapsed);
@@ -1052,8 +1269,23 @@ h1{font:normal clamp(46px,5.6vw,92px)/1.13 Georgia,'Times New Roman',serif;lette
         a.x+=elapsed*a.vx; a.y+=elapsed*a.vy; a.life-=elapsed;
         return a.life>0 && contains(a,[-8,-26,20,30]);
       });
+      const priorMounts=s.horses.length;
       resolveBoundary(s,elapsed,last?{releases}:{},last);
       if (s.result || last) return;
+      if (s.horses.length!==priorMounts || k===horizon) {
+        // Each split consumes a stop or a mounted loss. Recheck the
+        // untravelled path without restarting attacks or spending cooldown.
+        const remaining=[];
+        for (const {u,endX,endY,stop=1} of paths) if (live(u)) {
+          const tail={u,x:u.x,y:u.y};
+          remaining.push(tail);
+          if (stop<=k+EPS) continue;
+          if (stop<1) tail.stop=(stop-k)/(1-k);
+          approach(s,u,endX-u.x,endY-u.y,tail);
+          if (tail.stop) {tail.stopX=u.x;tail.stopY=u.y;}
+        }
+        return resolveTick(s,(1-k)*dt,remaining,swings,releases);
+      }
       // The boundary itself belongs to the court. Drop exiting fighters only
       // after resolving simultaneous arrivals, losses and the verdict there.
       zoneUpdate(s,0,windows.filter(w=>live(w.u) && w.lo<=k+EPS && w.hi>k+EPS).map(w=>w.u));
@@ -1107,7 +1339,7 @@ h1{font:normal clamp(46px,5.6vw,92px)/1.13 Georgia,'Times New Roman',serif;lette
       }
       return u.id===s.selected?input:s.bots?bot(s,u):{cancel:true};
     });
-    for(let i=0;i<alive.length;i++) drive(s,alive[i],dt,intents[i],alive[i].id===s.selected,releases,swings);
+    for(let i=0;i<alive.length;i++) drive(s,alive[i],dt,intents[i],alive[i].id===s.selected,releases,swings,paths[i]);
     separate(s,alive); separate(s,alive);
     resolveTick(s,dt,paths,swings,releases);
   }
@@ -1144,7 +1376,7 @@ h1{font:normal clamp(46px,5.6vw,92px)/1.13 Georgia,'Times New Roman',serif;lette
   }
 
   // Painting helpers. World-space y runs down on this drawing surface.
-  let c, city, gateFloor, shortFloor;
+  let c, city, gateFloor, shortFloor, cutawayMask;
   function rect(x,y,w,h,color) {
     c.fillStyle=color; c.fillRect(x,y,w,h);
   }
@@ -1855,6 +2087,9 @@ h1{font:normal clamp(46px,5.6vw,92px)/1.13 Georgia,'Times New Roman',serif;lette
     c.restore();
   }
   function arc(x,y,r,start,end,color,w){
+    // A complete turn from a negative start can collapse into an empty
+    // path on software Canvas. Normalise only an actual full circle.
+    if(end-start>=TAU){start=0;end=TAU;}
     c.beginPath();c.arc(x,y,r,start,end);
     c.strokeStyle=color;c.lineWidth=w;c.stroke();
   }
@@ -2479,25 +2714,79 @@ h1{font:normal clamp(46px,5.6vw,92px)/1.13 Georgia,'Times New Roman',serif;lette
     const range=u.draw ? rules.arrowRange(u.draw) : 6;
     const len=tactical?Math.min(range,rules.sightRadius):range;
     const dx=Math.cos(u.dir)*len,dy=Math.sin(u.dir)*len;
+    // s is the observed projection in tactical modes. An empty line means
+    // no *observed* obstruction, never proof of safety outside that view.
     const {t,target}=rules.firstHit(s,u,{x:u.x+dx,y:u.y+dy},u.id,.045);
-    const blocked=t<=1 && (!target || u.side===target.side);
-    const color=blocked?'#ffe488':target?'#ff7759':'#e3fff8';
-    const x=u.x+dx*Math.min(1,t),y=-u.y-dy*Math.min(1,t)-.78;
-    const w=Math.max(.06,1.55/zoom);
-    c.save();
-    c.setLineDash([.28,.22]);
-    line('#1c222ecc',w*2.4,u.x,-u.y-.78,x,y);
-    line(color,w,u.x,-u.y-.78,x,y);
-    c.setLineDash([]);
-    if(t<=1){
-      const r=Math.max(.29,5.5/zoom);
-      oval(x,y,r,r,'#172129bb',color,w);
-      if(blocked){
-        const q=r*.49;
-        line(color,w,x-q,y-q,x+q,y+q);
-        line(color,w,x-q,y+q,x+q,y-q);
-      }else oval(x,y,r*.27,r*.27,color);
+    const hit=t<=1,ally=hit && target?.side===u.side;
+    const tone=!hit?'#e3fff8':!target?'#ffbe55':ally?'#ffe484':'#ff7759';
+    const x=dx*Math.min(t,1)*zoom,y=-dy*Math.min(t,1)*zoom*Y;
+    const d=Math.hypot(x,y),r=Math.max(5.7,.267*zoom);
+    const ahead=Math.atan2(y,x);
+
+    // Draw in screen pixels. Rounded metre-long caps used to close every
+    // other gap on the small map and vertically compress the contact marks.
+    c.save();c.translate(u.x,-u.y-.78);c.scale(1/zoom,1/(zoom*Y));
+    const ink='#172129';
+    const start=Math.min(Math.max(5,.79*zoom),d*.32);
+    const end=d-(hit?.32*r:r)-1;
+    if(end>start){
+      const dash=Math.max(4.8,.25*zoom),gap=Math.max(3.1,.14*zoom);
+      const w=Math.max(1.42,.053*zoom);
+      c.save();c.rotate(ahead);
+      c.lineCap='butt';c.setLineDash([dash,gap]);
+      line(ink,w+1.9,start,0,end,0);
+      line(tone,w,start,0,end,0);
+      c.restore();
     }
+    c.translate(x,y);
+    if(hit){
+      // Mark the exact impact. Set the glyph beside the ray to keep
+      // health bars, the target and very short paths unobscured.
+      const nx=Math.cos(ahead),ny=Math.sin(ahead);
+      const gx=u.x+x/zoom,gy=u.y-y/(zoom*Y);
+      let side=2.38*r;
+      if(gx-ny*side/zoom < -7.5 || gx-ny*side/zoom > 19.5 ||
+          gy-nx*side/(zoom*Y) < -25.5 || gy-nx*side/(zoom*Y) > 29.5)side=-side;
+      const mx=-ny*side-nx*.55*r,my=nx*side-ny*.55*r;
+      line(ink,.48*r,mx,my,0,0);
+      line(tone,.205*r,mx,my,0,0);
+      oval(0,0,.25*r,.25*r,'#fffbeb',ink,.14*r);
+      c.translate(mx,my);
+    }
+    c.scale(r,r);
+    if(!hit){
+      // Open chevron. Its point is the guide limit, not a hit prediction.
+      c.rotate(ahead);
+      line(ink,.61,-.82,-.68,0,0,-.82,.68);
+      line(tone,.28,-.82,-.68,0,0,-.82,.68);
+    }else{
+      const shape=!target?[-.85,-.85,.85,-.85,.85,.85,-.85,.85]:
+        ally?[-.93,-.84,.93,-.84,.80,.31,0,1.05,-.80,.31]:
+        [0,-1.12,1.12,0,0,1.12,-1.12,0];
+      path(ink,.55,shape,ink);
+      path(tone,.22,shape,ink);
+      if(!target){
+        line('#fff6d5',.26,-.39,-.39,.39,.39);
+        line('#fff6d5',.26,-.39,.39,.39,-.39);
+      }else if(ally)line('#ffeb98',.35,-.45,-.08,.45,-.08);
+      else oval(0,0,.32,.32,'#fff8e4');
+    }
+    c.restore();
+  }
+  // The arrowhead terminates at the live projectile position. This uses
+  // only its visible velocity and remains under the existing sight clip.
+  function flyingArrow(a,zoom) {
+    const angle=Math.atan2(-a.vy*Y,a.vx);
+    const k=Math.max(1,zoom*.055);
+    const foreshortening=Math.hypot(a.vx,a.vy*Y)/(Math.hypot(a.vx,a.vy)||1);
+    const length=Math.max(13,zoom*.89*foreshortening);
+    c.save();c.translate(a.x,-a.y-.78);c.scale(1/zoom,1/(zoom*Y));c.rotate(angle);
+    line('#fff1b0a6',1.4*k,-1.61*length,0,-.8*length,0);
+    line('#271b17',2.7*k,-length,0,-2.7*k,0);
+    line('#fff4c8',1.25*k,-length,0,-2.7*k,0);
+    c.scale(k,k);
+    poly('#1a2126',0,0,-5.4,-2.69,-4.45,0,-5.4,2.69);
+    poly('#ffdd86',-.89,0,-4.29,-1.18,-3.8,0);
     c.restore();
   }
   // Ground obstacle only. Local clearance matches canStand before the
@@ -2543,30 +2832,46 @@ h1{font:normal clamp(46px,5.6vw,92px)/1.13 Georgia,'Times New Roman',serif;lette
     c.restore();
   }
   function cutaway(s) {
-    let gate=0,short=0;
-    for(const u of s.units.concat(s.horses)){
-      if(u.hp<=0)continue;
-      gate=Math.max(gate,Math.min(1,(u.y+2.6)*.85,(5.65-u.y)*.36,9.4-Math.abs(u.x)));
-      short=Math.max(short,Math.min(1,u.y+6.5,-u.y-1.8,2.4-Math.abs(u.x+1.875)));
+    // One reusable half-resolution mask. Only the observed bodies passed
+    // by draw() can reveal ground through the projected masonry.
+    const p=P/2,q=p*Y,bodies=s.units.filter(u=>u.hp>0).concat(s.horses);
+    if(!cutawayMask){
+      const tile=document.createElement('canvas');
+      tile.width=16*p;tile.height=Math.ceil(6.4*q);
+      cutawayMask=tile.getContext('2d');
+      cutawayMask.scale(p,q);
     }
-    function floorPlan(x,y,w,h){
-      rect(x,y,w,h,'#4f3827bc');
-      c.strokeStyle='#f6daa7';c.lineWidth=.077;c.strokeRect(x,y,w,h);
-      for(let u=x+.21;u<x+w-.35;u+=.55)
-        line('#e9c59063',.038,u,y+h-.1,u+.26,y+.1);
+    const mask=cutawayMask;
+    function reveal(floor,x,y,w,h,back){
+      let active=false;
+      for(const u of bodies){
+        const dx=u.x-x,dy=-u.y-y;
+        const alpha=Math.min(1,dx+.35,w-dx+.35,dy+.4,u.y-back+.5);
+        if(alpha<=0)continue;
+        if(!active){mask.clearRect(0,0,16,6.5);active=true;}
+        const v=dy-.49,r=u.mounted?2.18:1.99;
+        const g=mask.createRadialGradient(dx,v,.94,dx,v,r);
+        g.addColorStop(0,'#000');g.addColorStop(1,'#0000');
+        mask.fillStyle=g;mask.globalAlpha=alpha;
+        mask.fillRect(dx-r,v-r,2*r,2*r);
+      }
+      if(!active)return;
+      mask.globalAlpha=1;mask.globalCompositeOperation='source-in';
+      mask.drawImage(floor,0,0,w,h);
+      mask.globalCompositeOperation='source-over';
+      c.globalAlpha=.92;
+      c.drawImage(mask.canvas,0,0,w*p,h*q,x,y,w,h);
+      c.globalAlpha=1;
     }
     c.save();
-    if(gate>0){
-      c.globalAlpha=.68*gate;
-      c.drawImage(gateFloor,-8,-5.4,16,6.4);
-      c.globalAlpha=gate;
-      floorPlan(-8,-1,6.4,2);floorPlan(1.6,-1,6.4,2);
-    }
-    if(short>0){
-      c.globalAlpha=.68*short;
-      c.drawImage(shortFloor,-3,3.5,2.25,2.5);
-      c.globalAlpha=short;
-      floorPlan(-3,5,2.25,1);
+    reveal(gateFloor,-8,-5.4,16,6.4,1);
+    reveal(shortFloor,-3,3.5,2.25,2.5,-5);
+    // Highlight only nearby parts of the actual collision edges.
+    for(const u of bodies)for(const [l,b,r,t] of Battle.sightWalls){
+      if(u.x<l-2.1||u.x>r+2.1||u.y<b-2.1||u.y>t+2.1)continue;
+      const edge=c.createRadialGradient(u.x,-u.y,.8,u.x,-u.y,2.1);
+      edge.addColorStop(0,'#ffe6ab');edge.addColorStop(1,'#ffe6ab00');
+      c.strokeStyle=edge;c.lineWidth=.09;c.strokeRect(l,-t,r-l,t-b);
     }
     c.restore();
   }
@@ -2627,13 +2932,7 @@ h1{font:normal clamp(46px,5.6vw,92px)/1.13 Georgia,'Times New Roman',serif;lette
     if(tactical){
       c.beginPath();contour(polyline,-.78);c.clip();
     }
-    for(const a of s.arrows) {
-      c.save();c.translate(a.x,-a.y-.78);
-      c.rotate(-Math.atan2(a.vy,a.vx));
-      line('#513925',.081,-.89,0,0,0);
-      line('#fff8c8',.034,-1.8,0,-.58,0);
-      poly('#15212a',.12,0,-.16,-.084,-.16,.084);c.restore();
-    }
+    for(const a of s.arrows)flyingArrow(a,v.scale);
     c.restore();
     for(const strip of strips)health(strip);
     c.restore();
@@ -2657,7 +2956,7 @@ h1{font:normal clamp(46px,5.6vw,92px)/1.13 Georgia,'Times New Roman',serif;lette
     open:{title:'Açıq yol',hint:'Sərkərdənin mövqeyindən geniş yolu yoxla. Yalnız gördüyün rəqiblər xəritədə görünəcək.'},
     bend:{title:'Dar döngə',hint:'Süvarinin yeri dəyişə bilər. Tab ilə oxçuya keç, sağdakı döngəni yoxla və əmr ver.'}
   };
-  const keys = new Set(), mouse = {id:null,left:false,right:false,x:0,y:0};
+  const keys = new Set(), mouse = {id:null,owner:null,left:false,right:false,x:0,y:0};
   let s = Battle.create();
   const view={w:0,h:0,x:0,y:0,scale:1,time:0};
   const unit = id => s.units.find(u=>u.id===id);
@@ -2666,9 +2965,9 @@ h1{font:normal clamp(46px,5.6vw,92px)/1.13 Georgia,'Times New Roman',serif;lette
   const clock = sec=>[Math.floor(sec/60),sec%60].map(n=>('0'+n).slice(-2)).join(':');
   const set=(id,value)=>{if($(id).textContent!==value)$(id).textContent=value;};
   let mode='welcome', group='all', overview=false, flashUntil=0, accumulator=0;
-  let previous=0, roundForReset=s.id, lastHud=-1, snap=true, pulse=false;
-  let cameraTarget=null, frozenFrame=false;
-  let notes=[], orders=0, swaps=0, learnedRoad=false, learnedShield=false, checkedBend=false;
+  let previous=null, roundForReset=s.id, lastHud=-1, snap=true, pulse=false;
+  let cameraTarget=null, frozenFrame=false, previousFrame=null;
+  let notes=[], orders=0, swaps=0, learnedRoad=false, learnedShield=false, checkedBend=false, sawElsewhere=false;
   function logNote(note,t=s.t){
     const stamp=clock(Math.floor(t));
     if(notes.length>0 && notes.at(-1).note===note && notes.at(-1).stamp===stamp)return;
@@ -2681,6 +2980,10 @@ h1{font:normal clamp(46px,5.6vw,92px)/1.13 Georgia,'Times New Roman',serif;lette
       checkedBend=true;
       logNote('Oxçu döngədə süvari görmədi',bendCheck.t);
     }
+    if(bendCheck?.elsewhere && !sawElsewhere){
+      sawElsewhere=true;
+      logNote('Oxçu süvarini başqa yerdə gördü',bendCheck.t);
+    }
     if(road && !learnedRoad){
       learnedRoad=true;
       logNote(road.viewer+' süvarini yolda gördü',road.t);
@@ -2691,7 +2994,7 @@ h1{font:normal clamp(46px,5.6vw,92px)/1.13 Georgia,'Times New Roman',serif;lette
     }
   }
   function beginLog(){
-    notes=[]; orders=swaps=0; learnedRoad=learnedShield=checkedBend=false;
+    notes=[]; orders=swaps=0; learnedRoad=learnedShield=checkedBend=sawElsewhere=false;
     logNote(scenarios[s.scenario].title+' · Başlanğıc');
     observe();
   }
@@ -2703,6 +3006,7 @@ h1{font:normal clamp(46px,5.6vw,92px)/1.13 Georgia,'Times New Roman',serif;lette
   const fixed=.02;
   function fit(){
     frozenFrame=false;
+    lastHud=-1;
     const dpr=Math.min(devicePixelRatio||1,2);
     view.w=innerWidth; view.h=innerHeight;
     field.width=Math.round(view.w*dpr); field.height=Math.round(view.h*dpr);
@@ -2716,7 +3020,7 @@ h1{font:normal clamp(46px,5.6vw,92px)/1.13 Georgia,'Times New Roman',serif;lette
   }
   let mouseAim=false, pointerPulse=false, rightPulse=false, shiftPulse=false, bowCancelled=false;
   function clearPointer(){
-    mouse.id=null;
+    mouse.id=mouse.owner=null;
     mouse.left=mouse.right=mouseAim=pointerPulse=rightPulse=false;
   }
   function clear(){
@@ -2766,7 +3070,8 @@ h1{font:normal clamp(46px,5.6vw,92px)/1.13 Georgia,'Times New Roman',serif;lette
     if(mode==='play'){
       // Hidden tabs may receive no animation frames throughout a pause.
       // Never charge time before resume to either side of the battle.
-      previous=Math.max(previous,globalThis.performance?.now?.()??previous);
+      const now=globalThis.performance?.now?.();
+      if(Number.isFinite(now)) previous=Math.max(previous??now,now);
       document.activeElement?.blur();
       if(!s.t)flash('1–4 ilə dəstə seç. E ilə irəli göndər.');
       lastHud=-1;
@@ -2823,6 +3128,17 @@ h1{font:normal clamp(46px,5.6vw,92px)/1.13 Georgia,'Times New Roman',serif;lette
     updateHud();
   }
   function toggleMap(){overview=!overview; snap=true; updateHud();}
+  // Compact screens show draw strength beside ammo instead of in a tip.
+  function combatReadout(u){
+    const archer=u.n===5, drawing=archer && u.ammo && u.draw>0;
+    const compact=view.w<=1030 || view.h<=620;
+    const strength=Math.round(100*u.draw)+'%';
+    const health=u.hp+' / '+u.maxHp;
+    const ammo=archer?' · '+u.ammo+' ox':'';
+    const action=u.block?' · Blok':drawing && compact?' · '+strength:'';
+    set('stats',health+ammo+action);
+    set('tip',archer && u.ammo?(drawing?'Gərilmə '+strength+' · Burax':'Boşluq · Yayı gər və burax'):'Boşluq · Zərbə　 Shift · Blok');
+  }
   function updateHud(){
     lastHud=s.t;
     const u=chosen();
@@ -2830,6 +3146,8 @@ h1{font:normal clamp(46px,5.6vw,92px)/1.13 Georgia,'Times New Roman',serif;lette
     set('round','DÖYÜŞ '+String(s.id).padStart(2,'0'));
     set('clock',clock(Math.ceil(Math.max(0,360-s.t)-1e-7)));
     set('ally',String(count('A')));
+    const archer=u.n===5, canScout=unit('A05').hp>0;
+    const canOrderHorse=unit('A06').hp>0 && s.commanders.A!=='A06';
     const restricted=s.scenario==='open'||s.scenario==='bend';
     $('observations').hidden=!restricted;
     if(restricted){
@@ -2840,11 +3158,13 @@ h1{font:normal clamp(46px,5.6vw,92px)/1.13 Georgia,'Times New Roman',serif;lette
       const {road,shield,bendCheck}=s.intel;
       const stamp=e=>clock(Math.floor(e.t));
       const checked=bendCheck && (!road || bendCheck.t>road.t);
-      set('road',checked?stamp(bendCheck)+' · Döngədə süvari görünmədi':
+      const elsewhere=bendCheck?.elsewhere?'. Başqa yerdə göründü.':'';
+      set('road',checked?stamp(bendCheck)+' · Döngədə süvari görünmədi'+elsewhere:
         road?stamp(road)+' · Yolda süvari göründü':'Geniş yolu yoxla');
       set('clue',shield?stamp(shield)+' · '+shield.id+' atış xəttini kəsdi':
-        !road && u.id!== 'A05'?'Tab ilə oxçunun mövqeyindən bax.':
-        road?'3 ilə süvarini seç. Q ilə saxla, E ilə irəli göndər.':'Qapı və sağ yolu müşahidə et.');
+        checked?'M ilə xəritəyə bax.':!road && !archer && canScout?'Tab ilə oxçunun mövqeyindən bax.':
+        road && canOrderHorse?'3 ilə süvarini seç. Q ilə saxla, E ilə irəli göndər.':
+        road?'M ilə xəritədə meydanı yoxla.':'Qapı və sağ yolu müşahidə et.');
     }else {
       set('enemyTitle','Rəqib'); set('enemy',String(count('B')));
     }
@@ -2856,11 +3176,10 @@ h1{font:normal clamp(46px,5.6vw,92px)/1.13 Georgia,'Times New Roman',serif;lette
     set('unitTag',u.id);
     set('role',roles[u.n]+(u.n!==1 && u.id===s.commanders.A?' · Komandir':''));
     $('bar').style.width=(100*u.hp/u.maxHp)+'%';
-    set('stats',u.hp+' / '+u.maxHp+(u.n===5?'    ·    '+u.ammo+' ox':'')+(u.block?'    ·    Blok':''));
-    const archer=u.n===5;
-    set('target',archer?(s.commanders.A===s.selected?'Komandir sənsən':'Komandirə qayıt'):unit('A05').hp>0?'Oxçuya keç':'Oxçu sıradan çıxıb');
-    $('swap').disabled=(!archer && unit('A05').hp<=0);
-    set('tip',archer && u.ammo?(u.draw?'Gərilmə '+Math.round(100*u.draw)+'% · Burax':'Boşluq · Yayı gər və burax'):'Boşluq · Zərbə　 Shift · Blok');
+    combatReadout(u);
+    const commandsAsArcher=archer && s.commanders.A===s.selected;
+    set('target',archer?(commandsAsArcher?'Komandir sənsən':'Komandirə qayıt'):canScout?'Oxçuya keç':'Oxçu sıradan çıxıb');
+    $('swap').disabled=!canScout || commandsAsArcher;
     $('map').classList.toggle('active',overview);
     for(const b of groups)b.classList.toggle('active',b.dataset.group===group);
     const receivers=s.units.filter(x=>x.hp>0 && x.side==='A' && x.id!==s.commanders.A &&
@@ -2872,31 +3191,43 @@ h1{font:normal clamp(46px,5.6vw,92px)/1.13 Georgia,'Times New Roman',serif;lette
     }
     $('orderReason').hidden=!empty;
     set('orderReason',!empty?'':count('A')===1?'Əmr alan qalmayıb':'Dəstədə əmr alan yoxdur');
-    if(count('A')===1)set('tip','Başqa döyüşçü qalmayıb');
     if(s.t>=flashUntil)$('notice').style.opacity=0;
   }
   for(const id of Object.keys(scenarios))$(id).onclick=()=>pick(id);
   $('home').onclick=menu;
   $('go').onclick=start;
   $('reset').onclick=reset;
-  $('pause').onclick=()=>panel('pause');
-  $('swap').onclick=swap;
-  $('map').onclick=toggleMap;
-  groups.forEach(b=>b.onclick=()=>{group=b.dataset.group;updateHud();});
-  commands.forEach(b=>b.onclick=()=>issue(b.dataset.order));
+  $('pause').onclick=pause;
+  // Resolve only complete steps, with the controls that actually preceded
+  // this input. The elapsed time may itself end or pause the battle.
+  function activeAtInput(){
+    if(mode!=='play')return false;
+    const now=globalThis.performance?.now?.();
+    if(Number.isFinite(now))advanceClock(now);
+    return mode==='play';
+  }
+  $('swap').onclick=()=>{if(activeAtInput())swap();};
+  $('map').onclick=()=>{if(activeAtInput())toggleMap();};
+  groups.forEach(b=>b.onclick=()=>{if(activeAtInput()){group=b.dataset.group;updateHud();}});
+  commands.forEach(b=>b.onclick=()=>{if(activeAtInput())issue(b.dataset.order);});
   document.querySelectorAll('button').forEach(b=>b.addEventListener('mousedown',e=>e.preventDefault()));
   const down=(...codes)=>codes.some(k=>keys.has(k));
   addEventListener('keydown',e=>{
     if(e.ctrlKey || e.altKey || e.metaKey)return;
     const key=e.code;
     if(mode!=='play'){
-      if(e.repeat)return;
+      if(e.repeat){
+        // A held attack or Enter can outlive gameplay. Native button
+        // activation still happens if we only return from this handler.
+        if(key==='Space' || key==='Enter' || key==='NumpadEnter')e.preventDefault();
+        return;
+      }
       if((key==='Escape'||key==='KeyP') && mode==='pause')start();
       else if(key==='Enter' && document.activeElement?.tagName!=='BUTTON')start();
       return;
     }
     if(['Space','Tab','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Enter'].includes(key))e.preventDefault();
-    if(e.repeat)return;
+    if(e.repeat || !activeAtInput())return;
     keys.add(key);
     if(key==='Space')pulse=true;
     if(key==='ShiftLeft' || key==='ShiftRight'){
@@ -2922,11 +3253,12 @@ h1{font:normal clamp(46px,5.6vw,92px)/1.13 Georgia,'Times New Roman',serif;lette
     Battle.acceptRelease(s,p?Math.atan2(p.y-u.y,p.x-u.x):u.dir);
   }
   addEventListener('keyup',e=>{
+    if(!keys.has(e.code) || !activeAtInput())return;
     if(keys.delete(e.code) && e.code==='Space')releaseBow(false);
     rearm();
   });
-  addEventListener('blur',()=>{if(mode==='play')panel('pause');});
-  document.addEventListener('visibilitychange',()=>{if(document.hidden && mode==='play')panel('pause');});
+  addEventListener('blur',pause);
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)pause();});
   field.oncontextmenu=e=>e.preventDefault();
   function pointer(e,left,right){
     const released=mouse.left && !left;
@@ -2941,24 +3273,30 @@ h1{font:normal clamp(46px,5.6vw,92px)/1.13 Georgia,'Times New Roman',serif;lette
     rearm();
   }
   field.addEventListener('pointerdown',e=>{
-    if(mode!=='play' || mouse.id!==null || (e.button!==0 && e.button!==2))return;
+    if(mouse.id!==null || e?.pointerId==null || (e.button!==0 && e.button!==2) || !activeAtInput())return;
     field.setPointerCapture(e.pointerId);
     mouse.id=e.pointerId;
+    mouse.owner={battle:s.id,id:s.selected};
     pointer(e,e.button===0,e.button===2);
   });
   // Additional mouse buttons change during pointermove, not a second pointerdown.
+  function ownsPointer(e){
+    // Catch-up can transfer control and clear the old pointer.
+    return mouse.id!==null && e?.pointerId===mouse.id && activeAtInput() && e.pointerId===mouse.id;
+  }
   field.addEventListener('pointermove',e=>{
-    if(e.pointerId===mouse.id)pointer(e,!!(e.buttons&1),!!(e.buttons&2));
+    if(ownsPointer(e))pointer(e,!!(e.buttons&1),!!(e.buttons&2));
   });
   field.addEventListener('pointerup',e=>{
-    if(mouse.id===null || e?.pointerId!==mouse.id)return;
+    if(!ownsPointer(e))return;
     pointer(e,false,false);
-    mouse.id=null; // The normal lostpointercapture after release must preserve the shot.
+    mouse.id=mouse.owner=null; // Normal capture loss follows a valid release.
   });
   function losePointer(e){
-    if(mouse.id===null || e?.pointerId!==mouse.id)return;
+    if(!ownsPointer(e))return;
+    const owner=mouse.owner;
     clearPointer(); rearm();
-    if(!down('Space'))Battle.cancel(s);
+    if(!down('Space'))Battle.cancel(s,owner);
   }
   field.addEventListener('pointercancel',losePointer);
   field.addEventListener('lostpointercapture',losePointer);
@@ -2985,18 +3323,16 @@ h1{font:normal clamp(46px,5.6vw,92px)/1.13 Georgia,'Times New Roman',serif;lette
     else {
       if(u.id!==s.selected){clear();snap=true;flash('İdarə komandirə keçdi · '+s.commanders.A);}
       if(before!==s.commanders.A)flash('Yeni komandir · '+s.commanders.A);
-      if(u.id!==s.selected || before!==s.commanders.A || allies!==count('A') || s.t-lastHud>=.08) updateHud();
+      if(u.id!==s.selected || before!==s.commanders.A || allies!==count('A'))updateHud();
     }
   }
-  function frame(now){
-    const dt=previous?Math.max(0,(now-previous)/1000):0;
-    previous=Math.max(previous,now);
-    // Keep the frame clock current. A frozen board needs just one draw
-    // on entry, window resize or context restoration.
-    if(frozenFrame){
-      requestAnimationFrame(frame);
-      return;
-    }
+  function pause(){
+    if(activeAtInput())panel('pause');
+  }
+  function advanceClock(now){
+    const start=previous??now;
+    previous=Math.max(start,now);
+    const dt=(previous-start)/1000;
     if(mode==='play'){
       // A stalled browser must not silently skip the player's input window.
       if(dt>1)panel('pause');
@@ -3008,8 +3344,23 @@ h1{font:normal clamp(46px,5.6vw,92px)/1.13 Georgia,'Times New Roman',serif;lette
         advance();
       }
     }
+  }
+  function frame(now){
+    // Input events advance simulation time, never camera/animation time.
+    const dt=Math.max(0,now-(previousFrame??now))/1000;
+    previousFrame=Math.max(previousFrame??now,now);
+    advanceClock(now);
+    // Keep the frame clock current. A frozen board needs just one draw
+    // on entry, window resize or context restoration.
+    if(frozenFrame){
+      requestAnimationFrame(frame);
+      return;
+    }
     if(mode==='play'||mode==='welcome')view.time+=Math.min(dt,.1);
     const u=chosen();
+    // A delayed frame may include many simulation steps. Paint the public
+    // counters once for the same state as the board, never for an older step.
+    if(mode==='play' && s.t!==lastHud)updateHud();
     // Reserve the HUD strips defined in style.css, without reading layout
     // or hidden units. The field is [-8,20] × [-26,30], foreshortened by .8.
     const narrow=view.w<620, compact=view.w<=1030 || view.h<=620;
