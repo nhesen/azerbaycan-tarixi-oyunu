@@ -634,6 +634,10 @@
     }
   }
 
+  function pressingAlly(u,v,dx,dy){
+    return u!==v && u.side===v.side && inZone(v) && distance(u,v)<=u.r+v.r+EPS &&
+      dx*(v.x-u.x)+dy*(v.y-u.y)>0 && canSeePoint(u,v);
+  }
   function recovery(s,u,goal,threat){
     // A post is assigned only during an advance. A leader's current
     // decision can supersede the last order received as a subordinate.
@@ -644,6 +648,12 @@
     if(m && s.t-m.last>.02+EPS){stalled.delete(u);m=null;}
     if(m?.path){
       if(distance(m,u)>.25){m.x=u.x;m.y=u.y;m.t=s.t;}
+      // A fighter already on the court has no reason to push through an
+      // ally on a stalled detour. Recheck the next leg on every step.
+      if(s.t-m.t>=.3-EPS && inZone(u) &&
+        s.units.some(v=>pressingAlly(u,v,m.path[0].x-u.x,m.path[0].y-u.y))){
+        m.last=s.t;return u;
+      }
       if(s.t-m.t<.3-EPS || (inZone(u) && distance(u,m.path.at(-1))<=.06)){
         m.last=s.t;
         if(m.path.length>1 && distance(u,m.path[0])<.07)m.path.shift();
@@ -766,7 +776,8 @@
       aim=ang;
     }
     // A full draw still needs a visible, unobstructed target at release.
-    return {dx,dy,aim,attack,block,bowLine,cancel:bow && u.draw>0 && !bowLine};
+    return {dx,dy,aim,attack,block,bowLine,rest:detour===u,post:!!goal && !threat,
+      cancel:bow && u.draw>0 && !bowLine};
   }
 
   function drive(s,u,dt,input,player,releases,swings,path) {
@@ -1025,6 +1036,16 @@
       }
       return u.id===s.selected?playerIntent(s,u,input):s.bots?bot(s,u,dt):{cancel:true};
     });
+    // Suppress only the reciprocal push toward the waiting ally. Movement
+    // away, attacks, pursuit and all human input take precedence.
+    for(let i=0;i<alive.length;i++)if(intents[i].rest && alive[i].id!==s.selected){
+      for(let j=0;j<alive.length;j++){
+        const v=alive[j],p=intents[j];
+        if(p.post && v.id!==s.selected && inZone(v) && pressingAlly(v,alive[i],p.dx,p.dy)){
+          p.dx=p.dy=0;p.aim=undefined;
+        }
+      }
+    }
     for(let i=0;i<alive.length;i++) drive(s,alive[i],dt,intents[i],alive[i].id===s.selected,releases,swings,paths[i]);
     separate(s,alive,paths);
     if (separate(s,alive,paths)) {

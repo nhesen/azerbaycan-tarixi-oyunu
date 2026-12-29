@@ -745,3 +745,11 @@ Yeni nişan məsafəsi sınağı 0/1 → 1/1, proyeksiya ilə 3/3. Chromium 141-
 İki yeni sınaq köhnə paketdə 0/2, yenidə 2/2. Hər iki tərəf, son ox, ±1 ms, iki atlı, sağ qalan və sıfırlanma yoxlandı. Üç ölçüdə dörd idarə olunan brauzer quruluşu 12/12. Son yarım dəqiqə 20 ms addımlarla simulyasiya edildi. Tək qol 399/399. Yerli inteqrasiyada `node check.js` və `--release` hərəsi 598/598, buraxılan 0. Chromium 141-də 12 qrup və Dar döngə cütü keçdi. HTML SHA-256 `d31fa0c51c71f8eb6776f54c909ecb1b5fa4c9f92fa9cc2231424a6e414620c1`.
 
 R01-in düz 360 s-də rəqibin daxil olması hissəsi yenə işçi variantdır. QA-133/134 açıqdır. Növbəti iş meydandakı iki dost döyüşçünün bir-birini təkrar itələməsidir.
+
+## 29 dekabr · Meydana girən süvari ilə piyadanın qarşılıqlı təzyiqi
+
+Əsas `805a3a0`, inteqrasiya `dab058a`, QA `9d11a59`. `battle.js` və `game-court-contact.test.js`. Dar döngənin geniş yol düzülüşü, 2,76 / 4,80 / 7,68 s piyada, oxçu və süvari irəli. A01-in D, W və A hərəkətlərinin addımları sınaqda saxlanılıb. 17,02–20,02 s-də B01 və B04 iki atın yanında bir-birini itələyirdi. Hər ikisi artıq meydanda olanda və atdan yayınma 0,3 s irəliləməyəndə təmasdakı dosta doğru boş yürüşü dayandırırıq. Uzaqlaşma, təqib, zərbə, oyunçu girişi və yeni açılan yol saxlanır. Təmas hər addımda yenidən yoxlanır.
+
+Chromium 141-də eyni real düymələrlə 150 canlı addımda B01 üçün kəskin dönüş 16 → 1, yol 5,453 → 0,718 m, meydan 125 → 149 addım. Ayrı qolun komandiri ilə döyüş daha tez qurtarır, 136 tam addımdan 127-si meydandadır. Yeni sınaqlar 0/2 → 2/2, yanaşı sınaqlarla 13/13. 60 müqayisə gedişinin 126 323 addımında fərq yox, sıx 5 324 gediş keçdi. Tək qol 401/401, yerli inteqrasiyada `node check.js` və `--release` hərəsi 600/600, buraxılan 0. 12 brauzer qrupu və Dar döngə cütü keçdi. HTML SHA-256 `ec229824608dffc5786c03efa22fff369821d1631eea0f8af5a0b859976bd216`.
+
+QA-133/134 üçün ilkin itki pəncərələri dəyişmir. Ehtiyat düzülüşündə iki süvarinin 52 və 63 dəfə geriyə itələndiyi fərqli nümunə tapılıb. Həmin hal ayrıca yoxlanır.
