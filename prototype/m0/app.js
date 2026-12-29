@@ -564,9 +564,9 @@
     // Reserve the HUD strips defined in style.css, without reading layout
     // or hidden units. The field is [-8,20] × [-26,30], foreshortened by .8.
     const narrow=view.w<620, compact=view.w<=1030 || view.h<=620;
-    const zoomed=view.w<=300;
-    const top=zoomed?116:narrow?166:compact?110:140;
-    const bottom=zoomed?126:narrow?138:compact?92:108;
+    const zoomed=view.w<=300, short=narrow && view.w>=430 && view.h<=400;
+    const top=short?84:zoomed?116:narrow?166:compact?110:140;
+    const bottom=short?66:zoomed?126:narrow?138:compact?92:108;
     const space=Math.max(40,view.h-top-bottom);
     let x=6,y=2,scale=Math.max(.1,Math.min((view.w-24)/28,(space-24)/(56*.8)));
     if(mode==='welcome'){

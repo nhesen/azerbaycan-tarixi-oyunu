@@ -474,7 +474,8 @@ test('QA-107 · ekrandakı vaxt həqiqi nəzarəti qabaqlamır',()=>{
 const viewports=[
   [1366,768,120,100],[1280,800,120,100],[1024,600,96,86],
   [844,390,96,86],[640,480,96,86],[320,568,154,132],
-  [256,454,110,120],[213,378,110,120],[160,284,110,120]
+  [256,454,110,120],[213,378,110,120],[160,284,110,120],
+  [430,256,80,64],[454,256,80,64],[568,320,80,64],[619,400,80,64]
 ];
 test('Xəritə · hər iki uc və künclər statusla düymələrin arasında qalır',()=>{
   const g=host();
@@ -502,6 +503,22 @@ test('Dar döngə · oxçu, qapı və geniş yol kiçik ekranda da idarənin alt
     }
   }
   assert.deepEqual([anchor.x,anchor.y,g.s.t,anchor.ammo],start);
+});
+
+test('Dar döngə · alçaq ekranda qapı və oxçunun sağındakı nişan daralmır',()=>{
+  const g=host();
+  g.el('bend').onclick();g.el('go').onclick();g.tap('Tab');g.tick();
+  const a=g.s.units.find(u=>u.id==='A05');
+  for(const [w,h] of [[430,256],[454,256],[568,320],[619,400]]){
+    g.resize(w,h);
+    const screen=(x,y)=>g.project(x,y,g.view);
+    const right=screen(10,a.y),left=screen(a.x,a.y);
+    assert.ok(screen(1.6,0).x-screen(-1.6,0).x>=20);
+    assert.ok(right.x-left.x>60 && right.x<w-12);
+    assert.ok(right.y>84 && right.y<h-66);
+    assert.equal(g.s.selected,'A05');
+    assert.equal(a.ammo,8);
+  }
 });
 
 test('QA-117 · hər iki istiqamətdə atış buraxılışdan sonrakı hərəkətə dönmür',()=>{

@@ -334,3 +334,30 @@ h1{font:normal clamp(46px,5.6vw,92px)/1.13 Georgia,'Times New Roman',serif;lette
   #records div{grid-template-columns:minmax(0,1fr) auto;gap:2px 4px}
   #records div span{grid-column:1/-1;grid-row:2}
 }
+
+/* Reserve one row for controls and one for reports on short screens.
+   The corresponding camera margins live in app.js. */
+@media(min-width:430px) and (max-width:619px) and (max-height:400px){
+  #hud:has(#observations:not([hidden])) .top,.top{top:3px}
+  #hud:has(#observations:not([hidden])) .tools,.tools{top:3px;right:4px}
+  #hud:has(#observations:not([hidden])) #zone,#zone{
+    top:49px;max-width:36vw;text-align:center;white-space:normal;font-size:10.5px;gap:3px;padding:3px 4px 5px;line-height:1.14
+  }
+  #hold{white-space:nowrap}
+  #observations,#notice{
+    width:30vw;max-width:none;padding:4px;line-height:1.2;text-align:center;font-size:11px
+  }
+  #observations{top:3px;left:4px}
+  #hud:has(#observations:not([hidden])) #notice,#notice{top:34px;left:auto;right:4px;transform:none}
+  .bottom{width:calc(100% - 8px);max-width:560px;grid-template-columns:1fr 1.65fr 1fr;gap:3px}
+  .tools button{min-width:24px}
+  .bottom kbd{display:none}
+  .actions{grid-column:2;grid-row:1;padding:3px;gap:2px}
+  .actions div{gap:2px}
+  .actions button,#groups button{padding:3px 1px;font-size:11px}
+  .player,.swapBox{padding:3px}
+  .player .body{min-width:0}
+  .player small,.swapBox small{font-size:10.5px}
+  .swapBox button{padding:4px 1px;font-size:11px}
+  #target{margin:0}
+}

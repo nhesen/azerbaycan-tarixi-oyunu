@@ -729,3 +729,11 @@ Canlı HUD-un hədəfləri menyudan ayrıdır. 24 hədəfdən 5-i tam görünmü
 Chromium 141-də həqiqi siçan hadisələri ilə 24/24 klik qəbul edildi. İki ssenaridə altı döyüş vəziyyəti və dörd ölçü üzrə 48 müşahidədə idarə hədəfi kəsilmədi, seçilmiş döyüşçünün mərkəzi örtülmədi. İki genişləndirilmiş proyeksiya sınağı 0/2 → 2/2. Tək qol 396/396, yerli inteqrasiyada `node check.js` və `--release` hərəsi 595/595, buraxılan 0. 12 brauzer qrupu və Dar döngə cütü keçdi. HTML SHA-256 `42a543feb82563e8109ab071b0a02fe13d0f627dc63fa81ca04299b63476159c`.
 
 Bu ölçmələr portret görünüşünə aiddir. Çox alçaq üfüqi ekranda xəritə kiçilə və nişan düyməyə düşə bilər. Fiziki toxunma sınağı aparılmayıb. QA-133/134 açıqdır.
+
+## 29 dekabr · Üfüqi görünüşdə atış əvəzinə idarənin dəyişməsi
+
+Əsas `bffec6c`, inteqrasiya `dab058a`, QA `2c5c1a2`. `app.js`, `style.css`, `ui-tests.js`. Dar döngədə 568×320 və 125% modelində 454×256 CSS piksel qalır. A05-in sağında dünya koordinatı (10, −8,6) görünüşdə (240,59, 154,92) idi. Sol düyməni orada 200 ms saxlamaq idarəni A01-ə keçirir, 8 ox qalırdı. 430–619 piksel enində və 400 pikselədək hündürlükdə alt panel üç sütundadır. Kamera yuxarıda 84, aşağıda 66 piksel ayırır. Həmin nöqtə indi (263,01, 171,25) ilə oyun sahəsinə düşür. A05 0,2 s gərir, buraxdıqda 7 ox qalır.
+
+Yeni nişan məsafəsi sınağı 0/1 → 1/1, proyeksiya ilə 3/3. Chromium 141-də altı ölçü və iki düzülüşlə 12/12 nişan gedişi, dörd ölçüdə iki ssenari ilə 1 456 hərəkət nümunəsi və 128 düymə yoxlaması keçdi. Tək qol 397/397. Yerli inteqrasiyada `node check.js` və `--release` hərəsi 596/596, buraxılan 0. 12 brauzer qrupu və Dar döngə cütü keçdi. HTML SHA-256 `b999c145ef2a7ce38b180b20fad2a839c503b8ebbef6bbe391346d21d5595f60`.
+
+430 pikseldən dar və 256 pikseldən alçaq üfüqi görünüş, fiziki cihaz, QA-133/134 və son inteqrasiya hələ açıqdır. Növbəti düzəliş yekunda tam 30 saniyədə kəsilən nəzarətin səbəbidir.
