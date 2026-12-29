@@ -1,8 +1,18 @@
 # Qala qapısı · QA qüsur dəftəri
 
-**29 dekabr 2026, 05:50 Bakı · QA təhvili bitdi, M0 qəbulu açıqdır.** Bu sənəd müstəqil yoxlamadır. Başlıqdakı vaxt son sübutun vaxtıdır. Sıra P0, P1, P2, P3-dür. P0 əsas qaydanı pozur, P1 prototipin qəbulunu saxlayır, P2 inkişaf zamanı düzəlir, P3 təkmilləşdirmədir. Tapıntılar aşağıdakı konkret versiyalara aiddir.
+**29 dekabr 2026, 05:54 Bakı · QA təhvili bitdi, M0 qəbulu açıqdır.** Bu sənəd müstəqil yoxlamadır. Başlıqdakı vaxt son sübutun vaxtıdır. Sıra P0, P1, P2, P3-dür. P0 əsas qaydanı pozur, P1 prototipin qəbulunu saxlayır, P2 inkişaf zamanı düzəlir, P3 təkmilləşdirmədir. Tapıntılar aşağıdakı konkret versiyalara aiddir.
 
-## Cari qəbul · 05:50 Bakı
+## Cari qəbul · 05:54 Bakı
+
+**Yeni faktiki dəyişiklik — m0-game 6000ed903f203bd2817b42cb0af7f82176c037af.** Nəticə paneli üçün CSS mətn böyüməsində başlıq, nəticə zolaqları və təkrar düymələrinin sıxılmasını yaxşılaşdırır, çox dar ekranlarda zolaqları ayrıca sətrə keçirir və overflow-wrap əlavə edir.
+
+| Prioritet | Reproduksiya və nəticə | Qəbul şərti |
+|---|---|---|
+| P2 · QA-181 · GAME · qismən təsdiqləndi | Təmiz nüsxədə `node check.js --release` və `node check.js` 385/385, mənbə yığımından sonra `node --test ui-tests.js` 90/90 keçdi. Kod paketində nəticə ekranı və restart DOM ssenariləri pozulmadı. | Böyüdülmüş mətn nəticə başlığını, zolaqları və təkrar düymələrini örtməməli, çox dar ekranlarda overflow olmamalıdır. Deterministik sınaq keçdi, lakin bu sessiyada fiziki brauzer screenshot və real font/zoom render ölçülməyib. Qəbul qismən təsdiqlənir. |
+
+**Açıq risk.** Fiziki cihaz və fərqli şrift/zoom, 300 CSS pikselindən dar canlı görünüş, QA-133/134 və m0-night inteqrasiyası açıqdır.
+
+## Əvvəlki qəbul · 05:50 Bakı
 
 **Yeni faktiki dəyişiklik — m0-game 1df9d5d86c4de12dc2cc97aa16b990cedbb76073.** Ləğv edilmiş meydan nəzarət həddi artıq qılınc və ox addımını qabağa çəkmir. Hədd yalnız meydan/itki hadisələrinin sıralanma nöqtəsi kimi istifadə olunur, uçan zərbə və hərəkət öz vaxtında həll edilir.
 
