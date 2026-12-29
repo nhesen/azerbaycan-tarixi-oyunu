@@ -321,7 +321,10 @@
     if (frame.swap && !forced) swap(s);
     const releases=frame.releases || (frame.release?[{id:frame.release,power:1}]:[]);
     for (const shot of releases) {
-      if (!frame.cancel) shoot(s,unit(s,shot.id),shot);
+      // Succession happens before a new arrow leaves the bow. A player's
+      // accepted release survives a transfer, a bot's unsent decision does not.
+      if (!frame.cancel && !(shot.bot && shot.id===s.selected))
+        shoot(s,unit(s,shot.id),shot);
     }
     if (frame.cancel) cancel(s);
     zoneUpdate(s,dt,s.units.filter(inZone));
@@ -744,7 +747,7 @@
         u.draw=Math.min(1,u.draw+(dt-reload));
       }
       if (!input.attack && u.draw>0) {
-        releases.push({id:u.id,power:u.draw});
+        releases.push({id:u.id,power:u.draw,bot:!player});
         u.draw=0;
       }
     } else if (input.attack && u.cool<=EPS) {
@@ -872,6 +875,12 @@
       if (handoff) {
         // A successor no longer follows the bot's pending guard or turn.
         const next=paths.find(p=>p.u.id===s.selected);
+        // Only swings still waiting for the end of this step are pending.
+        // Previous impacts, including simultaneous hits, remain final.
+        if (next && swings.includes(next.u)) {
+          swings=swings.filter(u=>u!==next.u);
+          next.u.attack=next.u.cool=0;
+        }
         if (next?.turn) {
           next.turn.block=false;
           next.turn.dir=next.u.dir;
