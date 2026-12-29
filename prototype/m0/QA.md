@@ -1,8 +1,19 @@
 # Qala qapısı · QA qüsur dəftəri
 
-**29 dekabr 2026, 06:02 Bakı · QA təhvili bitdi, M0 qəbulu açıqdır.** Bu sənəd müstəqil yoxlamadır. Başlıqdakı vaxt son sübutun vaxtıdır. Sıra P0, P1, P2, P3-dür. P0 əsas qaydanı pozur, P1 prototipin qəbulunu saxlayır, P2 inkişaf zamanı düzəlir, P3 təkmilləşdirmədir. Tapıntılar aşağıdakı konkret versiyalara aiddir.
+**29 dekabr 2026, 06:06 Bakı · QA təhvili bitdi, M0 qəbulu açıqdır.** Bu sənəd müstəqil yoxlamadır. Başlıqdakı vaxt son sübutun vaxtıdır. Sıra P0, P1, P2, P3-dür. P0 əsas qaydanı pozur, P1 prototipin qəbulunu saxlayır, P2 inkişaf zamanı düzəlir, P3 təkmilləşdirmədir. Tapıntılar aşağıdakı konkret versiyalara aiddir.
 
-## Cari qəbul · 06:02 Bakı
+## Cari qəbul · 06:06 Bakı
+
+**Yeni faktiki dəyişikliklər — m0-game 6785d1c027a94867ed0173989b54f87d51f2d963 və 43178c7671f1f6dc9409cbe77cf7ea85939483ab.** Birinci commit Q1 keçidində yeni komandirin qərarı ilə iki piyadanın dar qapıdan keçməsini düzəldir. İkinci commit yüksək böyütmə və dar enlərdə ssenari/fasilə menyusunu bir şaquli sürüşmə oxunda saxlayır.
+
+| Prioritet | Reproduksiya və nəticə | Qəbul şərti |
+|---|---|---|
+| P1 · QA-184 · GAME · bağlandı | Təmiz nüsxədə node check.js --release və node check.js 396/396 keçdi. node --test game-commander-gate.test.js 1/1 keçdi. Keçmiş Saxla/İrəli əmri, roster tərsi, başqa qat, divar, at məsafəsi və yeganə yekun yoxlandı. Köhnə v.order !== advance məhdudiyyətini qaytaran mənfi nüsxə hədəf sınağını uğursuz etdi. | Yeni komandirin yürüş qərarı piyada keçidi ilə eyni hesablanmalı, köhnə əmr növbəni ilişdirməməli, başqa qat və divar qaydaları qorunmalıdır. Bu SHA-da sınaqla ödənir. |
+| P2 · QA-185 · GAME · qismən təsdiqləndi | Eyni release/source 396/396 keçdi. Yüksək böyütmə CSS qaydaları paketə daxil oldu. Fiziki brauzer screenshotu və real zoom bu sessiyada aparılmadı. GAME.md-də 5/24 HUD hədəfinin tam görünmədiyi açıq qeyd olunur. | 300 CSS pikselinə qədər dar və 100–200% böyüdülmüş görünüşdə ssenari/fasilə menyusu üfüqi daşmamalı, əsas elementlər əlçatan qalmalıdır. Kod səviyyəsində qismən təsdiq var, fiziki render və HUD hədəfləri açıqdır. |
+
+**Açıq risk.** 5/24 canlı HUD hədəfi tam görünmür, fiziki cihaz/şrift/zoom ölçülməyib, QA-133/134 və m0-night inteqrasiyası açıqdır.
+
+## Əvvəlki qəbul · 06:02 Bakı
 
 **Yeni faktiki dəyişiklik — m0-game c6466f0a38a7f419063cc315ddbe38af3f74116f.** Sursatsız oxçu varis olduqdan sonra ortaq meydanda görünən rəqibə öz qüvvədə olan qərarı ilə yaxınlaşa bilir. Əvvəlki Saxla əmri yeni qərarı bloklamır, yeni Saxla qərarı isə yaxınlaşmanı dayandırır.
 
