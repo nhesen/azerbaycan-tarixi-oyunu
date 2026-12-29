@@ -254,3 +254,11 @@
 | Həmin inteqrasiya bazası + GD, AI `1320b7e`, WG `1273b95`, QA `c7c8237` rol faylları | Hər iki əmr 428/428, buraxılan 0 |
 
 **Hərəkətin vaxtı.** Son yol düzəlişindən sonra klassik B04 ilk dəfə 16,06 s-də meydana girir. Əvvəlki 15,48 s nəticəsi yalnız köhnə mənbəyə aiddir. 60 ms erkən və gec gedişdə 16,00 və 16,12 s. Ehtiyat B06 üçün 34,58 s dəyişməyib. Chromium-da müvafiq olaraq 16,20 və 35,02 s-də ikisi də sağ və meydandadır. Eyni döyüş mənbəyi ilə 5 324 gedişlik süvari vaxtı sınağı keçdi. Növbəti məsələ döyüşçü itiriləndə paneldə hələ qalan köhnə göstərişlərdir.
+
+## 29 dekabr · R02 · İtkidən sonra idarə paneli
+
+**Baza.** `m0-game fed3488`, `m0-night c2de54a`, `m0-qa 4d896e4`, `m0-ai 1320b7e`, `m0-world 1273b95`. Fayllar `app.js`, `ui-tests.js` və bu qeyd.
+
+**Problem və həll.** Oxçu komandanlığı alanda artıq özü ilə yer dəyişmək düyməsi işləmir. Başqa əsgər varsa ona əmr verə bilir. Son əsgər qalanda əmr bölməsi bunu izah edir, hücum və gərilmə göstərişi yerində qalır. Müşahidə paneli ölən oxçuya keçid və ya itirilmiş süvariyə əmr tövsiyə etmir. Görülmüş rəqib xəbəri saxlanır.
+
+**Yoxlama.** İki yeni sınaq 0/2-dən 2/2-yə, Chromium 141-də üç səhnədə idarə olunan itki sınağı 0/3-dən 3/3-ə keçdi. Son oxçu üçün bir buraxılışda oxların sayı 8-dən 7-yə düşdü. 12 brauzer qrupu və hər iki döngə gedişi də keçdi. Tək GD-də `node check.js` 231/231. Əlavə QA ilə inteqrasiya nüsxəsində hər iki yoxlama 397/397, bütün rolların birgə yığımında 430/430, buraxılan 0. Növbəti məsələ dar pəncərədə gizlənən və ilk addımda gecikən yay göstəricisidir.

@@ -764,3 +764,46 @@ test('Fokus · gərilmiş yaydan və ya Enter-dən qalan təkrar yeni döyüş a
     assert.equal(g.s.paused,false);
   }
 });
+
+test('R02 · oxçu komandanlığı alanda keçid sönür, yay və əmr ayrı qalır',()=>{
+  const g=host();g.el('go').onclick();g.tap('Tab');
+  const bow=g.s.units.find(u=>u.id==='A05');
+  for(const u of g.s.units)if(u.side==='A'&&u.n<5)u.hp=0;
+  g.tick(20);
+  assert.equal(g.s.commanders.A,'A05');assert.equal(g.s.selected,'A05');
+  assert.equal(g.el('swap').disabled,true);
+  g.tap('Digit3');g.tap('KeyE');
+  assert.equal(g.s.units.find(u=>u.id==='A06').order,'advance');
+  g.s.units.find(u=>u.id==='A06').hp=0;g.tick(20);
+  g.press('Space');g.tick(240);
+  assert.ok(bow.draw>0);assert.match(g.el('tip').textContent,/Gərilmə/);
+  assert.equal(g.el('orderReason').textContent,'Əmr alan qalmayıb');
+  g.release('Space');g.tick(40);assert.equal(bow.ammo,7);
+  g.tap('Escape');g.el('reset').onclick();
+  assert.equal(g.s.selected,'A01');assert.equal(g.el('swap').disabled,false);
+});
+
+test('İtki · müşahidə paneli ölən oxçuya keçməyi və itirilmiş süvariyə əmr verməyi istəmir',()=>{
+  for(const scenario of ['bend','open']){
+    const g=host();g.el(scenario).onclick();g.el('go').onclick();g.tick(20);
+    g.s.bots=false;
+    const clue=()=>g.el('clue').textContent;
+    const hit=id=>{
+      const u=g.s.units.find(u=>u.id===id);
+      g.s.arrows.push({id:++g.s.serial,owner:'B05',x:u.x,y:u.y,vx:28,vy:0,damage:u.hp,life:1,layer:0});
+      g.tick(20);assert.equal(u.hp,0);
+    };
+    if(scenario==='bend'){
+      assert.match(clue(),/Tab/);
+      hit('A05');
+      assert.doesNotMatch(clue(),/Tab|oxçu/i);
+      assert.equal(g.el('swap').disabled,true);
+    }else{
+      assert.match(clue(),/3 ilə/);
+      hit('A06');
+      assert.doesNotMatch(clue(),/3 ilə|süvarini seç/);
+      assert.match(g.el('road').textContent,/süvari göründü/);
+    }
+    assert.ok(clue().length>0);
+  }
+});

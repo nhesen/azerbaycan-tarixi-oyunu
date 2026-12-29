@@ -190,6 +190,8 @@
     set('round','DÖYÜŞ '+String(s.id).padStart(2,'0'));
     set('clock',clock(Math.ceil(Math.max(0,360-s.t)-1e-7)));
     set('ally',String(count('A')));
+    const archer=u.n===5, canScout=unit('A05').hp>0;
+    const canOrderHorse=unit('A06').hp>0 && s.commanders.A!=='A06';
     const restricted=s.scenario==='open'||s.scenario==='bend';
     $('observations').hidden=!restricted;
     if(restricted){
@@ -204,8 +206,9 @@
       set('road',checked?stamp(bendCheck)+' · Döngədə süvari görünmədi'+elsewhere:
         road?stamp(road)+' · Yolda süvari göründü':'Geniş yolu yoxla');
       set('clue',shield?stamp(shield)+' · '+shield.id+' atış xəttini kəsdi':
-        checked?'M ilə xəritəyə bax.':!road && u.id!== 'A05'?'Tab ilə oxçunun mövqeyindən bax.':
-        road?'3 ilə süvarini seç. Q ilə saxla, E ilə irəli göndər.':'Qapı və sağ yolu müşahidə et.');
+        checked?'M ilə xəritəyə bax.':!road && !archer && canScout?'Tab ilə oxçunun mövqeyindən bax.':
+        road && canOrderHorse?'3 ilə süvarini seç. Q ilə saxla, E ilə irəli göndər.':
+        road?'M ilə xəritədə meydanı yoxla.':'Qapı və sağ yolu müşahidə et.');
     }else {
       set('enemyTitle','Rəqib'); set('enemy',String(count('B')));
     }
@@ -218,9 +221,9 @@
     set('role',roles[u.n]+(u.n!==1 && u.id===s.commanders.A?' · Komandir':''));
     $('bar').style.width=(100*u.hp/u.maxHp)+'%';
     set('stats',u.hp+' / '+u.maxHp+(u.n===5?'    ·    '+u.ammo+' ox':'')+(u.block?'    ·    Blok':''));
-    const archer=u.n===5;
-    set('target',archer?(s.commanders.A===s.selected?'Komandir sənsən':'Komandirə qayıt'):unit('A05').hp>0?'Oxçuya keç':'Oxçu sıradan çıxıb');
-    $('swap').disabled=(!archer && unit('A05').hp<=0);
+    const commandsAsArcher=archer && s.commanders.A===s.selected;
+    set('target',archer?(commandsAsArcher?'Komandir sənsən':'Komandirə qayıt'):canScout?'Oxçuya keç':'Oxçu sıradan çıxıb');
+    $('swap').disabled=!canScout || commandsAsArcher;
     set('tip',archer && u.ammo?(u.draw?'Gərilmə '+Math.round(100*u.draw)+'% · Burax':'Boşluq · Yayı gər və burax'):'Boşluq · Zərbə　 Shift · Blok');
     $('map').classList.toggle('active',overview);
     for(const b of groups)b.classList.toggle('active',b.dataset.group===group);
@@ -233,7 +236,6 @@
     }
     $('orderReason').hidden=!empty;
     set('orderReason',!empty?'':count('A')===1?'Əmr alan qalmayıb':'Dəstədə əmr alan yoxdur');
-    if(count('A')===1)set('tip','Başqa döyüşçü qalmayıb');
     if(s.t>=flashUntil)$('notice').style.opacity=0;
   }
   for(const id of Object.keys(scenarios))$(id).onclick=()=>pick(id);
