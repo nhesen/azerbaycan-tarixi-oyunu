@@ -227,3 +227,7 @@ Sonrakı başlıqlar yenidən oxundu: `m0-game e044585975042d9e643536284b3557ad0
 
 Təmiz yığımda `node check.js` və `node check.js --release` hərəsi **578/578**, buraxılan **0**, ayrıca `node --test qa-handoff.test.js qa-ai-origin.test.js` **12/12** keçdi. Əvvəlki HTML yenidən yığıldı; yeni HTML SHA-256 `58943bfa25a597f08c69a9c4d8f6fd9459a29cef92e71e026d948e01771249ad`. QA-133/134 və fiziki render riski açıq qeyd kimi saxlanıldı.
 
+## 29 dekabr 2026 · 06:15 Bakı · QA sənədinin son təkrar qeydi
+
+`m0-qa d44f85aa662d77b1f486402a6b1680cedecc9801` başlığı əvvəlki QA qeydlərini iki sənəd-only commitlə tamamladı (`e3c9ec10e513`, `d44f85aa662d`). Kod dəyişməyib; `m0-game e044585975042d9e643536284b3557ad08db70ef`, `m0-world 1273b95577001eb07a50261e7d2e62e0321d40ea`, `m0-ai 9fba0cb1426a44a48e804eabb90c1b525f932408` və `main a2b30de0f6a698ff7421dd568276bb1b315dba8d` sabitdir. Əvvəlki **578/578** və ayrıca **12/12** nəticələri bu sənəd-only dəyişiklik üçün təkrar yaradılmadı; oflayn HTML dəyişmədiyi üçün əvvəlki HTML SHA-256 `58943bfa25a597f08c69a9c4d8f6fd9459a29cef92e71e026d948e01771249ad` qüvvədədir.
+
