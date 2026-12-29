@@ -569,15 +569,27 @@
   }
 
   function nearest(s,u,range,eligible=null) {
-    let enemy=null;
+    // Subtracting decimal map coordinates can give different low bits
+    // for equal distances. The tie tolerance never expands weapon range.
+    const tie=32*Number.EPSILON; // Coordinates on this field are within ±30 m.
+    let enemy=null,best=range,ties=null;
     for (const v of s.units) {
       if (!live(v) || u.side===v.side || u.layer!==v.layer || (eligible && !eligible(v))) continue;
       const d=distance(u,v);
-      if (d>range || !visible(s,u,v)) continue;
-      // Equal-distance aim must not depend on roster order. Once aimed,
-      // firstHit still resolves stone, front guards and bodies on that ray.
-      if (d===range && enemy && v.id>enemy.id) continue;
-      enemy=v; range=d;
+      if (d>range || d>best+tie || !visible(s,u,v)) continue;
+      if (!enemy || d<best-tie) {
+        enemy=v; best=d; ties=null;
+      } else {
+        ties??=[enemy];
+        ties.push(v);
+        best=Math.min(best,d);
+      }
+    }
+    // Compare against the actual minimum, not the last candidate.
+    // This avoids chains of approximate ties depending on roster order.
+    if (ties) {
+      enemy=null;
+      for (const v of ties) if ((!enemy || v.id<enemy.id) && distance(u,v)<=best+tie) enemy=v;
     }
     return enemy;
   }

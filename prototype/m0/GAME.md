@@ -586,3 +586,15 @@
 **Sınaq.** Əvvəl yeni DOM sınaqları 0/2, sonra 2/2. Chromium 141-də 16/28 → 28/28, 100 ms saxlamada 8/16 → 16/16, əvvəlki müdafiə 64/64. Həm 1366, həm də 320 piksel enində təbii atlı gedişi 5/5, oxçu gedişi 7/7 keçdi. Düzgün müdafiədə A01 16, A05 22 canla sağ qaldı. Oyun qolu 367/367. İnteqrasiya `node check.js` və `node check.js --release` hərəsi 566/566, buraxılan 0. 12 brauzer qrupu və Dar döngə cütü keçdi. HTML SHA-256 `d3209f68a1b45ea7193a7b088eed719ab13e4e95bd436b46fdd2cc46003f3666`.
 
 **Risk.** Başqa brauzerlərdə fiziki siçanla sınaq aparılmayıb. Eyni məsafədə rəqib seçiminin yuvarlaqlaşdırmaya həssaslığı ayrıca araşdırılır. QA-133/134 açıqdır.
+
+## 29 dekabr · Eyni məsafəli hədəflər
+
+**Baza.** Oyun `5262c8e`, PM `dab058a`, QA `600a319`, AI `9fba0cb`, WG `1273b95`. Fayllar `battle.js`, `game-rounding.test.js`, `GAME.md`.
+
+**Qüsur.** Eyni xəttdə −3,64001 / −2,86001 / −2,08001 mövqelərində iki rəqib də 78 sm uzaqdadır. Ondalıq hesabın son rəqəmləri 0,7800000000000002 və 0,7799999999999998 edirdi. Aşağı ID-yə üstünlük qaydası yerdəyişmə ilə pozulurdu. Oyunçu və bot üçün iki mənfi sınaq bunu göstərdi.
+
+**Həll.** Təxminən bərabər namizədlər həmişə həqiqi minimum məsafə ilə müqayisə olunur. İlkin 10⁻¹² m həddində Klassik döyüşdə 10,32 s-dən fərq yarandı və B04-ün dörd sınağı pozuldu. Bu variant rədd edildi. İndiki 32 × Number.EPSILON həddi ±30 m-lik xəritənin ədədi dəqiqliyinə uyğundur. Axtarış radiusu artmır. Üç hədəf, altı sıra, 10⁻⁹ m fərq, açıq nişan, başqa qat və radiusdan azca kənar nümunə yoxlanılıb.
+
+**Sınaq.** Yeni 3/3, yaxın sınaqlar 24/24. 60 adi gedişin 126 323 addımında müqayisə edilən vəziyyətlər dəyişmədi. Oyun qolu 370/370. İnteqrasiya `node check.js` və `node check.js --release` hərəsi 569/569, buraxılan 0. Chromium 141-də 12 qrup və Dar döngə cütü, `node game-cross-plan.test.js --dense` daxilində 5 324 gediş keçdi. HTML SHA-256 `9ac6cb9c1bc28e897bf314bbd87f17c99bd42d497b4318dcf2352b11eceb592d`.
+
+**Növbəti iş.** Başlanğıc və fasilə menyularında siçanla istiqamətli hücum və müdafiə izahı çatışmır. 568×320-də əsas düymə ekranın aşağısından kənarda qalır. QA-133/134 üzrə yeni hökm yoxdur.
