@@ -1,8 +1,18 @@
 # Qala qapısı · QA qüsur dəftəri
 
-**29 dekabr 2026, 06:06 Bakı · QA təhvili bitdi, M0 qəbulu açıqdır.** Bu sənəd müstəqil yoxlamadır. Başlıqdakı vaxt son sübutun vaxtıdır. Sıra P0, P1, P2, P3-dür. P0 əsas qaydanı pozur, P1 prototipin qəbulunu saxlayır, P2 inkişaf zamanı düzəlir, P3 təkmilləşdirmədir. Tapıntılar aşağıdakı konkret versiyalara aiddir.
+**29 dekabr 2026, 06:10 Bakı · QA təhvili bitdi, M0 qəbulu açıqdır.** Bu sənəd müstəqil yoxlamadır. Başlıqdakı vaxt son sübutun vaxtıdır. Sıra P0, P1, P2, P3-dür. P0 əsas qaydanı pozur, P1 prototipin qəbulunu saxlayır, P2 inkişaf zamanı düzəlir, P3 təkmilləşdirmədir. Tapıntılar aşağıdakı konkret versiyalara aiddir.
 
-## Cari qəbul · 06:06 Bakı
+## Cari qəbul · 06:10 Bakı
+
+**Yeni faktiki dəyişiklik — m0-game bffec6c70db179af57cbdcd16d73681127846a54.** Dar portret və yüksək böyütmədə HUD, nişan, dəstə əmrləri, xəritə və kamera sahələri eyni görünüşə uyğunlaşdırılıb. 256/213/160 CSS pikseli enlər üçün ayrıca layout qaydaları əlavə olunub.
+
+| Prioritet | Reproduksiya və nəticə | Qəbul şərti |
+|---|---|---|
+| P2 · QA-186 · GAME · qismən təsdiqləndi | Təmiz nüsxədə node check.js --release və node check.js 396/396 keçdi. node --test ui-tests.js 90/90 keçdi. Yeni 256×454, 213×378 və 160×284 viewport kamera proyeksiya ssenariləri daxil edildi. zoomed=false mutasiyası UI sınaqlarında uğursuz oldu. | Dar portret görünüşdə nişan, əmrlər, xəritə və seçilmiş döyüşçü mərkəzi bir-birini örtməməlidir. Deterministik viewport sınağı keçdi, lakin fiziki brauzer, touch/pointer və real zoom renderi ölçülməyib. Qəbul qismən təsdiqlənir. |
+
+**Açıq risk.** Dar üfüqi ekranda kamera və düymə toqquşması, fiziki cihaz/touch, 5/24 HUD hədəfi, QA-133/134 və m0-night inteqrasiyası açıqdır.
+
+## Əvvəlki qəbul · 06:06 Bakı
 
 **Yeni faktiki dəyişikliklər — m0-game 6785d1c027a94867ed0173989b54f87d51f2d963 və 43178c7671f1f6dc9409cbe77cf7ea85939483ab.** Birinci commit Q1 keçidində yeni komandirin qərarı ilə iki piyadanın dar qapıdan keçməsini düzəldir. İkinci commit yüksək böyütmə və dar enlərdə ssenari/fasilə menyusunu bir şaquli sürüşmə oxunda saxlayır.
 
