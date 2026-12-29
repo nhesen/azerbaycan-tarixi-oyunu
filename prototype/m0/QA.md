@@ -1,8 +1,19 @@
 # Qala qapısı · QA qüsur dəftəri
 
-**29 dekabr 2026, 05:38 Bakı · QA təhvili bitdi, M0 qəbulu açıqdır.** Bu sənəd müstəqil yoxlamadır. Başlıqdakı vaxt son sübutun vaxtıdır. Sıra P0, P1, P2, P3-dür. P0 əsas qaydanı pozur, P1 prototipin qəbulunu saxlayır, P2 inkişaf zamanı düzəlir, P3 təkmilləşdirmədir. Tapıntılar aşağıdakı konkret versiyalara aiddir.
+**29 dekabr 2026, 05:41 Bakı · QA təhvili bitdi, M0 qəbulu açıqdır.** Bu sənəd müstəqil yoxlamadır. Başlıqdakı vaxt son sübutun vaxtıdır. Sıra P0, P1, P2, P3-dür. P0 əsas qaydanı pozur, P1 prototipin qəbulunu saxlayır, P2 inkişaf zamanı düzəlir, P3 təkmilləşdirmədir. Tapıntılar aşağıdakı konkret versiyalara aiddir.
 
-## Cari qəbul · 05:38 Bakı
+## Cari qəbul · 05:41 Bakı
+
+**Yeni faktiki dəyişikliklər — m0-game a69060e7? və 22129cebddbe8064d7f470b4c194a9ad560ceb1d.** Birinci commit ardıcıl varislərin hadisə vaxtını və icmal sırasını düzəldir. İkinci commit qısa ekranlarda yekun, hadisələr və təkrar düymələrini eyni görünən paneldə yerləşdirir.
+
+| Prioritet | Reproduksiya və nəticə | Qəbul şərti |
+|---|---|---|
+| P1 · QA-175 · GAME · bağlandı | Təmiz son nüsxədə `node check.js --release` və `node check.js` 374/374 keçdi. Mənbə yığımından sonra `node --test ui-tests.js` 88/88 keçdi. Ardıcıl, eynianlı və ilk varisin sağ qaldığı itkilər, hadisə vaxtı, gizli rəqib varisi və icmal sırası yoxlandı. Komandir hadisələrini qəsdən yazmayan mənfi nüsxə UI sınaqlarından 1-ni uğursuz etdi, qaytarılmış kod 1. | Ardıcıl varis keçidləri həqiqi hadisə vaxtı ilə göstərilməli, aralıq varis uydurulmamalı, gizli rəqib varisi icmala düşməməli və müşahidə/əmr xronologiyası qorunmalıdır. Bu SHA-da sınaqlarla ödənir. |
+| P2 · QA-176 · GAME · qismən təsdiqləndi | Eyni son nüsxədə 374/374 release/source və 88/88 UI keçdi. Sonuç/yenidən başlatma panelinin DOM və yığılma sınaqları keçdi. Fiziki brauzer screenshotu bu sessiyada alınmadı. | Kiçik üfüqi ekranlarda hökm, hadisələr və təkrar düymələri görünən sahədə qalmalı, şaquli ekran düzülüşü pozulmamalı, overflow olmamalıdır. Kod və deterministik sınaq bunu qismən təsdiqləyir, real piksel ölçümü açıqdır. |
+
+**Açıq risk.** Fərqli şrift/miqyas və daha uzun mətnlə fiziki brauzer davranışı, qısa ekranlarda sürüşdürmə ehtiyacı, QA-133/134 və m0-night inteqrasiyası açıq qalır.
+
+## Əvvəlki qəbul · 05:38 Bakı
 
 **Yeni faktiki dəyişiklik — m0-game 619999ad2367bd69e34bcce7bccfae654946c61b.** Yeddi sətirlik döyüş icmalında ilk etibarlı kəşf və ondan sonra baş verən ilk real əmr dəyişikliyi qorunur. Eyni əmrin təkrarı dəyişiklik kimi sayılmır, yeni döyüşdə yaddaş sıfırlanır və fərziyyə əlavə edilmir.
 
