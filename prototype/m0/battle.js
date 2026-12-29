@@ -537,6 +537,9 @@
       if (!live(v) || u.side===v.side || u.layer!==v.layer || (eligible && !eligible(v))) continue;
       const d=distance(u,v);
       if (d>range || !visible(s,u,v)) continue;
+      // Equal-distance aim must not depend on roster order. Once aimed,
+      // firstHit still resolves stone, front guards and bodies on that ray.
+      if (d===range && enemy && v.id>enemy.id) continue;
       enemy=v; range=d;
     }
     return enemy;
@@ -608,8 +611,17 @@
   }
 
   const reach = u => u.mounted?2.22:1.65;
+  const hasBow = u => u.n===5 && u.ammo>0;
+  // Select an automatic aim before any fighter moves. Contact still uses
+  // the actual collision positions. A manual aim always takes precedence.
+  function playerIntent(s,u,input) {
+    if (!input.attack || Number.isFinite(input.aim)) return input;
+    const target=nearest(s,u,hasBow(u)?sightRadius:reach(u)+.75);
+    if (!target) return input;
+    return {...input,aim:Math.atan2(target.y-u.y,target.x-u.x)};
+  }
   function bot(s,u,dt) {
-    const bow=u.n===5 && u.ammo>0;
+    const bow=hasBow(u);
     const leader=u.id===s.commanders.B;
     const directive=leader && s.adaptive ? dispatchers.get(s)?.active : null;
     // A successor follows their own last accepted order until their first
@@ -707,16 +719,13 @@
     u.cool=u.cool<=dt+EPS?0:u.cool-dt; u.attack=u.attack<=dt+EPS?0:u.attack-dt; u.hit=Math.max(0,u.hit-dt);
     const dx=input.dx||0,dy=input.dy||0;
     const d=Math.hypot(dx,dy);
+    const bow=hasBow(u);
     const face=Number.isFinite(input.aim)?input.aim:null;
     // Keep the follow-through aligned with the contact or released arrow.
     // Walking is independent, and a fresh aim is valid after the animation.
     if (u.attack<=EPS) {
       if (face!==null) u.dir=face;
-      else if (player && input.attack) {
-        const target=nearest(s,u,u.n===5?22:reach(u)+.75);
-        if (target) u.dir=Math.atan2(target.y-u.y,target.x-u.x);
-        else if (d) u.dir=Math.atan2(dy,dx);
-      } else if (d && !u.draw) u.dir=Math.atan2(dy,dx);
+      else if (d && (!u.draw || (player && input.attack))) u.dir=Math.atan2(dy,dx);
     }
 
     u.block=!!input.block && !u.attack;
@@ -724,7 +733,6 @@
       // An arrow can reach the old pose before the last instant of this step.
       path.turn={at:time(s.t+recovery),facing,dir:u.dir,block:u.block};
     }
-    const bow=u.n===5 && u.ammo>0;
     if (u.block || input.cancel) u.draw=0;
     else if (bow && (!input.attack || u.draw || player || !nearest(s,u,2))) {
       // The string only moves after the previous shot has reloaded.
@@ -942,7 +950,7 @@
         const move=u.id===s.selected?input:{};
         return {dx:move.dx,dy:move.dy,aim:accepted.aim};
       }
-      return u.id===s.selected?input:s.bots?bot(s,u,dt):{cancel:true};
+      return u.id===s.selected?playerIntent(s,u,input):s.bots?bot(s,u,dt):{cancel:true};
     });
     for(let i=0;i<alive.length;i++) drive(s,alive[i],dt,intents[i],alive[i].id===s.selected,releases,swings,paths[i]);
     separate(s,alive,paths); separate(s,alive,paths);

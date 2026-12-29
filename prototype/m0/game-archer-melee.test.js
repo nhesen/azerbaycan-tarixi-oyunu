@@ -100,3 +100,44 @@ test('QA-132/138 · Açıq yolda üç əmrlə həqiqi gedişdə durğunluq olmur
   assert.equal(orders,3);assert.ok(travel>1);
   assert.ok(s.result);assert.equal(s.events.filter(e=>e.type==='result').length,1);
 });
+
+function playerStrike({ammo=0,gap=6,aim,dy=1,foot=false,layer=0,reverse=false}={}){
+  const s=B.create({scenario:'bend',bots:false});
+  if(foot)B.settle(s,0,{kills:['A01']});
+  else assert.ok(B.swap(s));
+  const actor=unit(s,s.selected);
+  assert.equal(actor.id,foot?'A02':'A05');
+  for(const u of s.units)if(u!==actor)u.layer=1;
+  Object.assign(actor,{x:12,y:6,dir:-Math.PI/2,ammo});
+  const foe=Object.assign(unit(s,'B02'),{x:12-gap,y:6,layer});
+  if(reverse)s.units.reverse();
+  B.step(s,.02,{dy,aim,attack:true});
+  return {s,actor,foe};
+}
+
+test('R06 · son oxdan sonra avtomatik qılınc istiqaməti piyada ilə eynidir',()=>{
+  for(const reverse of [true,false])for(const dy of [-1,0,1])for(const gap of [2.401,6,15]){
+    const {s,actor,foe}=playerStrike({gap,dy,reverse});
+    const standard=playerStrike({gap,dy,reverse,foot:true});
+    assert.equal(standard.actor.dir,dy===1?Math.PI/2:-Math.PI/2);
+    assert.equal(actor.dir,standard.actor.dir);
+    assert.equal(actor.attack,.24);
+    assert.equal(actor.ammo,0);assert.equal(s.arrows.length,0);
+    assert.equal(foe.hp,foe.maxHp);
+  }
+});
+
+test('R06 · yaxın hədəf, son ox, əl ilə nişan və başqa qat',()=>{
+  for(const gap of [1.48,2.399]){
+    const {actor,foe}=playerStrike({gap});
+    assert.equal(actor.dir,Math.PI);
+    assert.equal(foe.hp,foe.maxHp-(gap<2?21:0));
+  }
+  const {s,actor}=playerStrike({ammo:1,gap:6});
+  assert.equal(actor.dir,Math.PI);assert.equal(actor.draw,.02);
+  B.step(s,.02);
+  assert.equal(actor.ammo,0);assert.equal(s.arrows.length,1);
+  assert.ok(s.arrows[0].vx<0);
+  assert.equal(playerStrike({aim:0,gap:1.48}).actor.dir,0);
+  assert.equal(playerStrike({gap:1.48,layer:1}).actor.dir,Math.PI/2);
+});

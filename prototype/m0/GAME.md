@@ -452,3 +452,13 @@
 **Sınaq.** A01→A02 və A02→A03. Ox 9, 10 və 11 ms-də dəyir. İdarə 9 və 10 ms-də keçəndə varis meydanda qalır, 11 ms-də artıq çıxıb. Hər ssenaridə 20/13/10/5/1 ms ilə eyni hökm verilir. Yaralanma, başqa süvari itkisi, tərs sıra, düz və çəp dayanma, blok və son millisaniyədə meydandan çıxma ayrıca sınaqdan keçdi. 4 əsas və 10 əlavə sınaq, o cümlədən 225 çıxış müqayisəsi. Əlavə gedişləri sınaq sayına qatmadım.
 
 **Yığım.** Tək oyun qolu 330/330. İnteqrasiya ilə `node check.js` və `node check.js --release` 529/529, buraxılan 0. 5 324 taktiki gediş, 12 ümumi brauzer qrupu və taktika cütü keçdi. Növbəti risk əl ilə nişan alınmadıqda eyni məsafədəki iki hədəfdən hansının seçiləcəyinin siyahının sırasına bağlı olmasıdır.
+
+## 29 dekabr · R06 · Sabit avtomatik nişan və oxsuz qılınc
+
+**Baza.** Oyun `48c39ba`, inteqrasiya `7da8624`, QA `3d01dfc`, AI `9fba0cb`, WG `1273b95`. Fayllar `battle.js`, `game-sword-aim.test.js`, `game-archer-melee.test.js`, `GAME.md`. Eyni məsafədə qərbdə və şərqdə iki rəqib olanda siyahı sırası Space zərbəsinin hədəfini dəyişirdi. İndi məsafə tam bərabərdirsə kiçik sabit nömrə seçilir. İkinci qüsur bir rəqibin 6,9 sm irəliləməsindən sonra baş verirdi. Avtomatik nişan hamının addımın əvvəlindəki mövqeyinə əsaslanır, təmas faktiki toqquşmaya görə həll olunur. Əllə nişan üstün qalır.
+
+**Oxçu.** Dar döngədə 8 atışdan sonra A05 W+Space ilə 11,83 m uzaqdakı B06-ya sarı dönürdü. Ox bitəndə avtomatik hədəf seçimi piyada kimi 2,40 m ilə məhdudlaşır. Həqiqi qılınc məsafəsi dəyişmədi. Bir ox qalırsa uzaq nişan hələ mümkündür.
+
+**Yoxlama.** İlk 4 sınaqdan 3-ü uğursuz idi. Təkcə bərabərlik düzəlişi hərəkətli rəqibdə yetmədi. Yekunda əlaqəli 32/32 və Chromium 141-də iki ölçüdə 34/34 istiqamət, 16/16 hərəkətli hədəf, ayrıca 14/14 qılınc və yay sınağı keçdi. Əvvəlki `48c39ba` üzrə əlavə brauzer yoxlamasında 17/17 varislik gedişi keçdi. Başlanğıc vəziyyətlər idarə olunub, düymələr brauzerdən verilib.
+
+**Yığım.** Tək oyun qolu 337/337. İnteqrasiya ilə `node check.js` və `node check.js --release` 536/536, buraxılan 0. 5 324 taktiki gediş, 12 brauzer qrupu və taktika cütü keçdi. Ayrı tapıntı bot oxçunun seçdiyi silahın yaxınlaşan piyadadan asılı olaraq eyni addımda dəyişməsidir.
