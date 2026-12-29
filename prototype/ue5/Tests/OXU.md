@@ -31,6 +31,7 @@ Yerli UE 5.8 mühitində Baslat.cmd --smoke və ya bash Baslat.command --smoke s
 | python3 -B Tests/Installed.py /yol/baku-drive | 10/10 (əvvəlki nüsxə) | 171 mənbə, süni səhnə və UE şablonları ilə yerli hazırlıq |
 | python3 -B Tests/CityRun.py --test | 325/325 | Beş girişin süni jurnalları, yanlış mövqe, hadisə sırası, qayıdış və nəqliyyat |
 | python3 -B Tests/AtlasBrowser.py | keçdi | Chromium-da 5 məkan, axtarış, ölçü, sürüşdürmə, böyütmə, telefon ölçüsü və oflayn rejim |
+| python3 -B Tests/StreetEntry.py | keçdi | 1 315 adlı küçədə giriş, 3 küçədə ağaclarla 3D gediş |
 | python3 -B Tests/City3D.py | keçdi | WebGL 2, 5 giriş, piyada, sahil, divarlar, su, baxış hündürlüyü, İstiqlaliyyət, plana qayıdış və WebGL olmayanda xəritə |
 
 CityRun eyni sınaqda uğurlu sətrin əvvəlində və ya ardınca gələn ziddiyyətli məlumatı da rədd edir. Nümunələrə sıfır qatar, ikinci nəqliyyat növü, boş yol, oxunmayan metro məlumatı və çatışmayan metro hissəsi daxildir. Sadəcə metro hissələrinin sayının bildirilməsi səhv sayılmır. Jurnal nəqliyyatın canlı görüntüsünü və sərnişin minməsini təsdiqləyə bilməz.
@@ -65,5 +66,8 @@ python3 -B Tests/WebGame.py "$WORK/Qala_Qapisi_Baki_Seher.html" --stress --shots
 - CityPlaces keçdi. Kod menyudakı nişanları oxumadan model təpələrinə, məhəllədəki tikililərə, yola və hovuzlara baxır. Yeddi istinadın hamısı uyğun gəldi. Şimal və cənubu dəyişdirilən yeddi mövqe rədd edildi. Bu, geodeziya ölçüsü deyil.
 - WebGame keçdi. Chromium və SwiftShader ilə yerli fayldan iki piyada baxışı, K ilə plan, U ilə təkrar giriş, düymə və F10 ilə üç qayıdış, döyüş, pauza və davam yoxlandı. Xarici sorğu, JavaScript xətası və ya döyüş zamanı xəritəyə icazəsiz keçid qeydə alınmadı.
 - WebGame ilə ayrıca `--districts` yoxlaması keçdi. Gəzintidən menyuya qayıtdıqdan sonra eyni mühərrik sessiyasında V → OLD → Esc → INTRO → B → BAKI → Esc → INTRO → Enter → PLAY → P → PAUSE → P → PLAY yoxlandı. Hər iki məhəllədə atlasın çağırılması bloklandı. Təkrar üçün yuxarıdakı əmrdə `--stress` yerinə `--districts` və ayrı kadr qovluğu seç.
+
+- StreetEntry üçün `QALA_ATLAS` dəyişənində yeni xəritəni göstər və `python3 -B Tests/StreetEntry.py --shots "$WORK/piyada"` işlət. Əsas konturlarda giriş seçilən nöqtədən ən çoxu 12 m uzaqda olmalıdır. İlk 5 m 12,5 sm aralı nümunələrlə ölçülür. Bu yoxlama yaradılan ağacları nəzərə almır. Əvvəl maneə olan 4-cü Kiçik Qala döngəsi, Rəsulzadə küç. və Xutorun 9-cu döngəsində 3D ağaclar və klaviatura ilə gediş ayrıca yoxlanır.
+- City3D beş məkanda F ilə iki keçiddən sonra yerin və baxışın eyniliyini, M ilə planı açıb qayıtmağı, planı sürüşdürəndə əvvəlki yerin bərpa edilməməsini və qrafik kontekst itəndən sonra piyada görünüşünün bərpasını yoxlayır.
 
 Məkanlar üçün açıq istinadlar — [Qız qalası](https://en.wikipedia.org/wiki/Maiden_Tower_%28Baku%29), [Şirvanşahlar sarayı](https://en.wikipedia.org/wiki/Palace_of_the_Shirvanshahs), [Fəvvarələr meydanı](https://en.wikipedia.org/wiki/Fountains_Square%2C_Baku), [Filarmoniya](https://www.wikidata.org/wiki/Q58823), [stadion](https://mapcarta.com/W357033239), [İstiqlaliyyət](https://en.wikipedia.org/wiki/Istiglaliyyat_Street) və [İçərişəhər](https://whc.unesco.org/document/164043). İstinadlar yalnız sınaq üçündür. Xəritədəki bəzi məlumatlarla eyni ilkin mənbədən gələ bilərlər.

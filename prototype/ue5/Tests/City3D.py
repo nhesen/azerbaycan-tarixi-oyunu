@@ -75,6 +75,20 @@ def run(browser):
             s = frame(True)
             assert not p.evaluate('p=>baku3D.blocked(...p)', s['focus'])
             assert dist(s['focus'], w['focus']) > .02
+        before = frame(True) if index == 1 else w
+        p.keyboard.press('f')
+        frame(False)
+        p.keyboard.press('f')
+        after = frame(True)
+        for key in ('focus', 'yaw', 'pitch'):
+            assert before[key] == after[key], (index, key, before, after)
+        if index == 1:
+            p.keyboard.press('m')
+            assert not settle()['on']
+            start()
+            restored = frame(True)
+            for key in ('focus', 'yaw', 'pitch'):
+                assert before[key] == restored[key], (key, before, restored)
         p.keyboard.press('f')
         frame(False)
     assert max(heights)-min(heights) > 10
@@ -93,6 +107,12 @@ def run(browser):
     assert not settle()['on']
     assert p.evaluate('released() && !baku3D.state().triangles')
     assert p.evaluate('X===baku3D.state().focus[0] && Y===baku3D.state().focus[1]')
+    p.keyboard.press('ArrowLeft')
+    centre = p.evaluate('[X, Y]')
+    start()
+    assert frame(False)['focus'] == centre
+    p.keyboard.press('m')
+    assert not settle()['on']
     p.fill('#q', 'İstiqlaliyyət')
     p.press('#q', 'Enter')
     assert p.evaluate("byName(chosen[0]).includes('istiqlaliyyet')")
@@ -117,7 +137,11 @@ def run(browser):
     p.wait_for_function("!$('show3d').disabled")
     assert p.evaluate("!$('viewError').textContent")
     start()
-    assert frame(False)['triangles']==w['triangles']
+    recovered = frame(True)
+    for key in ('focus', 'yaw', 'pitch', 'triangles'):
+        assert recovered[key] == w[key], (key, w, recovered)
+    p.keyboard.press('f')
+    frame(False)
     p.keyboard.press('Escape')
     assert not settle()['on']
     assert not issues, issues

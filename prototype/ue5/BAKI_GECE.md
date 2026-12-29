@@ -33,3 +33,11 @@ HTML-i kompüterə endir və yerli fayl kimi Chromium-da aç. WebGL 2 tələb ol
 ## Endirmədən əvvəl yerli girişlər
 
 `2643fb0d` üzərində quraşdırıcıda iki problem təkrarlandı. Nümunə oyun rejimi Git LFS göstəricisi olanda belə böyük paketlər tələb edilirdi. Süni arxivin son hissəsi zədələnəndə ondan əvvəl beş lazımsız ötürmə başlanırdı. İndi bu hallarda paket sorğusu sıfırdır. [Yerli yoxlama](UE_Baki/OXU.md#endirməsiz-yoxlama) bu repodakı 20 səhnə hissəsi və 55 tekstura ilə keçdi. Preflight 6/6 və Packs 18/18 keçdi. Testdə şəhər, mühərrik şablonları və xarici modulun girişləri sünidir. 171 fayllıq xarici mənbə ilə Installed dəsti bu dəyişiklikdən sonra təkrar icra edilməyib. Həqiqi UE açılışı və nəqliyyat təsdiq gözləyir.
+
+## Piyada girişi və yerin saxlanması
+
+[997cd6e7](https://github.com/nhesen/azerbaycan-tarixi-oyunu/commit/997cd6e70f694e2b435f8928be8b8ee316dd2f14) üzərində üç küçədə ilk 5 m məsafədə maneə tapıldı. Küçə döngəsində əks istiqamət də yoxlanır. İndi 1 315 adlı küçədə baza konturları üzrə ilk 5 m sınağı keçir. 4-cü Kiçik Qala döngəsi, Rəsulzadə küç. və Xutorun 9-cu döngəsində ağaclar yüklənəndən sonra Chromium-da klaviatura ilə müvafiq olaraq 5,08 m, 4,75 m və 5,14 m irəlilədik. Bütün küçələrin sonadək keçilə bildiyi yoxlanmayıb.
+
+Beş girişdə F ilə yuxarıdan baxıb piyada rejiminə dönəndə baxış artıq yan küçəyə sıçramır. M ilə plana keçib yeri dəyişmədən 3D-ni açanda gəzinti eyni mövqedən davam edir. Planı hərəkət etdirsən, yeni mərkəz açılır. WebGL bərpası, şəhərdən menyuya keçid, döyüş, pauza və davam keçdi.
+
+Son şəxsi oyun faylı **Qala_Qapisi_Baki_Piyada.html** (63 108 267 bayt, SHA-256 `ef60925ed9da441bfc8d33bdc1299914825e7dc9723ffce8ae100f16363af9b3`), ayrıca xəritə **Baki_3D_Piyada.html**, görüntülər **Baki_Piyada_Chromium.jpg**. Godot mühərriki və döyüş paketi əvvəlki ixracla bayt-bayt eynidir. UE şəhərinin real açılışı hələ yoxlanmayıb.

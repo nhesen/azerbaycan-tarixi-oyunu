@@ -8,7 +8,7 @@ const streetView=[[-427,464,11],[-789,461,7],[-531,-71,2],[-986,685,9],[6660,-65
 const cv=$('cityView'), pane=$('city3d'), zone=$('district'), info=$('cityMsg')
 let elevation,gl,scene,sky,shadow,vao,vbo,depth,lightTarget,surface,localRoads,roadCentre,count=0
 let on=false,loading=false,unavailable=false,walk=false,origin,frameId,keys=new Set(),finger,prev,serial=0
-let focus=[0,0],rise=0,yaw=0,pitch=0,distance=0,position=[],triangles=0,seed=1
+let savedView=null,lastWalk=null,focus=[0,0],rise=0,yaw=0,pitch=0,distance=0,position=[],triangles=0,seed=1
 const embedded=window.parent!==window
 const range=1080, shadowSize=embedded?1024:2048
 async function unpack(){
@@ -148,12 +148,12 @@ function verge(x,y){
    const u=x-side*offset*dy,v=y+side*offset*dx
    if(blocked(u,v))continue
    for(const dir of [1,-1]){
-     let m=.25
-     for(;m<=24;m+=.25){
+     let m=.125
+     for(;m<=24;m+=.125){
        const i=u+m*dx*dir,j=v+m*dy*dir
        if(blocked(i,j))break
      }
-     if(m>=5.25&&m>reach){
+     if(m>5&&m>reach){
        best=[u,v,offset,atan2(dx*dir,-dy*dir)]
        reach=m
      }
@@ -181,9 +181,19 @@ function street(x,y,view){
  const clear=p=>{
     if(blocked(p[0],p[1]))return false
     const theta=view?atan2(x-p[0],p[1]-y):p[3]
-    for(let m=.6;m<=(view?5:1.8);m+=.6)
-      if(blocked(p[0]+sin(theta)*m,p[1]-cos(theta)*m))return false
-    return true
+    // A segment can end at a wall or continue around a tight corner.
+    // Keep the original approach to a landmark. Otherwise try both headings.
+    const dx=sin(theta),dy=-cos(theta)
+    for(const sign of view?[1]:[1,-1]){
+      let m=.125
+      for(;m<=5;m+=.125)
+        if(blocked(p[0]+dx*m*sign,p[1]+dy*m*sign))break
+      if(m>5){
+        if(sign<0)p[3]=atan2(-dx,dy)
+        return true
+      }
+    }
+    return false
  }
  // Never settle for a nominally empty but trapped entrance.
  return points.find(clear)
@@ -676,7 +686,11 @@ function status(){
 }
 function walking(){
  if(walk){
+   lastWalk={x:focus[0],y:focus[1],yaw,pitch}
    walk=false;rise=3;distance=105;pitch=-.58
+ } else if(lastWalk&&focus[0]===lastWalk.x&&focus[1]===lastWalk.y&&!blocked(...focus)){
+   // Orbiting in place is a change of camera, not a new road search.
+   walk=true;yaw=lastWalk.yaw;pitch=lastWalk.pitch
  } else {
    const i=sites.findIndex(q=>hypot(q[1]-focus[0],q[2]-focus[1])<2)
    const view=streetView[i]
@@ -690,6 +704,7 @@ function walking(){
  status();request()
 }
 function locate(p){
+ lastWalk=null
  const i=sites.indexOf(p)
  walk=false;focus=[p[1],p[2]];zone.textContent=p[0]; Array.from($('site3d').children).forEach((b,n)=>b.classList.toggle('chosen',n===i))
  yaw=[-2.42,.91,.22,1.29,-.53][i]??0
@@ -701,6 +716,7 @@ function locate(p){
  request()
 }
 function release(){
+ lastWalk=null
  if(gl&&!gl.isContextLost()){
    gl.useProgram(null);gl.bindVertexArray(null)
    gl.bindFramebuffer(gl.FRAMEBUFFER,null)
@@ -714,6 +730,9 @@ function release(){
  walk=false
 }
 function leave(){
+ if(!on)return
+ // Retain only camera coordinates, never the GPU objects or generated mesh.
+ savedView={chosen,x:focus[0],y:focus[1],walk,yaw,pitch,distance,rise,lastWalk,centre:origin.slice(0,2)}
  on=false;serial++;pane.hidden=true;pane.dataset.ready='idle';keys.clear();finger=null
  cancelAnimationFrame(frameId);frameId=0;release()
  if(focus.length){X=focus[0];Y=focus[1]}
@@ -730,7 +749,18 @@ async function enter(){
    if(gl.isContextLost())return
    $('viewError').textContent=''
    on=true;pane.hidden=false;prev=performance.now()
-   pane.dataset.ready='loading';locate(chosen);cv.focus()
+   pane.dataset.ready='loading'
+   const resume=savedView
+   savedView=null
+   if(resume&&resume.chosen===chosen&&resume.x===X&&resume.y===Y){
+     focus=[X,Y];walk=resume.walk;yaw=resume.yaw;pitch=resume.pitch
+     distance=resume.distance;rise=resume.rise;lastWalk=resume.lastWalk
+     generate(...resume.centre)
+     if(walk&&blocked(...focus))locate(chosen)
+     else{status();request()}
+   }else if(X===chosen[1]&&Y===chosen[2])locate(chosen)
+   else locate(['Xəritənin mərkəzi',clamp(X,-7199,19799),clamp(Y,-11699,4999)])
+   cv.focus()
  }catch(e){
     on=false;pane.hidden=true;pane.dataset.ready='idle';release()
     $('viewError').textContent='3D açılmadı. WebGL 2 dəstəyini yoxla.'
@@ -786,5 +816,5 @@ cv.addEventListener('webglcontextrestored',()=>{
  $('viewError').textContent=''
  $('show3d').disabled=loading
 })
-return {enter,leave,blocked,land,street,state:()=>({on,walk,triangles,position,focus:focus.slice(),yaw,distance,glError:gl?.getError()})}
+return {enter,leave,blocked,land,street,state:()=>({on,walk,triangles,position,focus:focus.slice(),yaw,pitch,distance,glError:gl?.getError()})}
 })()
