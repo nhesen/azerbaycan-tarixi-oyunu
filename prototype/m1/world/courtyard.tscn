@@ -1,8 +1,9 @@
-[gd_scene load_steps=4 format=3]
+[gd_scene load_steps=5 format=3]
 
 [ext_resource type="Script" path="res://world/assemble_yard.gd" id="1"]
 [ext_resource type="PackedScene" path="res://assets/gate.glb" id="2"]
 [ext_resource type="PackedScene" path="res://assets/landscape.glb" id="3"]
+[ext_resource type="PackedScene" path="res://assets/mahalla.glb" id="4"]
 
 [node name="BakuGate" type="Node3D"]
 script = ExtResource("1")
@@ -16,3 +17,5 @@ position = Vector3(0, 0, 6.26)
 scale = Vector3(0.711111, 0.716, 0.6)
 
 [node name="Land" parent="." instance=ExtResource("3")]
+
+[node name="Mahalla" parent="." instance=ExtResource("4")]

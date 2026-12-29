@@ -34,5 +34,24 @@
       "sandstone_blocks_05",
       "stony_dirt_path"
     ]
+  },
+  "mahalla": {
+    "creator": "Qala qapısı • World & Graphics",
+    "source": "assets/source/mahalla.blend",
+    "source_sha256": "ae2d048e9a09d1526d03b8a8850e8fdce510f6cd2193f2a2d71381eee35762a0",
+    "glb_sha256": "c19054ae5718f8a4887fd25a210a6dac398f20d470cfece2a2694b4e5a9edc6e",
+    "triangles": 34806,
+    "inputs": [
+      "sandstone_blocks_05",
+      "weathered_brown_planks"
+    ],
+    "embedded_sha256": {
+      "mahalla_ashlar_nor_gl": "ff32ef552aaeea312809fc5346d7b2997db9d0c488759afe5f32d82327f5222b",
+      "mahalla_ashlar_arm": "9d8002fe34cbbe50a44a119dc15cf9c78cbec72175fe1072fd2f29a298a3ff06",
+      "mahalla_ashlar_diff": "e19d711d74bad3fbc675a55e37dcaebd0a09b0d1e9e04f86084422f77cec43ea",
+      "mahalla_oak_nor_gl": "0f0fa95d82419c7b30de83c3653423202e572042039fdbb472b81f3f1f7ac30b",
+      "mahalla_oak_arm": "cc750e84e5cabe1cbbdfe7c5126369611b345ad678de7d523dfe5b39c0424782",
+      "mahalla_oak_diff": "28b413b4d19ae5857b38ab47d3fa42104a07e601c1b2983ec4b06d7c2387a581"
+    }
   }
 }

@@ -32,3 +32,34 @@ M2 | World | QİSMƏN | giriş `374aadcc196439667c2e0507c0e508f262a7c992` | torp
 - Yolun mərkəzi z = 8 / 0 / −6 / −15 m-də x = −1,07 / 0 / 1,07 / 3,15 m-dən keçir. Təkər izi səddə çatmamış sönür. Araba izlərinin arası təxminən 1,50 m, dırnaq izi 12×14 sm, daban qırıntılarının radiusu 10–25 sm-dir. Bunlar hərəkətin bədii izahıdır. Canlı dırnaq tozuna müdaxilə edilməyib.
 - Astana 5–12 mm vizual relyef alır. Müdaxilə edilməyən fiziki müstəvi və meydanın bürünc kənarı görünür. Sınaq nüsxəsində döşəməni gizlədəndə səth sınağı uğursuz oldu. Material, normal, tangens və sərhəd hündürlüyü bərpa edilən nüsxədə keçdi. Səthin iki dəfə yaranması aradan qaldırıldı. Yeni yol və dırnaq detalları iki əlavə səthdir, kölgə yaratmır.
 - Solda giriş modeli, sağda dəyişmiş yol var. Eyni 60 Hz oyun gedişinin 4 və 132-ci addımları çəkilib. Yaxında daş kənarları seçilir, uzaqdan xırda nal izlərinin kontrastı zəifləyir.
+
+M2 | World | HAZIR | giriş `720a02e645e61244b890eddb39556222e45d674b` | düz şimal səddinin yerində pilləli məhəllə, yolun dönməsində örtülü piştaxta və bağlı qapı | 24 fərqli skript keçdi | [K1/K3/K4](../../../prototype/m1/world/proof/terraces.jpg) · [HUD-suz keçid və yan baxış](../../../prototype/m1/world/proof/passage.jpg) | ümumi bədii qəbul və enmə zamanı kamera məsafəsi açıqdır.
+
+## M2 · Tağın arxasındakı Bakı
+
+[Tarix qrupunun baxış araşdırması](../history/BAKI_KADR.md) ilə giriş qərarları tutuşduruldu. Şamaxı yolu tərəfdən şəhərə yönələn baxış üçün əsas əlamətləri ortada saxladıq. Lampaların qoşa düzülüşü, divar dişlərinin profili və örtüyün görünüşü bədii seçimdir. Ölçülər sıxlaşdırılmış oyun məkanına aiddir.
+
+Şəkillərdə solda `17cb0086`, sağda yeni məkan var. 1920×1080 oyun kadrları eyni marşrut, addım, obyektiv və günəşlə çəkilib, cütlər yalnız yanaşı baxmaq üçün kiçildilib. İkinci marşrutda HUD bağlıdır. Birinci marşrutda Game-in yenilənmiş F göstərişi də görünür. Kamera koordinatları eyni qalıb. Adi döyüşün ayrıca təkrarı `tests/capture_battle.gd` ilə aparılıb.
+
+| Kadr və əlamət | İstinad və yozum |
+| --- | --- |
+| K1 · Bürclər arasında tək daş tağ, qarşıda bağlı taxta qapı | [İçərişəhər Qoruğu, Qala divarları](https://icherisheher.gov.az/monuments/show/qala-divarlari). Yanaşı ikinci qapı götürülməyib. Daş ölçüsü, dəmir bağlar və oyma bu səhnə üçün seçilib. |
+| K3 · Solda alçaq ticarət kölgəliyi, ensiz aşağı pəncərələr, sağa qalxan pilləli daş kənar | [Qoruq, Buxara karvansarası](https://icherisheher.gov.az/monuments/show/buxara-karvansarasi) və [saray kompleksi](https://icherisheher.gov.az/monuments/show/sirvansahlar-sarayi-kompleksi). Həyət ətrafında çatma tağ və mərtəbələrdə fərqli açılışlar istinaddır. Ticarət yerinin bu qapıya yaxınlığı fərziyyədir. Parça, rəng, qablar və sadə naxış bədii seçimdir. |
+| K4 · Alçaq damların arxasından görünən daş eyvan, səkkiztilli həcm və günbəz | [Archnet, Palace of the Shirvanshahs](https://www.archnet.org/sites/3702). Yoxuşda terraslar və tağlı yuxarı quruluş istiqamət verir. Uzaq minarə, günbəzlə arası və baxış oxu ölçülmüş tarixi mövqe kimi qəbul edilməməlidir. Dəqiq sahil xətti təsdiqlənmədiyi üçün Xəzər və Qız qalası kadra əlavə edilməyib. |
+
+- `mahalla.glb` yeddi mesh qrupu və 34 806 üçbucaqdır. Blender 4.3.2-də altı daxili xəritə yoxlanıb. İki metrlik insan miqyasını göstərən qapı qanadının üstündə tağ var. Bir örtülü piştaxta təxminən 4,3 m enindədir, kiçik qablar 0,56–1,04 m hündürlükdədir. 1 vahid 1 m-dir. İlk sınaqdakı pəncərə-qapı kəsişməsi, çox tünd fasad və iti konus kimi oxunan ağaclar dəyişdirildi. Əsas divardakı materialın rəng, normal və ARM xəritələri evlərə uyğun UV və təmas kölgələri ilə saxlanıb. Yeni dörd ağac mövcud söyüdün torlarını paylaşır.
+- Şimalda yalnız görünən sədd dəyişib. `Collision` birbaşa övladdır. x = ±14, z = ±18, mərkəzi açıqlıq 3,2 m olaraq qalıb. Köhnə fon bir dəfə uzaq yamaca yerləşdirilir. Yeni fasadların sərhəd qutuları meydandan kənardadır. Oyunçu küçəyə daxil ola bilmir. Günəş `game/courtyard.gd::_light` funksiyasından gəlir. İsti fasad, tağın sərin altı, dəbilqə və rəqibin qılıncı eyni ekspozisiyadadır. Yeni işıq, kamera və ya GLB fizikası yoxdur.
+- Təmiz idxalın ardınca `world/check_baki.gd` yalnız sınaq nüsxəsində 16-cı maskadan görünən həndəsəyə şüa göndərir. Ön ev, döngə və yuxarı eyvana çatan şüaların sayı K1-də 246/75/44, K3-də 138/36/6, K4-də 127/11/5 oldu. Bunlar kadrdakı piksel sayı deyil. K3-də kamera x = −1,156 m-dən +0,184 m-ə dəyişəndə proyeksiyada tağ ekran eninin 0,1256, eyvan 0,0357 hissəsi qədər sürüşdü. Ön həyət və yuxarı eyvan müvəqqəti nüsxələrdə ayrı-ayrılıqda gizlədiləndə hər dəfə 4 xəta çıxdı, çıxış kodu 1 oldu. Bərpa ediləndə 0 xəta, kod 0.
+- Kamera tağın içində olduqda yuxarı eyvanın kiçik hissəsi görünür. Tam siluet çıxışda açılır. Ən yaxın enmə anında zireh kadrın böyük hissəsini tutur. Bu görüntünün Game kamerası ilə təkrar qiymətləndirilməsi lazımdır. Bu qeyd M3 hərəkətinə və ya cihaz FPS-inə qəbul vermir.
+- Son giriş kamerası ilə `game_baki_entry` 11/11 keçdi. Enter zamanı məsafə 0,0119 m, fırlanma 0°, baxış sahəsi 61° qaldı. İdarə veriləndən sonra 4, 132, 174, 231 və 251-ci addımlardakı kadrları HUD ilə və HUD-suz yoxladıq.
+- M1-də göstərilən 12 sınağa əlavə olaraq `check_entry`, `check_approach`, `check_baki`, `view_terraces`, `game_baki_input`, `game_baki_journey`, `game_baki_result`, `game_baki_mount`, `game_baki_entry`, `qa_camera_guard`, `camera_clearance` və `qa_guard_gate` keçdi. Son Game göstərişindən sonra 13/13 minik, 28/28 marşrut, 8/8 nəticə, 23/23 qapı və 363/363 aktyor yoxlaması təsdiqləndi. Yeni nəzarət addımı çıxış zamanı eyni enmə yerində kameranın və silahların maneəsiz görünüşüdür.
+
+`prototype/m1` daxilində təkrar üçün aşağıdakı əmrlərdən istifadə et.
+
+```sh
+godot --headless --path . --import
+godot --headless --path . --fixed-fps 60 --script res://world/check_baki.gd
+godot --headless --path . --fixed-fps 60 --script res://world/check_approach.gd
+godot --path . --resolution 1920x1080 --fixed-fps 60 --script res://world/check_entry.gd -- /tmp/main_frames
+godot --path . --resolution 1920x1080 --fixed-fps 60 --script res://world/view_terraces.gd -- /tmp/old_town clean
+```

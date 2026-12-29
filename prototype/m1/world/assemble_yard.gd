@@ -81,8 +81,9 @@ func _ready() -> void:
 			if child.name.begins_with("Sea wall"):
 				wall = child.mesh
 			elif child.name.begins_with("Inner city"):
-				# Push the backdrop fully beyond the playable northern limit.
-				child.position.z -= 27.0
+				# Only the studio review uses the old skyline at full height.
+				child.position = Vector3(-36, 0, -65)
+				child.scale.y = .68
 	var heights := {}
 	for child in $Land.get_children():
 		if not child is MeshInstance3D:
@@ -111,6 +112,15 @@ func _ready() -> void:
 			scatter.scale.y = .51
 		else:
 			_ground_blades(part, heights)
+	# Share the original two mesh resources. This is a separate pocket
+	# of foliage behind the terraces, outside the two collision planes.
+	for part in $Land.get_children():
+		if part is MeshInstance3D and part.name.begins_with("Willow") and not "." in str(part.name):
+			for pocket in [Vector4(-5.78,2.73,-26.38,1.11),Vector4(11.22,1.45,-22.98,1.04),Vector4(-8.99,.21,22.46,1.32),Vector4(13.3,.05,22.96,1.13)]:
+				var tree := _place(part.mesh, Vector3(pocket.x,pocket.y,pocket.z))
+				tree.rotation.y = pocket.x * .628
+				tree.scale = Vector3(pocket.w*.83,pocket.w,pocket.w*.77)
+				tree.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_block(Vector3(0,-0.5,0), Vector3(30,1,38))
 	# Keep the flat backing above the 4.082 m crown. The curved stones
 	# below reach 4.16 m and fully overlap this backing at 4.12 m.
@@ -130,7 +140,8 @@ func _ready() -> void:
 		_block(Vector3(14.5*side,1.86,0),Vector3(1,3.72,38))
 		_block(Vector3(0,1.86,18.5*side),Vector3(28,3.72,1))
 		_rampart(wall,Vector3(14.5*side,0,0),-side*PI/2,37.8)
-		_rampart(wall,Vector3(0,0,18.5*side),PI if side>0 else 0.0,28.25)
+		if side > 0:
+			_rampart(wall,Vector3(0,0,18.5),PI,28.25)
 		_edge(Vector3(5*side,.009,-9),Vector3(.092,.014,8),bronze)
 		_edge(Vector3(0,.009,-9+4*side),Vector3(10,.014,.092),bronze)
 	preload("res://world/approach.gd").apply(self, earth)

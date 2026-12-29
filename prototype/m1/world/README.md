@@ -2,7 +2,9 @@
 
 Godot 4.8 Stable ilə [project.godot](../project.godot) layihəsini açın. **F5** əsas [döyüş səhnəsini](../main.tscn) işə salır. **Enter** ilə döyüşə başlayın və **F** basın. Qarovulçu ilə üzbəüz gələndə sol düymə ilə qılınc zərbəsi endirin, sağ düymə ilə müdafiə olun. [Tam idarəetmə cədvəli](../README.md).
 
-![Əsas oyun səhnəsindən kadr](proof/preview.jpg)
+![M2 · K4 və şəhər, eyni kameradan əvvəl və sonra](proof/passage.jpg)
+
+[Bakı girişinin mərhələləri və təkrar yoxlama](../../../docs/m1/baki/WORLD.md) · [M1 kadrı](proof/preview.jpg)
 
 ## Modellər
 
@@ -11,7 +13,8 @@ Godot 4.8 Stable ilə [project.godot](../project.godot) layihəsini açın. **F5
 | [horse.glb](../assets/horse.glb) | 80 338 | [horse.blend](../assets/source/horse.blend) | 28 sümük, 5 klip. Yəhər, cilov, örtük, nallar və hərəkətli quyruq |
 | [rider.glb](../assets/rider.glb) | 82 245 | [rider.blend](../assets/source/rider.blend) | 26 sümük, 13 klip. Zireh, dəbilqə, geyim, qılınc, qalxan, yay və üzəngi |
 | [enemy.glb](../assets/enemy.glb) | 81 737 | [enemy.blend](../assets/source/enemy.blend) | Qırmızı geyimli qarovulçu. Eyni skelet və hərəkət dəsti. Döyüşdə piyadadır |
-| [gate.glb](../assets/gate.glb) | 44 992 | [gate.blend](../assets/source/gate.blend) | Tək keçidli oxvari tağ, iki bürc, rozetlər, asmalar, darvaza, fənərlər və şəhər fonu |
+| [gate.glb](../assets/gate.glb) | 46 944 | [gate.blend](../assets/source/gate.blend) | Tək keçidli oxvari tağ, iki bürc, radial daşlar, dəmir bərkidicilər, darvaza və fənərlər |
+| [mahalla.glb](../assets/mahalla.glb) | 34 806 | [mahalla.blend](../assets/source/mahalla.blend) | Yeddi həcm qrupu, örtülü ticarət yeri, pilləli damlar, eyvan, günbəz və minarə. Oyun sərhədindən kənardadır |
 | [landscape.glb](../assets/landscape.glb) | 92 604 | [landscape.blend](../assets/source/landscape.blend) | Yol, çınqıl, yamaclar, söyüd, kol və çöl bitkiləri |
 
 Blender-də +Z yuxarı, +Y irəlidir. glTF 2.0 ixracından sonra +Y yuxarı, −Z irəli, +X sağdır. İkinci dəfə çevirməyin. GLB-lərdə xarici şəkil asılılığı yoxdur. `assets/source/.gdignore` mənbə fayllarının mühərrikə yenidən idxalına mane olur.
