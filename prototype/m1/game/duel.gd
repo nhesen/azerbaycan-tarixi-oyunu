@@ -277,6 +277,13 @@ func _aim_point() -> Vector3:
 
 func _animate(dt: float, resting: bool) -> void:
 	var a := hero.velocity if not resting else Vector3.ZERO
+	if hero.mounted and not resting and dt>0.:
+		# Use signed travel along the horse, excluding sideways slide against stone.
+		var speed := hero.get_position_delta().dot(-hero.global_basis.z)/dt
+		# A resting body can be nudged by contact recovery. Don't restart the walk.
+		if hero.is_on_wall() and own.horse.name=="idle" and absf(speed)<.12:
+			speed=0.
+		a=-hero.global_basis.z*speed
 	var b := foe.velocity if not resting else Vector3.ZERO
 	own.pose(dt,Vector2(a.x,a.z).length(),hero.mounted,not hero.is_on_floor() and state!=State.INTRO,weapon,duel.player_block and not resting,0. if resting else duel.draw,0. if resting else duel.player_swing,duel.player_hp<=0,hero.global_basis.inverse()*a)
 	opponent.pose(dt,Vector2(b.x,b.z).length(),false,false,1,duel.enemy_block and not resting,0.,0. if resting else duel.enemy_swing,duel.enemy_hp<=0,foe.global_basis.inverse()*b)
