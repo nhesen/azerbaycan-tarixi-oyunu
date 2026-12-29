@@ -463,12 +463,27 @@
       path.stopX=u.x;path.stopY=u.y;
     }
   }
+  // A face slide only applies where the normal points at actual stone.
+  // The extended corners keep their own sweep and tangency rules.
+  function faceStop(a,da,b,db,face,lo,hi) {
+    const gap=face-a,t=gap/da;
+    // (face-a)/da can round above one even when a+da === face.
+    if (t<0 || t>1+EPS || b+t*db<lo || b+t*db>hi) return Infinity;
+    // Stay on the existing parallel path when already flush to 1 μm.
+    if (Math.abs(gap)<=1e-6+EPS) return 0;
+    return Math.min(t,1)-64*Number.EPSILON/Math.abs(da);
+  }
+
   function move(s,u,dx,dy,path,origin) {
     // Reach the edge at the original diagonal speed. Only the component
     // parallel to it survives. Preview the final position for separation.
     if (path && u.id===s.selected && dx && dy && !onGround(u,u.x+dx,u.y+dy)) {
-      const tx=((dx>0?field[2]-u.r:field[0]+u.r)-u.x)/dx;
-      const ty=((dy>0?field[3]-u.r:field[1]+u.r)-u.y)/dy;
+      let tx=((dx>0?field[2]-u.r:field[0]+u.r)-u.x)/dx;
+      let ty=((dy>0?field[3]-u.r:field[1]+u.r)-u.y)/dy;
+      for (const [l,b,r,h] of walls) {
+        tx=Math.min(tx,faceStop(u.x,dx,u.y,dy,dx>0?l-u.r:r+u.r,b,h));
+        ty=Math.min(ty,faceStop(u.y,dy,u.x,dx,dy>0?b-u.r:h+u.r,l,r));
+      }
       const t=Math.min(tx,ty);
       if (t<1 && t>=0 && clearStep(u,u.x+dx*t,u.y+dy*t)) {
         const sx=tx>ty?dx*(1-t):0, sy=ty>tx?dy*(1-t):0;

@@ -422,3 +422,11 @@
 **Sınaq.** Səkkiz ardıcıl atış, son atışın hər iki tərəfində iki Tab, basılı və qısa hücum, hökmlə eyni andakı əmrlər. 859/860/861 ms-də çatan son ox nəticəni müvafiq olaraq məğlubiyyət, heç-heçə və qələbə etdi. 5 yeni hal əvvəl 3/5, sonra 5/5. Chromium-da vaxt göstəricisi 8/8. İlk variantda mətn çıxanda düymələr yer dəyişirdi. Eyni nöqtədə basıb buraxanda 36 klikdən cəmi 14-ü keçdi. Sabit panel və qısa mətnlə 12 ekran ölçüsündə 36/36. Bu nəticə zərbənin hazırlıq vaxtına aiddir. A01-dən A05-ə keçəndə düymənin adının uzanması kiçik ekranlarda ayrıca yoxlanır.
 
 **Yığım.** Tək oyun qolu 307/307. İnteqrasiya ilə `node check.js` və `node check.js --release` 506/506, buraxılan 0. 12 brauzer qrupu və taktika cütü keçdi. Növbəti qüsur daş divarda çəp hərəkət zamanı oxun addımdan asılı təmasıdır.
+
+## 29 dekabr · R06 · Daş divarın üzü boyunca çəp hərəkət
+
+**Baza.** Oyun `25d8d42`, inteqrasiya `7da8624`, QA `3d01dfc`, AI `9fba0cb`, WG `1273b95`. Fayllar `battle.js`, `game-wall-slide.test.js`, `GAME.md`. D2-nin üstündə A01 (4,8 m, 1,675 m) mövqeyindən D+S ilə gedəndə 20 ms-də B05-in oxu dəyirdi, 13/5/1 ms-də yan keçirdi. Səthə çatana qədər çəp hərəkət, ondan sonra yalnız həmin üz boyunca sürüşmə tətbiq olunur. Fiziki üzün qurtardığı künclərdə əvvəlki kəsişmə qaydası saxlanılır.
+
+**Əks sınaq.** Əvvəl 0/4, birinci düzəlişlə 4/4. Beşinci sınaq son nöqtə düz divara düşəndə yuvarlaqlaşdırma səbəbindən 8,34 sm addımın itə bildiyini üzə çıxardı. Həmin sərhədi də düzəltdik. Beşi də, əlaqəli 28/28 də keçdi. 11 üz üzrə 2 464 yaxınlaşma və 6 400 künc sınağında batma, ilişmə, sürət aşımı və küncü kəsmə olmadı. Chromium 141-də uzaq ox və qılınc dəymədi. Yaxın təmaslar 0,1373160355 və 0,04 saniyədə düzgün qaldı.
+
+**Yığım.** Tək oyun qolu 312/312. İnteqrasiya ilə `node check.js` və `node check.js --release` 511/511, buraxılan 0. 12 brauzer qrupu və taktika cütü keçdi. Ayrıca, daş üzündəki bu dəyişiklikdən əvvəlki `a100bf2` inteqrasiyasında `node qa-campaign.test.js --stress 410000 4096` 4 096 döyüş, 9 372 438 addım, 53 113 əmr, 47 598 keçid və 4 096 təkrarı xətasız tamamladı. Təsadüfi giriş balans ölçüsü deyil. Növbəti iş dar ekranda Tab keçidinin siçanla seçilən dəstənin düyməsini sürüşdürməməsidir.
