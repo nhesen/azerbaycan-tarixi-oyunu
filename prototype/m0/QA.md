@@ -1,8 +1,18 @@
 # Qala qapısı · QA qüsur dəftəri
 
-**29 dekabr 2026, 05:32 Bakı · QA təhvili bitdi, M0 qəbulu açıqdır.** Bu sənəd müstəqil yoxlamadır. Başlıqdakı vaxt son sübutun vaxtıdır. Sıra P0, P1, P2, P3-dür. P0 əsas qaydanı pozur, P1 prototipin qəbulunu saxlayır, P2 inkişaf zamanı düzəlir, P3 təkmilləşdirmədir. Tapıntılar aşağıdakı konkret versiyalara aiddir.
+**29 dekabr 2026, 05:34 Bakı · QA təhvili bitdi, M0 qəbulu açıqdır.** Bu sənəd müstəqil yoxlamadır. Başlıqdakı vaxt son sübutun vaxtıdır. Sıra P0, P1, P2, P3-dür. P0 əsas qaydanı pozur, P1 prototipin qəbulunu saxlayır, P2 inkişaf zamanı düzəlir, P3 təkmilləşdirmədir. Tapıntılar aşağıdakı konkret versiyalara aiddir.
 
-## Cari qəbul · 05:32 Bakı
+## Cari qəbul · 05:34 Bakı
+
+**Yeni faktiki dəyişiklik — m0-game d755e3915ba310127165accf011dde33f5f5e750.** Eyni məsafəli hədəf seçimində onluq yuvarlaqlaşdırma fərqi artıq sıra ID-sindən asılı nəticə yaratmır. Tie həddi xəritənin ±30 m diapazonuna uyğun `32 × Number.EPSILON` olaraq saxlanılıb və silah radiusunu böyütmür.
+
+| Prioritet | Reproduksiya və nəticə | Qəbul şərti |
+|---|---|---|
+| P2 · QA-172 · GAME · bağlandı | Təmiz nüsxədə `node check.js --release` 370/370 və `node check.js` 370/370 keçdi. `node --test game-rounding.test.js` 3/3 keçdi. Oyunçu/bot, tərs sıra, üç hədəf, 10⁻⁹ m fərq, başqa qat, açıq nişan və radiusdan kənar nümunələr yoxlandı. Tie həddini `0` edən mənfi nüsxə 3 sınaqdan 3-nü uğursuz etdi, qaytarılmış kod 1. | Eyni məsafəli hədəf seçimi roster sırasından asılı olmamalı, həqiqi minimum məsafə qorunmalı, başqa qat və radiusdan kənar vahid hədəf olmamalıdır. Tie toleransı atış məsafəsini genişləndirməməlidir. Bu SHA-da sınaqlarla ödənir. |
+
+**Açıq risk.** Başlanğıc/fasilə menyularında istiqamətli hücum və müdafiə izahı, 568×320-də düymə yerləşimi, QA-133/134 və m0-night inteqrasiyası hələ açıqdır.
+
+## Əvvəlki qəbul · 05:32 Bakı
 
 **Yeni faktiki dəyişiklik — m0-game 5262c8ef9332392f3d00c97807eef7c0fa717324.** İki siçan düyməsindən biri buraxıldıqda basılı müdafiə saxlanılır, pointer capture yalnız eyni mouse göstəricisi və qalan düymə üçün bir dəfə bərpa olunur. Sağ klik istiqaməti əvvəlki sol klikdən üstün tutulur, həqiqi ləğv və fokus itkisi bərpa edilmir.
 
