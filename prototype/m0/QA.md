@@ -1,8 +1,19 @@
 # Qala qapısı · QA qüsur dəftəri
 
-**29 dekabr 2026, 04:37 Bakı · QA təhvili bitdi, M0 qəbulu açıqdır.** Bu sənəd müstəqil yoxlamadır. Başlıqdakı vaxt son sübutun vaxtıdır. Sıra P0, P1, P2, P3-dür. P0 əsas qaydanı pozur, P1 prototipin qəbulunu saxlayır, P2 inkişaf zamanı düzəlir, P3 təkmilləşdirmədir. Tapıntılar aşağıdakı konkret versiyalara aiddir.
+**29 dekabr 2026, 05:14 Bakı · QA təhvili bitdi, M0 qəbulu açıqdır.** Bu sənəd müstəqil yoxlamadır. Başlıqdakı vaxt son sübutun vaxtıdır. Sıra P0, P1, P2, P3-dür. P0 əsas qaydanı pozur, P1 prototipin qəbulunu saxlayır, P2 inkişaf zamanı düzəlir, P3 təkmilləşdirmədir. Tapıntılar aşağıdakı konkret versiyalara aiddir.
 
-## Cari qəbul · 04:37 Bakı
+## Cari qəbul · 05:14 Bakı
+
+**Yeni faktiki dəyişikliklər — m0-game 551fd1c0ec983de3b004c1e356fd81f6efb400cc və m0-night 99a4e35d25ce0964132335c809bec010b31c8ee6.** m0-game-də A03/A05 itkisi və oxsuz oxçu zamanı köhnə atış-maneə xəbəri artıq növbəti taktiki göstərişi örtmür. m0-night yalnız DAVAM.md-də əvvəlki HTML SHA-nı düzəldir.
+
+| Prioritet | Reproduksiya və nəticə | Qəbul şərti |
+|---|---|---|
+| P2 · QA-160 · GAME · bağlandı | Təmiz m0-game nüsxəsində əvvəl `node check.js --release` 345/345, sonra `node check.js` 345/345, `node --test ui-tests.js` 75/75 keçdi. Yeni ssenari Açıq yol və Dar döngədə A03, A05 və sursatın bitməsi üçün 6 halda 16/16, nişan 16/16, sursat 8/8 nəticə verdi. Gizli B03 itkisi köhnə xəbər mətnini dəyişmədi. Düzəliş sətrini `const relevant=true` ilə qəsdən pozan mənfi nəzarət `node --test ui-tests.js` üçün uğursuz oldu, qaytarılmış kod 1. | Ölmüş və ya gizli vahid əvvəlki maneə xəbərini canlı taktiki göstəriş kimi saxlamamalıdır, oxsuz oxçu yaxın döyüş göstərişi almalıdır, gizli itki görünən mətnə təsir etməməlidir. Bu SHA-da deterministik və DOM sınaqları ilə ödənir. |
+| P3 · QA-161 · NIGHT · bağlandı | Təmiz m0-night nüsxəsində əvvəl `node check.js --release`, sonra `node check.js` 519/519 və 519/519 keçdi. HTML SHA-256 `2370be8aa9d1f20da70701973983e786a0bb49b41cbad395a92e28b53bd45584`. Ayrı mənbə yığımı `node --test '*.test.js'` 352/352, QA reqressiyası `node --test qa-*.test.js` 129/129, oyun qrupu `node --test game-*.test.js` 127/127 keçdi. | DAVAM.md-də göstərilən HTML SHA faktiki yığımla eyni olmalı və inteqrasiya qolu release/source yoxlamalarını sıfır buraxılanla keçməlidir. Bu SHA-da ödənir. |
+
+**Açıq hökmlər.** Yeni faktiki qüsur tapılmadı. QA-133-də B04 əsas pəncərəsi 447/500, QA-134-də B06 əsas pəncərəsi 63/150 olaraq açıq qalır. Real Windows, RTX 3050 Ti, tam 3D renderer və insan oynanışı hələ ölçülməyib. Bu sınaqlar onları keçirilmiş hesab etmir.
+
+## Əvvəlki qəbul · 04:37 Bakı
 
 **Yeni faktiki dəyişiklik — m0-game 20422c4a3cd7cb94e7bb050378a5b1ab6cd112ff.** Commit maili divar küncünü kəsən diaqonal addımı rədd edir və düz qapı yanaşmasında ilk maneəyə qədər hərəkəti saxlayır. Təmiz m0-game nüsxəsində node check.js --release 288/288, node check.js 288/288 və node --test game-wall-stop.test.js game-wall-sweep.test.js 13/13 keçdi. Divar süpürmə yoxlamasını qəsdən boşaldan mənfi nəzarət 2 test uğursuzluğu verdi.
 

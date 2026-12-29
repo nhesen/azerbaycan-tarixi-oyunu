@@ -211,3 +211,7 @@ Son başlıqlar yenidən oxundu: `m0-game 48c39bab0242d4d5a8fe5aac86c64cfa07b3ef
 ## 29 dekabr 2026 · 05:00 Bakı · Dəstə əmrlərinin bölgüsü
 
 `m0-game 0bf92ccb3804012b802cbbfd4de1555e61eebd43` dəstə seçiləndə saxla/irəli əmrlərinin bölgüsünü paneldə göstərir; `GAME.md`, `app.js`, `battle.js` və `ui-tests.js` qəbul edildi. Təmiz `node check.js --release` nəticəsi **523/523**, buraxılan **0**; HTML SHA-256 `6bc11136ed44566df7292d7deb6842327f42ab7b1cc8ef46b47d71640c00d9a9`.
+
+## 29 dekabr 2026 · 05:14 Bakı · QA təkrar qəbul qeydi
+
+`m0-qa 7998e33c3e18250458be32cb501b7b0bb1676a20` son QA qeydini yenilədi (`QA.md`); kod dəyişməyib. `m0-game 0bf92ccb3804012b802cbbfd4de1555e61eebd43`, `m0-world 1273b95577001eb07a50261e7d2e62e0321d40ea` və `m0-ai 9fba0cb1426a44a48e804eabb90c1b525f932408` sabit qaldı. Əvvəlki **523/523** nəticəsi bu sənəd-only təhvili üçün təkrar yaradılmadı.
