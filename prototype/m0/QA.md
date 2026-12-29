@@ -1,8 +1,18 @@
 # Qala qapısı · QA qüsur dəftəri
 
-**29 dekabr 2026, 04:07 Bakı · QA təhvili bitdi, M0 qəbulu açıqdır.** Bu sənəd müstəqil yoxlamadır. Başlıqdakı vaxt son sübutun vaxtıdır. Sıra P0, P1, P2, P3-dür. P0 əsas qaydanı pozur, P1 prototipin qəbulunu saxlayır, P2 inkişaf zamanı düzəlir, P3 təkmilləşdirmədir. Tapıntılar aşağıdakı konkret versiyalara aiddir.
+**29 dekabr 2026, 04:09 Bakı · QA təhvili bitdi, M0 qəbulu açıqdır.** Bu sənəd müstəqil yoxlamadır. Başlıqdakı vaxt son sübutun vaxtıdır. Sıra P0, P1, P2, P3-dür. P0 əsas qaydanı pozur, P1 prototipin qəbulunu saxlayır, P2 inkişaf zamanı düzəlir, P3 təkmilləşdirmədir. Tapıntılar aşağıdakı konkret versiyalara aiddir.
 
-## Cari qəbul · 04:07 Bakı
+## Cari qəbul · 04:09 Bakı
+
+**Yeni faktiki dəyişiklik — m0-game bd004c2d6560857eff852948bfd6f7f2013316e1.** Commit panel göstəricilərini göstərilən döyüş anı ilə uyğunlaşdırır. Təmiz m0-game nüsxəsində node check.js --release 234/234, node check.js 234/234 və node --test ui-tests.js 49/49 keçdi.
+
+| Prioritet | Reproduksiya və nəticə | Qəbul şərti |
+|---|---|---|
+| P2 · QA-147 · GAME · bağlandı | Piyada və süvari ilə meydanın giriş-çıxışı, saatın 06:00-dan 05:59-a keçidi, görünən rəqib sayının 0-dan 1-ə və yenidən 0-a dəyişməsi, can zolağının 75% olması yoxlandı. HUD yeniləməsini müvəqqəti söndürən mənfi nəzarət ui-tests.js-də 1 uğursuzluq verdi. | Meydan, saat, görünən rəqib sayı, can və idarə ID-si eyni simulyasiya kadrını göstərməlidir. Şərt bu SHA-da ödənir. |
+
+**Sınaq sərhədi.** DOM və Node simulyasiyası keçirilib. Real FPS, fiziki ekran ölçüləri, Windows və RTX 3050 Ti performansı ölçülməyib.
+
+## Əvvəlki qəbul · 04:07 Bakı
 
 **Yeni faktiki dəyişiklik — m0-game d33479bf0ab1b4320902b1c77ffb2150cc903481.** Commit oxçunun gərilmə faizini hər kadrda yeniləyir və yığcam ekranda sursat göstəricisinin yanında saxlayır. Təmiz m0-game nüsxəsində node check.js --release 232/232, node check.js 232/232 və node --test ui-tests.js 47/47 keçdi.
 
