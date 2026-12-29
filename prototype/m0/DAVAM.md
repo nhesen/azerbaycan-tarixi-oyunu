@@ -221,3 +221,9 @@ Son başlıqlar yenidən GitHub-dan oxundu: `m0-game 2833153c63a9611a867bfbed70a
 
 Əvvəlki oflayn HTML yeni mənbədən fərqləndi və yenidən yığıldı. Təmiz yığımda `node check.js` və `node check.js --release` hərəsi **577/577**, buraxılan **0**, ayrıca `node --test qa-handoff.test.js qa-ai-origin.test.js` **12/12** keçdi. P0/P1 üzrə təkrar olunan real xəta qalmadı; yeni qırmızı test yaranmadı. Yeni HTML SHA-256 `ec229824608dffc5786c03efa22fff369821d1631eea0f8af5a0b859976bd216` oldu. Qəbul edilmiş mənbə və HTML yalnız `m0-night`-a yazılacaq; `main` və rol qolları dəyişdirilməyəcək.
 
+## 29 dekabr 2026 · 06:10 Bakı · Alçaq görünüş təhvili
+
+Sonrakı başlıqlar yenidən oxundu: `m0-game e044585975042d9e643536284b3557ad08db70ef`, `m0-qa 7034234ce1772e8a8b1dcbe1f25f0cf947ba1d1b`; `m0-world 1273b95577001eb07a50261e7d2e62e0321d40ea`, `m0-ai 9fba0cb1426a44a48e804eabb90c1b525f932408` və `main a2b30de0f6a698ff7421dd568276bb1b315dba8d` dəyişməyib. Yeni Game işi yalnız alçaq üfüqi görünüşdə HUD panellərini kənarlara yığaraq oxçunun atış sahəsini açıq saxlayır; yeni mənfi/proyeksiya sınağı daxil edilib. QA qolu isə 2833153c təhvili üçün yalnız `QA.md` qəbul qeydi yenilədi.
+
+Təmiz yığımda `node check.js` və `node check.js --release` hərəsi **578/578**, buraxılan **0**, ayrıca `node --test qa-handoff.test.js qa-ai-origin.test.js` **12/12** keçdi. Əvvəlki HTML yenidən yığıldı; yeni HTML SHA-256 `58943bfa25a597f08c69a9c4d8f6fd9459a29cef92e71e026d948e01771249ad`. QA-133/134 və fiziki render riski açıq qeyd kimi saxlanıldı.
+

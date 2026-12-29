@@ -577,23 +577,25 @@
     // Reserve the HUD strips defined in style.css, without reading layout
     // or hidden units. The field is [-8,20] × [-26,30], foreshortened by .8.
     const narrow=view.w<620, compact=view.w<=1030 || view.h<=620;
-    const zoomed=view.w<=300, short=narrow && view.w>=430 && view.h<=400;
-    const top=short?84:zoomed?116:narrow?166:compact?110:140;
-    const bottom=short?66:zoomed?126:narrow?138:compact?92:108;
+    const zoomed=view.w<=300, short=narrow && view.w>=430 && view.h<=620;
+    const sides=view.w>=280 && view.w<430 && view.h<(zoomed?256:370);
+    const fieldWidth=sides?view.w-2*(Math.max(94,Math.min(112,view.w*.28))+4):view.w;
+    const top=sides?54:short?84:zoomed?116:narrow?166:compact?110:140;
+    const bottom=sides?6:short?66:zoomed?126:narrow?138:compact?92:108;
     const space=Math.max(40,view.h-top-bottom);
-    let x=6,y=2,scale=Math.max(.1,Math.min((view.w-24)/28,(space-24)/(56*.8)));
+    let x=6,y=2,scale=Math.max(.1,Math.min((fieldWidth-24)/28,(space-24)/(56*.8)));
     if(mode==='welcome'){
       scale=Math.max(view.w/76,view.h/38);
       x=1-view.w*.184/scale; y=-.7;
     }else if(!overview && u && s.scenario!=='classic' && s.t<9 && u.y<0 && u.y>-11 && u.x<11 && u.x>-7){
       // Fit the entire road and gate into the tactical opening without reading
       // the location of any concealed enemy.
-      scale=Math.min(49,view.w/31,view.h/22,space/15.6);
+      scale=Math.min(49,fieldWidth/31,view.h/22,space/15.6);
       x=4.7; y=-2.3;
 
     }else if(!overview && u){
-      scale=Math.min(space/8,Math.min(54,Math.max(14,Math.min(view.h/22,view.w/32)))*(u.n===5?1.18:1));
-      x=Math.max(u.x-view.w*.26/scale,Math.min(u.x+view.w*.26/scale,Math.min(10,Math.max(2,u.x*.65+1))));
+      scale=Math.min(space/8,Math.min(54,Math.max(14,Math.min(view.h/22,fieldWidth/32)))*(u.n===5?1.18:1));
+      x=Math.max(u.x-fieldWidth*.26/scale,Math.min(u.x+fieldWidth*.26/scale,Math.min(10,Math.max(2,u.x*.65+1))));
       y=Math.min(28,u.y+Math.min(3.2,view.h/(8*scale)));
     }
     // Keep the playable centre between the two HUD strips. World.unproject

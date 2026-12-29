@@ -753,3 +753,11 @@ R01-in düz 360 s-də rəqibin daxil olması hissəsi yenə işçi variantdır. 
 Chromium 141-də eyni real düymələrlə 150 canlı addımda B01 üçün kəskin dönüş 16 → 1, yol 5,453 → 0,718 m, meydan 125 → 149 addım. Ayrı qolun komandiri ilə döyüş daha tez qurtarır, 136 tam addımdan 127-si meydandadır. Yeni sınaqlar 0/2 → 2/2, yanaşı sınaqlarla 13/13. 60 müqayisə gedişinin 126 323 addımında fərq yox, sıx 5 324 gediş keçdi. Tək qol 401/401, yerli inteqrasiyada `node check.js` və `--release` hərəsi 600/600, buraxılan 0. 12 brauzer qrupu və Dar döngə cütü keçdi. HTML SHA-256 `ec229824608dffc5786c03efa22fff369821d1631eea0f8af5a0b859976bd216`.
 
 QA-133/134 üçün ilkin itki pəncərələri dəyişmir. Ehtiyat düzülüşündə iki süvarinin 52 və 63 dəfə geriyə itələndiyi fərqli nümunə tapılıb. Həmin hal ayrıca yoxlanır.
+
+## 29 dekabr · Alçaq üfüqi pəncərələrdə sahənin ortasını açıq saxla
+
+Əsas `2833153`, inteqrasiya `dab058a`, QA `7034234`. `app.js`, `style.css`, `ui-tests.js`. 378×213 və 284×160 nümunələrində yığılmış panellər oxçunu və atış nöqtəsini örtürdü. İndi məlumat solda, əmrlər sağda, oyun ortadadır. Kamera və siçan eyni görünüşdən istifadə edir. 568 piksel enində hündürlüyü 400-dən 401-ə dəyişmək miqyası 16,03-dən 6,22 piksel/metrə salırdı. İndi ikinci ölçü 16,09-dur.
+
+Chromium 141-də 160 ölçü, Dar döngənin iki düzülüşü, adi və M xəritəsi ilə 640 müşahidə. Seçilmiş oxçunun mərkəzinin örtülməsi 161 → 0, sağ nişanın örtülməsi 172 → 0, klik sahədən kənara düşür 66 → 0, panel toqquşması 144 → 0, xəritə künclərinin örtülməsi 78 → 0. Əlavə 18/18 nişan gedişi, 1 820 hərəkət nümunəsi və 160 siçan yoxlaması. Yeni proyeksiya sınağı 0/1 → 1/1, əlaqəli sınaqlarla 4/4. Tək qol 402/402. Yerli inteqrasiyada `node check.js` və `--release` hərəsi 601/601, buraxılan 0. 12 brauzer qrupu və Dar döngə cütü keçdi. HTML SHA-256 `58943bfa25a597f08c69a9c4d8f6fd9459a29cef92e71e026d948e01771249ad`.
+
+284×160-da M xəritəsi təxminən 47,5×76 CSS piksel olduğuna görə nişanlar sıxdır, ən alçaq düymə 15 pikseldir. Fiziki toxunma və qarşılaşmaların insanlarla yoxlanması açıqdır. QA-133/134 qüvvədədir. Geniş yolda A05-in iki atışından sonrakı uzun qarşılıqlı dayanma üzərində ayrıca iş gedir.
