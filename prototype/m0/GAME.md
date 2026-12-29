@@ -705,3 +705,11 @@ Chromium 141-də həmin düymələrlə 14,14–17,14 s arasındakı 150 canlı a
 Eyni cüt indi hər iki əvvəlki əmrdə eyni 4 zərbə və B qələbəsi verir. Altı sınaq 2/6 → 6/6, varis və oxçu ilə birlikdə 18/18. Tək qol 395/395. Yerli inteqrasiyada `node check.js` və `node check.js --release` hərəsi 594/594, buraxılan 0. Chromium 141-də 12 qrup və Dar döngə cütü keçdi. HTML SHA-256 `6891a6caca06ae54ca4a57669ff49254cabda9e202ab7f4a1200ff0c8392d8b8`.
 
 Q1-də növbə eyni köhnə əmri oxuya bilir. İki piyada üçün 33 saniyədən uzun dayanma ayrıca təkrarlandı. QA-133/134 açıq qalır.
+
+## 29 dekabr · Q1 keçidində iki piyadanın bir-birini saxlaması
+
+Əsas `c6466f0`, inteqrasiya `dab058a`, QA `2c7abf6`. `battle.js`, `game-commander-gate.test.js`. İdarə olunan iki sınaqda eyni qapı, sahibsiz at, B02 və B03. 325 s-də keçmiş komandir B01 sıradan çıxır. B02 hər iki halda hücuma qərar verir. Köhnə Saxla əmri zamanı növbə B02-ni hərəkətsiz hesab edirdi. Hər iki piyada 1 662 addımdan az olmayaraq ilişir, vaxt bitirdi. Köhnə İrəli ilə B qalib gəlirdi.
+
+Döyüşçünün yürüşü və növbə indi eyni qərar funksiyasından istifadə edir. Hər iki keçmiş əmrlə B02 325,74 və B03 326,10 s-də atın yanından keçir. Meydana giriş 327,30 və 327,60 s, nəzarət qələbəsi 357,2974050625 s. Tərs siyahı, başqa qat, addım boyunca divar, at məsafəsi və yeganə yekun yoxlandı. Əvvəl 0/1, sonra 1/1, əlaqəli sınaqlarla 16/16. Tək qol 396/396. Yerli inteqrasiyada `node check.js` və `--release` hərəsi 595/595, buraxılan 0. 5 324 gedişli sıx yoxlama, Chromium 141-də 12 qrup və Dar döngə cütü keçdi. HTML SHA-256 `fb25c3e499eeffc2015ece41122570970fc05c8c4ce294af7d18fc9c63a83a73`.
+
+QA-133/134 açıqdır. Qapıdakı iki nəfərlik cüt üzrə nəticə bütün sıxlıq hallarının qəbulu deyil. Növbəti yoxlamalar böyüdülmüş menyu, canlı idarə paneli və meydanda sıxlıqdır.

@@ -375,7 +375,7 @@
     if(!dir || dir*(u.y-h.y)>=0 || gap>3.4)return false;
     return s.units.some(v=>{
       if(v===u || v.side!==u.side || !live(v) || v.mounted || v.layer!==u.layer ||
-         v.id===s.selected || v.order!=='advance' || distance(u,v)>u.r+v.r+.4)return false;
+         v.id===s.selected || distance(u,v)>u.r+v.r+.4 || !isAdvancing(s,v))return false;
       if(dir*(v.y-h.y)>=0)return true;
       const diff=distance(v,slot)-gap;
       return diff<-EPS || (Math.abs(diff)<=EPS && v.n<u.n);
@@ -673,15 +673,18 @@
     if (!target) return input;
     return {...input,aim:Math.atan2(target.y-u.y,target.x-u.x)};
   }
-  function bot(s,u,dt) {
-    const bow=hasBow(u);
+  // Gate priority and movement must agree on who is actually marching.
+  function isAdvancing(s,u) {
     const leader=u.id===s.commanders.B;
     const directive=leader && s.adaptive ? dispatchers.get(s)?.active : null;
     // A successor follows their own last accepted order until their first
     // directive. The former leader's private plan never drives the successor.
-    const advancing=directive && directive.leader===u.id
+    return directive && directive.leader===u.id
       ? directive.plan!=='hold'
       : u.order==='advance' || (leader && s.planStarted && !s.adaptive);
+  }
+  function bot(s,u,dt) {
+    const bow=hasBow(u), advancing=isAdvancing(s,u);
     // In the tactical exercises the held A05 waits for the player's
     // fire decision. A local defensive strike is still possible.
     const guard=bow && u.side==='A' && !advancing && s.scenario!=='classic';
