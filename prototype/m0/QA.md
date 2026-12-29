@@ -1,8 +1,24 @@
 # Qala qapısı · QA qüsur dəftəri
 
-**29 dekabr 2026, 04:24 Bakı · QA təhvili bitdi, M0 qəbulu açıqdır.** Bu sənəd müstəqil yoxlamadır. Başlıqdakı vaxt son sübutun vaxtıdır. Sıra P0, P1, P2, P3-dür. P0 əsas qaydanı pozur, P1 prototipin qəbulunu saxlayır, P2 inkişaf zamanı düzəlir, P3 təkmilləşdirmədir. Tapıntılar aşağıdakı konkret versiyalara aiddir.
+**29 dekabr 2026, 04:27 Bakı · QA təhvili bitdi, M0 qəbulu açıqdır.** Bu sənəd müstəqil yoxlamadır. Başlıqdakı vaxt son sübutun vaxtıdır. Sıra P0, P1, P2, P3-dür. P0 əsas qaydanı pozur, P1 prototipin qəbulunu saxlayır, P2 inkişaf zamanı düzəlir, P3 təkmilləşdirmədir. Tapıntılar aşağıdakı konkret versiyalara aiddir.
 
-## Cari qəbul · 04:24 Bakı
+## Cari qəbul · 04:27 Bakı
+
+**Yeni faktiki dəyişiklik — m0-game d62fdac0781708f861eb7d3e9ac5237ab266a0da.** Commit oxçunun növbəti atışına qalan vaxtı geniş və yığcam ekranda göstərir. Təmiz m0-game nüsxəsində node check.js --release 262/262, node check.js 262/262 və node --test ui-tests.js 57/57 keçdi. Gözləmə göstəricisini müvəqqəti söndürən mənfi nəzarət 1 test uğursuzluğu verdi.
+
+| Prioritet | Reproduksiya və nəticə | Qəbul şərti |
+|---|---|---|
+| P2 · QA-153 · GAME · bağlandı | 1366×768, 1030×768, 1031×620, 320×568 və 568×320 ölçülərində atışdan sonra 0,86 s, 0,42 s, 0,02 s və sərhəd sonrası gərilmə yoxlandı. Blok, idarə keçidi və boş oxqabı məlumatı bir-birini örtmədi. | Növbəti atışın qalan vaxtı doğru ekranda görünməli, 860 ms sərhədində silinməli, blok və gərilmə göstəricilərini pozmamalıdır. Şərt bu SHA-da ödənir. |
+
+**Yeni faktiki dəyişiklik — m0-night bd3a86e9cc7c79e381f33d4b9fa8ccec216d32ba.** Yalnız DAVAM.md-də 439/439 inteqrasiya yığımının HTML SHA-sı düzəldilib. Təmiz nüsxədə node check.js --release 439/439 keçdi. Mənbə kodu dəyişmədiyi üçün əvvəlki ea570abb test nəticələri qüvvədə saxlanılıb.
+
+| Prioritet | Reproduksiya və nəticə | Qəbul şərti |
+|---|---|---|
+| P3 · QA-154 · NIGHT · bağlandı | Sənəddəki HTML SHA ilə təmiz release yığımı arasındakı uyğunsuzluq aradan qaldırılıb. `node check.js --release` 439/439 və 0 buraxılan verdi. | DAVAM.md-dəki SHA həmin yığımın faktiki SHA-sı ilə eyni olmalıdır. Şərt bu SHA-da ödənir. |
+
+**Sınaq sərhədi.** UI və release yoxlamaları deterministik mühitdə keçirilib. Real Windows, RTX 3050 Ti, fiziki ekran və tam 3D performansı ölçülməyib.
+
+## Əvvəlki qəbul · 04:24 Bakı
 
 **Yeni faktiki dəyişiklik — m0-night 6b3ad7e5b3bda3b8f96709745f8a3ab6c81e7fb9.** İnteqrasiya qolu game-facing.test.js və yekun təhvil qeydlərini əlavə edir. Təmiz nüsxədə node check.js --release 436/436, node check.js 436/436 və node --test game-facing.test.js 3/3 keçdi. Zərbə və ox istiqaməti qorumasını müvəqqəti çıxaran mənfi nəzarət 3 test uğursuzluğu verdi.
 
