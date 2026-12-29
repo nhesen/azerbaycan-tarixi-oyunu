@@ -1,8 +1,18 @@
 # Qala qapısı · QA qüsur dəftəri
 
-**29 dekabr 2026, 04:03 Bakı · QA təhvili bitdi, M0 qəbulu açıqdır.** Bu sənəd müstəqil yoxlamadır. Başlıqdakı vaxt son sübutun vaxtıdır. Sıra P0, P1, P2, P3-dür. P0 əsas qaydanı pozur, P1 prototipin qəbulunu saxlayır, P2 inkişaf zamanı düzəlir, P3 təkmilləşdirmədir. Tapıntılar aşağıdakı konkret versiyalara aiddir.
+**29 dekabr 2026, 04:04 Bakı · QA təhvili bitdi, M0 qəbulu açıqdır.** Bu sənəd müstəqil yoxlamadır. Başlıqdakı vaxt son sübutun vaxtıdır. Sıra P0, P1, P2, P3-dür. P0 əsas qaydanı pozur, P1 prototipin qəbulunu saxlayır, P2 inkişaf zamanı düzəlir, P3 təkmilləşdirmədir. Tapıntılar aşağıdakı konkret versiyalara aiddir.
 
-## Cari qəbul · 04:03 Bakı
+## Cari qəbul · 04:04 Bakı
+
+**Yeni faktiki dəyişiklik — m0-game fed348870acbafa5ed3852b8084ded6419260255.** Bu commit game-horse-sweep.test.js-ə sıx həndəsə sınağı əlavə edir və GAME.md-də təkrar qaydasını sənədləşdirir. Təmiz m0-game nüsxəsində node check.js --release 229/229, node check.js 229/229 və node --test game-horse-sweep.test.js --dense 7/7 keçdi.
+
+| Prioritet | Reproduksiya və nəticə | Qəbul şərti |
+|---|---|---|
+| P3 · QA-144 · GAME · bağlandı | Ayaq və atlı hərəkət, sağ və sol güzgü, 7 istiqamət, 9 təmas bucağı, 7 təmas vaxtı və 20/5/1 ms addımlar sıx sınaqda yoxlandı. Yeni yol düzəlişini müvəqqəti söndürən mənfi nəzarət 2 test uğursuzluğu verdi. | Sıx həndəsə sınağı 7/7 keçməli, addım ölçüsü nəticəni dəyişməməli və yol atın içindən keçməməlidir. Şərt bu SHA-da ödənir. |
+
+**Sınaq sərhədi.** Bu, müstəqil Battle.js həndəsə sınağıdır. Real 3D renderer, Windows klaviaturası və RTX 3050 Ti performansı ölçülməyib.
+
+## Əvvəlki qəbul · 04:03 Bakı
 
 **Yeni faktiki dəyişiklik — m0-ai 9fba0cb1426a44a48e804eabb90c1b525f932408.** Bu commit AI.md-də QA-139 ölçmə intervalını düzəldir və QA-140 üzrə qolun öz nəticəsini yerli inteqrasiya nəticəsindən ayırır. Təmiz m0-ai nüsxəsində node check.js --release 175/175, node check.js 175/175 və node --test ai-history.test.js 2/2 keçdi.
 
