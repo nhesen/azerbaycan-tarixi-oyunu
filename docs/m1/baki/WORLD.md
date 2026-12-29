@@ -16,3 +16,11 @@ godot --path . --fixed-fps 60 --resolution 1920x1080 --script world/check_entry.
 - K1 və K4-də eyni hündürlüklü arxa divar damların aşağısını tam örtür. K2 və K5-də yan və arxa səddin üzərində boş sarı yamac üstünlük təşkil edir. K3-də bir sırada təkrarlanan iri rozetlər daş tağın özündən güclü oxunur. Enmə zamanı kameranın yaxınlaşması zirehi kadrın böyük hissəsinə çıxarır. Kamera Game sahəsidir. Bu müşahidələrdə fiziki keçid bloklanmadı.
 - Mənbə və hüquqlar [World siyahısında](../../../prototype/m1/assets/ASSET_LICENSES.md) qalır. Kadrlar bu layihənin oyundaxili çıxışıdır. Yeni üçüncü tərəf resursu yoxdur. Sabit addım FPS ölçüsü vermir.
 - Ortaq `7ccee7dfa3185885ff7e8af90555c2e77e9ce3b4` üzərində giriş və nəticə yenidən yoxlandı. Həmin gedişdə keçid və son addım dəyişmədi. Game-in giriş, marşrut və nəticə sınaqları müvafiq olaraq 11/11, 25/25 və 8/8 keçdi. Oxun daşdan keçməsi aşkarlanmadı.
+
+M2 | World | QİSMƏN | giriş `05fb0bded7099d7c8584319f96e3d7f6a34df181` | tək giriş, bürclər və qanadlar | qapı 23/23, daşdan keçən ox 0, işıq 14 daş və 2 lampa, minik marşrutu keçdi | [K3 və K4](../../../prototype/m1/world/proof/portal.jpg) | arxa divar və yol açıq qalır.
+
+## M2 · Giriş
+
+- [Qoruğun qala divarları təsviri](https://icherisheher.gov.az/monuments/show/qala-divarlari) sonrakı yanaşı qapını dövrümüzdən ayırmağa imkan verir. Girişin tək olması, bürc və daş hörgü istinada söykənir. Konkret ölçü, qapının quruluşu və romblar bədii seçimdir.
+- K3-də yeddi iri rozet və iki parlaq asma silindi. Tağın iki haşiyəsi boyunca 26 radial daşın istiqaməti və bürclərin dabanı oxunur. K4-də daşın ortasına düşən ikinci tikiş aradan götürüldü. Qanadların taxta lifləri şaqulidir. Altı menteşə, iki halqa və alt dayaqlar əlavə edilib. Əvvəlki on xəritənin baytları saxlanıb.
+- Kadrlar hər sətirdə soldan sağa əvvəl və sonranı göstərir. Eyni `check_entry.gd`, 60 Hz, 1920×1080, K3_turn və K4. Səhnənin günəşini oyun qurur. İkinci işıq yoxdur. Qüllənin kiçik daş rəng fərqləri uzaqda zəifləyir.

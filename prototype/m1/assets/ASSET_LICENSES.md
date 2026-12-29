@@ -65,3 +65,9 @@ M1 üçün yazılmış `game/costume.gd`, `world/turn.gd`, `world/trail.gd` və 
 ## Baxılan digər mənbələr
 
 [BlendSwap 28627](https://blendswap.com/blend/28627) üçün mənbə faylının yüklənməsi giriş tələb etdi. [0 A.D. atı](https://github.com/0ad/0ad/blob/master/binaries/data/mods/public/art/meshes/skeletal/horse_celtic.dae) və [material və hərəkət əlaqələri](https://github.com/0ad/0ad/blob/master/binaries/data/mods/public/art/actors/fauna/horse_brown.xml) texniki müqayisə üçün araşdırıldı. Bu fayllar, onlardan törəyən həndəsə, tekstura və kliplər layihədə yoxdur. [ambientCG](https://ambientcg.com/) əlavə səth mənbəyi kimi nəzərdən keçirildi. Heç bir kommersiya oyunundan model çıxarılmayıb. Meshy və ödənişli resurs işlədilməyib.
+
+## Bakı · M2
+
+[İxrac manifesti](baki_manifest.json) mənbə və GLB üçün SHA-256, üçbucaq sayı və daxili xəritələrin yoxlama cəmlərini saxlayır. M2 əlavələrinin müəllifi bu layihənin World & Graphics komandasıdır. Orijinal həndəsə, skript və oyundaxili sınaq kadrları layihə sahibinin tapşırığı ilə açıq repoda və oyunda paylaşıla bilər. Xarici CC0 səthlərinin istifadə qaydası və müəllifləri yuxarıdadır.
+
+- `gate.blend` və `gate.glb` üçün yuxarıdakı M1 təsvirindəki iri rozetlər və iki asma M2-də götürülüb. Daş haşiyələr, bürc dibi, relyef, taxta və dəmir bərkidicilər orijinal işlənib. Sandstone Blocks 05, Medieval Blocks 03 və Weathered Brown Planks xəritələri əvvəlki modeldən götürülüb. Yeni xarici resurs yoxdur.
