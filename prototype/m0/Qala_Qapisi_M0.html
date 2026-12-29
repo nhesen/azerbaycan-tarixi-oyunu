@@ -3419,7 +3419,12 @@ h1{font:normal clamp(46px,5.6vw,92px)/1.13 Georgia,'Times New Roman',serif;lette
       set('road',checked?stamp(bendCheck)+' · Döngədə süvari görünmədi'+elsewhere:
         road?stamp(road)+' · Yolda süvari göründü':'Geniş yolu yoxla');
       const aiming=archer && u.draw>0 && u.ammo && !u.block;
-      set('clue',aiming?aimClue(u,visible):shield?stamp(shield)+' · '+shield.id+' atış xəttini kəsdi':
+      // Keep the original report in the review. Retire the live hint only
+      // from our own roster and ammunition, never from a hidden target.
+      const relevant=shield && canScout && unit('A05').ammo && unit(shield.id)?.hp;
+      set('clue',aiming?aimClue(u,visible):
+        archer && !u.ammo?'Ox qalmayıb · Yaxın döyüş':
+        relevant?stamp(shield)+' · '+shield.id+' atış xəttini kəsdi':
         checked?'M ilə xəritəyə bax.':!road && !archer && canScout?'Tab ilə oxçunun mövqeyindən bax.':
         road && canOrderHorse?'3 ilə süvarini seç. Q ilə saxla, E ilə irəli göndər.':
         road?'M ilə xəritədə meydanı yoxla.':'Qapı və sağ yolu müşahidə et.');

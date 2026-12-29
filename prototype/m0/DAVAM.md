@@ -203,3 +203,7 @@ Son başlıqlar yenidən oxundu: `m0-game 48c39bab0242d4d5a8fe5aac86c64cfa07b3ef
 ## 29 dekabr 2026 · 05:00 Bakı · Silah vəziyyətinin varisə keçməməsi
 
 `m0-game 473be5e374ca2046a98e06bb4ef00d039b2368ff` yeni təhvili idarə keçdikdən sonra botun gözləyən atış və zərbəsini ləğv edir; `game-weapon-handoff.test.js` əlavə edildi. Təmiz yığımda `node check.js --release` **519/519**, buraxılan **0**; HTML SHA-256 `2370be8aa9d1f20da70701973983e786a0bb49b41cbad395a92e28b53bd45584` oldu.
+
+## 29 dekabr 2026 · 05:00 Bakı · Taktiki göstərişin dəqiqləşdirilməsi
+
+`m0-game 551fd1c0ec983de3b004c1e356fd81f6efb400cc` atış mümkün olmayanda köhnə xəbərdarlığı taktiki göstərişlə əvəz edir; `GAME.md`, `app.js` və `ui-tests.js` qəbul edildi. `node check.js --release` nəticəsi **521/521**, buraxılan **0**; HTML SHA-256 `d3e51293242ac72fb7bdabfa102604573b064efe143349d727066c280c3305b4`.
