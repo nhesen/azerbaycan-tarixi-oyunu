@@ -1,8 +1,18 @@
 # Qala qapısı · QA qüsur dəftəri
 
-**29 dekabr 2026, 06:18 Bakı · QA təhvili bitdi, M0 qəbulu açıqdır.** Bu sənəd müstəqil yoxlamadır. Başlıqdakı vaxt son sübutun vaxtıdır. Sıra P0, P1, P2, P3-dür. P0 əsas qaydanı pozur, P1 prototipin qəbulunu saxlayır, P2 inkişaf zamanı düzəlir, P3 təkmilləşdirmədir. Tapıntılar aşağıdakı konkret versiyalara aiddir.
+**29 dekabr 2026, 06:22 Bakı · QA təhvili bitdi, M0 qəbulu açıqdır.** Bu sənəd müstəqil yoxlamadır. Başlıqdakı vaxt son sübutun vaxtıdır. Sıra P0, P1, P2, P3-dür. P0 əsas qaydanı pozur, P1 prototipin qəbulunu saxlayır, P2 inkişaf zamanı düzəlir, P3 təkmilləşdirmədir. Tapıntılar aşağıdakı konkret versiyalara aiddir.
 
-## Cari qəbul · 06:18 Bakı
+## Cari qəbul · 06:22 Bakı
+
+**Yeni faktiki dəyişiklik — m0-game 2833153c63a9611a867bfbed70aba0a85cf67f8c.** Meydanda artıq yanaşı dayanmış süvari və piyada bir-birinə doğru boş yürüşlə təkrar itələnmir. Təmas hər addımda yenidən yoxlanır, uzaqlaşma, təqib, hücum, oyunçu girişi və yeni açılan yol üstün qalır.
+
+| Prioritet | Reproduksiya və nəticə | Qəbul şərti |
+|---|---|---|
+| P1 · QA-189 · GAME · bağlandı | Təmiz nüsxədə node check.js --release və node check.js 401/401 keçdi. node --test game-court-contact.test.js 2/2 keçdi. Real geniş yol gedişi, roster tərsi, 150 canlı addım, 17,02–20,02 s meydan pəncərəsi, uzaqlaşma, başqa qat, görünən təhlükə və gizli təhlükə yoxlandı. Reciprocal push suppression-u söndürən mənfi nüsxə hər iki hədəf sınağını uğursuz etdi. | Yanaşı dostlar bir-birini kəskin dönüşlə təkrar itələməməli, meydandakı canlı addım və yol qorunmalı, uzaqlaşma/təqib/hücum və insan girişi boğulmamalıdır. Bu SHA-da sınaqlarla ödənir. |
+
+**Açıq risk.** Ehtiyat düzülüşündə iki süvarinin geriyə itələndiyi ayrıca nümunə qalır. QA-133/134, fiziki render və m0-night inteqrasiyası açıqdır.
+
+## Əvvəlki qəbul · 06:18 Bakı
 
 **Yeni faktiki dəyişiklik — m0-game 805a3a07a2562e5d1ff739ebd478e493b772f4b6.** Yekun mətnində 30 saniyəlik meydan rekordunun son anda hansı hadisə ilə kəsildiyi ayrılır. Kəsilmə yalnız real meydan dəyişməsi, son itki və ya qarşılıqlı itki olduqda yazılır; rekord, zolaq və qalib qaydası dəyişmir.
 
