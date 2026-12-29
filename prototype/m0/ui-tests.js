@@ -43,7 +43,7 @@ function host(random=()=>.25){
     }
     vm.runInContext(source,sandbox);
   }
-  const tick=(ms=20)=>{now+=ms;next(now);};
+  const tick=(ms=20,lag=0)=>{now+=ms;next(now-lag);};
   const event=(name,data)=>listeners.get(name)(data);
   const press=code=>event('keydown',{code,preventDefault(){}});
   const release=code=>event('keyup',{code});
@@ -853,4 +853,124 @@ test('Görünən rəqib sayı və can zolağı kadrda döyüş vəziyyətinə uy
   assert.match(g.el('stats').textContent,/105/);
   g.press('KeyS');g.tick(20);g.release('KeyS');
   assert.equal(g.el('enemy').textContent,'0');
+});
+
+test('QA-114/135 · klaviatura və siçan hadisəsi görünən kadr sayılmır',()=>{
+  for(const gap of [1000,1001])for(const action of ['key','pointer','map','release']){
+    const g=host();g.el('go').onclick();g.tick(20);
+    const field=g.el('field'),point={pointerId:7,clientX:270,clientY:410};
+    if(action==='pointer')field.pointerdown({...point,button:0});
+    if(action==='release')g.press('KeyW');
+    g.elapse(500);
+    if(action==='key')g.tap('Digit2');
+    if(action==='pointer')field.pointermove({...point,buttons:3});
+    if(action==='map')g.el('map').onclick();
+    if(action==='release')g.release('KeyW');
+    assert.equal(g.s.t,.52);assert.ok(!g.s.paused);
+    g.tick(gap-500);
+    assert.equal(g.s.paused,gap>1000,action+' '+gap);
+    assert.equal(g.s.t,gap>1000 ? .52 : 1.02);
+    if(g.s.paused){
+      g.elapse(5000);g.tap('KeyP');g.tick(20);
+      assert.ok(!g.s.paused);assert.equal(g.s.t,.54);
+      assert.equal(g.s.units[0].block,false);
+    }
+  }
+});
+
+test('QA-114/135 · kadr gəlmirsə ardıcıl girişlər gecikmiş əmri qəbul etdirmir',()=>{
+  const g=host();g.el('go').onclick();
+  g.elapse(400);g.tap('Digit2');g.elapse(400);g.tap('KeyM');
+  assert.equal(g.s.t,.8);
+  g.elapse(201);g.tap('KeyE');
+  assert.ok(g.s.paused);assert.equal(g.s.t,.8);
+  assert.equal(g.s.events.filter(e=>e.type==='order').length,0);
+  g.tick(200);g.tap('KeyP');g.tick(20);
+  assert.equal(g.s.t,.82);
+  g.tap('KeyE');
+  assert.equal(g.s.events.filter(e=>e.type==='order').length,1);
+});
+
+test('QA-114/R01a · itmiş kadrın arasındakı dəstə seçimi gizli məğlubiyyət yaratmır',()=>{
+  for(const gap of [1001,1000]){
+    const g=host();g.el('go').onclick();
+    for(let i=0;i<66;i++)g.tick(500);
+    g.tick(400);g.elapse(500);g.tap('Digit2');
+    assert.equal(g.s.t,33.9);assert.equal(g.s.result,null);
+    g.tick(gap-500);
+    if(gap===1001){
+      assert.equal(g.s.result,null);assert.equal(g.s.t,33.9);
+      assert.equal(g.el('title').textContent,'Fasilə');
+      g.tap('KeyP');g.tick(500);
+    }
+    assert.equal(g.s.result?.winner,'B');
+    assert.equal(g.s.events.filter(e=>e.type==='result').length,1);
+  }
+});
+
+test('QA-114 · qonşu kadr işi gecikəndə fasilə real keçmiş vaxtı hesablayır',()=>{
+  for(const input of [false,true])for(const [prior,gap,lag] of [[0,1050,180],[180,860,0],[50,1000,0],[0,1001,50]]){
+    const g=host();g.el('go').onclick();
+    g.tick(300,prior);
+    assert.equal(g.s.t,.3);
+    if(input){g.elapse(340);g.tap('Tab');g.tap('Tab');}
+    g.tick(gap-(input?340:0),lag);
+    assert.equal(g.s.paused,gap>1000);
+    const ms=gap>1000?(input?340:0):gap;
+    assert.equal(g.s.t,(300+ms)/1000);
+    assert.equal(g.s.selected,'A01');
+  }
+});
+
+test('QA-121 · fasilədən sonra köhnə kadr möhürü yeni gedişin vaxtını udmur',()=>{
+  const g=host();g.el('go').onclick();g.tick(20);g.tap('KeyP');
+  g.elapse(2500);g.tap('KeyP');g.tick(40,180);
+  assert.equal(g.s.t,.06);assert.equal(g.s.paused,false);
+  g.tick(860,0);assert.equal(g.s.t,.92);
+  assert.equal(g.s.paused,false);
+});
+test('QA-114 · kəsrli vaxt başlanğıcından düz 1000 ms gecikmə fasilə deyil',()=>{
+  for(const gap of [1000,1000.001])for(const split of [false,true]){
+    const g=host();g.tick(.4);g.el('go').onclick();
+    if(split){g.elapse(500);g.tap('Tab');g.tap('Tab');}
+    g.tick(gap-(split?500:0));
+    assert.equal(g.s.paused,gap>1000);
+    assert.equal(g.s.t,gap>1000 ? (split ? .5 : 0) : 1);
+  }
+});
+
+test('Oxçu · növbəti oxun vaxtı geniş və kiçik ekranda atışdan dərhal sonra görünür',()=>{
+  for(const [width,height] of [[1366,768],[1030,768],[1031,620],[320,568],[568,320]]){
+    const g=bowInput();g.resize(width,height);g.s.bots=false;
+    const stats=()=>g.el('stats').textContent, tip=()=>g.el('tip').textContent;
+    const visible=()=>width<=1030 || height<=620?stats():tip();
+    g.press('Space');g.tick(320);g.release('Space');g.tick(20);
+    g.press('Space');
+    for(const [ms,left] of [[0,'0,86 s'],[440,'0,42 s'],[400,'0,02 s']]){
+      g.tick(ms);assert.match(stats(),/7 ox/);
+      assert.ok(visible().includes(left),visible());
+      assert.doesNotMatch(tip(),/Yayı gər/);
+      assert.equal(g.bow.draw,0);
+    }
+    g.tick(20);assert.doesNotMatch(visible(),/\d,\d/);assert.match(tip(),/Yayı gər/);
+    g.tick(20);assert.match(visible(),/2%/);
+    g.release('Space');g.tick(20);
+    assert.equal(g.bow.ammo,6);assert.ok(visible().includes('0,86 s'));
+  }
+});
+
+test('Oxçu · gözləmə vaxtı blok, idarə keçidi və boş oxqabı məlumatını örtmür',()=>{
+  const g=bowInput();g.s.bots=false;g.resize(320,568);
+  const stats=()=>g.el('stats').textContent;
+  g.press('Space');g.tick(200);g.release('Space');g.tick(20);
+  assert.match(stats(),/0,86 s/);
+  g.press('ShiftLeft');g.tick(240);assert.match(stats(),/Blok/);
+  g.release('ShiftLeft');g.tick(20);assert.match(stats(),/0,60 s/);
+  g.tap('Tab');g.tick(20);assert.doesNotMatch(stats(),/ox|0,58 s/);
+  g.tap('Tab');g.tick(20);assert.match(stats(),/0,56 s/);
+  g.tick(560);
+  g.bow.ammo=1;
+  g.press('Space');g.tick(200);g.release('Space');g.tick(20);
+  assert.equal(g.bow.ammo,0);assert.doesNotMatch(stats(),/0,86 s/);
+  assert.match(g.el('tip').textContent,/Zərbə/);
 });

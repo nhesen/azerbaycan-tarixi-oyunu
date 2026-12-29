@@ -127,7 +127,10 @@
       // Hidden tabs may receive no animation frames throughout a pause.
       // Never charge time before resume to either side of the battle.
       const now=globalThis.performance?.now?.();
-      if(Number.isFinite(now)) previous=Math.max(previous??now,now);
+      if(Number.isFinite(now)){
+        previous=Math.max(previous??now,now);
+        previousFrame=Math.max(previousFrame??now,now);
+      }
       document.activeElement?.blur();
       if(!s.t)flash('1–4 ilə dəstə seç. E ilə irəli göndər.');
       lastHud=-1;
@@ -191,9 +194,14 @@
     const strength=Math.round(100*u.draw)+'%';
     const health=u.hp+' / '+u.maxHp;
     const ammo=archer?' · '+u.ammo+' ox':'';
-    const action=u.block?' · Blok':drawing && compact?' · '+strength:'';
+    const waiting=archer && u.ammo && !drawing && u.cool>1e-8;
+    const left=waiting?(Math.ceil(u.cool*100-1e-7)/100).toFixed(2).replace('.',',')+' s':'';
+    const detail=drawing?strength:left;
+    const action=u.block?' · Blok':compact && detail?' · '+detail:'';
     set('stats',health+ammo+action);
-    set('tip',archer && u.ammo?(drawing?'Gərilmə '+strength+' · Burax':'Boşluq · Yayı gər və burax'):'Boşluq · Zərbə　 Shift · Blok');
+    if(!archer || !u.ammo)set('tip','Boşluq · Zərbə　 Shift · Blok');
+    else if(waiting)set('tip','Yay hazırlanır · '+left);
+    else set('tip',drawing?'Gərilmə '+strength+' · Burax':'Boşluq · Yayı gər və burax');
   }
   function updateHud(){
     lastHud=s.t;
@@ -391,7 +399,10 @@
     const dt=(previous-start)/1000;
     if(mode==='play'){
       // A stalled browser must not silently skip the player's input window.
-      if(dt>1)panel('pause');
+      // Inputs consume elapsed time but do not show a new frame. A key
+      // or a captured pointer must not restart the one-second deadline.
+      const deadline=Math.min(start,previousFrame??start)+1000;
+      if(now>deadline+1e-7)panel('pause');
       else accumulator+=dt;
       // Only remove the floating-point residue at a full 20 ms boundary.
       // Transfers and key cancellations cannot consume simulation time.
@@ -401,11 +412,15 @@
       }
     }
   }
-  function frame(now){
+  function frame(stamp){
+    // The rAF timestamp can precede this callback by the time spent in
+    // earlier callbacks. Compare frames and controls on one monotonic clock.
+    const sampled=globalThis.performance?.now?.();
+    const now=Number.isFinite(sampled)?sampled:stamp;
     // Input events advance simulation time, never camera/animation time.
     const dt=Math.max(0,now-(previousFrame??now))/1000;
-    previousFrame=Math.max(previousFrame??now,now);
     advanceClock(now);
+    previousFrame=Math.max(previousFrame??now,now);
     // Keep the frame clock current. A frozen board needs just one draw
     // on entry, window resize or context restoration.
     if(frozenFrame){

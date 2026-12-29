@@ -316,3 +316,19 @@
 **Sınaq.** Üç sınaq 0/3-dən 3/3-ə keçdi. Birinci sınaq 640 gedişdə hərəkət, maneə, ox və sipərin vaxtını müqayisə edir. Digərləri nəzarətin fasiləsizliyini, dörd kənarı, küncləri, dəqiq həddi və həddən kənar nöqtələri ayırır. İlk düzəliş həddin özündə bir küncü qaçırdı, müqayisəni mövqe yoxlamasına uyğunlaşdırdım. `game-horse-sweep.test.js --dense` və `game-cross-plan.test.js --batch` keçdi.
 
 **Yığım.** Tək oyun qolu 257/257. İnteqrasiya ilə `node check.js` və `node check.js --release` 456/456, 0 buraxılan. Brauzerdə 12 ümumi qrup və taktika cütü keçdi. Növbəti işlər gecikən brauzer kadrının vaxtı və QA-133/134 üçün ayrıca qəbul nümunələridir.
+
+## 29 dekabr · QA-114/121/135 · Gec çağırılan kadr
+
+**Baza.** Oyun `308d5f1`, inteqrasiya `6b3ad7e`, QA `73783d2`, AI `9fba0cb`, WG `1273b95`. Dəyişənlər `app.js`, `ui-tests.js`, `GAME.md`. Chromium eyni kadrın əvvəlki çağırışında 180 ms işlədikdə növbəti oyun çağırışına köhnə vaxt möhürü verirdi. 1050 ms-lik gecikmədə oyun səhvən məğlubiyyət elan edir, əks halda 860 ms-dən sonra erkən fasilə açırdı. İndi giriş və kadr eyni monoton saatı oxuyur. Kəsrli başlanğıc vaxtından düz 1000 ms keçməsi fasilə yaratmır, 1000,001 ms yaradır.
+
+**Sınaq.** Üç yeni DOM sınağı 0/3-dən 3/3-ə keçdi. Yerli Chromium 141-in öz kadr və saat mənbələri ilə 5 gedişdə 1049,8–1050,7 ms real aralıqda oyun hökm vermədən dayandı, 859,8–870,2 ms aralıqda döyüş düzgün yekunlaşdı. İki ardıcıl Tab və kadrın gecikməsi birlikdə yoxlandı. Əvvəlki 17 sərhəd, 3 hökm və 6 kadr sınağı keçdi. Bu rəqəmlər idarə olunan gecikmə nümunələridir, FPS ölçülməyib.
+
+**Yığım.** Tək oyun qolu 260/260. İnteqrasiya ilə `node check.js` və `node check.js --release` 459/459, buraxılan 0. 12 ümumi brauzer qrupu və taktika cütü keçdi. Növbəti iş atışlar arasındakı vaxtı oyunda göstərməkdir.
+
+## 29 dekabr · Oxçunun növbəti atışı
+
+**Baza.** Oyun `88c6e5c`, inteqrasiya `6b3ad7e`, QA `73783d2`, AI `9fba0cb`, WG `1273b95`. Dəyişənlər `app.js`, `style.css`, `ui-tests.js`, `GAME.md`. Geniş ekranda atışdan sonra “Yay hazırlanır · 0,86 s”, kiçik ekranda ox sayının yanında qalan vaxt görünür. 860 ms dolanda vaxt yazısı itir və növbəti gərmənin faizi üçün yer açılır. Son ox atılanda döyüşçü yaxın döyüş göstərişini saxlayır.
+
+**Sınaq.** İki DOM yoxlaması əvvəl 0/2, indi 2/2. Chromium 141-də Tab, Space, təkrar gərmə və vaxt sərhədində buraxılışla 8 ölçüdə 0/8-dən 8/8-ə keçdi. 440 ms-də 0,42 s, 840 ms-də 0,02 s göstərildi. 320 × 568 daxil olmaqla düymələr tərpənmədi. Gərmə üçün əvvəlki 48 müqayisə də keçdi.
+
+**Yığım.** Tək oyun qolu 262/262. İnteqrasiya ilə `node check.js` və `node check.js --release` 461/461, buraxılan 0. 12 ümumi brauzer qrupu və taktika cütü keçdi. Blokla ləğv edilmiş gərmədə hücum düyməsi basılı qalırsa yeni atış üçün buraxma tələbi ayrıca göstərilməlidir.
