@@ -1,6 +1,6 @@
 # Qala qapısı · Codex Game Studios
 
-[Mövcud oyun](prototype/ue5/README.md) · [49 rolun yoxlanması](docs/qa/STUDIO-49.md) · [Əmrlər](docs/codex-workflows.md) · [İş qaydası](AGENTS.md)
+[Mövcud oyun](prototype/ue5/README.md) · [Texniki sınaq](docs/qa/STUDIO-49.md) · [49 rolun GPT sınağı](docs/qa/STUDIO-GPT-49.md) · [Əmrlər](docs/codex-workflows.md) · [İş qaydası](AGENTS.md)
 
 Codex-də `m1-integration` qolunun kök qovluğunu aç. Agentlər və iş axınları bu layihəyə aiddir. Mövcud sessiya yeni rolları görmürsə, həmin qovluqda yeni sessiya başlat. Oyun öz başlatma faylları ilə işləyir.
 
