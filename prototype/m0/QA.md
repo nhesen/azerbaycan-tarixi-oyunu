@@ -1,8 +1,18 @@
 # Qala qapısı · QA qüsur dəftəri
 
-**29 dekabr 2026, 05:58 Bakı · QA təhvili bitdi, M0 qəbulu açıqdır.** Bu sənəd müstəqil yoxlamadır. Başlıqdakı vaxt son sübutun vaxtıdır. Sıra P0, P1, P2, P3-dür. P0 əsas qaydanı pozur, P1 prototipin qəbulunu saxlayır, P2 inkişaf zamanı düzəlir, P3 təkmilləşdirmədir. Tapıntılar aşağıdakı konkret versiyalara aiddir.
+**29 dekabr 2026, 06:02 Bakı · QA təhvili bitdi, M0 qəbulu açıqdır.** Bu sənəd müstəqil yoxlamadır. Başlıqdakı vaxt son sübutun vaxtıdır. Sıra P0, P1, P2, P3-dür. P0 əsas qaydanı pozur, P1 prototipin qəbulunu saxlayır, P2 inkişaf zamanı düzəlir, P3 təkmilləşdirmədir. Tapıntılar aşağıdakı konkret versiyalara aiddir.
 
-## Cari qəbul · 05:58 Bakı
+## Cari qəbul · 06:02 Bakı
+
+**Yeni faktiki dəyişiklik — m0-game c6466f0a38a7f419063cc315ddbe38af3f74116f.** Sursatsız oxçu varis olduqdan sonra ortaq meydanda görünən rəqibə öz qüvvədə olan qərarı ilə yaxınlaşa bilir. Əvvəlki Saxla əmri yeni qərarı bloklamır, yeni Saxla qərarı isə yaxınlaşmanı dayandırır.
+
+| Prioritet | Reproduksiya və nəticə | Qəbul şərti |
+|---|---|---|
+| P1 · QA-183 · GAME · bağlandı | Təmiz nüsxədə `node check.js --release` və `node check.js` 395/395 keçdi. `node --test game-archer-leader.test.js` 6/6 keçdi. Açıq yol, Dar döngə, Ehtiyat, tək varis, əvvəlki İrəli/Saxla, yeni müdafiə və roster tərsi yoxlandı. Düzgün tətbiq edilmiş mənfi mutasiya əvvəlki `u.order==='advance'` şərtini qaytardı və 6 sınaqdan 4-nü uğursuz etdi. | Oxçunun sursatı bitəndə yalnız ortaq meydanda görünən rəqibə yaxınlaşmalı, əvvəlki əmr yeni aktiv qərarı bloklamamalı, yeni Saxla qərarı irəliləyişi dayandırmalıdır. Bu SHA-da sınaqlarla ödənir. |
+
+**Açıq risk.** Q1-də köhnə əmrdən asılılıq, QA-133/134 və m0-night inteqrasiyası açıq qalır.
+
+## Əvvəlki qəbul · 05:58 Bakı
 
 **Yeni faktiki dəyişiklik — m0-game 595fe20e13697ad76ef52457cd598dd6d3ee8f91.** Sərkərdə və varis öz aktiv yürüş qərarı ilə boş atların yanından keçə bilir. Keçmiş tabelik əmri artıq sərkərdənin cari qərarını bloklamır, lakin yeni Saxla qərarı marşrutu dayandırır.
 
