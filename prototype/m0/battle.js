@@ -443,17 +443,17 @@
 
   // A legal endpoint can hide a short chord through a horse. Ignore true
   // tangencies. Use the closest point before solving for the first contact.
-  function walkLimit(s,u,dx,dy){
+  function walkLimit(s,u,dx,dy,from=u){
     const len=dx*dx+dy*dy;
     if (!len) return 1;
     let limit=1;
     for (const h of s.horses) {
       if ((h.layer||0)!==u.layer) continue;
-      const x=u.x-h.x, y=u.y-h.y, r=horseRadius(u,h);
+      const x=from.x-h.x, y=from.y-h.y, r=horseRadius(u,h);
       const t=Math.min(1,-(x*dx+y*dy)/len);
       // A soldier caught inside a new clearance ring may still move out.
       if (t<=0 || Math.hypot(x+t*dx,y+t*dy)>=r-1e-12) continue;
-      limit=Math.min(limit,bodyHit(u,{x:u.x+dx,y:u.y+dy},h,r));
+      limit=Math.min(limit,bodyHit(from,{x:from.x+dx,y:from.y+dy},h,r));
     }
     return limit;
   }
@@ -518,10 +518,11 @@
     if (path && s.horses.length && clearStep(u,u.x+dx,u.y+dy))
       return approach(s,u,dx,dy,path);
     // The contact resolver sees a single segment from the tick origin.
-    // A body push must also keep this composed segment out of stone.
+    // A body push must keep this full segment clear of stone and horses.
     const clear=(x,y)=>clearStep(u,u.x+x,u.y+y) &&
       (!origin || clearStep(u,u.x+x,u.y+y,origin)) &&
-      (!s.horses.length || walkLimit(s,u,x,y)===1);
+      (!s.horses.length || (walkLimit(s,u,x,y)===1 &&
+        (!origin || walkLimit(s,u,u.x+x-origin.x,u.y+y-origin.y,origin)===1)));
     if (clear(dx,dy)) {u.x+=dx; u.y+=dy;}
     else if (dx && clear(dx,0)) u.x+=dx;
     else if (dy && clear(0,dy)) u.y+=dy;

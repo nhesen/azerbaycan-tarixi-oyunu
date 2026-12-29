@@ -514,3 +514,13 @@
 **Sınaq.** Əvvəl 0/4, sonra 4/4. Hər iki tam gediş üçün vaxt, hökm, meydan, bütün son koordinatlar və can eynidir. Sərhədin iki tərəfindəki son addım və geriyə sərbəst çıxış yoxlandı. `node check.js` tək qolda 353/353. İnteqrasiya və `--release` hər biri 552/552, buraxılan 0. Chromium 141-də 12 qrup və Dar döngə cütü keçdi. `node game-cross-plan.test.js --dense` bir sınaqda 5 324 gedişi keçdi. HTML SHA-256 `653447d2b422ef00bf039c100830ad1dd2193a1da3ad86a131d460528f3a2bc9`.
 
 **Qalan risk.** İtələmənin ümumi trayektoriyası boş atın dairəsini çox az kəsə bilir. Süvari ilə piyada arasında qalıcı sıxlıq ayrıca həll tələb edir. QA-133/134 açıqdır.
+
+## 29 dekabr · Sahibsiz atın yanındakı itələmə
+
+**Baza.** Oyun `7ea5149`, PM `dab058a`, QA `566a8a9`, AI `9fba0cb`, WG `1273b95`. Fayllar `battle.js`, `game-horse-push.test.js`, `game-horse-live-push.test.js`, `GAME.md`.
+
+**Qüsur və həll.** Piyadanın addımı və sonrakı itələnmə ayrılıqda qanuni olsa da yekun yol sahibsiz atın içindən keçə bilirdi. Dar döngədə B04, 17,46–17,48 s arasında B01-in atının dairəsinə təxminən 0,097 mm girirdi. İndi itələmə zamanı addımın ilk nöqtəsindən namizəd son mövqeyə qədər bütün yol yoxlanılır. Toxunmağa və at düşən anda daxilində qalan döyüşçünün çıxmasına icazə qalır.
+
+**Sınaq.** PM inteqrasiyasında yeni iki sınaq əvvəl 0/2, sonra 2/2. Köhnə komandirlə B04 həmin mövqedə Saxla əmri alır. Orada yalnız sabit qalma yoxlanır. Son 20 ms-də eyni hal üçün atı 1 mm uzaqlaşdıran, başqa qat və güzgü nəzarətləri var. Üç ardıcıl yığımda Chromium 141 ilə 10 halın hər birində gözlənən əvvəlki qüsur və düzəliş təkrarlandı. 60 standart gedişdə qalib eyni qaldı, birində vaxt 20 ms artdı. Tək qolda 355/355, inteqrasiyada `node check.js` və `node check.js --release` hərəsi 554/554, buraxılan 0. Brauzerdə 12 qrup və Dar döngə cütü keçdi. HTML SHA-256 `5320d7be7ad6c89a6a7924338cbfa94d756a917dd1d9eb4e09dfcbac1d5e0ae7`.
+
+**PM üçün açıq geriləmə.** `7ea5149` ilə başlayan əlavə sıxlıq keçidi uzaqda əlaqəsiz qrup sıxılanda başqa sıraya da təsir edir. Son 20 ms hökmünün dəyişməsi təkrarlandı. İzolyasiya düzəlişini almadan bu yığımı yekun qəbul etməyin. Süvari ilə piyada sıxlığı və xəritə açılarkən qısa klik ayrıca yoxlanır.
