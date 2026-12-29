@@ -202,4 +202,4 @@ Son başlıqlar yenidən oxundu: `m0-game 48c39bab0242d4d5a8fe5aac86c64cfa07b3ef
 
 ## 29 dekabr 2026 · 05:00 Bakı · Silah vəziyyətinin varisə keçməməsi
 
-`m0-game 473be5e374ca2046a98e06bb4ef00d039b2368ff` yeni təhvili idarə keçdikdən sonra botun gözləyən atış və zərbəsini ləğv edir; `game-weapon-handoff.test.js` əlavə edildi. Təmiz yığımda `node check.js --release` **519/519**, buraxılan **0**; HTML SHA-256 `49cd063a9ae8431cbc95580ed983247617a7f0084b157c42fe814398502e696a` olaraq qaldı.
+`m0-game 473be5e374ca2046a98e06bb4ef00d039b2368ff` yeni təhvili idarə keçdikdən sonra botun gözləyən atış və zərbəsini ləğv edir; `game-weapon-handoff.test.js` əlavə edildi. Təmiz yığımda `node check.js --release` **519/519**, buraxılan **0**; HTML SHA-256 `2370be8aa9d1f20da70701973983e786a0bb49b41cbad395a92e28b53bd45584` oldu.
