@@ -240,3 +240,17 @@
 **Sübut.** Yeni altı sınaq əvvəl 4/6, sonra 6/6. Hər birində sağ və sol, 20/5/1 ms yoxlandı. Chromium 141-də 10 idarə olunan son an nümunəsi, real düymələrlə əvvəl 6/10, indi 10/10. Ayrı həndəsə yoxlamasında 7 hərəkət bucağı × 9 təmas bucağı × 7 təmas vaxtı × 2 tərəf × 2 hərəkət növü. 1 764 vəziyyətin əvvəl 832-də ən azı bir addım ölçüsü hökmü səhv verirdi. Düzəlişlə 5 292 gedişdə səhv hökm, təmas yeri və vaxt sapması qeydə alınmadı. Qapının ayrıca 459 nümunəsində qaçaq keçid aşkarlanmadı.
 
 **Yığım.** `node check.js` və `node check.js --release` inteqrasiya mənbəyi və əlavə QA ilə 394/394, yuxarıdakı dörd işçi qolun birgə nüsxəsində 427/427, buraxılan 0. İlkin iki taktika Chromium-da keçdi. Bu say birgə yığıma aiddir. Əvvəlki fokus düzəlişi ilə menyu və idarə üçün geniş brauzer dəsti 18/31-dən 31/31-ə qalxdı, təbii saatla klaviatura naviqasiyası 3/3 keçdi. Yaxın məsafədə bir neçə cismin bir-birini eyni anda sıxması ayrıca riskdir.
+
+## 29 dekabr · Toqquşma sınağının komanda üçün təkrarı
+
+**Əsas.** `m0-game 797765c` üzərinə `game-horse-sweep.test.js` və bu qeyd. GitHub-dan əvvəlki 17 dəyişmiş mənbə və sınaq faylı yenidən endirildi. Yerli mənbə ilə bayt fərqi yoxdur. Həmin qolun öz `check.js` faylı müstəqil buraxılış yoxlaması aparmır. Buraxılış yoxlamaları `m0-night` vasitəsi ilədir.
+
+**Sınağın qaydası.** `node game-horse-sweep.test.js --dense` ayaq və atlı hərəkət üçün əvvəlcədən seçilən toxunma normalından atın mərkəzini qurur. Sərbəst yol meydanın xəttini düz 10 ms-də kəsir. Maneəyə 9 ms-də çatan B nəzarətini poza bilmir, 10 və 11 ms-də çatan pozur. Hər uğursuzluqda iki bucaq, təmas vaxtı, hərəkət növü, tərəf və addım göstərilir. Yeni yoxlama bir sınaq sayılır. `d9ff5a7` hərəkəti ilə 4/7, yeni həll ilə 7/7 və həmin sınaqda 5 292 gediş keçdi.
+
+| Təkrar üçün mənbələr | Faktiki nəticə |
+|---|---|
+| Tək `m0-game`, `prototype/m0` daxilində `node check.js` | Əvvəl 228/228, əlavə həndəsə sınağı ilə 229/229 |
+| `m0-night c2de54a` + GD rol faylları + əlavə QA sınaqları | `node check.js` və `node check.js --release` 395/395 |
+| Həmin inteqrasiya bazası + GD, AI `1320b7e`, WG `1273b95`, QA `c7c8237` rol faylları | Hər iki əmr 428/428, buraxılan 0 |
+
+**Hərəkətin vaxtı.** Son yol düzəlişindən sonra klassik B04 ilk dəfə 16,06 s-də meydana girir. Əvvəlki 15,48 s nəticəsi yalnız köhnə mənbəyə aiddir. 60 ms erkən və gec gedişdə 16,00 və 16,12 s. Ehtiyat B06 üçün 34,58 s dəyişməyib. Chromium-da müvafiq olaraq 16,20 və 35,02 s-də ikisi də sağ və meydandadır. Eyni döyüş mənbəyi ilə 5 324 gedişlik süvari vaxtı sınağı keçdi. Növbəti məsələ döyüşçü itiriləndə paneldə hələ qalan köhnə göstərişlərdir.
