@@ -12,7 +12,7 @@
     open:{title:'Açıq yol',hint:'Sərkərdənin mövqeyindən geniş yolu yoxla. Yalnız gördüyün rəqiblər xəritədə görünəcək.'},
     bend:{title:'Dar döngə',hint:'Süvarinin yeri dəyişə bilər. Tab ilə oxçuya keç, sağdakı döngəni yoxla və əmr ver.'}
   };
-  const keys = new Set(), mouse = {id:null,owner:null,left:false,right:false,x:0,y:0,releaseAim:null};
+  const keys = new Set(), mouse = {id:null,owner:null,left:false,right:false,x:0,y:0,releaseAim:null,guardAim:null};
   let s = Battle.create();
   const view={w:0,h:0,x:0,y:0,scale:1,time:0};
   const unit = id => s.units.find(u=>u.id===id);
@@ -108,7 +108,7 @@
   }
   let pointerPulse=false, rightPulse=false, shiftPulse=false, bowCancelled=false;
   function clearPointer(){
-    mouse.releaseAim=null;
+    mouse.releaseAim=mouse.guardAim=null;
     mouse.id=mouse.owner=null;
     mouse.left=mouse.right=pointerPulse=rightPulse=false;
   }
@@ -393,6 +393,10 @@
     Battle.cancel(s,owner);
     lastHud=-1;
   }
+  function pointerDirection(u){
+    const p=World.unproject(mouse.x,mouse.y,view);
+    return Math.atan2(p.y-u.y,p.x-u.x);
+  }
   function releaseBow(byPointer){
     if(mode!=='play' || mouse.left || mouse.right || rightPulse ||
        shiftPulse || down('ShiftLeft','ShiftRight'))return;
@@ -400,10 +404,7 @@
     if(!u || (!u.draw && !pointerPulse))return;
     // A short click may still be waiting for its first attack step.
     // Save its world direction even before the sword or bow is raised.
-    if(byPointer){
-      const p=World.unproject(mouse.x,mouse.y,view);
-      mouse.releaseAim=Math.atan2(p.y-u.y,p.x-u.x);
-    }
+    if(byPointer)mouse.releaseAim=pointerDirection(u);
     if(!u.draw || down('Space'))return;
     // Releasing changes the visible bow before the next 20 ms step.
     if(Battle.acceptRelease(s,mouse.releaseAim??u.dir))lastHud=-1;
@@ -420,6 +421,9 @@
   function pointer(e,left,right){
     const released=mouse.left && !left;
     mouse.x=e.clientX; mouse.y=e.clientY;
+    // A one-step guard needs the normal of the shield at release,
+    // even if an earlier attack click also arrived during this frame.
+    if(mouse.right && !right && rightPulse)mouse.guardAim=pointerDirection(chosen());
     if(left && !mouse.left)pointerPulse=true;
     if(right && !mouse.right){
       rightPulse=true;
@@ -460,8 +464,9 @@
   function advance(){
     // A click entirely between frames still delivers one aiming pulse.
     // Its pixels belonged to the view at release, even after a resize.
-    const clickAim=pointerPulse && !mouse.left ? mouse.releaseAim : null;
-    mouse.releaseAim=null;
+    const clickAim=rightPulse && !mouse.right ? mouse.guardAim :
+      pointerPulse && !mouse.left ? mouse.releaseAim : null;
+    mouse.releaseAim=mouse.guardAim=null;
     // The bow keeps its facing through release. Only live pointer
     // input may supply another direction after the click is consumed.
     const u=chosen(), aiming=mouse.left||mouse.right||pointerPulse;
@@ -469,12 +474,11 @@
     const held=mouse.left||down('Space');
     // After lowering the bow, wait until the held attack controls are released.
     if(block && held && u.n===5 && u.ammo)bowCancelled=true;
-    const p=World.unproject(mouse.x,mouse.y,view);
     const input={
       dx:Number(down('KeyD','ArrowRight'))-Number(down('KeyA','ArrowLeft')),
       dy:Number(down('KeyW','ArrowUp'))-Number(down('KeyS','ArrowDown')),
       attack:!bowCancelled && (held || pulse || pointerPulse), block,
-      aim:clickAim ?? (aiming?Math.atan2(p.y-u.y,p.x-u.x):undefined)
+      aim:clickAim ?? (aiming?pointerDirection(u):undefined)
     };
     pulse=pointerPulse=rightPulse=shiftPulse=false;
     const before=s.commanders.A, allies=count('A');

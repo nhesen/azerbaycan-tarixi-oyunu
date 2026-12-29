@@ -554,3 +554,13 @@
 **Sınaq.** Yeni DOM sınağı əvvəl uğursuz oldu, indi yay, qılınc, oxu bitən oxçu və beş görünüş halını keçir. Chromium 141-də B06-ya tək atış əvvəl xəritə ilə 34,586° və 112 can, düzəlişdən sonra hər üç ardıcıllıqda 36,837° və 77 can verdi. Qılıncın istiqaməti 14,172° olaraq qaldı, əvvəl xəritə ilə 24,271° idi. 1366 və 320 enlərində hərəsində 24/24, 43/43, 24/24 əlavə giriş yoxlaması keçdi. Tək oyun qolu 362/362. İnteqrasiya `node check.js` və `node check.js --release` hərəsi 561/561, buraxılan 0. 12 brauzer qrupu və Dar döngə cütü keçdi. HTML SHA-256 `52862a4a0e8e713e69f691983c691f243f8476d296e160f55624bfbc35bb0076`.
 
 **Qalan risk.** Sağ klikdə bir addımlıq blok var, ancaq qısa klik zamanı göstərilən tərəfə çevrilməmə aşkarlandı. QA-133/134 üzrə dəyişiklik yoxdur.
+
+## 29 dekabr · Sağ kliklə istiqamətli müdafiə
+
+**Baza.** Oyun `85178de`, PM `dab058a`, QA `054dc31`, AI `9fba0cb`, WG `1273b95`. Fayllar `app.js`, `ui-tests.js`, `GAME.md`.
+
+**Canlı təkrar.** Klassik döyüş, Tab, W+A 720 ms, ardınca W tək 5 440 ms. 6,16 s-də 22 canla A05 geriyə S addımı atır və B03-ə sağ klik edir. 0, 1 və 19 ms klikdə panel Blok yazsa da müdafiə −90° yönəlirdi və 6,18-də oxçu ölürdü. 20 və 21 ms klikdə +95,96° ilə zərbəni saxlayırdı. İndi qısa müdafiə öz buraxılış istiqamətini saxlayır. Əvvəlki sol klik bu istiqaməti əvəz etmir. Ləğv edilən göstəriş silinir.
+
+**Sınaq.** Yeni DOM sınağında əvvəl şərqdən 35 zərər dəyirdi. Sonra 20 vəziyyətdə ön, arxa, xəritə, çevrilmə, uzun basma və ləğv keçdi. Chromium 141-də 1366×768 və 320×568 ölçülərinin hərəsində 30/64 → 64/64. İlkin döyüşdən müdaxiləsiz əlavə 8/8 hal hər iki ölçüdə keçdi. Yanlış istiqamət və müdafiəsiz nəzarətdə oxçu yenə ölür. Tək oyun qolu 363/363, inteqrasiya `node check.js` və `node check.js --release` hərəsi 562/562, buraxılan 0. 12 brauzer qrupu və Dar döngə cütü keçdi. HTML SHA-256 `77fe2b442a887bd46ec6d40ffa37f5f6a191baf48e32e578842add2bdb642a65`.
+
+**Qalan risk.** Yeddi nəfərlik uzun sırada təmasın emal sırası 10 sm həddinin davamlı aşılmasına səbəb ola bilir. QA-133/134 nəticəsini can, zərər və ya müşahidə müddətini dəyişməklə bağlamırıq.

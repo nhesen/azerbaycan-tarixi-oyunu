@@ -1487,3 +1487,30 @@ test('Döyüş · bir addımdan qısa klikdə xəritə və ekran çevrilməsi z�
     }
   }
 });
+
+test('Blok · qısa sağ klik göstərilən tərəfdən gələn oxu saxlayır, arxanı açıq qoyur',()=>{
+  for(const actor of ['A01','A05'])for(const action of ['tap','map','resize','held','cancel'])
+  for(const side of [1,-1]){
+    const {s,el,tap,tick,view,project,resize}=bowInput();
+    s.bots=false;
+    if(actor==='A01'){tap('Tab');tick(20);}
+    const u=s.units.find(v=>v.id===actor),hp=u.hp;
+    const point=project(u.x+5,u.y,view);
+    const field=el('field');
+    const send=(type,buttons)=>field[type]({pointerId:7,button:2,buttons,clientX:point.x,clientY:point.y});
+    send('pointerdown',2);
+    if(action==='cancel')send('pointercancel',0);
+    else if(action!=='held')send('pointerup',0);
+    if(action==='map'){tap('KeyM');tick(0);}
+    if(action==='resize')resize(460,860);
+    s.arrows.push({id:++s.serial,owner:'B05',x:u.x+side*(u.r+.245),y:u.y,
+      layer:0,vx:-side*20,vy:0,damage:35,life:1});
+    tick(20);
+    assert.equal(u.block,action!=='cancel');
+    const saved=side===1 && action!=='cancel';
+    assert.equal(u.hp,hp-(saved?0:35),JSON.stringify({actor,action,side,dir:u.dir}));
+    assert.equal(s.events.filter(e=>e.type==='block' && e.id===actor).length,Number(saved));
+    if(action==='held')send('pointerup',0);
+    tick(20);assert.equal(u.block,false);
+  }
+});
