@@ -1,8 +1,18 @@
 # Qala qapısı · QA qüsur dəftəri
 
-**29 dekabr 2026, 06:10 Bakı · QA təhvili bitdi, M0 qəbulu açıqdır.** Bu sənəd müstəqil yoxlamadır. Başlıqdakı vaxt son sübutun vaxtıdır. Sıra P0, P1, P2, P3-dür. P0 əsas qaydanı pozur, P1 prototipin qəbulunu saxlayır, P2 inkişaf zamanı düzəlir, P3 təkmilləşdirmədir. Tapıntılar aşağıdakı konkret versiyalara aiddir.
+**29 dekabr 2026, 06:14 Bakı · QA təhvili bitdi, M0 qəbulu açıqdır.** Bu sənəd müstəqil yoxlamadır. Başlıqdakı vaxt son sübutun vaxtıdır. Sıra P0, P1, P2, P3-dür. P0 əsas qaydanı pozur, P1 prototipin qəbulunu saxlayır, P2 inkişaf zamanı düzəlir, P3 təkmilləşdirmədir. Tapıntılar aşağıdakı konkret versiyalara aiddir.
 
-## Cari qəbul · 06:10 Bakı
+## Cari qəbul · 06:14 Bakı
+
+**Yeni faktiki dəyişiklik — m0-game 0da1ae94d9abd48371491f3e6fc1fd87e37a0191.** Alçaq üfüqi görünüşdə kamera üçün yuxarı/aşağı HUD zolaqları ayrıldı, 430–619 px en və 400 px-ə qədər hündürlükdə atış hədəfi keçid düyməsindən ayrıldı, alt idarə paneli üç sütuna keçirildi.
+
+| Prioritet | Reproduksiya və nəticə | Qəbul şərti |
+|---|---|---|
+| P2 · QA-187 · GAME · qismən təsdiqləndi | Təmiz nüsxədə node check.js --release və node check.js 397/397 keçdi. node --test ui-tests.js 91/91 keçdi. 430×256, 454×256, 568×320 və 619×400 viewportlarda kamera, nişan məsafəsi, seçilmiş A05 və 128 düymə yoxlaması keçdi. short=false mənfi mutasiyası UI sınaqlarında uğursuz oldu. | Alçaq üfüqi görünüşdə atış hədəfi keçid düyməsi ilə toqquşmamalı, kamera sahəsi yuxarı/aşağı zolaqları saxlamalı, seçilmiş döyüşçü mərkəzi görünməlidir. Deterministik viewport sınağı keçdi, fiziki cihaz/touch renderi ölçülməyib. Qəbul qismən təsdiqlənir. |
+
+**Açıq risk.** 430 px-dən dar və 256 px-dən alçaq görünüş, fiziki cihaz/touch, 5/24 HUD hədəfi, QA-133/134 və m0-night inteqrasiyası açıqdır.
+
+## Əvvəlki qəbul · 06:10 Bakı
 
 **Yeni faktiki dəyişiklik — m0-game bffec6c70db179af57cbdcd16d73681127846a54.** Dar portret və yüksək böyütmədə HUD, nişan, dəstə əmrləri, xəritə və kamera sahələri eyni görünüşə uyğunlaşdırılıb. 256/213/160 CSS pikseli enlər üçün ayrıca layout qaydaları əlavə olunub.
 
