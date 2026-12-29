@@ -1,8 +1,18 @@
 # Qala qapısı · QA qüsur dəftəri
 
-**29 dekabr 2026, 05:30 Bakı · QA təhvili bitdi, M0 qəbulu açıqdır.** Bu sənəd müstəqil yoxlamadır. Başlıqdakı vaxt son sübutun vaxtıdır. Sıra P0, P1, P2, P3-dür. P0 əsas qaydanı pozur, P1 prototipin qəbulunu saxlayır, P2 inkişaf zamanı düzəlir, P3 təkmilləşdirmədir. Tapıntılar aşağıdakı konkret versiyalara aiddir.
+**29 dekabr 2026, 05:32 Bakı · QA təhvili bitdi, M0 qəbulu açıqdır.** Bu sənəd müstəqil yoxlamadır. Başlıqdakı vaxt son sübutun vaxtıdır. Sıra P0, P1, P2, P3-dür. P0 əsas qaydanı pozur, P1 prototipin qəbulunu saxlayır, P2 inkişaf zamanı düzəlir, P3 təkmilləşdirmədir. Tapıntılar aşağıdakı konkret versiyalara aiddir.
 
-## Cari qəbul · 05:30 Bakı
+## Cari qəbul · 05:32 Bakı
+
+**Yeni faktiki dəyişiklik — m0-game 5262c8ef9332392f3d00c97807eef7c0fa717324.** İki siçan düyməsindən biri buraxıldıqda basılı müdafiə saxlanılır, pointer capture yalnız eyni mouse göstəricisi və qalan düymə üçün bir dəfə bərpa olunur. Sağ klik istiqaməti əvvəlki sol klikdən üstün tutulur, həqiqi ləğv və fokus itkisi bərpa edilmir.
+
+| Prioritet | Reproduksiya və nəticə | Qəbul şərti |
+|---|---|---|
+| P2 · QA-171 · GAME · bağlandı | Təmiz nüsxədə `node check.js --release` 367/367 və `node check.js` 367/367 keçdi. Mənbə yığımından sonra `node --test ui-tests.js` 84/84 keçdi. Sol/sağ düymə sırası, qalan düymə, cancel, yanlış pointer, qələm, capture xətası, blur və iki ekran ölçüsü ssenariləri keçdi. Pointer-capture bərpasını söndürən mənfi nüsxə 84 sınaqdan 1-ni uğursuz etdi, qaytarılmış kod 1. | Basılı müdafiə bir düymənin buraxılması ilə itirilməməli, bərpa yalnız eyni mouse pointer və qalan düyməyə aid olmalı, cancel/blur/başqa pointer hallarında müdaxilə etməməlidir. Bu SHA-da UI və deterministik sınaqlarla ödənir. |
+
+**Açıq risk.** Başqa brauzerlərdə fiziki siçan davranışı ölçülməyib. Eyni məsafədə rəqib seçiminin yuvarlaqlaşdırma həssaslığı, QA-133/134 və m0-night inteqrasiyası açıq qalır.
+
+## Əvvəlki qəbul · 05:30 Bakı
 
 **Yeni faktiki dəyişiklik — m0-game ce8e1aea2d6991b357d286647ab1110f7696a472.** Uzun piy  
 
