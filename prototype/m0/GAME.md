@@ -574,3 +574,15 @@
 **Sınaq.** Əvvəl 7 nəfərlik sıra, ilkin düzəlişdən sonra da 11 nəfərlik sıra həddi aşırdı. Sonra hər iki sınaq keçdi. Döyüşdə sıradan çıxmış A02-nin son koordinatı canlı bədən kimi sayılmır. 5–11 nəfərlik 2 100 quruluşda canlılar arasında 10 sm-dən çox örtüşmə müşahidə olunmadı. Bunlar ilkin toxunma hallarıdır, eyni nöqtədə yaradılmış bütün mümkün düzülüşləri əhatə etmir. `node check.js` tək qolda 365/365. İnteqrasiya və `--release` hərəsi 564/564, buraxılan 0. Chromium 141-də 12 qrup, Dar döngə cütü və `node game-cross-plan.test.js --dense` daxilində 5 324 gediş keçdi. HTML SHA-256 `3168f4717e62f747c4df94fd73c03e02d0e86055abfc266f0c12e7f2a3685bb4`.
 
 **Qalan risk.** Sağ müdafiədən əvvəl sol klik və iki düymənin birindən sonra siçanın hərəkəti ayrıca giriş qüsurudur. QA-133/134 açıqdır.
+
+## 29 dekabr · İki siçan düyməsi ilə müdafiə
+
+**Baza.** Oyun `ce8e1ae`, PM `dab058a`, QA `600a319`, AI `9fba0cb`, WG `1273b95`. Fayllar `app.js`, `ui-tests.js`, `GAME.md`.
+
+**Qüsur.** Əvvəl sol klik, sonra sağ düyməni basılı saxlamaq A01-in müdafiəsini köhnə istiqamətə döndərirdi. A05 hər iki düyməni sıxıb solu buraxanda siçanın cəmi 1 piksel hərəkəti Chromium-da göstəricinin tutulmasını itirirdi. Sağ düymə hələ basılsa da 6,18 s-də oxçu həlak olurdu.
+
+**Düzəliş.** Basılı sağ düymənin cari istiqaməti köhnə hücumdan üstündür. İki düymədən biri buraxılanda yalnız həmin siçan, eyni göstərici nömrəsi və qalan düymə uyğun gəlsə tutulma bir dəfə bərpa edilir. Həqiqi ləğv, başqa düymə, qələm, fokus itkisi və bərpa xətası əvvəlki hərəkəti dayandırır.
+
+**Sınaq.** Əvvəl yeni DOM sınaqları 0/2, sonra 2/2. Chromium 141-də 16/28 → 28/28, 100 ms saxlamada 8/16 → 16/16, əvvəlki müdafiə 64/64. Həm 1366, həm də 320 piksel enində təbii atlı gedişi 5/5, oxçu gedişi 7/7 keçdi. Düzgün müdafiədə A01 16, A05 22 canla sağ qaldı. Oyun qolu 367/367. İnteqrasiya `node check.js` və `node check.js --release` hərəsi 566/566, buraxılan 0. 12 brauzer qrupu və Dar döngə cütü keçdi. HTML SHA-256 `d3209f68a1b45ea7193a7b088eed719ab13e4e95bd436b46fdd2cc46003f3666`.
+
+**Risk.** Başqa brauzerlərdə fiziki siçanla sınaq aparılmayıb. Eyni məsafədə rəqib seçiminin yuvarlaqlaşdırmaya həssaslığı ayrıca araşdırılır. QA-133/134 açıqdır.

@@ -1514,3 +1514,44 @@ test('Blok · qısa sağ klik göstərilən tərəfdən gələn oxu saxlayır, a
     tick(20);assert.equal(u.block,false);
   }
 });
+
+test('Müdafiə · basılı sağ düymə əvvəlki qısa hücumdan üstündür',()=>{
+  const {s,bow,tap,tick,send,project,view}=bowInput();
+  s.bots=false;tap('Tab');tick();
+  const u=s.units.find(v=>v.id===s.selected);
+  const field=project(u.x+6,u.y,view);
+  const west=project(u.x-8,bow.y,view);
+  send('pointerdown',1,0,4,west.x);send('pointerup',0,0,4,west.x);
+  send('pointerdown',2,2,4,field.x);
+  tick(20);
+  assert.ok(u.block && Math.cos(u.dir)>0 && !u.attack);
+  send('pointerup',0,2,4,field.x);tick(20);
+  assert.ok(!u.block && !u.attack);
+});
+
+test('Müdafiə · iki düymədən biri qalanda siçan tutulur, həqiqi ləğv qorunur',()=>{
+  for(const start of [1,2])for(const action of ['resume','cancel','wrong','pen','fail','throw','zero','blur']){
+    const {s,bow,el,send,tick,project,view,event}=bowInput();
+    s.bots=false;
+    const field=el('field'),east=project(bow.x+5,bow.y,view).x;
+    send('pointerdown',start,start===1?0:2);
+    send('pointermove',3,start===1?2:0);
+    tick(100);
+    assert.ok(bow.block && !bow.draw);
+    send('pointermove',2,0);
+    let attempts=0;
+    field.setPointerCapture=id=>{assert.equal(id,4);attempts++;if(action==='throw')throw Error('inactive');};
+    field.hasPointerCapture=id=>action!=='fail' && id===4;
+    const lost={pointerType:action==='pen'?'pen':'mouse',pointerId:4,buttons:action==='wrong'?1:action==='zero'?0:2};
+    if(action==='cancel')field.pointercancel(lost);
+    else field.lostpointercapture(lost);
+    if(action==='blur')event('blur');
+    send('pointermove',2,-1,4,east);tick(20);
+    assert.equal(attempts,Number(['resume','blur','fail','throw'].includes(action)),action);
+    assert.equal(bow.block,action==='resume',action);
+    if(bow.block)assert.ok(Math.abs(bow.dir)<1e-8);
+    send('pointerup',0,2,4,east);tick(40);
+    assert.equal(bow.block,false);
+    assert.equal(bow.ammo,8);assert.equal(s.arrows.length,0);
+  }
+});

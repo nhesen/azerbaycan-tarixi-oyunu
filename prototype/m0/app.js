@@ -12,7 +12,7 @@
     open:{title:'Açıq yol',hint:'Sərkərdənin mövqeyindən geniş yolu yoxla. Yalnız gördüyün rəqiblər xəritədə görünəcək.'},
     bend:{title:'Dar döngə',hint:'Süvarinin yeri dəyişə bilər. Tab ilə oxçuya keç, sağdakı döngəni yoxla və əmr ver.'}
   };
-  const keys = new Set(), mouse = {id:null,owner:null,left:false,right:false,x:0,y:0,releaseAim:null,guardAim:null};
+  const keys = new Set(), mouse = {id:null,owner:null,left:false,right:false,x:0,y:0,releaseAim:null,guardAim:null,chord:0};
   let s = Battle.create();
   const view={w:0,h:0,x:0,y:0,scale:1,time:0};
   const unit = id => s.units.find(u=>u.id===id);
@@ -108,6 +108,7 @@
   }
   let pointerPulse=false, rightPulse=false, shiftPulse=false, bowCancelled=false;
   function clearPointer(){
+    mouse.chord=0;
     mouse.releaseAim=mouse.guardAim=null;
     mouse.id=mouse.owner=null;
     mouse.left=mouse.right=pointerPulse=rightPulse=false;
@@ -420,6 +421,8 @@
   field.oncontextmenu=e=>e.preventDefault();
   function pointer(e,left,right){
     const released=mouse.left && !left;
+    if(left===right)mouse.chord=0;
+    else if(mouse.left && mouse.right)mouse.chord=right?2:1;
     mouse.x=e.clientX; mouse.y=e.clientY;
     // A one-step guard needs the normal of the shield at release,
     // even if an earlier attack click also arrived during this frame.
@@ -460,11 +463,22 @@
     if(!down('Space'))cancelAim(owner);
   }
   field.addEventListener('pointercancel',losePointer);
-  field.addEventListener('lostpointercapture',losePointer);
+  field.addEventListener('lostpointercapture',e=>{
+    // Chromium can drop capture on the first move after releasing one
+    // of two mouse buttons. Recover only this transition, at most once.
+    if(mouse.chord && e?.pointerType==='mouse' && mouse.chord===e.buttons && ownsPointer(e)){
+      mouse.chord=0;
+      try{
+        field.setPointerCapture(e.pointerId);
+        if(field.hasPointerCapture(e.pointerId))return;
+      }catch{ /* The pointer may have ended before the callback. */ }
+    }
+    losePointer(e);
+  });
   function advance(){
     // A click entirely between frames still delivers one aiming pulse.
     // Its pixels belonged to the view at release, even after a resize.
-    const clickAim=rightPulse && !mouse.right ? mouse.guardAim :
+    const clickAim=mouse.right ? null : rightPulse ? mouse.guardAim :
       pointerPulse && !mouse.left ? mouse.releaseAim : null;
     mouse.releaseAim=mouse.guardAim=null;
     // The bow keeps its facing through release. Only live pointer
