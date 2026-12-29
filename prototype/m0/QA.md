@@ -1,8 +1,18 @@
 # Qala qapısı · QA qüsur dəftəri
 
-**29 dekabr 2026, 03:58 Bakı · QA təhvili bitdi, M0 qəbulu açıqdır.** Bu sənəd müstəqil yoxlamadır. Başlıqdakı vaxt son sübutun vaxtıdır. Sıra P0, P1, P2, P3-dür. P0 əsas qaydanı pozur, P1 prototipin qəbulunu saxlayır, P2 inkişaf zamanı düzəlir, P3 təkmilləşdirmədir. Tapıntılar aşağıdakı konkret versiyalara aiddir.
+**29 dekabr 2026, 04:00 Bakı · QA təhvili bitdi, M0 qəbulu açıqdır.** Bu sənəd müstəqil yoxlamadır. Başlıqdakı vaxt son sübutun vaxtıdır. Sıra P0, P1, P2, P3-dür. P0 əsas qaydanı pozur, P1 prototipin qəbulunu saxlayır, P2 inkişaf zamanı düzəlir, P3 təkmilləşdirmədir. Tapıntılar aşağıdakı konkret versiyalara aiddir.
 
-## Cari qəbul · 03:58 Bakı
+## Cari qəbul · 04:00 Bakı
+
+**Yeni faktiki dəyişiklik — m0-game d9ff5a77ce9f93a424df4b687f342b795b2a59f6.** Commit fasilə menyusunda basılı Space, Enter və NumpadEnter düymələrinin təkrar siqnalının yeni döyüş açmasını dayandırır. Təmiz m0-game nüsxəsində əvvəl node check.js --release, sonra node check.js işlətdim. Hər iki dəst 222/222 keçdi, 0 uğursuz, 0 buraxılan. node --test ui-tests.js 44/44 keçdi.
+
+| Prioritet | Reproduksiya və nəticə | Qəbul şərti |
+|---|---|---|
+| P1 · QA-141 · GAME · bağlandı | Fasilə vəziyyətində Space, Enter və NumpadEnter basılı saxlanılır, sonra buraxılır. Düzəlişli kodda vaxt, döyüş ID-si, fasilə və ox sursatı dəyişmədi. Yeni ayrıca basış yalnız bir dəfə yeni döyüş açdı. Düzəliş sətrini müvəqqəti if(false) ilə söndürən mənfi nəzarətdə ui-tests.js 1 test uğursuz oldu. | Üç düymənin təkrar siqnalı fasilədə yeni döyüş açmamalı, real yeni basış bir dəfə sıfırlamalı, check.js və ui-tests.js tam keçməlidir. Şərt bu SHA-da ödənir. |
+
+**Sınaq sərhədi.** Chromium davranışı DOM simulyasiyası ilə yoxlanıb. Fiziki klaviatura, fərqli brauzerlər və real Windows build-i ayrıca açıq qalır.
+
+## Əvvəlki qəbul · 03:58 Bakı
 
 **Yeni faktiki dəyişiklik — m0-ai 1320b7e2eaf111c08ce00d8b22a790f4651fc422.** Bu commit AI.md, ai-history.test.js, history/serur.az.json və history/serur-sources.md fayllarını dəyişir. Təmiz nüsxə üzərində əvvəl node check.js --release, sonra node check.js işlətdim. Hər iki dəst 175/175 keçdi, 0 uğursuz, 0 buraxılan. node --test ai-history.test.js qa-history.test.js nəticəsi 2/2-dir. Tarix testinin daxilindəki mənfi nəzarət sınağı iki Təbriz sikkəsinin faktını eyniləşdirmə cəhdini assert.throws ilə rədd etdi və keçdi. Bu, məzmunların qarışdırılmasına qarşı qorumanın işlədiyini göstərir. Yeni kartlar mənbə id-lərini ayırır və 907/928 hicri tarixlərini bir-birinin əvəzi kimi qəbul etmir. İki sikkənin döyüş gününü sübut etmədiyi məhdudiyyəti də açıq saxlanılıb.
 
