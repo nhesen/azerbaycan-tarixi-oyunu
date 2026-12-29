@@ -292,3 +292,11 @@
 **Tənqidi sınaq.** `node --test game-facing.test.js` əvvəl 5/11, sonra 11/11. 20, 13, 10, 5 və 1 ms addımlar, ön və arxa oxlar, son 39 can, iki ox arasında atın yıxılması, eyni addımda varislik və maneə ilə təmas yoxlandı. 239 ms-də öndən gələn ox zərər verir, 240 ms-də sipər saxlayır. Ölümcül ilk təmasdan sonra gec oxun hökmə təsiri yoxdur.
 
 **Yığım.** Tək oyun qolu 245/245. Yeni inteqrasiya qolunun aidiyyəti faylları ilə tutuşdurulmuş nüsxədə `node check.js` və `node check.js --release` 444/444, buraxılan 0. Chromium 141-də 12 ümumi qrup və taktika cütü keçdi. Əlavə `--dense` sınaqlarında 5 292 həndəsi hərəkət və 5 324 taktiki gediş keçdi. Bunlar ümumi saya əlavə edilməyib. Növbəti risklər kadr gəlməyəndə aralıq girişlər, yayın təkrar gərilməsi və sərhəddəki döyüşçünün vaxtının uzaqdakı təmasdan təsirlənməsidir.
+
+## 29 dekabr · QA-114/135 · Kadr gəlmirsə avtomatik fasilə
+
+**Baza.** Oyun `47c5638`, inteqrasiya `03ba464`, QA `0df73d4`, AI `9fba0cb`, WG `1273b95`. Dəyişənlər `app.js`, `ui-tests.js`, `GAME.md`. Klassik döyüşdə 33,4 saniyədən sonra kadr gəlməyəndə 500 ms-də 2 düyməsini basıb daha 501 ms keçirdim. Əvvəl B 34,125791747 saniyədə qalib elan edilirdi. İndi 33,9 saniyədəki son işlənmiş giriş qorunur və fasilə açılır. Düz 1000 ms olduqda vaxt yenə hesablanır. Davam düyməsi yeni kadr müddətini başladır.
+
+**Sınaq.** Üç yeni DOM sınağı 0/3-dən 3/3-ə keçdi. Chromium 141-in öz saatı ilə kadrların verilməsinə nəzarət edib klaviatura, tutulmuş siçan, adi kadrlar, P və fokus itkisini yoxladım. 4/6-dan 6/6-ya keçdi. İdarə olunan saatla 1000/1001 ms, ardıcıl giriş və qayıdış sınaqları 13/17-dən 17/17-yə, hökm sınaqları 2/3-dən 3/3-ə keçdi. Yerli Chromium nəticəsi hədəf Windows cihazının ölçməsi deyil.
+
+**Yığım.** Tək oyun qolu 248/248. İnteqrasiya ilə `node check.js` və `node check.js --release` 447/447, buraxılan 0. Brauzerdə 12 ümumi qrup və taktika cütü keçdi. Növbəti məsələ 860 ms dolan kimi yayın təkrar gərilmədən ox xərcləməsidir.

@@ -127,7 +127,10 @@
       // Hidden tabs may receive no animation frames throughout a pause.
       // Never charge time before resume to either side of the battle.
       const now=globalThis.performance?.now?.();
-      if(Number.isFinite(now)) previous=Math.max(previous??now,now);
+      if(Number.isFinite(now)){
+        previous=Math.max(previous??now,now);
+        previousFrame=Math.max(previousFrame??now,now);
+      }
       document.activeElement?.blur();
       if(!s.t)flash('1–4 ilə dəstə seç. E ilə irəli göndər.');
       lastHud=-1;
@@ -391,7 +394,9 @@
     const dt=(previous-start)/1000;
     if(mode==='play'){
       // A stalled browser must not silently skip the player's input window.
-      if(dt>1)panel('pause');
+      // Inputs consume elapsed time but do not show a new frame. A key
+      // or a captured pointer must not restart the one-second deadline.
+      if(dt>1 || now-(previousFrame??start)>1000)panel('pause');
       else accumulator+=dt;
       // Only remove the floating-point residue at a full 20 ms boundary.
       // Transfers and key cancellations cannot consume simulation time.
@@ -404,8 +409,8 @@
   function frame(now){
     // Input events advance simulation time, never camera/animation time.
     const dt=Math.max(0,now-(previousFrame??now))/1000;
-    previousFrame=Math.max(previousFrame??now,now);
     advanceClock(now);
+    previousFrame=Math.max(previousFrame??now,now);
     // Keep the frame clock current. A frozen board needs just one draw
     // on entry, window resize or context restoration.
     if(frozenFrame){

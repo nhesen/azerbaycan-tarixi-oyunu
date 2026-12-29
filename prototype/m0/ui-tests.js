@@ -854,3 +854,56 @@ test('Görünən rəqib sayı və can zolağı kadrda döyüş vəziyyətinə uy
   g.press('KeyS');g.tick(20);g.release('KeyS');
   assert.equal(g.el('enemy').textContent,'0');
 });
+
+test('QA-114/135 · klaviatura və siçan hadisəsi görünən kadr sayılmır',()=>{
+  for(const gap of [1000,1001])for(const action of ['key','pointer','map','release']){
+    const g=host();g.el('go').onclick();g.tick(20);
+    const field=g.el('field'),point={pointerId:7,clientX:270,clientY:410};
+    if(action==='pointer')field.pointerdown({...point,button:0});
+    if(action==='release')g.press('KeyW');
+    g.elapse(500);
+    if(action==='key')g.tap('Digit2');
+    if(action==='pointer')field.pointermove({...point,buttons:3});
+    if(action==='map')g.el('map').onclick();
+    if(action==='release')g.release('KeyW');
+    assert.equal(g.s.t,.52);assert.ok(!g.s.paused);
+    g.tick(gap-500);
+    assert.equal(g.s.paused,gap>1000,action+' '+gap);
+    assert.equal(g.s.t,gap>1000 ? .52 : 1.02);
+    if(g.s.paused){
+      g.elapse(5000);g.tap('KeyP');g.tick(20);
+      assert.ok(!g.s.paused);assert.equal(g.s.t,.54);
+      assert.equal(g.s.units[0].block,false);
+    }
+  }
+});
+
+test('QA-114/135 · kadr gəlmirsə ardıcıl girişlər gecikmiş əmri qəbul etdirmir',()=>{
+  const g=host();g.el('go').onclick();
+  g.elapse(400);g.tap('Digit2');g.elapse(400);g.tap('KeyM');
+  assert.equal(g.s.t,.8);
+  g.elapse(201);g.tap('KeyE');
+  assert.ok(g.s.paused);assert.equal(g.s.t,.8);
+  assert.equal(g.s.events.filter(e=>e.type==='order').length,0);
+  g.tick(200);g.tap('KeyP');g.tick(20);
+  assert.equal(g.s.t,.82);
+  g.tap('KeyE');
+  assert.equal(g.s.events.filter(e=>e.type==='order').length,1);
+});
+
+test('QA-114/R01a · itmiş kadrın arasındakı dəstə seçimi gizli məğlubiyyət yaratmır',()=>{
+  for(const gap of [1001,1000]){
+    const g=host();g.el('go').onclick();
+    for(let i=0;i<66;i++)g.tick(500);
+    g.tick(400);g.elapse(500);g.tap('Digit2');
+    assert.equal(g.s.t,33.9);assert.equal(g.s.result,null);
+    g.tick(gap-500);
+    if(gap===1001){
+      assert.equal(g.s.result,null);assert.equal(g.s.t,33.9);
+      assert.equal(g.el('title').textContent,'Fasilə');
+      g.tap('KeyP');g.tick(500);
+    }
+    assert.equal(g.s.result?.winner,'B');
+    assert.equal(g.s.events.filter(e=>e.type==='result').length,1);
+  }
+});
