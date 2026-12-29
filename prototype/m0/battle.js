@@ -611,12 +611,16 @@
     const dx=input.dx||0,dy=input.dy||0;
     const d=Math.hypot(dx,dy);
     const face=Number.isFinite(input.aim)?input.aim:null;
-    if (face!==null) u.dir=face;
-    else if (player && input.attack) {
-      const target=nearest(s,u,u.n===5?22:reach(u)+.75);
-      if (target) u.dir=Math.atan2(target.y-u.y,target.x-u.x);
-      else if (d) u.dir=Math.atan2(dy,dx);
-    } else if (d && !u.draw) u.dir=Math.atan2(dy,dx);
+    // Keep the follow-through aligned with the contact or released arrow.
+    // Walking is independent, and a fresh aim is valid after the animation.
+    if (u.attack<=EPS) {
+      if (face!==null) u.dir=face;
+      else if (player && input.attack) {
+        const target=nearest(s,u,u.n===5?22:reach(u)+.75);
+        if (target) u.dir=Math.atan2(target.y-u.y,target.x-u.x);
+        else if (d) u.dir=Math.atan2(dy,dx);
+      } else if (d && !u.draw) u.dir=Math.atan2(dy,dx);
+    }
 
     u.block=!!input.block && !u.attack;
     const bow=u.n===5 && u.ammo>0;

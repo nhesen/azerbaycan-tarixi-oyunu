@@ -276,3 +276,11 @@
 **Sübut.** İki yeni sınaq əvvəl 0/2, sonra 2/2. Chromium 141-də piyada və süvari daxil hamıya irəli əmri verdim, Tab ilə idarəni dəyişdim. Üç səhnə, o cümlədən iki Dar döngə variantı, hərəsində 128 kadr. 20–344 ms aralı 512 kadrda əvvəl nəzarət müddətində 122, saatda 21, statusda 6 və rəqib sayında 3 fərq vardı. Bunlar ayrı göstəricilərdir, eyni kadrda üst-üstə düşə bilər. Sonda hər dördündə 0 fərq. Can, tərəfin sayı və idarə ID-si də uyğundur. 48 ekran ölçüsü və yay vəziyyəti müqayisəsi, ilkin taktika cütü və ümumi 12 brauzer qrupu keçdi. Bu sınaq FPS ölçmür.
 
 **Təkrar.** Tək GD `node check.js` 234/234. Əlavə QA ilə inteqrasiya yoxlamaları 400/400, tam birgə mənbədə `node check.js` və `node check.js --release` 433/433, buraxılan 0. Növbəti risk sürətli istiqamət dəyişikliyində qılıncın göstərilən istiqaməti ilə artıq hesablanmış təmasın fərqidir.
+
+## 29 dekabr · R06 · Zərbənin və atışın istiqaməti
+
+**Baza.** Oyun `bd004c2`, inteqrasiya `c2de54a`, QA `758e9c9`, AI `1320b7e`, WG `1273b95`. Dəyişənlər `battle.js`, `game-facing.test.js`, `GAME.md`. Hücumun hədəfi artıq hesablandığı halda nişanın ani çevrilməsi qılınc və ya yay hərəkətinin qalan hissəsini arxaya çevirirdi. İndi zərbənin 240 ms, ox buraxılışının 220 ms davamı əvvəlki istiqamətdə göstərilir. Yeriş, idarə keçidi və sonrakı hücum mümkündür.
+
+**Sınaq.** Üç sınaq 0/3-dən 3/3-ə keçdi. Tək zərər, arxaya yeni hücum, addımlama, yaydan çıxan ox və təhvil yoxlandı. Chromium 141-də eyni açılışdan başlayan iki gedişdə siçanı zərbədən dərhal sonra əks istiqamətə çevirdim. Başlanğıcda və 100 ms sonra Canvas pikselləri eyni qaldı, 260 ms-də yeni tərəfə döndü. Köhnə nüsxədə 100 ms-də fərqlənirdi.
+
+**Yığım.** Tək GD 237/237. Əlavə QA ilə inteqrasiya 403/403. Bütün rol mənbələri ilə `node check.js` və `node check.js --release` 436/436, 0 buraxılan. Brauzerdə ilkin taktika və 12 ümumi qrup keçdi. Növbəti risk zərbə müddətinin sonunda çox kiçik ədədi qalığın blokun başlamasını 20 ms gecikdirməsidir.
