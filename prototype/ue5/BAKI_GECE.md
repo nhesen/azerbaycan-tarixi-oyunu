@@ -18,8 +18,14 @@ Chromium-da beş məkanın havadan və piyada görünüşü, yol girişi, su və
 
 Təsdiqlənən ayrıca xəritə `Baki_3D_Xerite.html` faylıdır. Kitabxanadakı nüsxənin yenidən yığılan HTML ilə baytları eynidir. `Qala_Baki_5_Mekan.jpg` Chromium-dan 10 kadr göstərir.
 
-## Açıq qalan brauzer sınağı
+## Bir faylda gəzinti və döyüş
 
-Şəxsi `Qala_Qapisi_Baki_3D.html` sınağında əvvəlki Godot 4.8 ixracı ilə birləşdirilmiş xəritə U → F → Oyuna qayıt → Enter ardıcıllığı ilə PLAY vəziyyətinə çatdı. Ayrı gedişdə PAUSE görüldü. Chromium bir neçə dəfə bağlandığına görə davam və təkrar giriş sabitliyi təsdiqlənmədi. İlkin Godot ixracı da bu mühitdə V və B keçidində bağlandı. Yaddaş az idi, dəqiq səbəb sübut olunmayıb. Bu hissənin kodu GitHub-a çıxarılmadı. `Baki_3D_Web_Yoxlama.zip` şəxsi sınaq alətlərini saxlayır.
+`b9d19f82` üzərində hazırlanmış şəxsi təhvil **Qala_Qapisi_Baki_Seher.html** (63 107 635 bayt), ayrıca xəritə **Baki_3D_Seher.html** və Chromium kadrları **Baki_Seher_Chromium.jpg** adlanır. Əvvəlki sınaq nüsxələri saxlanılıb. Yeni oyun faylının SHA-256 dəyəri `10b42ddeabf861dc8c107a91c8f87aea865a94773bf04f610ac7db19e0053dc6`-dır.
 
-Növbəti addım eyni sınaqları olduğu kimi işlətmədən oyun və xəritə yaddaşının eyni anda saxlanmasını azaltmaq və real piyada keçidindən sonra döyüşün davamını yoxlamaqdır. UE ayrıca maneə olaraq qalır. Bakı qəbul edilmədən kampaniyaya keçmə.
+HTML-i kompüterə endir və yerli fayl kimi Chromium-da aç. WebGL 2 tələb olunur. 1–5 məkanı seçir, F piyada rejimini dəyişir, WASD hərəkət edir, siçanı sürükləməklə baxış dəyişir. M planı açır. F10 və ya “Oyuna keç” ilə menyuya qayıt. Enter döyüşü başladır, P pauza verir və davam etdirir. Menyuda U 3D şəhəri, K planı açır. Oyun zamanı bu keçidlər bağlıdır.
+
+Əvvəlki brauzer sınağında çökmə olmuşdu, dəqiq səbəbi bilinmir. İndi keçiddə eyni fayl ayrıca sənəd kimi açılır. Atlas açıqkən Godot başlamır. M ilə plana qayıtdıqda bufer, teksturalar və proqramlar silinir. Kontekst itərsə plan açılır və bərpadan sonra 3D-yə yenidən girmək olur. Daxili 3D pəncərənin F10-u udması düzəldildi. Oflayn Chromium sınağında iki 3D gəzinti və bir plan baxışından sonra menyuya üç keçid, ardınca PLAY → PAUSE → PLAY keçdi.
+
+İstiqlaliyyətdə piyada əvvəllər yan küçəyə baxırdı. İndi adla seçilən yolun kənarında istiqamət və ən azı 5 m boş keçid axtarılır. İstiqlaliyyət nümunəsində mərkəz xəttindən məsafə 7 m-dir. Səki eni və yeni pəncərə, qapı, daş, karniz və ağac formaları bədii seçimdir. Yaxın yol örtüyü 256 m-lik ayrıca teksturada yenilənir. [Məkanların və keçidlərin sınağı](Tests/OXU.md#oflayn-şəhər-və-döyüş).
+
+**Məhdudiyyətlər.** Bu, WebGL xəritəsi və əvvəlki Godot 4.8 döyüşüdür. Şəhərin içində döyüş yoxdur. V və B keçidlərinin əvvəlki çökməsi ayrıca açıqdır. Yeni yoxlama VRAM və ya FPS göstəricisi vermir. Quraşdırma indi metro stansiyası, tunel, giriş, yol məsafələri və qatar cədvəlində bir sıra korlanmaları daha erkən rədd edir. Canlı UE sınağı, tam 1:1 qəbul və kampaniya hələ yoxdur.

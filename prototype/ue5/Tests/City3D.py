@@ -33,6 +33,12 @@ def run(browser):
         s = settle()
         assert s['on'] and s['walk'] is walk and s['triangles'] > 40000, s
         assert s['glError'] == 0, s
+        # A stale tile would draw the previous district under the new position.
+        assert p.evaluate('''s=>{
+            const gl=$('cityView').getContext('webgl2'),pg=gl.getParameter(gl.CURRENT_PROGRAM)
+            const xy=gl.getUniform(pg,gl.getUniformLocation(pg,'streetCentre'))
+            return xy.every((n,i)=>Math.abs(n-s.focus[i])<=64)
+        }''', s)
         return s
 
     start()
@@ -72,15 +78,46 @@ def run(browser):
         p.keyboard.press('f')
         frame(False)
     assert max(heights)-min(heights) > 10
+    assert p.evaluate('''()=>{
+        const gl=$('cityView').getContext('webgl2')
+        const buffer=gl.getParameter(gl.ARRAY_BUFFER_BINDING)
+        const textures=[0,1,2].map(i=>{
+            gl.activeTexture(gl.TEXTURE0+i)
+            return gl.getParameter(gl.TEXTURE_BINDING_2D)
+        })
+        const program=gl.getParameter(gl.CURRENT_PROGRAM)
+        window.released=()=>!gl.isBuffer(buffer)&&textures.every(t=>!gl.isTexture(t))&&!gl.isProgram(program)
+        return gl.isBuffer(buffer)&&textures.every(t=>gl.isTexture(t))&&gl.isProgram(program)
+    }''')
     p.keyboard.press('m')
     assert not settle()['on']
+    assert p.evaluate('released() && !baku3D.state().triangles')
     assert p.evaluate('X===baku3D.state().focus[0] && Y===baku3D.state().focus[1]')
     p.fill('#q', 'İstiqlaliyyət')
     p.press('#q', 'Enter')
     assert p.evaluate("byName(chosen[0]).includes('istiqlaliyyet')")
     start()
     p.click('#foot')
-    frame(True)
+    w = frame(True)
+    assert p.evaluate('''s=>{
+        const [,x,y,a]=chosen,dx=s.focus[0]-x,dy=s.focus[1]-y
+        return Math.abs(Math.hypot(dx,dy)-7)<.01 &&
+          Math.abs(dx*Math.cos(a)+dy*Math.sin(a))<.001 && Math.abs(Math.cos(s.yaw-a))<.001 &&
+          Array.from({length:20},(_,i)=>.25*(i+1)).every(d=>
+            !baku3D.blocked(s.focus[0]+Math.sin(s.yaw)*d,s.focus[1]-Math.cos(s.yaw)*d))
+    }''', w), w
+    p.evaluate('''()=>{
+        window.loss=$('cityView').getContext('webgl2').getExtension('WEBGL_lose_context')
+        loss.loseContext()
+    }''')
+    p.wait_for_function("$('city3d').dataset.ready==='lost'")
+    assert p.is_disabled('#show3d') and p.is_hidden('#city3d')
+    assert p.evaluate("!baku3D.state().triangles && !!$('viewError').textContent")
+    p.evaluate("loss.restoreContext()")
+    p.wait_for_function("!$('show3d').disabled")
+    assert p.evaluate("!$('viewError').textContent")
+    start()
+    assert frame(False)['triangles']==w['triangles']
     p.keyboard.press('Escape')
     assert not settle()['on']
     assert not issues, issues

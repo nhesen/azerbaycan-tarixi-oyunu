@@ -1,0 +1,133 @@
+"""Chromium integration for the local single-file game. No server, account or Unreal.
+Pass --stress for K and U reentry. --shots DIR saves real frames for visual review.
+"""
+import argparse
+from pathlib import Path
+import os
+from urllib.parse import urlsplit
+from playwright.sync_api import sync_playwright
+
+
+def run(browser, path, stress, shots):
+    url = path.resolve(strict=True).as_uri()
+    page = browser.new_page(viewport={'width': 864, 'height': 570}, offline=True,
+                            service_workers='block')
+    page.set_default_timeout(75000)
+    errors = []
+    starts = []
+
+    def requested(req):
+        if urlsplit(req.url)[:3] != urlsplit(url)[:3]:
+            errors.append('request ' + req.url[:100])
+
+    def logged(msg):
+        if 'Godot Engine v' in msg.text:
+            starts.append(msg.text[:40])
+        if msg.type == 'error':
+            errors.append(msg.text[:220])
+
+    page.on('pageerror', lambda e: errors.append(str(e)[:200]))
+    page.on('console', logged)
+    page.on('request', requested)
+    page.on('crash', lambda *_: print('Renderer crash', flush=True))
+
+    def shot(name):
+        if shots:
+            shots.mkdir(exist_ok=True)
+            page.screenshot(path=str(shots / (name + '.jpg')), quality=91)
+
+    def mode(state):
+        page.wait_for_function('s=>document.body.dataset.mode===s', arg=state)
+        print(state, flush=True)
+
+    def city(is3d, n):
+        mode('CITY')
+        layer = page.frame_locator('#atlas')
+        layer.locator('#pick').wait_for(state='attached')
+        layer.locator('#load').wait_for(state='detached')
+        assert page.evaluate("""['canvas','index.wasm','index.pck'].every(
+            id=>!document.getElementById(id))""")
+        assert len(starts) == n, starts
+        old = page.frames[1]
+        if is3d:
+            layer.locator('#city3d[data-ready="yes"]').wait_for(state='visible')
+            if n:
+                page.keyboard.press('2')
+                old.wait_for_function("baku3D.state().focus[0]<-760")
+            page.keyboard.press('f')
+            layer.locator('#city3d[data-mode="walk"]').wait_for()
+            old.wait_for_function("""()=>{
+                const s=baku3D.state()
+                return s.position[0]===s.focus[0] && s.walk
+            }""")
+            before = old.evaluate('baku3D.state().focus')
+            page.keyboard.down('w')
+            try:
+                old.wait_for_function('p=>Math.abs(baku3D.state().focus[1]-p[1])>.03',arg=before)
+            finally:
+                page.keyboard.up('w')
+            assert old.evaluate("""() => {
+                const s=baku3D.state()
+                return !baku3D.blocked(...s.focus) && s.triangles>0 && s.glError===0
+            }""")
+            for key in ['Enter','b','v','p']:
+                page.keyboard.press(key)
+            assert page.evaluate("document.body.dataset.mode==='CITY'")
+            shot('walk'+str(n))
+            print('3D walk, no Godot startup', flush=True)
+        else:
+            assert not old.evaluate('baku3D.state().on')
+        if n:
+            page.keyboard.press('F10')
+        else:
+            page.locator('#back').click()
+        page.wait_for_url('**?qala=oyun', wait_until='domcontentloaded')
+        mode('INTRO')
+        page.wait_for_selector('#splash', state='detached')
+        assert old.is_detached() and len(page.frames) == 1 and len(starts) == n+1
+        assert page.evaluate("!document.getElementById('city')")
+
+    page.goto(url, wait_until='domcontentloaded')
+    city(True, 0)
+    shot('menu')
+    if stress:
+        for count, key in enumerate(('k', 'u'), 1):
+            page.keyboard.press(key)
+            page.wait_for_url('**?qala=' + ('3d' if key == 'u' else 'plan'),
+                              wait_until='domcontentloaded')
+            city(key == 'u', count)
+    page.keyboard.press('Enter')
+    mode('PLAY')
+    page.keyboard.press('p')
+    mode('PAUSE')
+    for state in ['PAUSE','PLAY']:
+        if state == 'PLAY':
+            page.keyboard.press('p')
+            mode('PLAY')
+        page.keyboard.press('k')
+        page.keyboard.press('u')
+        assert page.evaluate("""state=>{
+            window.qalaAtlas(true)
+            return document.body.dataset.mode===state && !leaving &&
+              document.getElementById('map').hidden && document.getElementById('visit').hidden
+        }""", state)
+    shot('resume')
+    assert not errors, errors
+    print('PASS. Separate renderers, movement, return, duel, input guards, offline.')
+
+
+if __name__ == '__main__':
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('file', type=Path)
+    parser.add_argument('--stress', action='store_true')
+    parser.add_argument('--shots', type=Path)
+    args = parser.parse_args()
+    with sync_playwright() as app:
+        chrome = app.chromium.launch(executable_path=os.getenv('QALA_CHROMIUM'), args=[
+            '--autoplay-policy=no-user-gesture-required', '--disable-gpu-watchdog',
+            '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader',
+            '--ignore-gpu-blocklist', '--enable-webgl', '--disable-background-networking'])
+        try:
+            run(chrome, args.file, args.stress, args.shots)
+        finally:
+            chrome.close()

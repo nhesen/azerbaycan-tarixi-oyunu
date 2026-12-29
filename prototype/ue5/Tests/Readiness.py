@@ -170,6 +170,60 @@ class Check(unittest.TestCase):
     def test_metro_samples(self):
         self.patch_service(speeds=[1])
 
+    def test_metro_station_point(self):
+        data = json.loads(self.metro.read_bytes())
+        for point in ('bad', [1, False, 3], [1, 2, None], [0, 1, float('inf')]):
+            with self.subTest(at=point):
+                data['stations'][0]['at'] = point
+                self.metro.write_text(json.dumps(data))
+                self.issue('metro.json')
+
+    def test_metro_geometry(self):
+        data = json.loads(self.metro.read_bytes())
+        station = data['stations'][0]['inside']
+        station['pieces'] = [['hall', 1, 2, 3, -90]]
+        data['pieces'] = [['', 'rail', 1, 2, 3, 0, 0, 1]]
+        data['gates'] = [{'station': 0, 'at': [1, 2, 3]}]
+        self.metro.write_text(json.dumps(data))
+        self.assertEqual(inspect_city(self.content)['errors'], [])
+        for layer in (station, data):
+            piece = layer['pieces'][0]
+            last = piece.pop()
+            self.metro.write_text(json.dumps(data))
+            self.issue('metro.json')
+            piece.append(last)
+        data['gates'][0]['station'] = -1
+        self.metro.write_text(json.dumps(data))
+        self.issue('metro.json')
+
+    def test_metro_train_count(self):
+        for value in (0.5, 1.5, 2**31, True):
+            with self.subTest(trains=value):
+                self.patch_service(trains=value)
+
+    def test_metro_sample_values(self):
+        original = self.metro.read_bytes()
+        for name in ('speeds', 'places'):
+            for values in ('01', [1, None], [0, float('nan')], [1, 'bad']):
+                with self.subTest(key=name, values=values):
+                    self.metro.write_bytes(original)
+                    self.patch_service(**{name: values})
+
+    def test_metro_direction(self):
+        self.patch_service(stops=[{'station': 0, 'way': True}])
+
+    def test_metro_rail_order(self):
+        data = json.loads(self.metro.read_bytes())
+        data['lines'][0]['there']['points'].insert(1, [15, 0, 0, 31])
+        self.metro.write_text(json.dumps(data))
+        self.issue('metro.json')
+
+    def test_metro_duplicate_line(self):
+        data = json.loads(self.metro.read_bytes())
+        data['lines'] *= 2
+        self.metro.write_text(json.dumps(data))
+        self.issue('metro.json')
+
     def test_metro_clock(self):
         self.patch_service(tick=0)
 

@@ -124,6 +124,11 @@ def _traffic(path):
                 raise ValueError('kəsişmə indeksi yanlışdır')
 
 
+def _vector(row, size=3, start=0):
+    return (isinstance(row, list) and len(row) >= start + size
+            and all(map(_number, row[start:start + size])))
+
+
 def _metro(path):
     # FBakuMetroData::Read, FService::When and the stop indices used in MetroRide.
     data = _json(path)
@@ -133,24 +138,48 @@ def _metro(path):
     for name in ('HeadCar', 'MiddleCar'):
         if not isinstance(data['parts'][name], dict) or not isinstance(data['train']['cars'][name], dict):
             raise ValueError('vaqon məlumatı yanlışdır — ' + name)
+    # Point() and the station/tunnel readers index JSON arrays without bounds checks.
     for station in data['stations']:
-        if not isinstance(station['inside'], dict) or len(station['at']) < 3:
+        inside = station['inside']
+        if not isinstance(inside, dict) or not _vector(station['at']):
             raise ValueError('stansiya məlumatı yanlışdır')
+        for piece in inside.get('pieces', []):
+            if not _vector(piece, 4, 1) or not isinstance(piece[0], str):
+                raise ValueError('stansiya hissəsi natamamdır')
+    for piece in data.get('pieces', []):
+        if not _vector(piece, 6, 2) or not all(isinstance(v, str) for v in piece[:2]):
+            raise ValueError('tunel hissəsi natamamdır')
+    for key in ('gates', 'ways_in'):
+        for entrance in data.get(key, []):
+            index = entrance['station']
+            if (type(index) is not int or not 0 <= index < len(data['stations'])
+                    or not _vector(entrance['at'])):
+                raise ValueError('metro girişi yanlışdır — ' + key)
     lines = {line['name']: line for line in data['lines']}
+    if len(lines) != len(data['lines']):
+        raise ValueError('metro xəttinin adı təkrarlanır')
     for service in data['services']:
         route = lines[service['name']]
         for side in ('there', 'back'):
             points = route[side]['points']
-            if len(points) < 2 or any(not isinstance(p, list) or len(p) < 4 or
-                                      not all(map(_number, p[:4])) for p in points):
+            # FWay::Spot calls UpperBound on the cumulative distances.
+            if (not isinstance(points, list) or len(points) < 2
+                    or not all(_vector(p, 4) for p in points)
+                    or points[-1][3] <= points[0][3]
+                    or any(b[3] < a[3] for a, b in zip(points, points[1:]))):
                 raise ValueError('metro xətti yanlışdır — ' + side)
-        if (any(not _number(service[k]) or service[k] <= 0 for k in ('trains', 'loop', 'tick'))
-                or not service['places'] or len(service['places']) != len(service['speeds'])
-                or not service['stops']):
+        trains = service['trains']
+        if (not _number(trains) or not 1 <= trains <= 2147483647 or int(trains) != trains
+                or any(not _number(service[k]) or service[k] <= 0 for k in ('loop', 'tick'))
+                or any(not isinstance(service[k], list) or not service[k]
+                       or not all(map(_number, service[k])) for k in ('places', 'speeds'))
+                or len(service['places']) != len(service['speeds'])
+                or not isinstance(service['stops'], list) or not service['stops']):
             raise ValueError('metro cədvəli yanlışdır')
         for stop in service['stops']:
-            i = stop['station']
-            if type(i) is not int or not 0 <= i < len(data['stations']) or stop['way'] not in (0, 1):
+            i, way = stop['station'], stop['way']
+            if (type(i) is not int or not 0 <= i < len(data['stations'])
+                    or type(way) is not int or way not in (0, 1)):
                 raise ValueError('metro dayanacağı yanlışdır')
 
 

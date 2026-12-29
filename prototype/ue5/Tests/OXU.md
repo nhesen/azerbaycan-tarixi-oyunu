@@ -26,7 +26,7 @@ Yerli UE 5.8 mühitində Baslat.cmd --smoke və ya bash Baslat.command --smoke s
 | Əmr | Nəticə | Sərhəd |
 |---|---:|---|
 | python3 -B Tests/Packs.py | 17/17 | Süni hissələr, ötürmənin bərpası, arxiv və SHA-256 xətaları |
-| python3 -B Tests/Readiness.py | 26/26 | Süni küçə qrafı, beş girişin radiusu, metro, avtobus və əlavə məlumatlar |
+| python3 -B Tests/Readiness.py | 33/33 | Süni küçə qrafı, beş girişin radiusu, metro, avtobus və əlavə məlumatlar |
 | python3 -B Tests/Installed.py /yol/baku-drive | 10/10 | 171 mənbə, süni səhnə və UE şablonları ilə yerli hazırlıq |
 | python3 -B Tests/CityRun.py --test | 250/250 | Beş girişin süni jurnalları, yanlış mövqe, hadisə sırası, qayıdış və nəqliyyat |
 | python3 -B Tests/AtlasBrowser.py | keçdi | Chromium-da 5 məkan, axtarış, ölçü, sürüşdürmə, böyütmə, telefon ölçüsü və oflayn rejim |
@@ -41,3 +41,25 @@ Blender qovluğundakı sınaq proqramı həqiqi QGM1, QAN1 və material fayllar�
 ```sh
 (cd Tests/Blender && bash Rebuild.sh "$(cd ../.. && pwd)")
 ```
+
+## Oflayn şəhər və döyüş
+
+`python3 -B Tests/Readiness.py` üçün əlavə mənfi nümunələr qısa stansiya və tunel massivlərini, qüsurlu girişləri, natamam və qeyri-ədədi nümunələri, kəsr qatar sayını, məntiqi istiqaməti, geriyə gedən məsafələri və təkrarlanan xətt adını əhatə edir. Yoxlama sintetikdir. Həqiqi paketdə bütün sahələrin etibarlılığına zəmanət vermir.
+
+HTML üçün 5/5 birləşdirmə sınağı faylın üzərinə yazılmasını, səhv ixracı, natamam xəritəni və yükün bütövlüyünü əhatə edir. Tam brauzer sınağına ayrıca şəxsi Godot 4.8 ixracı lazımdır. `Qala_Qapisi_3D_Web.html` faylının SHA-256 dəyəri `400e208d4ee69b0a84617a213dadf744a8a391bce3e35523219d94693584fdee` olmalıdır. Giriş və çıxışları repo xaricində saxla. Aşağıda `WORK` həmin ixracın olduğu qovluqdur. Çıxış adları boş olmalıdır.
+
+```sh
+python3 -B Tests/JoinWeb.py
+export QALA_ATLAS="$WORK/Baki_3D_Seher.html"
+python3 -B Tools/Atlas.py --local "$QALA_ATLAS"
+python3 -B Tests/City3D.py
+python3 -B Tests/CityPlaces.py
+python3 -B Tools/JoinWeb.py "$WORK/Qala_Qapisi_3D_Web.html" "$QALA_ATLAS" "$WORK/Qala_Qapisi_Baki_Seher.html"
+python3 -B Tests/WebGame.py "$WORK/Qala_Qapisi_Baki_Seher.html" --stress --shots "$WORK/kadrlar"
+```
+
+- City3D keçdi. Beş məkan, piyada maneələri, İstiqlaliyyətdə yolun istiqaməti, yerli yol teksturasının mövqeyi, WebGL obyektlərinin silinməsi, məcburi kontekst itkisi, bərpa və WebGL 2 olmadan plan yoxlandı.
+- CityPlaces keçdi. Kod menyudakı nişanları oxumadan model təpələrinə, məhəllədəki tikililərə, yola və hovuzlara baxır. Yeddi istinadın hamısı uyğun gəldi. Şimal və cənubu dəyişdirilən yeddi mövqe rədd edildi. Bu, geodeziya ölçüsü deyil.
+- WebGame keçdi. Chromium və SwiftShader ilə yerli fayldan iki piyada baxışı, K ilə plan, U ilə təkrar giriş, düymə və F10 ilə üç qayıdış, döyüş, pauza və davam yoxlandı. Xarici sorğu, JavaScript xətası və ya döyüş zamanı xəritəyə icazəsiz keçid qeydə alınmadı.
+
+Məkanlar üçün açıq istinadlar — [Qız qalası](https://en.wikipedia.org/wiki/Maiden_Tower_%28Baku%29), [Şirvanşahlar sarayı](https://en.wikipedia.org/wiki/Palace_of_the_Shirvanshahs), [Fəvvarələr meydanı](https://en.wikipedia.org/wiki/Fountains_Square%2C_Baku), [Filarmoniya](https://www.wikidata.org/wiki/Q58823), [stadion](https://mapcarta.com/W357033239), [İstiqlaliyyət](https://en.wikipedia.org/wiki/Istiglaliyyat_Street) və [İçərişəhər](https://whc.unesco.org/document/164043). İstinadlar yalnız sınaq üçündür. Xəritədəki bəzi məlumatlarla eyni ilkin mənbədən gələ bilərlər.

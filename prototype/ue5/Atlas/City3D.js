@@ -6,8 +6,8 @@ const clamp=(v,a,b)=>max(a,min(b,v)), sq=x=>x*x, mix=(a,b,t)=>a+(b-a)*t
 const marker=[[-448,428,17],[-783,422,47],[6542.34,-6660.5,155],[-928,650,51]]
 const streetView=[[-427,464,11],[-789,461,7],[-531,-71,2],[-986,685,9],[6660,-6500,23]]
 const cv=$('cityView'), pane=$('city3d'), zone=$('district'), info=$('cityMsg')
-let elevation,gl,scene,sky,shadow,vao,vbo,depth,lightTarget,surface,count=0
-let on=false,loading=false,walk=false,origin,frameId,keys=new Set(),finger,prev,serial=0
+let elevation,gl,scene,sky,shadow,vao,vbo,depth,lightTarget,surface,localRoads,roadCentre,count=0
+let on=false,loading=false,unavailable=false,walk=false,origin,frameId,keys=new Set(),finger,prev,serial=0
 let focus=[0,0],rise=0,yaw=0,pitch=0,distance=0,position=[],triangles=0,seed=1
 const embedded=window.parent!==window
 const range=1080, shadowSize=embedded?1024:2048
@@ -136,7 +136,34 @@ function blocked(x,y){
  }
  return sea&&!island
 }
+// For a named street the index stores an actual sampled centre and tangent.
+// Aim along the street from the mapped verge, never from a nearby cross street.
+const widths=[1.8,3.2,5,8,13]
+function verge(x,y){
+ if(chosen.length!==5||x!==chosen[1]||y!==chosen[2])return
+ const a=chosen[3],offset=chosen[4]===3?0:widths[chosen[4]-3]*.5+.5
+ const dx=cos(a),dy=sin(a)
+ let best,reach=0
+ for(const side of offset?[-1,1]:[0]){
+   const u=x-side*offset*dy,v=y+side*offset*dx
+   if(blocked(u,v))continue
+   for(const dir of [1,-1]){
+     let m=.25
+     for(;m<=24;m+=.25){
+       const i=u+m*dx*dir,j=v+m*dy*dir
+       if(blocked(i,j))break
+     }
+     if(m>=5.25&&m>reach){
+       best=[u,v,offset,atan2(dx*dir,-dy*dir)]
+       reach=m
+     }
+   }
+ }
+ return best
+}
 function street(x,y,view){
+ const edge=!view&&verge(x,y)
+ if(edge)return edge
  // Nearest passable road centre, including an approach rather than the pitch at the stadium.
  const points=[]
  for(const f of around(x,y,400)){
@@ -236,7 +263,8 @@ const fragment=`#version 300 es
 precision highp float;
 in vec3 world,base,attr;
 out vec4 color;
-uniform sampler2D ground;
+uniform sampler2D ground,streetTile;
+uniform vec2 streetCentre;
 uniform highp sampler2DShadow depthMap;
 uniform vec3 eye;
 uniform vec2 originXY;
@@ -259,38 +287,61 @@ void main(){
  float sunlight=occlusion(world,lit);
  float details=1.-smoothstep(80.,350.,r);
  vec3 m=base;
- float kind=attr.z,spec=0.;
+ float kind=attr.z,spec=0.,paving=0.;
  if(kind<.5){
     vec3 ink=texture(ground,world.xy/2160.+.5).rgb;
+    vec2 local=coord-streetCentre;
+    float edge=max(abs(local.x),abs(local.y));
+    vec3 sharp=texture(streetTile,local/256.+.5).rgb;
+    ink=mix(sharp,ink,smoothstep(96.,127.,edge));
     if(ink.b>ink.r+.13){
       float waves=noise(coord*vec2(.23,1.9))+.4*noise(coord*vec2(.43,3.8));
       vec3 water=mix(vec3(.086,.392,.46),vec3(.23,.51,.595),waves*.84);
       m=mix(water,atmosphere(d),pow(1.-abs(d.z),5.)*.63);
       spec=pow(max(0.,dot(reflect(d,N),sun)),12.)*smoothstep(.6,1.25,waves)*.6;
     } else {
+      paving=smoothstep(.042,.101,ink.r-ink.b);
       m=ink*(.85+.16*noise(coord*.067)+.072*noise(coord*1.7));
       m+=details*.028*(hash(floor(coord*17.))-.5);
     }
  } else if(kind<1.5){
     vec2 uv=attr.xy;
     vec2 cell=fract(uv);
-    float row=floor(uv.y);
-    float shade=hash(floor(uv)+floor(vec2(15.,55.)));
+    float row=floor(uv.y),style=fract(kind*8.);
+    float shade=hash(floor(uv)+floor(vec2(91.,137.)*style));
     vec2 pane=abs(cell-vec2(.5,.53));
     float fw=max(.006,min(.28,fwidth(uv.x)+fwidth(uv.y)));
-    float glass=1.-smoothstep(.0,fw,max(pane.x-.216,pane.y-.283));
+    // Arched windows on some limestone facades, with inset transoms.
+    float arc=step(.53,style)*max(0.,length(vec2(pane.x,max(cell.y-.635,0.)*1.35))-.216);
+    float glass=1.-smoothstep(.0,fw,max(max(pane.x-.216,pane.y-.283),arc));
     float trim=1.-smoothstep(0.,fw,max(pane.x-.273,pane.y-.33));
     float sill=step(.827,cell.y)*step(cell.y,.87)*step(pane.x,.29);
     m*=.88+.12*smoothstep(-.1,.55,uv.y);
     m*=1.-.09*(1.-smoothstep(0.,.05,cell.y));
+    float hood=step(.79,cell.y)*step(cell.y,.84)*step(pane.x,.29);
+    m*=1.-details*(.23*hood+.25*step(.91,cell.y)+.12*step(cell.y,.09));
     m=mix(m,base*1.12,max(sill,trim)*.9);
     vec3 win=mix(vec3(.108,.151,.175),vec3(.34,.404,.44),shade)+.042*cell.y;
     if(shade>.92)win=vec3(.61,.49,.35);
     float mullion=(1.-smoothstep(.009,.009+fw,pane.x))*details;
-    m=mix(m,mix(win,m,mullion*.55),glass*min(1.,1.3-fw));
+    mullion=max(mullion,(1.-smoothstep(.009,.009+fw,abs(cell.y-.644)))*details);
+    vec3 reflected=atmosphere(reflect(d,N));
+    win=mix(win,reflected,.24*pow(1.-abs(dot(d,N)),2.));
+    win*=1.-.36*details*smoothstep(.1,.23,pane.x);
+    m=mix(m,mix(win,m,mullion*.58),glass*min(1.,1.3-fw));
     if(details>0.){
       vec2 b=vec2(uv.x*4.,uv.y*10.);b.x+=mod(floor(b.y),2.)*.5;
-      m+=(hash(floor(b))-.5)*.045*(1.-glass)*details;
+      float joint=min(fract(b.x),fract(b.y));
+      float grain=.053*(noise(coord*.7+world.z*4.)-.5);
+      float seam=1.-smoothstep(.014,.064,joint);
+      m+=((hash(floor(b))-.5)*.091+grain-.115*seam)*(1.-glass)*details*(1.-smoothstep(.02,.12,fw));
+      m*=1.-.17*(1.-smoothstep(.03,.35,uv.y));
+      if(row==0. && mod(floor(uv.x)+floor(style*5.),5.)==0.){
+        float door=1.-smoothstep(.0,fw,max(pane.x-.265,cell.y-.79));
+        vec3 wood=mix(vec3(.18,.116,.075),vec3(.37,.24,.13),noise(uv*vec2(95.,6.)));
+        wood*=.64+.36*step(.055,fract(cell.x*4.))*step(.065,fract(cell.y*4.));
+        m=mix(m,wood,door*details);
+      }
     }
  } else if(kind<2.5){
     m*=.88+.135*noise(coord*.18)+.06*noise(coord*2.4);
@@ -308,11 +359,11 @@ void main(){
  vec3 warm=vec3(1.,.91,.765),ambient=vec3(.52,.578,.665)+.09*max(N.z,0.);
  vec3 lightColor=ambient+warm*sunlight*(.167+.635*lit);
  vec3 c=m*lightColor+spec*sunlight;
- if(kind<.5&&m.r>m.b){
+ if(paving>0.){
    vec2 p=coord*vec2(.93,1.9);
    p.x+=step(.5,fract(p.y*.5))*.5;
    float seam=min(fract(p.x),fract(p.y));
-   c*=1.-.18*(1.-smoothstep(.012,.04,seam))*(1.-smoothstep(8.,47.,r));
+   c*=1.-paving*.18*(1.-smoothstep(.012,.04,seam))*(1.-smoothstep(8.,47.,r));
  }
  float mist=max(smoothstep(780.,1070.,df),1.-exp(-r*(.00063+(1.-max(N.z,0.))*.000155)));
  c=mix(c,atmosphere(d),mist);
@@ -323,13 +374,19 @@ function program(a,b){
  for(const [tag,src] of [[gl.VERTEX_SHADER,a],[gl.FRAGMENT_SHADER,b]]){
    const obj=gl.createShader(tag)
    gl.shaderSource(obj,src);gl.compileShader(obj)
-   if(!gl.getShaderParameter(obj,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(obj))
+   if(!gl.getShaderParameter(obj,gl.COMPILE_STATUS)){
+     const error=gl.getShaderInfoLog(obj)
+     gl.deleteShader(obj);gl.deleteProgram(p);throw Error(error)
+   }
    gl.attachShader(p,obj);gl.deleteShader(obj)
  }
  gl.linkProgram(p)
- if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(p))
+ if(!gl.getProgramParameter(p,gl.LINK_STATUS)){
+   const error=gl.getProgramInfoLog(p)
+   gl.deleteProgram(p);throw Error(error)
+ }
  const u={}
- for(const name of ['eye','front','up','rightDir','scale','originXY','depthMap','ground'])u[name]=gl.getUniformLocation(p,name)
+ for(const name of ['eye','front','up','rightDir','scale','originXY','depthMap','ground','streetTile','streetCentre'])u[name]=gl.getUniformLocation(p,name)
  return {p,u}
 }
 function texture(unit){
@@ -349,7 +406,7 @@ function init(){
  for(let i=0;i<3;i++){
    gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,3,gl.FLOAT,false,36,i*12)
  }
- surface=texture(0);depth=texture(1)
+ surface=texture(0);localRoads=texture(2);depth=texture(1)
  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_COMPARE_MODE,gl.COMPARE_REF_TO_TEXTURE)
  gl.texImage2D(gl.TEXTURE_2D,0,gl.DEPTH_COMPONENT24,shadowSize,shadowSize,0,gl.DEPTH_COMPONENT,gl.UNSIGNED_INT,null)
  lightTarget=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,lightTarget)
@@ -358,11 +415,11 @@ function init(){
  if(gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE)throw Error('Kölgə xəritəsi açılmadı.')
  gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.enable(gl.DEPTH_TEST)
 }
-function roads(bins,x,y){
- // The embedded duel retains its own WebGL context. Limit the atlas budget.
- const c=document.createElement('canvas'),size=min(embedded?1536:3072,gl.getParameter(gl.MAX_TEXTURE_SIZE))
+function roads(bins,x,y,local=false){
+ // Limit the texture budget on embedded maps.
+ const c=document.createElement('canvas'),size=min(local?1024:embedded?1536:3072,gl.getParameter(gl.MAX_TEXTURE_SIZE))
  c.width=c.height=size
- const ctx=c.getContext('2d',{alpha:false,willReadFrequently:true}),k=size/(2*range)
+ const ctx=c.getContext('2d',{alpha:false,willReadFrequently:true}),k=size/(local?256:2*range)
  ctx.fillStyle='#c5b79d';ctx.fillRect(0,0,size,size)
  ctx.setTransform(k,0,0,k,size*.5-x*k,size*.5-y*k);ctx.lineCap='round';ctx.lineJoin='round'
  function layer(t,col,width=0){
@@ -375,13 +432,15 @@ function roads(bins,x,y){
    else{ctx.fillStyle=col;ctx.fill('evenodd')}
  }
  layer(0,'#236881');layer(1,'#cebb95');layer(2,'#7e965e')
- for(let i=3;i<=7;i++)layer(i,'#d4c9b5',[1.8,3.2,5,8,13][i-3]+2)
- for(let i=3;i<=7;i++)layer(i,i===3?'#baab93':'#787571',[1.8,3.2,5,8,13][i-3])
+ for(let i=3;i<=7;i++)layer(i,'#d4c9b5',widths[i-3]+2)
+ if(local)for(let i=4;i<=7;i++)layer(i,'#958a76',widths[i-3]+.38)
+ for(let i=3;i<=7;i++)layer(i,i===3?'#baab93':'#787571',widths[i-3])
  ctx.setLineDash([3.8,4.2]);layer(6,'#c1b89f',.21);layer(7,'#ddd2b7',.24)
- gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,surface)
+ gl.activeTexture(local?gl.TEXTURE2:gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,local?localRoads:surface)
  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,c)
  gl.generateMipmap(gl.TEXTURE_2D)
  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR)
+ if(local)return
  return (a,b)=>ctx.getImageData(clamp(floor((a-x)*k+size*.5),0,size-1),clamp(floor((b-y)*k+size*.5),0,size-1),1,1).data
 }
 const stone=[0xcab597,0xd7b995,0xd9c8ae,0xc3b7a1,0xc6ac8c,0xc7bcad,0xd9c6a4,0xc8b8a3]
@@ -394,7 +453,7 @@ function generate(x,y){
  origin=[x,y,base]
  let arr=new Float32Array(2700000),o=0
  function point(a,b,c,col,u,v,tag){
-   if(o+9>arr.length){let more=new Float32Array(arr.length+1800000);more.set(arr);arr=more}
+   if(o+9>arr.length){let more=new Float32Array(Math.ceil(arr.length*1.5));more.set(arr);arr=more}
    arr[o++]=a-x;arr[o++]=b-y;arr[o++]=c-base
    arr[o++]=(col>>16&255)/255;arr[o++]=(col>>8&255)/255;arr[o++]=(col&255)/255
    arr[o++]=u;arr[o++]=v;arr[o++]=tag
@@ -445,8 +504,28 @@ function generate(x,y){
    for(let i=0,j=l-2;i<l;j=i,i+=2){
      const m=p[j],n=p[j+1],u=p[i],v=p[i+1],start=zMin-1.0
      const width=max(1,Math.round(hypot(u-m,v-n)/3.15)),bt=end-(top-start)/3.25
-     point(m,n,start,col,0,bt,1);point(u,v,start,col,width,bt,1);point(m,n,top,col,0,end,1)
-     point(m,n,top,col,0,end,1);point(u,v,start,col,width,bt,1);point(u,v,top,col,width,end,1)
+     const style=1+(salt%1024)/8192
+     point(m,n,start,col,0,bt,style);point(u,v,start,col,width,bt,style);point(m,n,top,col,0,end,style)
+     point(m,n,top,col,0,end,style);point(u,v,start,col,width,bt,style);point(u,v,top,col,width,end,style)
+     // Project the cornice only above street level, leaving the walkable footprint intact.
+     const len=hypot(u-m,v-n)
+     if(len>2.3&&h<34&&hypot(m-x,n-y)<125){
+       const dx=(v-n)*.18/len,dy=(m-u)*.18/len
+       const band=(side,z0,z1,k)=>{
+         const A=(r,z)=>point(m+dx*r,n+dy*r,z,k,0,0,3)
+         const B=(r,z)=>point(u+dx*r,v+dy*r,z,k,0,0,3)
+         A(side,z0);B(side,z0);A(side,z1)
+         B(side,z0);B(side,z1);A(side,z1)
+         A(side,z0);A(0,z0);B(side,z0)
+         B(side,z0);A(0,z0);B(0,z0)
+         A(side,z1);A(0,z1);B(side,z1)
+         B(side,z1);A(0,z1);B(0,z1)
+       }
+       for(const side of [-1,1]){
+         band(side,top-.24,top+.035,0xddc9ab)
+         if(end>1&&top-(end-1)*3.25>zMax+2.5)band(side*.69,top-(end-1)*3.25-.1,top-(end-1)*3.25+.07,0xdcc6a4)
+       }
+     }
    }
    const capPoint=i=>point(p[i],p[i+1],top,cap,0,0,2)
    roof(p,(u,v,w)=>{capPoint(u);capPoint(v);capPoint(w)})
@@ -465,14 +544,37 @@ function generate(x,y){
      const vary=f<.2?1:1+.15*sin(angle*13.5+j*7)
      point(a+cos(angle)*f*vary,b+sin(angle)*f*vary,z+h*j,color,j,0,4)
    }
-   const n=hypot(a-x,b-y)<140?9:5
+   // Nearby crowns have overlapping lobes; use a local sequence so LOD
+   // changes never move the subsequent tree trunks or collision circles.
+   const close=hypot(a-x,b-y)<100,n=close?8:5
    for(let i=0;i<n;i++){
      const u=i*2*PI/n,v=u+2*PI/n
      leaf(u,.15,-.03,0x614934);leaf(v,.15,-.03,0x614934);leaf(0,0,.73,0x614934)
+     if(close)continue
      leaf(u,r,.56,shade);leaf(v,r,.56,shade);leaf(0,0,.27,shade)
      leaf(u,r,.56,shade);leaf(v,r,.56,shade);leaf(u+.3,r*.63,.86,shade)
      leaf(u+.3,r*.63,.86,shade);leaf(v,r,.56,shade);leaf(v+.3,r*.63,.86,shade)
      leaf(u+.3,r*.63,.86,shade);leaf(v+.3,r*.63,.86,shade);leaf(0,0,1.,shade)
+   }
+   if(close){
+     const spin=(id%997)*.14
+     for(let c=0;c<7;c++){
+       const angle=spin+c*2.4
+       const off=c?r*(.46+.19*sin(angle)):0
+       const X=a+cos(angle)*off,Y=b+sin(angle)*off
+       const H=c?.59+sin(angle*1.41)*.075:.8
+       const R=r*(c?.60+.09*sin(angle*3):.75)
+       const crown=(k,t)=>{
+         const ang=angle+k*PI/3,rad=R*(1+.15*cos(ang*9+t))
+         point(X+cos(ang)*rad,Y+sin(ang)*rad,z+h*(H+t*.078),shade,H+t*.16,0,4)
+       }
+       for(let k=0;k<6;k++){
+         crown(k,-1);crown(k+1,-1);point(X,Y,z+h*H-R*1.23,shade,.18,0,4)
+         crown(k,1);crown(k+1,1);point(X,Y,z+h*H+R,shade,1,0,4)
+         crown(k,-1);crown(k+1,-1);crown(k,1)
+         crown(k,1);crown(k+1,-1);crown(k+1,1)
+       }
+     }
    }
  }
  // OSM tree points and rows first. Replenish mapped parks nearest the camera.
@@ -510,7 +612,17 @@ function generate(x,y){
  gl.drawArrays(gl.TRIANGLES,0,count)
  gl.bindFramebuffer(gl.FRAMEBUFFER,null)
 }
+// A rolling 256 m inset keeps the curb and lane markings sharp at walking
+// height. Reuse the texture; never rebuild the city when just this tile moves.
+function streetDetail(x,y){
+ if(roadCentre&&max(abs(x-roadCentre[0]),abs(y-roadCentre[1]))<64)return
+ roadCentre=[Math.round(x),Math.round(y)]
+ const bins=Array.from({length:8},()=>[])
+ for(const f of around(...roadCentre,140))if(f.t<8)bins[f.t].push(f)
+ roads(bins,...roadCentre,true)
+}
 function paint(){
+ streetDetail(...focus)
  const ratio=min(1.65,devicePixelRatio,(embedded?1440:1650)/innerWidth,(embedded?950:1250)/innerHeight)
  const a=max(1,Math.round(innerWidth*ratio)),b=max(1,Math.round(innerHeight*ratio))
  if(cv.width!==a||cv.height!==b){cv.width=a;cv.height=b}
@@ -529,6 +641,7 @@ function paint(){
  camera(sky);gl.drawArrays(gl.TRIANGLES,0,3)
  gl.enable(gl.DEPTH_TEST);camera(scene)
  gl.uniform3f(scene.u.eye,eye[0]-origin[0],eye[1]-origin[1],eye[2]-origin[2])
+ gl.uniform1i(scene.u.streetTile,2);gl.uniform2f(scene.u.streetCentre,...roadCentre)
  gl.uniform2f(scene.u.originXY,origin[0],origin[1]);gl.uniform1i(scene.u.ground,0);gl.uniform1i(scene.u.depthMap,1)
  gl.drawArrays(gl.TRIANGLES,0,count)
  $('elev').textContent=(40.37-focus[1]/111041.75618990547).toFixed(5)+'° N   '+(49.8425+focus[0]/84931.2522986807).toFixed(5)+'° E'
@@ -587,27 +700,42 @@ function locate(p){
  if(!origin||hypot(focus[0]-origin[0],focus[1]-origin[1])>125)generate(...focus)
  request()
 }
+function release(){
+ if(gl&&!gl.isContextLost()){
+   gl.useProgram(null);gl.bindVertexArray(null)
+   gl.bindFramebuffer(gl.FRAMEBUFFER,null)
+   gl.deleteFramebuffer(lightTarget);gl.deleteVertexArray(vao);gl.deleteBuffer(vbo)
+   gl.deleteTexture(depth);gl.deleteTexture(surface);gl.deleteTexture(localRoads)
+   for(const item of [scene,shadow,sky])if(item)gl.deleteProgram(item.p)
+   cv.width=cv.height=1
+ }
+ gl=scene=shadow=sky=vao=vbo=depth=lightTarget=surface=localRoads=roadCentre=origin=null
+ triangles=count=0;position=[];trunks.clear()
+ walk=false
+}
 function leave(){
- on=false;serial++;pane.hidden=true;keys.clear();finger=null
- cancelAnimationFrame(frameId);frameId=0
+ on=false;serial++;pane.hidden=true;pane.dataset.ready='idle';keys.clear();finger=null
+ cancelAnimationFrame(frameId);frameId=0;release()
  if(focus.length){X=focus[0];Y=focus[1]}
  resize();renderList();$('show3d').focus()
 }
 async function enter(){
- if(on||loading||!streets)return
+ if(on||loading||unavailable||!streets)return
  loading=true;const rev=++serial
  $('show3d').disabled=true
  try{
    if(!levels)await unpack()
-   if(rev!==serial)return
+   if(rev!==serial||unavailable)return
    if(!gl||!scene)init()
+   if(gl.isContextLost())return
+   $('viewError').textContent=''
    on=true;pane.hidden=false;prev=performance.now()
    pane.dataset.ready='loading';locate(chosen);cv.focus()
  }catch(e){
-    on=false;pane.hidden=true
+    on=false;pane.hidden=true;pane.dataset.ready='idle';release()
     $('viewError').textContent='3D açılmadı. WebGL 2 dəstəyini yoxla.'
     console.error(e)
- }finally{loading=false;$('show3d').disabled=false}
+ }finally{loading=false;$('show3d').disabled=unavailable}
 }
 $('show3d').onclick=enter;$('leave3d').onclick=leave;$('foot').onclick=walking
 function go(i){chosen=sites[i];locate(chosen);cv.focus()}
@@ -625,7 +753,7 @@ cv.onpointermove=e=>{
 cv.onlostpointercapture=cv.onpointercancel=cv.onpointerup=()=>finger=null
 cv.onwheel=e=>{e.preventDefault();if(!walk){distance=clamp(distance*Math.exp(clamp(e.deltaY,-200,200)*.0025),30,670);request()}}
 window.addEventListener('keydown',e=>{
- if(!on||$('more').open)return
+ if(!on||$('more').open||(embedded&&e.code==='F10'))return
  e.stopImmediatePropagation()
  if(e.metaKey||e.ctrlKey||e.altKey||e.key==='Tab')return
  if(e.target.tagName==='BUTTON'&&['Enter',' '].includes(e.key))return
@@ -644,6 +772,19 @@ window.addEventListener('keyup',e=>keys.delete(e.code))
 window.addEventListener('blur',()=>{keys.clear();finger=null})
 $('more').addEventListener('toggle',()=>keys.clear())
 window.addEventListener('resize',request)
-cv.addEventListener('webglcontextlost',e=>{e.preventDefault();if(on)leave();gl=null;origin=null;$('viewError').textContent='3D yaddaşı boşaldıldı. Xəritəni yenidən aça bilərsən.'})
+cv.addEventListener('webglcontextlost',e=>{
+ e.preventDefault()
+ unavailable=true
+ if(on)leave();else release()
+ pane.dataset.ready='lost'
+ $('show3d').disabled=true
+ $('viewError').textContent='3D yaddaşı ayrıldı. Bərpa vaxtı xəritədən istifadə edə bilərsən.'
+})
+cv.addEventListener('webglcontextrestored',()=>{
+ unavailable=false
+ pane.dataset.ready='idle'
+ $('viewError').textContent=''
+ $('show3d').disabled=loading
+})
 return {enter,leave,blocked,land,street,state:()=>({on,walk,triangles,position,focus:focus.slice(),yaw,distance,glError:gl?.getError()})}
 })()
