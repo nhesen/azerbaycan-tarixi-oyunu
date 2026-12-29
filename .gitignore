@@ -1,0 +1,8 @@
+# Local Codex studio state only
+/project.local.yaml
+/.codex-test-tmp/
+/production/session-state/
+/production/session-logs/
+/tools/codex/**/__pycache__/
+/.claude/**/__pycache__/
+/.agents/**/__pycache__/

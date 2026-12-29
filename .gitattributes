@@ -1,0 +1,8 @@
+# Preserve reproducible studio source and generated hashes on Windows.
+/.agents/** text eol=lf
+/.claude/** text eol=lf
+/.codex/** text eol=lf
+/tools/codex/** text eol=lf
+/third_party/gamedev-skills/** text eol=lf
+/docs/codex-workflows.md text eol=lf
+/project.yaml text eol=lf
