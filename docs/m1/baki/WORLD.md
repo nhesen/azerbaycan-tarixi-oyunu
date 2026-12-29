@@ -24,3 +24,11 @@ M2 | World | QİSMƏN | giriş `05fb0bded7099d7c8584319f96e3d7f6a34df181` | tək
 - [Qoruğun qala divarları təsviri](https://icherisheher.gov.az/monuments/show/qala-divarlari) sonrakı yanaşı qapını dövrümüzdən ayırmağa imkan verir. Girişin tək olması, bürc və daş hörgü istinada söykənir. Konkret ölçü, qapının quruluşu və romblar bədii seçimdir.
 - K3-də yeddi iri rozet və iki parlaq asma silindi. Tağın iki haşiyəsi boyunca 26 radial daşın istiqaməti və bürclərin dabanı oxunur. K4-də daşın ortasına düşən ikinci tikiş aradan götürüldü. Qanadların taxta lifləri şaqulidir. Altı menteşə, iki halqa və alt dayaqlar əlavə edilib. Əvvəlki on xəritənin baytları saxlanıb.
 - Kadrlar hər sətirdə soldan sağa əvvəl və sonranı göstərir. Eyni `check_entry.gd`, 60 Hz, 1920×1080, K3_turn və K4. Səhnənin günəşini oyun qurur. İkinci işıq yoxdur. Qüllənin kiçik daş rəng fərqləri uzaqda zəifləyir.
+
+M2 | World | QİSMƏN | giriş `374aadcc196439667c2e0507c0e508f262a7c992` | torpaq yol, astana, dib çöküntüsü | `check_approach`, `check_entry`, `qa_daylight`, `pm_gate_test`, `qa_arch_arrow` keçdi | [K1 və K3](../../../prototype/m1/world/proof/approach.jpg) | şəhər fonu ayrıca yoxlanır.
+
+## M2 · Yol
+
+- Yolun mərkəzi z = 8 / 0 / −6 / −15 m-də x = −1,07 / 0 / 1,07 / 3,15 m-dən keçir. Təkər izi səddə çatmamış sönür. Araba izlərinin arası təxminən 1,50 m, dırnaq izi 12×14 sm, daban qırıntılarının radiusu 10–25 sm-dir. Bunlar hərəkətin bədii izahıdır. Canlı dırnaq tozuna müdaxilə edilməyib.
+- Astana 5–12 mm vizual relyef alır. Müdaxilə edilməyən fiziki müstəvi və meydanın bürünc kənarı görünür. Sınaq nüsxəsində döşəməni gizlədəndə səth sınağı uğursuz oldu. Material, normal, tangens və sərhəd hündürlüyü bərpa edilən nüsxədə keçdi. Səthin iki dəfə yaranması aradan qaldırıldı. Yeni yol və dırnaq detalları iki əlavə səthdir, kölgə yaratmır.
+- Solda giriş modeli, sağda dəyişmiş yol var. Eyni 60 Hz oyun gedişinin 4 və 132-ci addımları çəkilib. Yaxında daş kənarları seçilir, uzaqdan xırda nal izlərinin kontrastı zəifləyir.

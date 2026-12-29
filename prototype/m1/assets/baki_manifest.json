@@ -25,5 +25,14 @@
       "oak_diff": "28b413b4d19ae5857b38ab47d3fa42104a07e601c1b2983ec4b06d7c2387a581",
       "silk_diff": "093a27196560da70647d526f80f74b2f5e3b00e74ba04939dd63ca5029b45c33"
     }
+  },
+  "approach": {
+    "creator": "Qala qapısı • World & Graphics",
+    "source": "world/approach.gd",
+    "source_sha256": "0d5eaf3a420145d841c73f4f36866ed2a1a312f723b6223c0fe4520df6f78581",
+    "inputs": [
+      "sandstone_blocks_05",
+      "stony_dirt_path"
+    ]
   }
 }

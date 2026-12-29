@@ -73,41 +73,9 @@ func _vault(side: float) -> void:
 			_solid(shape,Vector3.ZERO)
 		last=at
 
-# Maintain a planar physics surface and shade worn wheel tracks through vertex colour.
-func _road(mat: StandardMaterial3D) -> void:
-	var plane:=PlaneMesh.new()
-	plane.size=Vector2(30.2,38.2)
-	plane.subdivide_width=127
-	plane.subdivide_depth=155
-	var data:=plane.get_mesh_arrays()
-	var pts:PackedVector3Array=data[Mesh.ARRAY_VERTEX]
-	var uvs:PackedVector2Array=data[Mesh.ARRAY_TEX_UV]
-	var colors:=PackedColorArray()
-	for i in pts.size():
-		var v:=pts[i]
-		var x:=v.x
-		var z:=v.z
-		var lane:=absf(x+.37*sin(z*.23)+.18*cos(z*.64))
-		var s:=smoothstep(1.6,4.5,lane+.22*sin(z*1.56))
-		var wear:=exp(-pow((lane-.97)/.25,2.0))
-		var tone:=.87+.075*sin(x*1.9+z)*sin(z*1.65-x*.91)+.09*wear
-		var shadow:=1.0-.26*exp(-.22*pow(abs(x)-5.16,2)-.17*z*z)
-		var moss:=.5+.25*sin(x*.84+z*1.2)+.25*sin(z*.68-x*1.22)
-		var bank:=Color(.73,.73,.51).lerp(Color(.39,.55,.28),moss)
-		var col:=Color(1,.95,.80).lerp(bank, s*clampf(.89+.17*sin(z),0.,1.))
-		colors.append(Color(col.r*tone*shadow,col.g*tone*shadow,col.b*tone*shadow))
-		uvs[i]=Vector2(x+.083*sin(z*1.2+x*.7),z+.12*cos(x*.84-z*.49))/2.71
-	data[Mesh.ARRAY_TEX_UV]=uvs
-	data[Mesh.ARRAY_COLOR]=colors
-	var flat:=ArrayMesh.new()
-	flat.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,data)
-	mat.vertex_color_use_as_albedo=true
-	mat.texture_filter=BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
-	flat.surface_set_material(0,mat)
-	_place(flat, Vector3.ZERO).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-
 func _ready() -> void:
 	var wall: Mesh
+	var earth: StandardMaterial3D
 	for child in $Gate.get_children():
 		if child is MeshInstance3D:
 			if child.name.begins_with("Sea wall"):
@@ -126,8 +94,7 @@ func _ready() -> void:
 			var points: PackedVector3Array = part.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
 			for v in points:
 				heights[Vector2i(roundi(v.x/.34),roundi(v.z/.34))] = v.y
-			var earth := part.mesh.surface_get_material(0).duplicate() as StandardMaterial3D
-			_road(earth)
+			earth = part.mesh.surface_get_material(0).duplicate() as StandardMaterial3D
 		elif part.name.begins_with("Willow"):
 			part.position.x = signf(part.position.x) * 14.95
 			part.position.y = -0.12
@@ -166,3 +133,4 @@ func _ready() -> void:
 		_rampart(wall,Vector3(0,0,18.5*side),PI if side>0 else 0.0,28.25)
 		_edge(Vector3(5*side,.009,-9),Vector3(.092,.014,8),bronze)
 		_edge(Vector3(0,.009,-9+4*side),Vector3(10,.014,.092),bronze)
+	preload("res://world/approach.gd").apply(self, earth)
