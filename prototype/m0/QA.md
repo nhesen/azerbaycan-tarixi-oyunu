@@ -1,8 +1,18 @@
 # Qala qapısı · QA qüsur dəftəri
 
-**29 dekabr 2026, 06:14 Bakı · QA təhvili bitdi, M0 qəbulu açıqdır.** Bu sənəd müstəqil yoxlamadır. Başlıqdakı vaxt son sübutun vaxtıdır. Sıra P0, P1, P2, P3-dür. P0 əsas qaydanı pozur, P1 prototipin qəbulunu saxlayır, P2 inkişaf zamanı düzəlir, P3 təkmilləşdirmədir. Tapıntılar aşağıdakı konkret versiyalara aiddir.
+**29 dekabr 2026, 06:18 Bakı · QA təhvili bitdi, M0 qəbulu açıqdır.** Bu sənəd müstəqil yoxlamadır. Başlıqdakı vaxt son sübutun vaxtıdır. Sıra P0, P1, P2, P3-dür. P0 əsas qaydanı pozur, P1 prototipin qəbulunu saxlayır, P2 inkişaf zamanı düzəlir, P3 təkmilləşdirmədir. Tapıntılar aşağıdakı konkret versiyalara aiddir.
 
-## Cari qəbul · 06:14 Bakı
+## Cari qəbul · 06:18 Bakı
+
+**Yeni faktiki dəyişiklik — m0-game 805a3a07a2562e5d1ff739ebd478e493b772f4b6.** Yekun mətnində 30 saniyəlik meydan rekordunun son anda hansı hadisə ilə kəsildiyi ayrılır. Kəsilmə yalnız real meydan dəyişməsi, son itki və ya qarşılıqlı itki olduqda yazılır; rekord, zolaq və qalib qaydası dəyişmir.
+
+| Prioritet | Reproduksiya və nəticə | Qəbul şərti |
+|---|---|---|
+| P1 · QA-188 · GAME · bağlandı | Təmiz nüsxədə node check.js --release və node check.js 399/399 keçdi. Mənbə yığımından sonra node --test ui-tests.js 93/93 keçdi. Son meydan girişi, 359,999 s ox, ±1 ms, iki tərəfli son itki, iki atlı, sağ qalan və restart ssenariləri 20 ms addımlarla yoxlandı. interruption mətnini söndürən mənfi nüsxə 93 sınaqdan 2-ni uğursuz etdi. | Tam 30 saniyəlik nəzarət, son anda kəsilən nəzarət, meydanda iki tərəf və son itki ayrı səbəblərlə göstərilməli, rekord/zolaq/qalib dəyişməməlidir. Bu SHA-da UI və inteqrasiya sınaqları ilə ödənir. |
+
+**Açıq risk.** R01-in düz 360 s rəqib girişi işçi variant olaraq qalır. QA-133/134, fiziki render və m0-night inteqrasiyası açıqdır.
+
+## Əvvəlki qəbul · 06:14 Bakı
 
 **Yeni faktiki dəyişiklik — m0-game 0da1ae94d9abd48371491f3e6fc1fd87e37a0191.** Alçaq üfüqi görünüşdə kamera üçün yuxarı/aşağı HUD zolaqları ayrıldı, 430–619 px en və 400 px-ə qədər hündürlükdə atış hədəfi keçid düyməsindən ayrıldı, alt idarə paneli üç sütuna keçirildi.
 
