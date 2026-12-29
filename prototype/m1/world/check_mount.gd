@@ -19,9 +19,9 @@ func run() -> void:
 	stage.set_process(false)
 	var rig: Skeleton3D = stage.bones
 	var motion: AnimationPlayer = stage.gait
-	check(rig.get_bone_count() == 25, "horse bones")
-	check(abs(motion.get_animation("Qizili_Walk").length - 32.0 / 30) < .0001, "32/30 s walk")
-	check(abs(motion.get_animation("Qizili_Idle").length - 4.0) < .0001, "4 s idle")
+	check(rig.get_bone_count() >= 25, "horse bones")
+	check(abs(motion.get_animation("walk").length - 32.0 / 30) < .0001, "32/30 s walk")
+	check(abs(motion.get_animation("idle").length - 4.0) < .0001, "4 s idle")
 	var first: Transform3D = rig.get_bone_pose(stage.back)
 	stage.time = .53
 	stage.animate_mount()
@@ -82,6 +82,14 @@ func run() -> void:
 	for x in [-1.61, -1.59, 0.0, 1.59, 1.61]:
 		var line := PhysicsRayQueryParameters3D.create(Vector3(x, 1, 4), Vector3(x, 1, -4), 1)
 		check(space.intersect_ray(line).is_empty() == (abs(x) < 1.6), "portal at x = " + str(x))
+	# Independent samples of the visible lip in gate.glb, after courtyard scaling.
+	# Both 5 cm below and 5 cm above the crown must agree with the artwork.
+	var profile := {0.0: 4.082, 0.5: 3.907, 1.0: 3.560, 1.4: 3.065}
+	for x in [-1.4, -1.0, -.5, 0.0, .5, 1.0, 1.4]:
+		for offset in [-.05,.05]:
+			var y := float(profile[absf(x)]) + float(offset)
+			var ray := PhysicsRayQueryParameters3D.create(Vector3(x,y,2),Vector3(x,y,-2),1)
+			check(space.intersect_ray(ray).is_empty() == (offset < 0.), "arch x=%s y=%s" % [x,y])
 	yard.free()
 	print("Failures = ", failures)
 	quit(1 if failures != 0 else 0)

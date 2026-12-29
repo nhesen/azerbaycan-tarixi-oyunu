@@ -15,14 +15,17 @@ func _init(reaction_seconds: float = 0.25) -> void:
 
 func tick(dt: float, body: CharacterBody3D, subject: PhysicsBody3D,
 		pose: Callable, own: Dictionary) -> Dictionary:
+	# Do not inspect the subject while this brain cannot advance its sight clock.
+	var hp: float = own.get("health", 1.0)
+	var stamina: float = own.get("stamina", 1.0)
+	if not is_finite(hp) or hp <= 0.0 or not is_finite(stamina) or not is_finite(dt) or dt <= 0.0:
+		var idle := brain.step(dt, body.global_position, -body.global_basis.z, own, {})
+		idle.obstructed = false
+		return idle
 	var instance := subject.get_instance_id() if is_instance_valid(subject) else 0
 	if instance != _subject_id:
 		brain.forget_subject()
 		_subject_id = instance
-	var health: float = own.get("health", 1.0)
-	var can_observe := is_finite(health) and health > 0.0 and is_finite(dt) and dt > 0.0
-	var report := sight.sample(body, subject, pose) if can_observe and brain.memory.due() else {}
+	var report := sight.sample(body, subject, pose) if brain.memory.due() else {}
 	var command := brain.step(dt, body.global_position, -body.global_basis.z, own, report)
-	if not is_finite(dt) or dt <= 0.0:
-		return command
 	return steering.resolve(body, dt, own.get("mounted", false), command)

@@ -66,6 +66,7 @@ func run() -> void:
             quit(1)
             return
         player.play(clip)
+        # The rest transform is not necessarily the first animated sample.
         player.seek(0.0, true)
         check_position(saddle, Vector3.UP * 1.5)
         player.seek(0.5, true)

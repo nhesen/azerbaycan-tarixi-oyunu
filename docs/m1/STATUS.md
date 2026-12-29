@@ -4,44 +4,32 @@
 
 [Oyunu açmaq və idarə etmək](../../prototype/m1/README.md) · [Model və klip cədvəli](INTEGRATION.md) · [İlkin QA](qa/R02/README.md) · [Bədii rəy](qa/R02/ART.md)
 
-## Qəbul edilən mənbələr
+## Son birləşmə
 
-| Qol | Dəqiq SHA | Nəticə |
-|---|---|---|
-| m0-night | `bd514e793b15d78234f1decb8568af940cd80fac` | M0 baza nüsxəsi qorunur |
-| m1-integration | `fc7010e30968d653f442efc81607f8ede25157f9` | Bu təhvilə qədərki ortaq baza |
-| m1-game | `d3850f98fb0d228a4477114d01e301a765a24cba` | Döyüşdə Opponent, marşrut, tarix istinadları və sınaqlar qəbul edildi |
-| m1-qa | `a8f7ef49650e71f5cd060fd4f6bd041518553331` | R02 sübutları, 12 tapıntı və təkrar sınaqları qəbul edildi. Əvvəlki hesabat həmin dövrün müşahidəsidir |
-| m1-world | `ed54ec75464ad88689f40675c22dcfc45bf3dc66` | Ortaq bazada idi. Yeni rol təhvili yoxdur. Həyət, at, geyim və materiallar əsas döyüşə qoşuldu |
-| m1-ai | `f2e5e214ab29d31551be4d1374c89b3c4b79e148` | Ortaq bazada idi. Yeni rol təhvili yoxdur. Game-in keçidi ilə qarovulçunu idarə edir |
-
-## QA üzrə təkrar yoxlama
-
-| M1-QA | Sübut və qərar |
+| Mənbə | Qəbul edilən iş |
 |---|---|
-| 001 | Blender 4.3.2 → GLB → Godot 4.8 stable ilə koordinatlar, 1 s klip və 10 sm qalxma keçdi. İlk açar oxunur. Qəsdən əlavə edilmiş 5 sm xəta rədd edilir |
-| 002 | `history_test.py` ilə 20 mənbə kodu birmənalı tapıldı. Bu yoxlama mətnin tarixiliyinə hökm vermir |
-| 003 | Əvvəl döyüşdə ehtiyat fiqurlar işləyirdi. İndi `qa_binding.gd` və `pm_models.gd` görünən zirehi, 25 sümüklü atı, yəhəri, qılınc, yay və blok keçidini təsdiqləyir. İnsan hissələri oynaq üzrə birləşdirilib. Tam skeletli insan, sürətli yeriş, əl–cilov təması və fasiləsiz hərəkətin vizual qəbulu açıqdır |
-| 004 | `Opponent` və `GuardSteering` aktivdir. İki gizli sınaqda 90 addım qərarlar eyni qaldı. Açıq sınaqda 102-ci addımda gördü, 429-da vurdu |
-| 005 | Yerində dönmə sınağında 3 sm həddini keçən 4 haldan 0 qaldı. 120 Hz dayaq ölçüsündə ən çox 1,07 sm sürüşmə, ən azı iki dayaq və hər ayaqda hər istiqamət üzrə ən azı üç qaldırma qeydə alındı |
-| 006 | Sağ düymə ilə ləğvdən sonra hər iki buraxma ardıcıllığında 8 ox qaldı. Növbəti atışdan sonra 7 |
-| 007 | Daşın içindən keçən iki ox problemi təkrarlandı. Düzəlişdən sonra yan sınaqlarda 0 keçid, mərkəzdə açıq yol |
-| 008 | Kamera üzrə problemli bucaqda 15/338 haldan 0/338-ə düşdü. Nəzarət bucağında da 0/338 |
-| 009 | 5° yamacda ilişmə düzəldi. Həm ayrıca, həm oyun adapteri ilə 0°, +5°, −5° üzrə 162, 164, 161-ci addımlarda hücum başladı. Divar, uçurum və həddən dik yamac rədd edildi |
-| 010 | Qismən. Göz parıltısı, əlcək konturu və dəri materialı dəyişdi. Yaxın planda üz, barmaq oynaqları, üzəngi və cilov üzərində əlavə iş lazımdır |
-| 011 | Quyruq uca doğru daralır və hərəkətə gecikmə ilə cavab verir. Arxa kadr yoxlandı. Sürətli dönmə videosu ilə qəbul açıqdır |
-| 012 | Fənərlər, daşın alt sıraları, ot və kollar dəyişdi. Hər iki səhnədə 2 işıq, 14 daş materialı, ot örtüyü və 50 kol elementi yoxlandı. Təkrar tətbiq sayları dəyişmədi. Uzaq divar təkrarı hələ seçilir |
-| 013 | Görünən, gizli və məğlub vəziyyətlərdə poza oxunuşları 30/0/60 əvəzinə 30/0/0 oldu |
-| 014 | [Game](../../prototype/m1/game/ASSET_LICENSES.md) və [World](../../prototype/m1/assets/ASSET_LICENSES.md) qeydləri yoxlandı. Layihə işi, CC0 resursları, Noto OFL və Godot bildirişləri paketə daxil edilir. PM kredit və ödəniş işlətməyib |
+| `m1-integration@1e3126f2423d3d384d16586ec94fffa2706b009d` | Əvvəlki ortaq nüsxə, QA qeydləri, qapı, marşrut, yamac, müşahidə və dayaq sınaqları |
+| `m1-world@4a05f6a2ae37da3e3c2da3300ce4916d7e8b0687` | İki yeni commit. Üç skeletli GLB, geyim, atın beş hərəkəti, keçidlər, kamera, toqquşma, gün işığı, AI və sınaqlar. [World təhvili](WORLD_QA.md) |
+| `m1-game@d3850f98fb0d228a4477114d01e301a765a24cba` | Döyüş, idarəetmə, Opponent, maneə marşrutu və tarix istinadları əvvəlki bazadadır |
+| `m1-ai@f2e5e214ab29d31551be4d1374c89b3c4b79e148` | Qərar, müşahidə və tarix işi əvvəlki bazadadır |
+| `m1-qa@a8f7ef49650e71f5cd060fd4f6bd041518553331` | R02 hesabatı və təkrar sınaqları əvvəlki bazadadır |
+| `m0-night@bd514e793b15d78234f1decb8568af940cd80fac` | M0 olduğu kimi qorunur. [M0 üçün son müstəqil QA qeydi](https://github.com/nhesen/azerbaycan-tarixi-oyunu/blob/833cbb5c696502b69cef183ea2b355f53f140610/prototype/m0/QA.md) ayrıca saxlanır |
 
-## İcra və məhdudiyyətlər
+Əvvəlki hissəli zireh və at adapterlərini skeletə bağlanmış GLB modelləri əvəz etdi. İki insan skeletinin hərəsində 26, atda 28 sümük var. Əvvəlki zireh, onun ixrac skripti və köhnə hərəkət və işıq adapterləri repoda saxlanılıb. Yeni döyüş səhnəsi yalnız yeni skelet və işıq sistemini işlədir. `pm_models.gd` və `qa_daylight.gd` yeni modelləri və hər iki səhnənin işığını yoxlayır. Mənbələr [Game](../../prototype/m1/game/ASSET_LICENSES.md) və [World](../../prototype/m1/assets/ASSET_LICENSES.md) siyahılarındadır.
 
-Godot 4.8 stable, Linux x86-64, GodotPhysics3D. Təmiz idxaldan sonra 22 skript icrası keçdi. Buraya `qa_slope.gd` üçün iki rejim daxildir. Eyni ssenarilər ayrı-ayrı yeni test kimi toplanmır.
+## Birləşdirilmiş nüsxənin yoxlanması
 
-- Oyun dəstində hərəkət 27/27, döyüş 38/38, oynaq yoxlamaları 2295/2295, səhnə 54/54, marşrut 12/12, təqib 16/16, balans 27/27 keçdi.
-- Atın ayrıca yoxlaması 17/17, PM qapı və idarəetmə 23/23, model bağlantısı 37/37 keçdi. `pm_route.gd` başlanğıcdan F, D, W və Shift ilə tağı keçdi, 8,92 m/s sürətə çatdı, dayandı və atdan düşdü.
-- [R02](../../prototype/m1/tests/QA_R02.md) üzrə bağlı sınaqlar yuxarıdadır. Yeni `qa_daylight.gd` və `qa_hoof_stance.gd` də eyni layihədən işə salınır. AI dəsti GodotPhysics3D və Jolt Physics mühərriklərinin hər birində eyni 76/76 yoxlamanı keçdi.
-- Godot WebGL 2, Chromium, 1920×1080. Eyni sınaq ardıcıllığı ilə piyada, yan, arxa və duel kadrları çıxarıldı. Əvvəlki variant Game və World-un düzəlişsiz birgə nüsxəsidir. F ilə minmə və düşmə tətbiq edildi. Yaxın duel üçün rəqib sınaq kodu ilə qarşıya yerləşdirildi. Baxış bucaqları eynidir. Minik kamerası 4,65 m-dən 5,50 m-ə çəkildi və səma yeniləndi. Bu kadrlar Windows performans ölçüsü deyil.
-- Windows x64 ixracı uğurlu oldu. PCK başsız Godot-da 15 kadr açıldı. Windows-da EXE, RTX 3050 Ti-də FPS, VRAM və fasiləsiz hərəkətdə təmaslar təsdiqlənməyib.
+Godot 4.8 stable, Linux x86-64, təmiz idxal. **27 skript icrasının hamısı keçdi.** Yamac sınağı müstəqil və oyun adapteri ilə işə salındı. Alt yoxlamalar bu saya əlavə edilməyib.
 
-Növbəti qərar ilk görüntü üzrə oyunçu rəyidir. World üçün üz və əl quruluşu, Game üçün sürətli yeriş və bilək–cilov uyğunluğu, QA üçün həmin hərəkətlərin Windows-da yaxın planda yoxlanması qalır.
+- Döyüş 38/38, hərəkət 27/27, səhnə 54/54, oynaq hesabı 2295/2295, marşrut 12/12, təqib 16/16 və balans 27/27 keçdi.
+- `actors.gd` 363/363, `pm_models.gd` 17/17, `pm_gate_test.gd` 23/23 və `world/check_mount.gd` 31/31 keçdi. Tağın görünməz maneəsi 14 sərhəd şüası ilə yoxlandı. Atla dönüş, sürətlənmə, qapıdan keçid, dayanma və düşmə işlədi.
+- Dönüşdə üçölçülü dayaq yerdəyişməsi ən çox 1,19 sm oldu. `actors.gd` yəhəri 256 dəfə ölçdü. Ölçmələrin 44-ü at havada olarkən aparıldı. Qılınc, müdafiə və minikdə əl ilə cilovun bağlama nöqtələri 1 mm daxilində qaldı.
+- Buraxılan düymələrin hər iki ardıcıllığında ox ləğvi sursatı saxladı. Sınaq oxları daşdan keçmədi. Kamera iki bucağın hər birində 338 addımda qarovulçu ilə kəsişmədi. ±5° yamac, gizli və məğlub rəqib sınaqları keçdi.
+- Blender 4.3.2 → GLB → Godot yoxlaması keçdi. İlk açarı 5 sm sürüşdürən mənfi nümunə rədd edildi. Tarix kataloqunda 20 istinad tapıldı. Eyni 76 AI sınağı GodotPhysics3D və Jolt Physics-də ayrıca keçdi.
+- World Windows x64 arxivindəki PCK üçün SHA-256 `2d6045ef798b0b30fc487866968f1447b83591ea8b3a7e0b5951a1ff6728f8a9`. Linux Godot ilə bu paketdə aktyor, keçid, işıq, model, qapı və marşrut üzrə altı icra keçdi. Bu nəticələr mənbə sınaqlarına əlavə edilmir.
+
+## Açıq qalanlar
+
+Skeletin bağlama nöqtələri barmaqların, geyimin və üzənginin bütün səthlərdə düzgün oturduğunu göstərmir. Üz, geyim, quyruq və ətrafın bədii qəbulu, həmçinin Windows-da EXE və hədəf cihazda kadr sürəti açıqdır. İlk səhnəni layihə sahibi təsdiqləyənədək xəritə və kampaniya genişləndirilmir.
+
+Əvvəlki sınaqlar [1e3126f2 tarixçəsində](https://github.com/nhesen/azerbaycan-tarixi-oyunu/blob/1e3126f2423d3d384d16586ec94fffa2706b009d/docs/m1/STATUS.md) saxlanır.

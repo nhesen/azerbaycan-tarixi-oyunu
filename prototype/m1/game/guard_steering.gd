@@ -12,7 +12,6 @@ var _windup := 0.0
 func _init(source: Brain) -> void:
 	brain = source
 	ground_mask = 1
-	_floor_clearance = 0.02 # The resting capsule can slightly penetrate the floor.
 
 
 func resolve(body: CharacterBody3D, dt: float, rider: bool, intent: Dictionary) -> Dictionary:
@@ -26,11 +25,6 @@ func resolve(body: CharacterBody3D, dt: float, rider: bool, intent: Dictionary) 
 	if intent.action in ["approach", "search"]:
 		var request: Vector3 = intent.velocity
 		var motion := route.steer(body, goal, request.length(), dt)
-		# The planar planner projects an uphill destination below the floor.
-		# Advance only a locally swept and supported step, not a blind shortcut.
-		if motion.is_zero_approx() and goal.y > body.global_position.y + _floor_clearance:
-			if _free(body, request * maxf(0.28, dt)):
-				motion = request
 		if intent.action == "approach" and brain.memory.attacks > 1.5 and _windup >= 0.30 and _windup < 0.70:
 			var sidestep := request.cross(Vector3.UP) * _flank
 			if _free(body, sidestep * 0.25):

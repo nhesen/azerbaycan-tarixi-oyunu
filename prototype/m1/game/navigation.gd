@@ -63,6 +63,28 @@ func _clear(a: Vector3, b: Vector3) -> bool:
 	return _space.cast_motion(_probe)[0] >= 1.0
 
 
+func _uphill_clear(body: CharacterBody3D, start: Vector3, goal: Vector3) -> bool:
+	var distance := start.distance_to(goal)
+	var count := maxi(1, ceili(distance / CELL))
+	if count > 128:
+		return false
+	var next_height := distance / count * tan(body.floor_max_angle) + 0.04
+	var previous := start
+	var ray := PhysicsRayQueryParameters3D.create(start, goal, 1, [body.get_rid()])
+	for i in range(1, count + 1):
+		var current := start.lerp(goal, float(i) / count)
+		ray.from = Vector3(current.x, previous.y + next_height, current.z)
+		ray.to = Vector3(current.x, previous.y - next_height, current.z)
+		var support := _space.intersect_ray(ray)
+		if support.is_empty() or support.normal.dot(body.up_direction) < cos(body.floor_max_angle):
+			return false
+		current.y = support.position.y
+		if not _fits(current) or not _clear(previous, current):
+			return false
+		previous = current
+	return previous.y > start.y + 0.01
+
+
 func _point(cell: Vector2i) -> Vector3:
 	return _origin + Vector3(cell.x, 0, cell.y) * CELL
 
@@ -126,6 +148,12 @@ func steer(body: CharacterBody3D, goal: Vector3, speed: float, dt: float) -> Vec
 		if not start.is_finite():
 			return Vector3.ZERO
 		return ((start - here) / dt).limit_length(speed)
+	# On an uphill approach the far point at our current Y may be underground.
+	# Only accept a stripe when its entire length fits the capsule, including
+	# the changes in elevation. Keep the returned steering velocity horizontal.
+	if not _fits(goal) and _uphill_clear(body, here, goal):
+		reset()
+		return ((goal - here) / dt).limit_length(speed)
 	goal = _adjust(goal)
 	if not goal.is_finite():
 		reset()

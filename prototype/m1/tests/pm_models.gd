@@ -1,88 +1,100 @@
 extends SceneTree
-## Exercise the real duel. An AnimationPlayer without a visible mesh must fail.
+## PM smoke check for real skinned geometry. actors.gd covers the full clip matrix.
 var checks := 0
-var failed := 0
-
-func check(ok: bool, label: String) -> void:
-	checks += 1
-	if not ok:
-		printerr("FAIL ",label)
-		failed += 1
+var failures := 0
 
 func _initialize() -> void:
 	run.call_deferred()
 
-func tap(k: Key) -> void:
-	for down in [true,false]:
-		var e := InputEventKey.new()
-		e.physical_keycode = k
-		e.pressed = down
-		Input.parse_input_event(e)
-		Input.flush_buffered_events()
+func check(ok: bool, label: String) -> void:
+	checks += 1
+	if not ok:
+		printerr("FAIL ", label)
+		failures += 1
 
-func shown(actor: Node, label: String) -> bool:
-	for m in actor.find_children(label,"MeshInstance3D",true,false):
-		if m.mesh and m.is_visible_in_tree():
-			return true
-	return false
+func send(code: int, down: bool) -> void:
+	var event: InputEvent
+	if code in [MOUSE_BUTTON_LEFT, MOUSE_BUTTON_RIGHT]:
+		event = InputEventMouseButton.new()
+		event.button_index = code
+	else:
+		event = InputEventKey.new()
+		event.physical_keycode = code
+	event.pressed = down
+	Input.parse_input_event(event)
+	Input.flush_buffered_events()
+
+func tap(code: Key) -> void:
+	send(code, true)
+	send(code, false)
+
+func steps(n: int) -> void:
+	for i in n:
+		await physics_frame
+
+func shown(model: Node3D, part: String, skeleton: Skeleton3D) -> bool:
+	if not model or not skeleton:
+		return false
+	var node := model.find_child(part, true, false) as MeshInstance3D
+	return (node != null and node.is_visible_in_tree() and node.mesh != null
+		and node.skin != null and node.get_node_or_null(node.skeleton) == skeleton)
 
 func run() -> void:
 	var game = load("res://main.tscn").instantiate()
 	root.add_child(game)
 	current_scene = game
-	await physics_frame
+	await steps(3)
 	tap(KEY_ENTER)
-	for i in 5:
-		await physics_frame
-	var suit = game.own
-	check(game.state == game.State.PLAY,"Enter")
-	check(game.duel._ai.get_script().resource_path=="res://ai/opponent.gd","Opponent")
-	check(game.duel._ai.steering.get_script().resource_path=="res://game/guard_steering.gd","GuardSteering")
-	for actor in [suit,game.opponent]:
-		check(not actor.rig.rider_root.is_visible_in_tree(),"fallback")
-		for part in ["Cuirass","Head_helm","UpperL","BracerR","Shield","BladeHand"]:
-			check(shown(actor,part),actor.role+" "+part)
-		if not actor.man_anim or not actor.rider:
-			quit(1)
-			return
-		check(not actor.man_anim.assigned_animation.is_empty(),"active action")
-		check(not shown(actor,"Saddle_coat"),"no floating boots")
-		print(actor.role," ",actor.man_anim.assigned_animation," armor=",actor.rider.find_child("Cuirass",true,false).mesh.resource_path)
-	check(shown(game.parked,"Qizili_Skin") and not shown(suit,"Qizili_Skin"),"exactly one tied horse")
-	check(game.parked.mount_anim.assigned_animation=="Qizili_Idle","actual tied idle")
+	await steps(5)
+	var hero = game.own
+	check(game.state == game.State.PLAY, "Enter")
+	check(game.duel._ai.get_script().resource_path == "res://ai/opponent.gd", "Opponent")
+	check(game.duel._ai.steering.get_script().resource_path == "res://game/guard_steering.gd", "GuardSteering")
+	for actor in [hero, game.opponent, game.parked]:
+		check(actor.complete() and not actor.rig.is_visible_in_tree(), actor.role + " fallback")
+	for actor in [hero, game.opponent]:
+		check(shown(actor.rider, "Body", actor.human.skeleton), actor.role + " skinned body")
+	check(shown(game.parked.steed, "Qizili_Skin", game.parked.bones), "parked horse")
+	if failures:
+		quit(1)
+		return
+	var sk: Skeleton3D = hero.bones
+	var human: Skeleton3D = hero.human.skeleton
 	tap(KEY_F)
-	for i in 20:
-		await physics_frame
-	check(game.hero.mounted and suit.man_anim.assigned_animation=="ride","F")
-	check(not game.parked.is_visible_in_tree() and shown(suit,"Qizili_Skin"),"only mounted")
-	check(not suit.rig.horse_root.is_visible_in_tree(),"horse fallback")
-	check(shown(suit,"Saddle_coat") and not shown(suit,"Sash"),"saddle layer")
-	var sk: Skeleton3D = suit.horse_driver.bones
-	check(sk.is_visible_in_tree() and sk.get_bone_count()==25,"horse skeleton")
-	print("Horse ",suit.steed.scene_file_path," ",sk.get_bone_count()," bones")
-	var start: Transform3D = sk.get_bone_pose(sk.find_bone("FrontLHoof"))
-	var arm: Node3D = suit.rider.find_child("BladeHand",true,false)
-	var idle: Basis = arm.global_basis
-	for i in 12:
-		suit.pose(1./60.,2.,true,false,1,false,0.,0.,false)
-	check(suit.mount_anim.assigned_animation=="Qizili_Walk","distance cycle")
-	check(not start.is_equal_approx(sk.get_bone_pose(sk.find_bone("FrontLHoof"))),"hoof actually moves")
-	var idx := sk.find_bone("Back")
-	var skin := sk.get_bone_global_pose(idx) * sk.get_bone_global_rest(idx).affine_inverse()
-	var rest: Vector3 = suit.steed.to_global(Vector3(0,1.6,0))
-	var expected := sk.to_global(skin * sk.to_local(rest))
-	check(suit.field.pelvis.global_position.distance_to(expected)<.001,"Back anchor")
-	suit.pose(.02,0.,true,false,1,false,0.,.46,false)
-	check(suit.man_anim.assigned_animation=="ride_sword" and not idle.is_equal_approx(arm.global_basis),"sword follows wrist")
-	suit.pose(.02,0.,true,false,2,false,.7,0.,false)
-	check(suit.man_anim.assigned_animation=="ride_bow" and not shown(suit,"BladeHand") and shown(suit,"BowHand"),"no blade with bow")
-	check(not shown(suit,"Shield") and suit.field.joints[suit.rig.bow].is_visible_in_tree(),"bow replaces shield")
-	suit.pose(.02,0.,true,false,1,true,0.,0.,false)
-	check(shown(suit,"Shield") and suit.man_anim.assigned_animation=="ride_guard","block")
+	await steps(50)
+	check(game.hero.mounted and hero.man_anim.assigned_animation == "ride", "seated")
+	check(shown(hero.steed, "Qizili_Skin", sk) and not game.parked.steed.is_visible_in_tree(), "one horse")
+	var back := sk.find_bone("Back")
+	var hoof := sk.find_bone("FrontLHoof")
+	var wrist := human.find_bone("Hand_R")
+	if mini(back, mini(hoof, wrist)) < 0:
+		printerr("FAIL missing functional joint")
+		quit(1)
+		return
+	var initial := sk.get_bone_pose(hoof)
+	send(KEY_W, true)
+	await steps(20)
+	send(KEY_W, false)
+	check(hero.mount_anim.assigned_animation == "walk" and not initial.is_equal_approx(sk.get_bone_pose(hoof)), "hoof movement")
+	var skin := sk.get_bone_global_pose(back) * sk.get_bone_global_rest(back).affine_inverse()
+	var rest := sk.to_local(hero.to_global(Vector3.UP * 1.60))
+	check(hero.rider.global_position.distance_to(sk.to_global(skin * rest)) < .001, "Back anchor")
+	await steps(15)
+	send(MOUSE_BUTTON_RIGHT, true)
+	await steps(10)
+	check(hero.man_anim.assigned_animation == "ride_guard" and shown(hero.rider, "Shield", human), "shield block")
+	send(MOUSE_BUTTON_RIGHT, false)
+	tap(KEY_2)
+	await steps(5)
+	var ready := human.get_bone_global_pose(wrist)
+	send(MOUSE_BUTTON_LEFT, true)
+	await steps(32)
+	check(hero.man_anim.assigned_animation == "ride_bow" and shown(hero.rider, "Bow", human), "draw")
+	check(not hero.equipped.Sword.is_visible_in_tree() and not ready.is_equal_approx(human.get_bone_global_pose(wrist)), "wrist moves without blade")
+	send(MOUSE_BUTTON_LEFT, false)
+	await steps(5)
 	tap(KEY_F)
-	for i in 20:
-		await physics_frame
-	check(not game.hero.mounted and shown(suit,"Sash") and not shown(suit,"Saddle_coat"),"back on foot")
-	check(shown(game.parked,"Qizili_Skin") and not shown(suit,"Qizili_Skin"),"dismount")
-	print("PM models ",checks," checks, ",failed," failures")
-	quit(1 if failed else 0)
+	await steps(50)
+	check(not game.hero.mounted and not hero.steed.is_visible_in_tree() and shown(game.parked.steed, "Qizili_Skin", game.parked.bones), "dismount")
+	print("PM models ", checks, " checks, ", failures, " failures")
+	quit(1 if failures else 0)

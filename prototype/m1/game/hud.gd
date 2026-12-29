@@ -124,7 +124,7 @@ func _draw() -> void:
 		_text("Qarovulçunu məğlub et və ya qızılı sərhədin içində meydanı 30 saniyə tək saxla.",Vector2(c.x,y-163),23,PAPER,true)
 		_text("WASD   Hərəkət      Shift   Sürət      Space   Tullan      F   At      1 / 2   Silah      Sol   Zərbə / yayı gər      Sağ   Qalxan      Esc   Menyu",Vector2(c.x,y-124),18,MUTED,true)
 		_text("M1    /    SINAQ SƏHNƏSİ",Vector2(36,y-39),15,GOLD)
-		_text("Müvəqqəti modellər",Vector2(x-220,y-39),16,MUTED)
+		_text("Bakı qalası  ·  XV əsr",Vector2(x-220,y-39),16,MUTED)
 		return
 	if game.state==game.State.PLAY:
 		if hurt>0: draw_rect(Rect2(Vector2.ZERO,size),Color(.82,.08,.035,hurt*.54))

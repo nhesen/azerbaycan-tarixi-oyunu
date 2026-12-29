@@ -6,8 +6,9 @@ Aşağıdakı yollar `prototype/m1/` qovluğundan başlayır. Açıq GitHub repo
 
 | Fayl | Yaradıcı və mənbə | İstifadə və dəyişiklik | Açıq repoda yayım və müəllif qeydi |
 |---|---|---|---|
-| [assets/horse.glb](horse.glb) · [assets/source/horse.blend](source/horse.blend) | M1 World & Graphics, orijinal model və teksturalar | Atın bədəni, göz, yal, quyruq, dırnaqlar, dəri yəhər, cilov, metal hissələr, toxuma örtük, normal xəritə, 25 sümük, yerində dayanma və addım klipləri | Layihə sahibinin tapşırığı ilə bəli. Xarici model və ya animasiya müəllifinə istinad tələbi yoxdur |
-| [assets/rider.glb](rider.glb) · [assets/source/rider.blend](source/rider.blend) | M1 Character Artist, aşağıda göstərilən CC0 üz məlumatı | Üz dəyişdirilib, tarixi geyim və silahlar əl ilə qurulub. Orijinal rəng, normal və ORM xəritələri. GLB üçün tor sadələşdirilib | Bəli. CC0 üçün qeyd məcburi deyil. Mənbə sahibləri aşağıda verilir |
+| [assets/horse.glb](horse.glb) · [assets/source/horse.blend](source/horse.blend) | M1 World & Graphics, orijinal model və teksturalar | Atın bədəni, göz, yal, quyruq, dırnaqlar, dəri yəhər, cilov, metal hissələr, toxuma örtük, normal xəritə, 28 sümük, nal və oynaq düzəlişləri, üç hissəli quyruq, dayanma, addım, yortma, çapma və tullanma | Layihə sahibinin tapşırığı ilə bəli. Xarici model və ya animasiya müəllifinə istinad tələbi yoxdur |
+| [assets/rider.glb](rider.glb) · [assets/source/rider.blend](source/rider.blend) | M1 Character Artist, aşağıda göstərilən CC0 üz məlumatı | Üz dəyişdirilib, tarixi geyim və silahlar əl ilə qurulub. Orijinal rəng, normal və ORM xəritələri. 26 sümüklü skelet və 13 orijinal hərəkət klipi yaradılıb | Bəli. CC0 üçün qeyd məcburi deyil. Mənbə sahibləri aşağıda verilir |
+| [assets/enemy.glb](enemy.glb) · [assets/source/enemy.blend](source/enemy.blend) | M1 Character Artist, süvarinin skeleti və eyni CC0 üz mənbələri | Qırmızı geyim, qızılı haşiyə, qarovulçu üçün üz və geyim variantı. 26 sümük və 13 klip | Bəli. Süvari ilə eyni mənbə şərtləri |
 | [assets/gate.glb](gate.glb) · [assets/source/gate.blend](source/gate.blend) | M1 Environment Artist, orijinal memarlıq, naxışlar və üç Poly Haven səthi | Daşların düzülüşü, faktura miqyası və rənglər uyğunlaşdırılıb | Bəli. Bütün kənar səthlər CC0, istinad könüllüdür |
 | [assets/landscape.glb](landscape.glb) · [assets/source/landscape.blend](source/landscape.blend) | M1 Technical Artist, orijinal landşaft və aşağıdakı beş Poly Haven mənbəyi | Yol, daş, bitki, ağac və təpələr. Rəng və tekstura kanallarının yığılması | Bəli. Bütün kənar səthlər CC0, istinad könüllüdür |
 | [assets/sky.hdr](sky.hdr) | Greg Zaal, Jarod Guest · [Kloofendal 48d Partly Cloudy (Pure Sky)](https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky) | 1K HDRI dəyişilmədən saxlanılıb. Fırlanma və parlaqlıq Godot mühitində qurulub | Bəli. [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/), istinad könüllüdür |
@@ -19,7 +20,7 @@ Aşağıdakı yollar `prototype/m1/` qovluğundan başlayır. Açıq GitHub repo
 
 [Kənd Təsərrüfatı Nazirliyinin Qarabağ atı haqqında məlumatı](https://www.agro.gov.az/az/heyvandarliq/atciliq/qarabag-ati) atın ölçüsü və şabalıdı rəngi üçün istinaddır. Mənbənin fotosu və mətni paketə daxil edilməyib. Model bədii şərhdir, ayrıca ölçülmüş damazlıq heyvanın skanı deyil.
 
-## Süvari
+## Süvari və qarovulçu
 
 Üzün əsas toru MakeHuman Community layihəsinin [hm08 modelindən](https://github.com/makehumancommunity/makehuman/blob/master/makehuman/data/3dobjs/base.obj) və [kişi üzünün formasını verən morf məlumatından](https://github.com/makehumancommunity/makehuman/blob/master/makehuman/data/targets/macrodetails/caucasian-male-young.target) hazırlanıb. Hər iki mənbədə [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) qeydi var. [MakeHuman lisenziyasının C və D bölmələri](https://github.com/makehumancommunity/makehuman/blob/master/LICENSE.md#c-the-license-for-the-bundled-assets) bu məlumatların dəyişdirilməsinə, açıq repoda paylaşılmasına və kommersiya istifadəsinə imkan verir. Müəllif qeydləri Manuel Bastioni, Data Collection AB, Joel Palmius və Jonas Hauquier adlarını göstərir.
 
@@ -56,6 +57,10 @@ Teksturalar [Poly Haven-in aktivlər üçün lisenziyasına](https://polyhaven.c
 | [Mossy Rock](https://polyhaven.com/a/mossy_rock) | Rob Tuytel | Mamırlı və şibyəli daşların rəngi, normal və ARM. |
 
 ARM xəritəsinin qırmızı kanalı ətraf kölgələnməni, yaşıl kanalı səth kobudluğunu, mavi kanalı metallığı verir. Torpaq 1024×1024, digər səthlər 512×512 ölçüdə saxlanılıb. Mənbə xəritələrinin birbaşa ünvanları və SHA-256 dəyərləri `texture_manifest.json` faylındadır. Heç bir kommersiya oyununun modeli və ya teksturası çıxarılmayıb.
+
+## Oyun kodu və paylanma
+
+M1 üçün yazılmış `game/costume.gd`, `world/turn.gd`, `world/trail.gd` və `world/sunlight.tres` GLB animasiyalarını, dırnaq təmasını, cilovu, tozu və işığı idarə edir. Yəhərin hərəkəti skeletdən hesablanır. İlkin oyun modulunun şriftləri, ehtiyat hərəkət cədvəlləri, interfeysi və mühərrikin məcburi bildirişləri [oyun resurslarının siyahısında](../game/ASSET_LICENSES.md) verilib.
 
 ## Baxılan digər mənbələr
 

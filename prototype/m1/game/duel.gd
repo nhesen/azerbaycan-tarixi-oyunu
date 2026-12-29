@@ -152,8 +152,8 @@ func _input(event: InputEvent) -> void:
 		_look_delay=1.25
 	if event is InputEventMouseButton:
 		if event.button_index==MOUSE_BUTTON_LEFT:
-			# A press during bow cancellation is not a new draw.
-			_attack=event.pressed and not (_next_weapon==2 and _block)
+			# A blocked bow needs a new press, whichever button is released first.
+			_attack=event.pressed and not (_block and _next_weapon==2)
 			_latched=_latched or _attack
 		elif event.button_index==MOUSE_BUTTON_RIGHT:
 			_block=event.pressed
@@ -176,16 +176,20 @@ func _update_camera(dt: float) -> void:
 	var target_zoom := 1. if weapon==2 and (_attack or duel.draw>0.) and not _block else 0.
 	_zoom=lerpf(_zoom,target_zoom,1.-exp(-dt*9.))
 	camera.fov=lerpf(61.,46.,_zoom)
-	var distance := lerpf(5.50 if hero.mounted else 4.10,2.6,_zoom)
-	if state==State.INTRO: distance=5.95
+	var distance := lerpf(5.28 if hero.mounted else 4.10,2.6,_zoom)
+	if state==State.INTRO:
+		camera.global_position=Vector3(4.5,1.40,10.77)
+		camera.look_at(Vector3(-1.23,.885,6.45))
+		camera.fov=35.5
+		return
+	# Retract immediately. Recover distance only along the currently swept ray.
 	var anchor := hero.pivot()
-	var arm := hero.camera_position(yaw,pitch,distance,.53)-anchor
-	# Contract immediately for an obstacle. Extend along the checked segment
-	# at most 15 cm per 60 Hz tick, even if the guard sidesteps out of view.
-	_camera_reach=minf(arm.length(),_camera_reach+9.0*dt)
-	camera.global_position=anchor+arm.limit_length(_camera_reach)
+	var safe := hero.camera_position(yaw,pitch,distance,.53) - anchor
+	_camera_reach=minf(safe.length(),_camera_reach+9.0*dt)
+	camera.global_position=anchor+safe.limit_length(_camera_reach)
 	camera.rotation=Vector3(pitch,yaw,0)
-	own.visible=_camera_reach>(1.24 if hero.mounted else .68)
+	var clearance := camera.global_position.distance_to(hero.pivot())
+	own.visible=clearance>(1.24 if hero.mounted else .68)
 
 func _aim_point() -> Vector3:
 	var pos := camera.global_position
@@ -197,8 +201,8 @@ func _aim_point() -> Vector3:
 func _animate(dt: float, resting: bool) -> void:
 	var a := hero.velocity if not resting else Vector3.ZERO
 	var b := foe.velocity if not resting else Vector3.ZERO
-	own.pose(dt,Vector2(a.x,a.z).length(),hero.mounted,absf(a.y)>.65,weapon,duel.player_block,duel.draw,duel.player_swing,duel.player_hp<=0,hero.global_basis.inverse()*a)
-	opponent.pose(dt,Vector2(b.x,b.z).length(),false,false,1,duel.enemy_block,0.,duel.enemy_swing,duel.enemy_hp<=0,foe.global_basis.inverse()*b)
+	own.pose(dt,Vector2(a.x,a.z).length(),hero.mounted,not hero.is_on_floor() and state!=State.INTRO,weapon,duel.player_block and not resting,0. if resting else duel.draw,0. if resting else duel.player_swing,duel.player_hp<=0,hero.global_basis.inverse()*a)
+	opponent.pose(dt,Vector2(b.x,b.z).length(),false,false,1,duel.enemy_block and not resting,0.,0. if resting else duel.enemy_swing,duel.enemy_hp<=0,foe.global_basis.inverse()*b)
 	parked.visible=not hero.mounted
 	if parked.visible: parked.pose(dt,0.,false,false,1,false,0.,0.,false)
 
@@ -207,8 +211,13 @@ func _physics_process(dt: float) -> void:
 		if state==State.INTRO:
 			_animate(dt,true)
 			_update_camera(dt)
-		if state==State.OVER and _end_time<1.15:
-			_end_time+=dt
+		if state==State.OVER and (_end_time < 1.15 or not hero.is_on_floor()):
+			# Settle airborne bodies under the result panel without ticking the duel or rules.
+			if not hero.is_on_floor():
+				hero.velocity = Vector3(0., hero.velocity.y - 15. * dt, 0.)
+				hero.move_and_slide()
+				_update_camera(dt)
+			_end_time += dt
 			_animate(dt,true)
 		return
 	# Resolve the initial 12 mm floor gap before consuming queued F / Space.

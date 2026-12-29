@@ -162,40 +162,18 @@ func _landscape() -> void:
 			_block(p+Vector3.UP*h*.3,Vector3(.024,h,.03),greens[i%3],false,Vector3(rng.randf_range(-.55,.55),j,(j-1)*.5))
 
 func _light() -> void:
-	var sky_material := ProceduralSkyMaterial.new()
-	sky_material.sky_top_color = Color("407aaa")
-	sky_material.sky_horizon_color = Color("f5d6ab")
-	sky_material.ground_horizon_color = Color("e1c39b")
-	sky_material.sky_curve = .24
-	var env := Environment.new()
-	env.background_mode = Environment.BG_SKY
-	env.sky = Sky.new()
-	env.sky.sky_material = sky_material
-	if ResourceLoader.exists("res://assets/sky.hdr"):
-		var panorama := PanoramaSkyMaterial.new()
-		panorama.panorama = load("res://assets/sky.hdr")
-		panorama.energy_multiplier = 1.12
-		env.sky.sky_material = panorama
-		env.sky_rotation = Vector3(0,1.50,0)
-	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color("c4d6ed")
-	env.ambient_light_energy = .39
-	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
-	env.tonemap_exposure = .83
-	env.fog_enabled = true
-	env.fog_light_color = Color("ecd2b2")
-	env.fog_density = .005
-	env.fog_sky_affect = .06
 	var sky := WorldEnvironment.new()
-	sky.environment = env
+	sky.environment = preload("res://world/sunlight.tres")
 	add_child(sky)
 	var sun := DirectionalLight3D.new()
-	sun.rotation = Vector3(-.80,1.00,0)
-	sun.light_color = Color("ffe4c1")
-	sun.light_energy = .86
+	sun.rotation = Vector3(-.51,1.075,0)
+	sun.light_color = Color(1,.87,.74)
+	sun.light_energy = 1.37
 	sun.shadow_enabled = true
-	sun.shadow_bias = .035
-	sun.directional_shadow_max_distance = 48
+	sun.shadow_bias = .036
+	sun.shadow_normal_bias = .52
+	sun.directional_shadow_max_distance = 36.0
+	sun.directional_shadow_blend_splits = true
 	add_child(sun)
 
 func build() -> void:

@@ -1,12 +1,14 @@
 # Qala qapısı · M1
 
-Bir oyunçu, bir qarovulçu və bir atla üçüncü şəxs kamerasından oynanan sınaq səhnəsidir. Tək tağlı qapı və kiçik meydan XV əsrin ikinci yarısındakı Bakıdan ilhamlanıb. Memarlıq və geyim bədii şərhdir. Atın öz skeleti işləyir. Döyüşçülərin zirehi hərəkətli hissələrdən yığılıb. Üz, əllər və sürətli at yerişi hələ sınaq mərhələsindədir.
+Bu qolda **əsas döyüş səhnəsi** [main.tscn](main.tscn) açılır. Oyunçu piyada başlayır. Qala qapısının qarşısında yanında dayanan ata minə və qırmızı geyimli qarovulçu ilə döyüşə bilər. Bakıdan ilhamlanan məkan XV əsrin bədii şərhidir.
+
+![Əsas döyüşdə süvari və qarovulçu](world/proof/preview.jpg)
 
 ## Başlamaq
 
 Windows x86-64 paketini ayrıca qovluğa tam çıxar. `QalaQapisi.exe` və `QalaQapisi.pck` eyni qovluqda qalmalıdır. EXE-ni aç, **Enter** bas. Oyun internet və ayrıca Godot quraşdırılması tələb etmir.
 
-Mənbədən açmaq üçün `m1-integration` qolu üzrə Godot 4.8 Stable layihə menecerində bu qovluğun `project.godot` faylını idxal et. İlk idxal bitəndə **F5** bas. GLB və materiallar layihənin içindədir.
+Mənbədən açmaq üçün Godot 4.8 Stable layihə menecerində bu qovluqdakı `project.godot` faylını idxal et. İlk idxal bitəndə **F5** bas. Windows versiyası ekranı tam açır. Bütün modellər və teksturalar paketə daxildir. Blender mənbələri `assets/source/` qovluğundadır.
 
 ## Məqsəd
 
@@ -39,10 +41,12 @@ godot --headless --fixed-fps 60 --path . --script tests/scene_test.gd
 godot --headless --fixed-fps 60 --path . --script tests/navigation_test.gd
 godot --headless --fixed-fps 60 --path . --script tests/pursuit_test.gd
 godot --headless --fixed-fps 60 --path . --script tests/balance_test.gd
-godot --headless --fixed-fps 60 --path . --script tests/pm_models.gd
-godot --headless --fixed-fps 60 --path . --script tests/pm_gate_test.gd
-godot --headless --fixed-fps 60 --path . --script tests/pm_route.gd
+godot --headless --fixed-fps 60 --path . --script tests/actors.gd
+godot --headless --fixed-fps 60 --path . --script tests/transitions.gd
+godot --headless --fixed-fps 60 --path . --script tests/camera_clearance.gd
+godot --headless --fixed-fps 60 --path . --script tests/guard_ground.gd
 godot --headless --fixed-fps 60 --path . --script world/check_mount.gd
+godot --headless --fixed-fps 60 --path . --script world/check_hooves.gd
 python3 ai/tests/run.py
 python3 tests/history_test.py
 mkdir build
@@ -53,4 +57,4 @@ godot --headless --path . --export-release "Windows Desktop" build/QalaQapisi.ex
 
 [İnteqrasiya müqaviləsi, mənbələr və yoxlama sərhədləri](../../docs/m1/INTEGRATION.md)
 
-[Cari qəbul və açıq məsələlər](../../docs/m1/STATUS.md) · [QA sınaqları](tests/QA_R02.md) · [Oyun resursları](game/ASSET_LICENSES.md) · [World mənbələri](assets/ASSET_LICENSES.md)
+[Modellər və çəkiliş](world/README.md) · [QA cavabları](../../docs/m1/WORLD_QA.md) · [Modellərin lisenziyaları](assets/ASSET_LICENSES.md) · [Şrift, mühərrik və digər resurslar](game/ASSET_LICENSES.md)

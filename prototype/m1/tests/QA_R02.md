@@ -61,6 +61,8 @@ godot --headless --path . --fixed-fps 60 --script res://tests/qa_slope.gd --quit
 
 ## World
 
+`python3 tests/qa_mount_contact.py` yalnız [ed54ec75](https://github.com/nhesen/azerbaycan-tarixi-oyunu/tree/ed54ec75464ad88689f40675c22dcfc45bf3dc66/prototype/m1) versiyasının sabit torları üçündür. İndiki skeletli modellərdə əl və yəhər bağlamalarını `actors.gd`, minmə və düşməni `transitions.gd` ölçür. Bu nöqtələr barmaqların və üzənginin səth təmasını tam təsdiqləmir.
+
 Ayrı World nüsxəsində oyunçu layihəsi yoxdursa nümunədən istifadə et.
 
 ```sh
@@ -68,7 +70,11 @@ test -f project.godot || cp world/project.godot.example project.godot
 godot --headless --path . --import
 godot --headless --path . --fixed-fps 60 --script res://world/check_mount.gd
 godot --headless --path . --script res://tests/qa_world_turn.gd
-python3 tests/qa_mount_contact.py
+godot --headless --path . --fixed-fps 60 --script res://world/check_hooves.gd
+godot --headless --path . --fixed-fps 60 --script res://tests/qa_hoof_stance.gd
+godot --headless --path . --fixed-fps 60 --script res://tests/actors.gd
+godot --headless --path . --fixed-fps 60 --script res://tests/pm_models.gd
+godot --headless --path . --fixed-fps 60 --script res://tests/qa_daylight.gd
 ```
 
 [qa_world_turn.gd](qa_world_turn.gd) hər yarım saniyənin başlanğıc və son nöqtələrini tutuşdurur. Qısa sürüşüb əvvəlki yerinə qayıtmanı və dayaq fazasının bir hissəsini ötürə bilər. Sıfır xəta təkbaşına kifayət etmir, ölçülən dönüş də ±0,55 rad-a çatmalıdır. [qa_mount_contact.py](qa_mount_contact.py) konkret material və tor quruluşuna bağlı statik diaqnostikadır. Uğurlu çıxış bütün yəhər təmasının düzgün olduğu demək deyil.
