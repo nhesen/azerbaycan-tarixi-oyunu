@@ -245,3 +245,23 @@ Təmiz inteqrasiyada əvvəlki HTML yenidən yığıldı. `node check.js` və `n
 
 `m0-qa 9e7c34e8b665f8bc3e21d4ca1a3b83da8cc47045` yalnız `QA.md`-də `m0-night 999cf027` sənəd-only qəbulunu qeyd etdi; kod və HTML dəyişməyib. `m0-game c6db25a111601cfdc76b2bb0ccce10661d40cb2a`, `m0-world 1273b95577001eb07a50261e7d2e62e0321d40ea`, `m0-ai 9fba0cb1426a44a48e804eabb90c1b525f932408` və `main a2b30de0f6a698ff7421dd568276bb1b315dba8d` sabitdir. Əvvəlki **588/588**, **12/12** və HTML SHA-256 `8c71d809868b01056adcf5a2a63259101965792c6bff870a0e25c3c2506a028f` qüvvədədir; qənaət üçün sınaq və artefakt təkrarı aparılmadı.
 
+## 29 dekabr 2026 · 11:57 Bakı · QA-195-DOC · Sınaq dəsti bərpa edildi
+
+**PM inteqrasiyası bitdi.** `m0-night 2b42d7e1d12df68f868ca4603470d209e86b6fc4` üzrə 100 faylı GitHub ilə tutuşdurdum. Təmiz qovluqda əvvəl `node check.js --release` hazır HTML ilə 588/588 verdi. Bu nəticə əvvəlki dəstə aiddir. `m0-game c6db25a111601cfdc76b2bb0ccce10661d40cb2a` təhvilindən üç fayl çatışmırdı, iki faylın köhnə nüsxəsi qalmışdı. Əvvəlki qəbulda bu fərqi sənəd riski kimi qeyd etmişdim.
+
+| Bərpa edilən fayl | Əvvəl | İndi |
+| --- | ---: | ---: |
+| game-archer-choice.test.js | yox idi | 2 |
+| game-bow-reload.test.js | yox idi | 6 |
+| game-sword-aim.test.js | yox idi | 5 |
+| game-facing.test.js | 3 | 11 |
+| game-archer-melee.test.js | 6 | 8 |
+
+Beş faylın Git obyektləri oyun qolundakı ilə eynidir. Ayrı sınaqda 32/32 keçdi. Əvvəlki 9 sınaqla fərq 23-dür. Bu, GAME.md-dəki 611 ilə 588 arasındakı fərqi izah edir. Tək oyun qolunun 412 və geniş QA nəticələri bu saya əlavə edilmir.
+
+`check.js` həmin beş faylı məcburi edir və buraxılışda hər birinin minimum sınaq sayını yoxlayır. `pm-release.test.js` üçün yeni mənfi sınaq başqa faylda say artsa belə azalmanı aşkarlayır. Düzəlişdən əvvəl 7/8, sonra 8/8 keçdi. Köhnə mənbə ilə yeni yoxlayıcı çatışmayan üç faylı göstərərək çıxış 1 verdi.
+
+Node.js 24.24.0 ilə `node check.js` və `node check.js --release` hərəsi **612/612**, buraxılan 0. Bura PM-in yeni mənfi sınağı da daxildir. Ayrılıqda `qa-handoff.test.js` və `qa-ai-origin.test.js` (QA-126 daxil) 12/12, `game-mount-evidence.test.js` və `game-live-mount.test.js` 16/16 keçdi. QA-133/134 ilkin müşahidə aralıqları, fiziki cihaz və beş oyunçu sınağı açıq qalır. Yenidən yığılan HTML baytlarına qədər eynidir. SHA-256 `8c71d809868b01056adcf5a2a63259101965792c6bff870a0e25c3c2506a028f`.
+
+Digər qəbul edilmiş qollar dəyişməyib. `m0-qa 9e7c34e8b665f8bc3e21d4ca1a3b83da8cc47045`, `m0-ai 9fba0cb1426a44a48e804eabb90c1b525f932408`, `m0-world 1273b95577001eb07a50261e7d2e62e0321d40ea`.
+

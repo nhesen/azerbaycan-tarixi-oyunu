@@ -8,6 +8,11 @@ const {spawnSync} = require('node:child_process');
 const {createHash} = require('node:crypto');
 
 const {bundle} = require('./build.js');
+// These files were absent or stale in the 588-test release (QA-195-DOC).
+const weaponCases = {
+  'game-archer-choice.test.js':2, 'game-archer-melee.test.js':8,
+  'game-bow-reload.test.js':6, 'game-facing.test.js':11, 'game-sword-aim.test.js':5
+};
 const required = ['tests.js', 'ui-tests.js', 'commander.test.js',
   'commander-audit.test.js', 'render-tests.js', 'pm-release.test.js',
   'ai-battles.test.js', 'ai-intel.test.js', 'ai-succession.test.js',
@@ -17,7 +22,7 @@ const required = ['tests.js', 'ui-tests.js', 'commander.test.js',
   'qa-first-contact.test.js', 'qa-pointer.test.js', 'qa-resume.test.js',
   'ai-stagger.test.js', 'ai-contact-geometry.test.js', 'ai-intel-edge.test.js',
   'qa-map-clock.test.js', 'qa-visual.test.js', 'qa-idle.test.js',
-  'qa-arrow-tie.test.js', 'qa-wall-tie.test.js'];
+  'qa-arrow-tie.test.js', 'qa-wall-tie.test.js', ...Object.keys(weaponCases)];
 const suite = name => /^(?:tests|.*-tests|.*\.test)\.js$/.test(name);
 
 function run(dir, args) {
@@ -65,6 +70,8 @@ function verifySuites(files,results) {
       throw Error('Qeydiyyata alınmış sınaq tapılmadı · '+name+' · Node.js 24 ilə yoxlayın.');
     if (counts.passed!==counts.tests)
       throw Error('Natamam yoxlama · '+name+' · '+counts.passed+'/'+counts.tests);
+    if (counts.tests < (weaponCases[name] ?? 0))
+      throw Error('Çatışmayan sınaqlar · '+name+' · '+counts.tests+'/'+weaponCases[name]);
   }
 }
 

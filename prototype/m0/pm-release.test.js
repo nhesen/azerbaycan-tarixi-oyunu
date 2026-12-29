@@ -72,3 +72,16 @@ test('QA-115 · əlavə sınaq itmiş qaydanı və ya təkrarlanan adı əvəz e
   assert.throws(()=>verifyRules([cases[1],...cases.slice(1)],expected),/M0-02/);
   assert.throws(()=>verifyRules(['placeholder']),/M0-01/);
 });
+
+test('QA-195-DOC · köhnə silah sınaqları başqa fayldakı artımla əvəz olunmur',()=>{
+  const accepted = {'game-archer-choice.test.js':2, 'game-archer-melee.test.js':8,
+    'game-bow-reload.test.js':6, 'game-facing.test.js':11, 'game-sword-aim.test.js':5};
+  const ok = tests=>({tests,passed:tests});
+  for (const [name,count] of Object.entries(accepted)) {
+    const files = [name,'other.test.js'];
+    const results = n=>[[name,ok(n)],['other.test.js',ok(40-n)]];
+    verifySuites(files,results(count));
+    verifySuites(files,results(count+1));
+    assert.throws(()=>verifySuites(files,results(count-1)),err=>err.message.includes(name));
+  }
+});
