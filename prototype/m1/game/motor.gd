@@ -185,6 +185,12 @@ func pivot() -> Vector3:
 	return global_position + Vector3.UP * (2.52 if mounted else 1.55)
 
 
+func lens_clear(start: Vector3, end: Vector3) -> bool:
+	var q := _query(_lens, start, false)
+	q.motion = end - start
+	return _clear(q) and _clear(_query(_lens, end, false))
+
+
 func camera_position(yaw: float, pitch: float, distance: float, shoulder: float) -> Vector3:
 	# Sweep the actual diagonal rather than applying an unchecked shoulder
 	# shift after a centre ray. Ignore the player, not the parked horse.

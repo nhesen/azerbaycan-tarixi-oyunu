@@ -28,7 +28,13 @@ var _block := false
 var _jump := false
 var _mount := false
 var _zoom := 0.
+const SEAT_TIME := .40
 var _camera_reach := INF
+var _seat_from := Vector3.ZERO
+var _seat_left := 0.
+var _seat_yaw := 0.
+var _seat_pitch := 0.
+var _seat_offset := Vector2.ZERO
 var _last_yaw := 0.
 var _look_delay := 0.
 var _capture_pending := false
@@ -186,14 +192,75 @@ func _update_camera(dt: float) -> void:
 		camera.rotation=Vector3(pitch,yaw,0)
 		camera.global_position=hero.pivot()+camera.global_basis*Vector3(.53,0.,distance)
 		return
-	# Retract immediately. Recover distance only along the currently swept ray.
+	_follow_arm(dt,distance)
+
+func _begin_seat_change() -> void:
+	# Keep the old view as a starting point, never as an unchecked destination.
+	_seat_from=camera.global_position
+	_seat_left=SEAT_TIME
+	_seat_yaw=wrapf(camera.rotation.y-yaw,-PI,PI)
+	_seat_pitch=camera.rotation.x-pitch
+	_seat_offset=Vector2.ZERO
+
+
+func _arm(distance: float, offset: Vector2) -> Vector3:
+	return hero.camera_position(yaw, maxf(-1.04, pitch-offset.y), distance, .53+offset.x)
+
+
+func _dismount_arm(dt: float, distance: float, anchor: Vector3) -> Vector3:
+	var normal := _arm(distance, Vector2.ZERO)
+	# The guard can block the lower pivot. A stone jamb may block even the raised arm.
+	# Prefer height, then try each shoulder. Never turn toward or query an opponent.
+	if _seat_left==SEAT_TIME and not hero.mounted and normal.distance_to(anchor)<1.85:
+		for option in [Vector2(0,.26),Vector2(-2.,0),Vector2(1.,0)]:
+			if option.y!=0. and weapon==2:
+				continue
+			var candidate := _arm(distance,option)
+			if candidate.distance_to(anchor)>distance*.85 and hero.lens_clear(camera.global_position,candidate):
+				_seat_offset=option
+				break
+	if _seat_offset.is_zero_approx():
+		return normal
+	# Return along a tested path only after the regular view has opened up.
+	if normal.distance_to(anchor)>distance*.85:
+		var step := _seat_offset.move_toward(Vector2.ZERO,dt*(1.4 if _seat_offset.y else 5.))
+		var lower := _arm(distance,step)
+		if lower.distance_to(anchor)>distance*.85 and hero.lens_clear(camera.global_position,lower):
+			_seat_offset=step
+			return lower
+	var alternative := _arm(distance,_seat_offset)
+	if alternative.distance_to(anchor)<normal.distance_to(anchor)*.85:
+		_seat_offset=Vector2.ZERO
+		return normal
+	return alternative
+
+
+func _follow_arm(dt: float,distance: float) -> void:
 	var anchor := hero.pivot()
-	var safe := hero.camera_position(yaw,pitch,distance,.53) - anchor
-	_camera_reach=minf(safe.length(),_camera_reach+9.0*dt)
-	camera.global_position=anchor+safe.limit_length(_camera_reach)
-	camera.rotation=Vector3(pitch,yaw,0)
-	var clearance := camera.global_position.distance_to(hero.pivot())
-	own.visible=clearance>(1.24 if hero.mounted else .68)
+	var safe := _dismount_arm(dt,distance,anchor)
+	var arm := safe-anchor
+	_camera_reach=minf(arm.length(),_camera_reach+9.*dt)
+	var target := anchor+arm.limit_length(_camera_reach)
+	var orientation := Vector3(maxf(-1.04,pitch-_seat_offset.y),yaw,0)
+	if _seat_left>0.:
+		_seat_left=maxf(0.,_seat_left-dt)
+		var t := smoothstep(0.,SEAT_TIME,SEAT_TIME-_seat_left)
+		var intermediate := _seat_from.lerp(target,t)+Vector3.UP*(.35*sin(PI*t))
+		# Physics switches flanks on F, while the visible rider is still above the saddle.
+		# Trace the moving chest as well as the next lens position around a jamb.
+		var focus := anchor
+		if not hero.mounted and is_instance_valid(own.rider):
+			focus=own.last_world.origin+Vector3.UP*1.14
+		if hero.lens_clear(focus,intermediate) and hero.lens_clear(camera.global_position,intermediate):
+			target=intermediate
+			orientation.y+=_seat_yaw*(1.-t)
+			orientation.x=lerpf(pitch+_seat_pitch,orientation.x,t)
+		else:
+			_seat_left=0.
+	camera.global_position=target
+	camera.rotation=orientation
+	own.visible=target.distance_to(anchor)>(1.24 if hero.mounted else .68)
+
 
 func _aim_point() -> Vector3:
 	var pos := camera.global_position
@@ -245,6 +312,7 @@ func _physics_process(dt: float) -> void:
 		else:
 			_clear_controls()
 			yaw=hero.rotation.y
+			_begin_seat_change()
 			hud.toast("A / D   Dön   ·   S   Yavaşıt" if hero.mounted else "Piyada")
 		_mount=false
 	var move := Vector2(int(Input.is_physical_key_pressed(KEY_D))-int(Input.is_physical_key_pressed(KEY_A)),
