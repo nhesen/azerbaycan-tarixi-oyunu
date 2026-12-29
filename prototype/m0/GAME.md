@@ -598,3 +598,13 @@
 **Sınaq.** Yeni 3/3, yaxın sınaqlar 24/24. 60 adi gedişin 126 323 addımında müqayisə edilən vəziyyətlər dəyişmədi. Oyun qolu 370/370. İnteqrasiya `node check.js` və `node check.js --release` hərəsi 569/569, buraxılan 0. Chromium 141-də 12 qrup və Dar döngə cütü, `node game-cross-plan.test.js --dense` daxilində 5 324 gediş keçdi. HTML SHA-256 `9ac6cb9c1bc28e897bf314bbd87f17c99bd42d497b4318dcf2352b11eceb592d`.
 
 **Növbəti iş.** Başlanğıc və fasilə menyularında siçanla istiqamətli hücum və müdafiə izahı çatışmır. 568×320-də əsas düymə ekranın aşağısından kənarda qalır. QA-133/134 üzrə yeni hökm yoxdur.
+
+## 29 dekabr · Başlanğıc və fasilə ekranlarında idarəetmə
+
+**Baza.** Oyun `d755e39`, PM `dab058a`, QA `4ce6a3a`, AI `9fba0cb`, WG `1273b95`. Fayllar `index.html`, `style.css`, `app.js`, `ui-tests.js`, `GAME.md`.
+
+**İstifadə.** Oyunçu ilk hərəkətdən qabaq sol və sağ klikin, 1–4 ilə dəstə seçiminin, M ilə xəritənin və Esc ilə fasilənin yerini görür. Fasilə izahı qalxanın kursor istiqamətinə çevrildiyini bildirir. Aşağı hündürlüklü üfüqi ekranlarda düymələr və idarəetmə yan-yana göstərilir. Yekun hesabatın üslubu ayrıdır.
+
+**Sınaq.** Yeni sınaq əvvəl 1–4 göstərişinin olmamasını aşkarladı, sonra menyu, əmr, xəritə və fasilə keçdi. 568×320-də başlanğıc düyməsinin altı əvvəllər ekran sərhədindən 189 piksel aşağı idi. İndi Dar döngədə 20 piksel yuxarıdır. Chromium 141-də 13 ölçü × 3 ssenari və fasilə, cəmi 52 yoxlamada təlimat və əsas düymə görünür. 1366×768, 568×320 və 320×568 şəkilləri də ayrıca nəzərdən keçirildi. Tək oyun qolu 371/371. İnteqrasiya `node check.js` və `node check.js --release` hərəsi 570/570, buraxılan 0. 12 brauzer qrupu və Dar döngə cütü keçdi. HTML SHA-256 `40132600b2753612021f5d12e9bac779fe44368de003508552409428b1bde3a9`.
+
+**Sərhəd.** Ekran ölçüsünün yoxlanması sensor oyun dəstəyi demək deyil. Hədəf klaviatura və siçandır. Uzun döyüşdə ilk kəşf qeydi və ondan sonra dəyişən ilk əmr yeddi sətirlik icmaldan silinə bilir.

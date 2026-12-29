@@ -1555,3 +1555,22 @@ test('Müdafiə · iki düymədən biri qalanda siçan tutulur, həqiqi ləğv q
     assert.equal(bow.ammo,8);assert.equal(s.arrows.length,0);
   }
 });
+
+test('İdarəetmə · başlanğıc və fasilədə klaviatura və siçan eyni hərəkətləri göstərir',()=>{
+  const {tap,el,tick,s}=host();
+  const guide=bundle.slice(bundle.indexOf('<div id="guide"'),bundle.indexOf('<section id="summary"'));
+  for(const name of ['W A S D','1–4','Tab','Sol klik','Sağ klik','Boşluq','Shift','M','Esc'])
+    assert.ok(guide.includes('>'+name+'</kbd>'),name);
+  assert.equal(el('guide').hidden,false);
+  el('go').onclick();
+  tap('Digit2');tap('KeyE');tap('KeyM');tick(20);
+  assert.equal(el('map').classList.active,true);
+  assert.equal(s.units.find(u=>u.id==='A02').order,'advance');
+  assert.equal(s.units.find(u=>u.id==='A06').order,'hold');
+  tap('Escape');
+  assert.equal(el('guide').hidden,false);
+  assert.match(el('brief').textContent,/Sol düymə.*sağ düymə/);
+  const t=s.t;
+  tick(220);assert.equal(s.t,t);
+  tap('Escape');tick(20);assert.ok(s.t>t);
+});

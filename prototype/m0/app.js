@@ -176,7 +176,7 @@
     if(mode==='pause'){
       set('topic','DÖYÜŞ '+s.id+'   /   '+clock(Math.ceil(360-s.t)));
       set('title','Fasilə');
-      set('brief','1–4 ilə dəstəni seç. M ilə xəritəyə bax. Siçanın sol düyməsi ilə nişan alıb hücum et.');
+      set('brief','Kursoru rəqibə yönəlt. Sol düymə ilə hücum et, sağ düymə ilə həmin tərəfdən gələn zərbəni saxla.');
       $('go').innerHTML='Davam et <span>→</span>';
       set('foot',s.adaptive?'Əsgərin xəbəri rəqib sərkərdəsinə 2 saniyəyə çatır.':'Esc ilə döyüşə qayıt');
     }else if(mode==='end'){
