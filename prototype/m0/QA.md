@@ -1,8 +1,18 @@
 # Qala qapısı · QA qüsur dəftəri
 
-**29 dekabr 2026, 06:22 Bakı · QA təhvili bitdi, M0 qəbulu açıqdır.** Bu sənəd müstəqil yoxlamadır. Başlıqdakı vaxt son sübutun vaxtıdır. Sıra P0, P1, P2, P3-dür. P0 əsas qaydanı pozur, P1 prototipin qəbulunu saxlayır, P2 inkişaf zamanı düzəlir, P3 təkmilləşdirmədir. Tapıntılar aşağıdakı konkret versiyalara aiddir.
+**29 dekabr 2026, 06:26 Bakı · QA təhvili bitdi, M0 qəbulu açıqdır.** Bu sənəd müstəqil yoxlamadır. Başlıqdakı vaxt son sübutun vaxtıdır. Sıra P0, P1, P2, P3-dür. P0 əsas qaydanı pozur, P1 prototipin qəbulunu saxlayır, P2 inkişaf zamanı düzəlir, P3 təkmilləşdirmədir. Tapıntılar aşağıdakı konkret versiyalara aiddir.
 
-## Cari qəbul · 06:22 Bakı
+## Cari qəbul · 06:26 Bakı
+
+**Yeni faktiki dəyişiklik — m0-game e044585975042d9e643536284b3557ad08db70ef.** Çox alçaq görünüşdə sol məlumat, sağ əmrlər və orta oyun sahəsi ayrılır. Kamera sahəsi yan relslərin enini nəzərə alır, xəritə və atış proyeksiyası eyni playable field-dən istifadə edir.
+
+| Prioritet | Reproduksiya və nəticə | Qəbul şərti |
+|---|---|---|
+| P2 · QA-190 · GAME · qismən təsdiqləndi | Təmiz nüsxədə node check.js --release və node check.js 402/402 keçdi. node --test ui-tests.js 94/94 keçdi. 284×160, 301×213, 378×213 və 429×320 ölçülərində xəritə/nişan nöqtələri yan relslərin arasında qaldı, M xəritəsi və 568×400→401 miqyas sərhədi yoxlandı. sides=false mənfi nüsxəsi UI sınaqlarında uğursuz oldu. | Çox alçaq görünüşdə nişan, xəritə və seçilmiş döyüşçü yan panellər tərəfindən örtülməməli, kamera miqyası 1 px hündürlük dəyişməsində kəskin pozulmamalıdır. Deterministik viewport sınağı keçdi, fiziki cihaz/touch renderi ölçülməyib. Qəbul qismən təsdiqlənir. |
+
+**Açıq risk.** 284×160-də düymələr çox sıxdır, fiziki touch/insan qarşılaşması, QA-133/134 və m0-night inteqrasiyası açıqdır.
+
+## Əvvəlki qəbul · 06:22 Bakı
 
 **Yeni faktiki dəyişiklik — m0-game 2833153c63a9611a867bfbed70aba0a85cf67f8c.** Meydanda artıq yanaşı dayanmış süvari və piyada bir-birinə doğru boş yürüşlə təkrar itələnmir. Təmas hər addımda yenidən yoxlanır, uzaqlaşma, təqib, hücum, oyunçu girişi və yeni açılan yol üstün qalır.
 
