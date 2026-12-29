@@ -262,3 +262,9 @@
 **Problem və həll.** Oxçu komandanlığı alanda artıq özü ilə yer dəyişmək düyməsi işləmir. Başqa əsgər varsa ona əmr verə bilir. Son əsgər qalanda əmr bölməsi bunu izah edir, hücum və gərilmə göstərişi yerində qalır. Müşahidə paneli ölən oxçuya keçid və ya itirilmiş süvariyə əmr tövsiyə etmir. Görülmüş rəqib xəbəri saxlanır.
 
 **Yoxlama.** İki yeni sınaq 0/2-dən 2/2-yə, Chromium 141-də üç səhnədə idarə olunan itki sınağı 0/3-dən 3/3-ə keçdi. Son oxçu üçün bir buraxılışda oxların sayı 8-dən 7-yə düşdü. 12 brauzer qrupu və hər iki döngə gedişi də keçdi. Tək GD-də `node check.js` 231/231. Əlavə QA ilə inteqrasiya nüsxəsində hər iki yoxlama 397/397, bütün rolların birgə yığımında 430/430, buraxılan 0. Növbəti məsələ dar pəncərədə gizlənən və ilk addımda gecikən yay göstəricisidir.
+
+## 29 dekabr · Oxçunun gərilmə göstəricisi
+
+**Baza.** `m0-game 919782d`, `m0-night c2de54a`, `m0-ai 1320b7e`, `m0-world 1273b95`, QA `1a043d1`. `app.js`, `ui-tests.js`, `GAME.md`. Yayı 240 ms gərəndə ekranda 20% qala bilirdi. Dar pəncərədə ipucu CSS ilə gizlənirdi. İndi həmin kadrın gərilmə faizi geniş görünüşdə əvvəlki yerində, yığcam görünüşdə ox sayının yanındadır. Atış və blok zamanı faiz silinir.
+
+**Sınaq.** İlk 20 ms, 240 ms, tam gərmə, atış, blok və sursat üçün üç ölçülü yeni sınaq düzəlişdən əvvəl qırıldı və sonra keçdi. Chromium 141-də klaviatura ilə eyni atış zamanı 12 ölçü × 4 an üzrə mətn və panel sərhədlərinin 3/48-i uyğun idi, indi 48/48. Səhifə xətası olmadı. Tək GD `node check.js` 232/232. Əlavə QA ilə inteqrasiya yığımı 398/398, birgə yığım 431/431, hər iki yoxlama üsulunda 0 buraxılan. Həmin baxışda hələ meydan və görünən rəqib sayının yeni vəziyyətdən geri qala bildiyini təkrar etdim.

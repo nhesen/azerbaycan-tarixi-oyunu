@@ -183,6 +183,18 @@
     updateHud();
   }
   function toggleMap(){overview=!overview; snap=true; updateHud();}
+  // The rest of the HUD is sampled less often. Draw strength, ammo and
+  // block need to match this frame even on a compact screen without tips.
+  function combatReadout(u){
+    const archer=u.n===5, drawing=archer && u.ammo && u.draw>0;
+    const compact=view.w<=1030 || view.h<=620;
+    const strength=Math.round(100*u.draw)+'%';
+    const health=u.hp+' / '+u.maxHp;
+    const ammo=archer?' · '+u.ammo+' ox':'';
+    const action=u.block?' · Blok':drawing && compact?' · '+strength:'';
+    set('stats',health+ammo+action);
+    set('tip',archer && u.ammo?(drawing?'Gərilmə '+strength+' · Burax':'Boşluq · Yayı gər və burax'):'Boşluq · Zərbə　 Shift · Blok');
+  }
   function updateHud(){
     lastHud=s.t;
     const u=chosen();
@@ -220,11 +232,10 @@
     set('unitTag',u.id);
     set('role',roles[u.n]+(u.n!==1 && u.id===s.commanders.A?' · Komandir':''));
     $('bar').style.width=(100*u.hp/u.maxHp)+'%';
-    set('stats',u.hp+' / '+u.maxHp+(u.n===5?'    ·    '+u.ammo+' ox':'')+(u.block?'    ·    Blok':''));
+    combatReadout(u);
     const commandsAsArcher=archer && s.commanders.A===s.selected;
     set('target',archer?(commandsAsArcher?'Komandir sənsən':'Komandirə qayıt'):canScout?'Oxçuya keç':'Oxçu sıradan çıxıb');
     $('swap').disabled=!canScout || commandsAsArcher;
-    set('tip',archer && u.ammo?(u.draw?'Gərilmə '+Math.round(100*u.draw)+'% · Burax':'Boşluq · Yayı gər və burax'):'Boşluq · Zərbə　 Shift · Blok');
     $('map').classList.toggle('active',overview);
     for(const b of groups)b.classList.toggle('active',b.dataset.group===group);
     const receivers=s.units.filter(x=>x.hp>0 && x.side==='A' && x.id!==s.commanders.A &&
@@ -403,6 +414,7 @@
     }
     if(mode==='play'||mode==='welcome')view.time+=Math.min(dt,.1);
     const u=chosen();
+    if(mode==='play' && u)combatReadout(u);
     // Reserve the HUD strips defined in style.css, without reading layout
     // or hidden units. The field is [-8,20] × [-26,30], foreshortened by .8.
     const narrow=view.w<620, compact=view.w<=1030 || view.h<=620;

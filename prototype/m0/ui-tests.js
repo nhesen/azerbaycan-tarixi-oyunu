@@ -807,3 +807,21 @@ test('İtki · müşahidə paneli ölən oxçuya keçməyi və itirilmiş süvar
     assert.ok(clue().length>0);
   }
 });
+
+test('Oxçunun göstəricisi · ilk addım, tam gərmə, atış və ləğv bir kadrda görünür',()=>{
+  for(const [width,height] of [[1366,768],[800,600],[320,568]]){
+    const g=bowInput();g.resize(width,height);g.s.bots=false;
+    const bar=()=>g.el('stats').textContent,tip=()=>g.el('tip').textContent;
+    const read=()=>width<=1030||height<=620?bar():tip();
+    g.press('Space');g.tick(20);
+    assert.match(read(),/\b2%/);
+    g.tick(220);assert.match(read(),/24%/);
+    g.tick(760);assert.match(read(),/100%/);
+    g.release('Space');g.tick(20);
+    assert.doesNotMatch(read(),/%/);assert.match(bar(),/7 ox/);
+    g.tick(880);g.press('Space');g.tick(200);assert.match(read(),/20%/);
+    g.press('ShiftLeft');g.tick(20);assert.doesNotMatch(read(),/%/);
+    g.release('ShiftLeft');g.release('Space');g.tick(60);
+    assert.equal(g.bow.ammo,7);
+  }
+});
