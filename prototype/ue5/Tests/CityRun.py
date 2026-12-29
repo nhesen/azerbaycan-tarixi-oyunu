@@ -28,11 +28,15 @@ ERRORS = ('Fatal error:', 'Assertion failed:', 'TravelFailure', 'QALA_SITE_FALLB
           'QALA_CITY_FOOT_FAILED', 'The city has no ground', 'Traffic: no lanes or no cars')
 PREFIX = re.compile(r'^(?:\[[^\]]*\]\s*)*(LogTemp|LogBakuDrive):\s*(?:(?:Display|Log):\s*)?(.*)$')
 POSITION = re.compile(r'X=(-?\d+\.\d+) Y=(-?\d+\.\d+) Z=(-?\d+\.\d+)')
+# Parse a complete summary even when its counts indicate failure. Filtering
+# out zero counts in the regex hid contradictory records after a valid one.
 SERVICES = {
-    'ground': re.compile(r'Ground: ([1-9]\d*) pieces'),
-    'metro': re.compile(r'Metro: [1-9]\d* stations, [1-9]\d* trains'),
-    'traffic': re.compile(r'Traffic: [1-9]\d* lanes, \d+ turns, 1 kinds of cars, [1-9]\d* on the road'),
+    'ground': re.compile(r'Ground: (\d+) pieces'),
+    'metro': re.compile(r'Metro: (\d+) stations, (\d+) trains'),
+    'traffic': re.compile(r'Traffic: (\d+) lanes, \d+ turns, (\d+) kinds of cars, (\d+) on the road'),
 }
+METRO_FAILURE = re.compile(
+    r"^(?:(?:Error|Warning):\s*)?Metro: (?:its list can't be read|not in this game|no piece )")
 
 
 def validate_log(log, code, site, pieces):
@@ -70,12 +74,17 @@ def validate_log(log, code, site, pieces):
                 raise ValueError('Wrong entrance: ' + row)
             events[token] = index
         elif category == 'LogBakuDrive':
+            if METRO_FAILURE.match(row):
+                raise ValueError('Metro failed: ' + row)
             for name, pattern in SERVICES.items():
                 found = pattern.fullmatch(row)
                 if not found:
                     continue
-                if name in services or (name == 'ground' and int(found[1]) != pieces):
-                    raise ValueError('Duplicate service or incomplete ground: ' + row)
+                values = tuple(map(int, found.groups()))
+                if (name in services or min(values) == 0
+                        or (name == 'ground' and values[0] != pieces)
+                        or (name == 'traffic' and values[1] != 1)):
+                    raise ValueError('Duplicate or invalid city service: ' + row)
                 services[name] = index
     if len(events) != len(STEPS):
         raise ValueError('Missing event: ' + STEPS[len(events)])
@@ -118,6 +127,15 @@ def test():
                 f'LogTemp: Display: QALA_CITY_RETURN_OK {site}']
         log = '\r\n'.join('[2026.12.30-01.00.00:000][  8]' + row for row in rows)
         expect(log, site, True)
+        expect(log + '\nLogBakuDrive: Log: Metro: 23 kinds of pieces come', site, True)
+        for bad in ('Display: Ground: 0 pieces', 'Display: Metro: 0 stations, 0 trains',
+                    'Traffic: 4 lanes, 2 turns, 2 kinds of cars, 10 on the road',
+                    'Traffic: 4 lanes, 0 turns, 1 kinds of cars, 0 on the road',
+                    "Error: Metro: its list can't be read", 'Warning: Metro: no piece DoorRight',
+                    'Display: Metro: not in this game, make it with tools/unreal-metro.zsh'):
+            record = 'LogBakuDrive: ' + bad
+            expect(log + '\n' + record, site)
+            expect(record + '\n' + log, site)
         earlier = rows.copy()
         earlier.insert(3, earlier.pop(6))
         expect('\n'.join(earlier), site, True)

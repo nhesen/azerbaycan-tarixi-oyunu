@@ -1,5 +1,6 @@
 """Chromium integration for the local single-file game. No server, account or Unreal.
-Pass --stress for K and U reentry. --shots DIR saves real frames for visual review.
+Pass --stress for K and U reentry, --districts to visit both Godot districts
+before combat in the same document. --shots DIR saves actual frames.
 """
 import argparse
 from pathlib import Path
@@ -8,7 +9,7 @@ from urllib.parse import urlsplit
 from playwright.sync_api import sync_playwright
 
 
-def run(browser, path, stress, shots):
+def run(browser, path, stress, shots, districts=False):
     url = path.resolve(strict=True).as_uri()
     page = browser.new_page(viewport={'width': 864, 'height': 570}, offline=True,
                             service_workers='block')
@@ -96,6 +97,23 @@ def run(browser, path, stress, shots):
             page.wait_for_url('**?qala=' + ('3d' if key == 'u' else 'plan'),
                               wait_until='domcontentloaded')
             city(key == 'u', count)
+    if districts:
+        # Previously crashed here. Exercise both in one engine instance, then
+        # make sure the player can still enter combat without reloading Godot.
+        boots = len(starts)
+        for key, state in [('v','OLD'), ('b','BAKI')]:
+            page.keyboard.press(key)
+            mode(state)
+            assert page.evaluate('''state=>{
+                window.qalaAtlas(true)
+                return document.body.dataset.mode===state && !leaving &&
+                  document.getElementById('map').hidden && document.getElementById('visit').hidden
+            }''', state)
+            shot(state.lower())
+            page.keyboard.press('Escape')
+            mode('INTRO')
+            assert len(starts) == boots and len(page.frames) == 1
+            assert page.is_visible('#visit')
     page.keyboard.press('Enter')
     mode('PLAY')
     page.keyboard.press('p')
@@ -120,6 +138,7 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('file', type=Path)
     parser.add_argument('--stress', action='store_true')
+    parser.add_argument('--districts', action='store_true')
     parser.add_argument('--shots', type=Path)
     args = parser.parse_args()
     with sync_playwright() as app:
@@ -128,6 +147,6 @@ if __name__ == '__main__':
             '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader',
             '--ignore-gpu-blocklist', '--enable-webgl', '--disable-background-networking'])
         try:
-            run(chrome, args.file, args.stress, args.shots)
+            run(chrome, args.file, args.stress, args.shots, args.districts)
         finally:
             chrome.close()
