@@ -1431,3 +1431,26 @@ test('Yay · klaviaturanın növbəti addımı və ləğv edilmiş atış siçan
     assert.ok(s.arrows[0].vy>0 && Math.abs(s.arrows[0].vx)<1e-8,action);
   }
 });
+
+test('Yay · iki kadr arasındakı qısa klik xəritə və ölçü dəyişikliyində ilk addımın dünya bucağını saxlayır',()=>{
+  for(const change of ['none','map','rotate'])for(const delay of [19,20,21,40]){
+    const {s,bow,press,release,tap,send,tick,view,resize,project}=bowInput();
+    s.bots=false;
+    for(const v of s.units)if(v.side==='B')v.layer=1;
+    Object.assign(s.units.find(u=>u.id==='B02'),{x:bow.x,y:bow.y+6,layer:0});
+    press('Space');tick(240);
+    const aim=project(bow.x+8,bow.y,view);
+    send('pointerdown',1,0,4,aim.x);send('pointerup',0,0,4,aim.x);
+    if(change==='map'){tap('KeyM');tick(0);}
+    if(change==='rotate')resize(390,844);
+    tick(delay);
+    release('Space');
+    const expected=delay>=40?Math.PI/2:0;
+    assert.ok(s.pendingRelease && Math.abs(s.pendingRelease.aim-expected)<1e-8,
+      JSON.stringify({change,delay,expected,actual:s.pendingRelease?.aim}));
+    tick(20);
+    assert.equal(bow.ammo,7);
+    assert.equal(s.arrows.length,1);
+    assert.ok(Math.abs(Math.atan2(s.arrows[0].vy,s.arrows[0].vx)-expected)<1e-8);
+  }
+});

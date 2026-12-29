@@ -459,6 +459,9 @@
   field.addEventListener('pointercancel',losePointer);
   field.addEventListener('lostpointercapture',losePointer);
   function advance(){
+    // A click entirely between frames still delivers one aiming pulse.
+    // Its pixels belonged to the view at release, even after a resize.
+    const clickAim=pointerPulse && !mouse.left ? mouse.releaseAim : null;
     mouse.releaseAim=null;
     const u=chosen(), aiming=mouse.left||mouse.right||pointerPulse||u.draw>0 && !down('Space') && mouseAim;
     const block=mouse.right||rightPulse||shiftPulse||down('ShiftLeft','ShiftRight');
@@ -470,7 +473,7 @@
       dx:Number(down('KeyD','ArrowRight'))-Number(down('KeyA','ArrowLeft')),
       dy:Number(down('KeyW','ArrowUp'))-Number(down('KeyS','ArrowDown')),
       attack:!bowCancelled && (held || pulse || pointerPulse), block,
-      aim:aiming?Math.atan2(p.y-u.y,p.x-u.x):undefined
+      aim:clickAim ?? (aiming?Math.atan2(p.y-u.y,p.x-u.x):undefined)
     };
     mouseAim=mouse.left||pointerPulse;
     pulse=pointerPulse=rightPulse=shiftPulse=false;

@@ -524,3 +524,13 @@
 **Sınaq.** PM inteqrasiyasında yeni iki sınaq əvvəl 0/2, sonra 2/2. Köhnə komandirlə B04 həmin mövqedə Saxla əmri alır. Orada yalnız sabit qalma yoxlanır. Son 20 ms-də eyni hal üçün atı 1 mm uzaqlaşdıran, başqa qat və güzgü nəzarətləri var. Üç ardıcıl yığımda Chromium 141 ilə 10 halın hər birində gözlənən əvvəlki qüsur və düzəliş təkrarlandı. 60 standart gedişdə qalib eyni qaldı, birində vaxt 20 ms artdı. Tək qolda 355/355, inteqrasiyada `node check.js` və `node check.js --release` hərəsi 554/554, buraxılan 0. Brauzerdə 12 qrup və Dar döngə cütü keçdi. HTML SHA-256 `5320d7be7ad6c89a6a7924338cbfa94d756a917dd1d9eb4e09dfcbac1d5e0ae7`.
 
 **PM üçün açıq geriləmə.** `7ea5149` ilə başlayan əlavə sıxlıq keçidi uzaqda əlaqəsiz qrup sıxılanda başqa sıraya da təsir edir. Son 20 ms hökmünün dəyişməsi təkrarlandı. İzolyasiya düzəlişini almadan bu yığımı yekun qəbul etməyin. Süvari ilə piyada sıxlığı və xəritə açılarkən qısa klik ayrıca yoxlanır.
+
+## 29 dekabr · Qısa siçan klikindən sonra xəritə və ekran dəyişikliyi
+
+**Baza.** Oyun `77824fc`, PM `dab058a`, QA `566a8a9`, AI `9fba0cb`, WG `1273b95`. Fayllar `app.js`, `ui-tests.js`, `GAME.md`.
+
+**Qüsur.** Space ilə 240 ms gərmə zamanı iki oyun addımı arasında B06 üzərində qısa klik, sonra M və 20 ms-dən sonra Space buraxılışı. Ox 36,837° əvəzinə 34,586° gedirdi. Ekran çevriləndə də köhnə piksel yeni görünüşdə yenidən hesablanırdı. Bir addımlıq siçan girişi indi buraxılış anının dünya bucağını istifadə edir. Sonrakı addımda klaviatura sərbəst qalır.
+
+**Sınaq.** Yeni DOM sınağı əvvəl 20 ms-də uğursuz oldu, düzəlişlə 19/20/21/40 ms və üç görünüşdə keçdi. Chromium 141-də 1366 enində 20/24 → 24/24. 1366 və 320 enlərinin hər birində 24 görünüş, 43 buraxılış, 24 fokus və keçid sınağı keçdi. `node check.js` tək qolda 356/356, inteqrasiya və `--release` hərəsi 555/555, buraxılan 0. 12 brauzer qrupu və Dar döngə cütü keçdi. HTML SHA-256 `4655b3d621de4e83420f6f488465ff2965abaa4eb5c89bc27782029b49641347`.
+
+**Qalan risk.** Sıxlıq izolyasiyası hələ açıqdır. Space olmadan qısa kliklə tək ox və ya qılınc zərbəsi zamanı xəritənin açılması ayrıca təkrarlandı.
