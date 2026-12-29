@@ -106,11 +106,11 @@
     $('notice').style.opacity=1;
     flashUntil=s.t+1.8;
   }
-  let mouseAim=false, pointerPulse=false, rightPulse=false, shiftPulse=false, bowCancelled=false;
+  let pointerPulse=false, rightPulse=false, shiftPulse=false, bowCancelled=false;
   function clearPointer(){
     mouse.releaseAim=null;
     mouse.id=mouse.owner=null;
-    mouse.left=mouse.right=mouseAim=pointerPulse=rightPulse=false;
+    mouse.left=mouse.right=pointerPulse=rightPulse=false;
   }
   function clear(){
     keys.clear(); clearPointer(); pulse=shiftPulse=bowCancelled=false;
@@ -397,15 +397,14 @@
     if(mode!=='play' || mouse.left || mouse.right || rightPulse ||
        shiftPulse || down('ShiftLeft','ShiftRight'))return;
     const u=chosen();
-    if(!u?.draw)return;
-    // If Space outlasts the mouse by less than one step, both releases
-    // belong to the same draw. Capture the world direction before a map
-    // toggle or a resize can reinterpret the mouse coordinates.
+    if(!u || (!u.draw && !pointerPulse))return;
+    // A short click may still be waiting for its first attack step.
+    // Save its world direction even before the sword or bow is raised.
     if(byPointer){
       const p=World.unproject(mouse.x,mouse.y,view);
       mouse.releaseAim=Math.atan2(p.y-u.y,p.x-u.x);
     }
-    if(down('Space'))return;
+    if(!u.draw || down('Space'))return;
     // Releasing changes the visible bow before the next 20 ms step.
     if(Battle.acceptRelease(s,mouse.releaseAim??u.dir))lastHud=-1;
     mouse.releaseAim=null;
@@ -463,7 +462,9 @@
     // Its pixels belonged to the view at release, even after a resize.
     const clickAim=pointerPulse && !mouse.left ? mouse.releaseAim : null;
     mouse.releaseAim=null;
-    const u=chosen(), aiming=mouse.left||mouse.right||pointerPulse||u.draw>0 && !down('Space') && mouseAim;
+    // The bow keeps its facing through release. Only live pointer
+    // input may supply another direction after the click is consumed.
+    const u=chosen(), aiming=mouse.left||mouse.right||pointerPulse;
     const block=mouse.right||rightPulse||shiftPulse||down('ShiftLeft','ShiftRight');
     const held=mouse.left||down('Space');
     // After lowering the bow, wait until the held attack controls are released.
@@ -475,7 +476,6 @@
       attack:!bowCancelled && (held || pulse || pointerPulse), block,
       aim:clickAim ?? (aiming?Math.atan2(p.y-u.y,p.x-u.x):undefined)
     };
-    mouseAim=mouse.left||pointerPulse;
     pulse=pointerPulse=rightPulse=shiftPulse=false;
     const before=s.commanders.A, allies=count('A');
     const event=s.events.at(-1),control=s.zone.side,since=s.t-s.zone.time;

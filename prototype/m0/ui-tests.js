@@ -1454,3 +1454,36 @@ test('Yay · iki kadr arasındakı qısa klik xəritə və ölçü dəyişikliyi
     assert.ok(Math.abs(Math.atan2(s.arrows[0].vy,s.arrows[0].vx)-expected)<1e-8);
   }
 });
+
+test('Döyüş · bir addımdan qısa klikdə xəritə və ekran çevrilməsi zərbəni döndərmir',()=>{
+  for(const kind of ['bow','sword','empty'])for(const change of ['none','map','rotate','mapAfter','rotateAfter']){
+    const {s,tap,bow,tick,el,view,project,resize}=bowInput();
+    s.bots=false;
+    if(kind==='sword'){tap('Tab');tick(20);}
+    if(kind==='empty')bow.ammo=0;
+    const u=s.units.find(v=>v.id===s.selected);
+    const p=project(u.x+6,u.y+3,view),expected=Math.atan2(3,6);
+    // Aim with the visible projection, then release without a frame.
+    const g=project(u.x+6,u.y,view);
+    const target=kind==='sword'?g:p;
+    const field=el("field");
+    for(const type of ['pointerdown','pointerup'])field[type]({pointerId:4,button:0,
+      buttons:type==='pointerdown'?1:0,clientX:target.x,clientY:target.y});
+    if(change==='map'){tap('KeyM');tick(0);}
+    if(change==='rotate')resize(410,900);
+    tick(20);
+    const angle=kind==='sword'?0:expected;
+    assert.ok(Math.abs(u.dir-angle)<1e-8,JSON.stringify({kind,change,angle,dir:u.dir}));
+    if(change==='mapAfter'){tap('KeyM');tick(0);}
+    if(change==='rotateAfter')resize(900,410);
+    tick(20);
+    if(kind==='bow'){
+      assert.equal(bow.ammo,7);assert.equal(s.arrows.length,1);
+      const a=s.arrows[0];
+      assert.ok(Math.abs(Math.atan2(a.vy,a.vx)-angle)<1e-8,change);
+    }else{
+      assert.ok(u.attack>0 && Math.abs(u.dir-angle)<1e-8);
+      assert.equal(s.arrows.length,0);
+    }
+  }
+});

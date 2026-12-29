@@ -544,3 +544,13 @@
 **Sınaq.** Əvvəl yeni 5 sınaqdan yalnız ayrı qat keçirdi. Sonra 5/5, yaxın sınaqlarla birgə 11/11. Eyni görünüş, kəşf, vaxt, koordinat və nəticə iki sıra və meydan sərhədinin hər iki tərəfində yoxlandı. 640 düzülüşdə maksimum örtüşmə 9,9997 sm oldu. Chromium 141-də 16 sınaqda 1,2 s basqının sonunda 29,95 sm örtüşmə 9,58 sm-ə endi. Hücum zərəri və geri addım qorundu. 60 standart gedişin 126 323 addımında əvvəlki normal oyunla müqayisədə fərq tapılmadı. QA-133/134 altı gedişin 13 805 nümunəsi də eynidir. Onların açıq hökmü dəyişmir.
 
 **Qəbul.** `node check.js` tək qolda 361/361, inteqrasiya və `--release` hər biri 560/560, buraxılan 0. 12 brauzer qrupu, Dar döngə cütü və `node game-cross-plan.test.js --dense` daxilində 5 324 gediş keçdi. HTML SHA-256 `b7fa0157a2839103d0e11426b9dde97d465315db58f1f1b779cb1fbc341d14b4`. Uzaq təsirin məlum geriləməsi düzəldi. Süni olaraq bir nöqtədə yaradılan beşdən çox döyüşçü üçün tam ayrılma təmin edilmir. Növbəti iş qısa sol klikdə silah istiqamətidir.
+
+## 29 dekabr · Bir addımdan qısa zərbələr
+
+**Baza.** Oyun `97698b5`, PM `dab058a`, QA `119ae24`, AI `9fba0cb`, WG `1273b95`. Fayllar `app.js`, `ui-tests.js`, `GAME.md`.
+
+**Qüsur və həll.** Sol klik bütövlükdə iki oyun addımı arasına düşəndə hələ yay gərilmədiyi üçün buraxılış bucağı saxlanmırdı. Xəritəni açmaq qılıncı və oxu döndərirdi. İndi qısa klikdə hücumun dünya bucağı ilk addım üçün saxlanılır. İkinci addımdakı ox artıq qəbul edilmiş istiqamətdə atılır.
+
+**Sınaq.** Yeni DOM sınağı əvvəl uğursuz oldu, indi yay, qılınc, oxu bitən oxçu və beş görünüş halını keçir. Chromium 141-də B06-ya tək atış əvvəl xəritə ilə 34,586° və 112 can, düzəlişdən sonra hər üç ardıcıllıqda 36,837° və 77 can verdi. Qılıncın istiqaməti 14,172° olaraq qaldı, əvvəl xəritə ilə 24,271° idi. 1366 və 320 enlərində hərəsində 24/24, 43/43, 24/24 əlavə giriş yoxlaması keçdi. Tək oyun qolu 362/362. İnteqrasiya `node check.js` və `node check.js --release` hərəsi 561/561, buraxılan 0. 12 brauzer qrupu və Dar döngə cütü keçdi. HTML SHA-256 `52862a4a0e8e713e69f691983c691f243f8476d296e160f55624bfbc35bb0076`.
+
+**Qalan risk.** Sağ klikdə bir addımlıq blok var, ancaq qısa klik zamanı göstərilən tərəfə çevrilməmə aşkarlandı. QA-133/134 üzrə dəyişiklik yoxdur.
