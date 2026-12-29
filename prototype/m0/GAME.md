@@ -284,3 +284,11 @@
 **Sınaq.** Üç sınaq 0/3-dən 3/3-ə keçdi. Tək zərər, arxaya yeni hücum, addımlama, yaydan çıxan ox və təhvil yoxlandı. Chromium 141-də eyni açılışdan başlayan iki gedişdə siçanı zərbədən dərhal sonra əks istiqamətə çevirdim. Başlanğıcda və 100 ms sonra Canvas pikselləri eyni qaldı, 260 ms-də yeni tərəfə döndü. Köhnə nüsxədə 100 ms-də fərqlənirdi.
 
 **Yığım.** Tək GD 237/237. Əlavə QA ilə inteqrasiya 403/403. Bütün rol mənbələri ilə `node check.js` və `node check.js --release` 436/436, 0 buraxılan. Brauzerdə ilkin taktika və 12 ümumi qrup keçdi. Növbəti risk zərbə müddətinin sonunda çox kiçik ədədi qalığın blokun başlamasını 20 ms gecikdirməsidir.
+
+## 29 dekabr · R06, R02 və R01b · Sipər və zərbənin son anı
+
+**Baza.** Oyun `5e58ba6`, inteqrasiya `03ba464`, QA `0df73d4`, AI `9fba0cb`, WG `1273b95`. Dəyişənlər `battle.js`, `game-facing.test.js`, `GAME.md`. QA-148 istiqamət sınağından sonra 240 ms-də qalıq kəsr sipəri bir addım gecikdirirdi. Təkcə kəsri silmək isə 221 ms-də dəyən oxu vaxtından əvvəl saxlayırdı. İndi istiqamət, müdafiə və yeriş sürəti təmas anına görə dəyişir. Sürət dəyişəndə yalnız yol hissələrə bölünür. Ayrı oxçunun buraxılışı tezləşmir. Varisə keçən an əvvəlki giriş və gecikmiş bot bloku kəsilir.
+
+**Tənqidi sınaq.** `node --test game-facing.test.js` əvvəl 5/11, sonra 11/11. 20, 13, 10, 5 və 1 ms addımlar, ön və arxa oxlar, son 39 can, iki ox arasında atın yıxılması, eyni addımda varislik və maneə ilə təmas yoxlandı. 239 ms-də öndən gələn ox zərər verir, 240 ms-də sipər saxlayır. Ölümcül ilk təmasdan sonra gec oxun hökmə təsiri yoxdur.
+
+**Yığım.** Tək oyun qolu 245/245. Yeni inteqrasiya qolunun aidiyyəti faylları ilə tutuşdurulmuş nüsxədə `node check.js` və `node check.js --release` 444/444, buraxılan 0. Chromium 141-də 12 ümumi qrup və taktika cütü keçdi. Əlavə `--dense` sınaqlarında 5 292 həndəsi hərəkət və 5 324 taktiki gediş keçdi. Bunlar ümumi saya əlavə edilməyib. Növbəti risklər kadr gəlməyəndə aralıq girişlər, yayın təkrar gərilməsi və sərhəddəki döyüşçünün vaxtının uzaqdakı təmasdan təsirlənməsidir.
