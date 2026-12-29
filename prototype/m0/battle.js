@@ -599,9 +599,12 @@
   // Recover only when normal avoidance has failed on the way to the court.
   // Test candidate lines against stone and observed horses, never unseen units.
   const stalled=new WeakMap();
-  function escapeRoute(u,goal,horses){
-    const open=(a,b)=>onGround(u,b.x,b.y) && wallHit(a,b,u.r)===Infinity && horses.every(h=>{
-      const r=horseRadius(u,h);
+  const ridingNear=(u,v,gap)=>v!==u && v.mounted && v.side===u.side && live(v) &&
+    distance(u,v)<u.r+v.r+gap && canSeePoint(u,v);
+  function escapeRoute(u,goal,horses,riders=[]){
+    const obstacles=riders.length?horses.concat(riders):horses;
+    const open=(a,b)=>onGround(u,b.x,b.y) && wallHit(a,b,u.r)===Infinity && obstacles.every(h=>{
+      const r=h.mounted?u.r+h.r:horseRadius(u,h);
       if(distance(a,h)<=r+EPS){
         // From inside a newly fallen mount's clearance, only move outwards.
         return (a.x-h.x)*(b.x-a.x)+(a.y-h.y)*(b.y-a.y)>=0 && distance(b,h)>r;
@@ -613,6 +616,12 @@
     // A narrow pocket between mounts can make the assigned post
     // inaccessible. Keep the nearest legal ground within the court.
     const ends=[goal,entry];
+    // A rider waiting at the edge can close the gap between two mounts.
+    // Try the same width of detour on either side of the entry.
+    if(riders.length)for(const sign of [-1,1]){
+      const p={x:entry.x+sign*(u.r+1.2),y:entry.y};
+      if(contains(p,court))ends.push(p);
+    }
     const first=Math.min(...horses.map(h=>bodyHit(u,goal,h,horseRadius(u,h))));
     const along=first-routeMargin/distance(u,goal);
     if(along>0 && along<1){
@@ -650,7 +659,8 @@
       if(distance(m,u)>.25){m.x=u.x;m.y=u.y;m.t=s.t;}
       // A fighter already on the court has no reason to push through an
       // ally on a stalled detour. Recheck the next leg on every step.
-      if(s.t-m.t>=.3-EPS && inZone(u) &&
+      // A detour around an allied rider already established the blockage.
+      if((m.bypass || s.t-m.t>=.3-EPS) && inZone(u) &&
         s.units.some(v=>pressingAlly(u,v,m.path[0].x-u.x,m.path[0].y-u.y))){
         m.last=s.t;return u;
       }
@@ -669,10 +679,32 @@
     m.last=s.t;
     if(s.t-m.t<.3-EPS)return;
     m.t=s.t;
-    m.path=escapeRoute(u,goal,s.horses.filter(h=>canSeePoint(u,h)));
+    const seen=s.horses.filter(h=>canSeePoint(u,h));
+    const riders=u.mounted ? s.units.filter(v=>inZone(v) && ridingNear(u,v,routeMargin) &&
+      seen.filter(h=>!inGate(h) && distance(v,h)<v.r+1.8).length>=2) : [];
+    m.path=escapeRoute(u,goal,seen,riders);
+    m.bypass=!!m.path && riders.length>0;
+    if(!m.path && riders.length)m.path=escapeRoute(u,goal,seen);
     return m.path?.[0];
   }
 
+  const pursuitRange=6;
+  const crossings=new WeakMap();
+  function passingRider(s,u,target){
+    const mounts=s.horses.filter(h=>!inGate(h) && canSeePoint(u,h) && distance(u,h)<u.r+1.8);
+    if(mounts.length<2)return false;
+    // Observe an ally arriving from outside. Repeated reversals at this
+    // same crossing must not resume as soon as the ally enters the court.
+    const last=crossings.get(u);
+    for(const v of s.units){
+      if(!ridingNear(u,v,1.8) || distance(v,target)<=pursuitRange)continue;
+      const continuing=last?.ally===v && last.target===target && s.t-last.t<.3;
+      if(!continuing && (inZone(v) || mounts.filter(h=>distance(v,h)>v.r+1.8).length<2))continue;
+      crossings.set(u,{ally:v,target,t:s.t});
+      return true;
+    }
+    return false;
+  }
   const reach = u => u.mounted?2.22:1.65;
   const hasBow = u => u.n===5 && u.ammo>0;
   // Select an automatic aim before any fighter moves. Contact still uses
@@ -698,7 +730,7 @@
     // In the tactical exercises the held A05 waits for the player's
     // fire decision. A local defensive strike is still possible.
     const guard=bow && u.side==='A' && !advancing && s.scenario!=='classic';
-    let threat=nearest(s,u,guard?1.65:bow?19:advancing?6:2.7);
+    let threat=nearest(s,u,guard?1.65:bow?19:advancing?pursuitRange:2.7);
     // Empty quivers leave the two archers' assigned posts farther apart
     // than melee detection. Only close on a visible rival inside the court.
     if (!threat && u.n===5 && !bow && advancing && s.zone.contested && inZone(u))
@@ -762,7 +794,12 @@
         }
       }
       let pace=1;
-      if(turn?.turning && turn.path){
+      // Keep close combat unchanged. Smooth a mounted pursuit only when
+      // the rider alongside is still outside pursuit range of this target.
+      const passing=u.mounted && threat && inZone(u) && inZone(threat) &&
+        distance(u,threat)>reach(u)+u.r && Math.cos(ang-u.dir)<0 &&
+        passingRider(s,u,threat);
+      if(passing || (turn?.turning && turn.path)){
         // Limit yaw by the riding speed around a loose horse. Shorten the
         // stride during the arc to avoid overshooting a nearby waypoint.
         const arc=Math.atan2(Math.sin(ang-u.dir),Math.cos(ang-u.dir));
@@ -770,7 +807,7 @@
         if(Math.abs(arc)>maxTurn){
           ang=u.dir+Math.sign(arc)*maxTurn;
           pace=Math.min(u.r,distance(u,goal))/(2*clearance);
-        }else turn.turning=false;
+        }else if(turn)turn.turning=false;
       }
       dx=pace*Math.cos(ang); dy=pace*Math.sin(ang);
       aim=ang;
