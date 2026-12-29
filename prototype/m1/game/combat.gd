@@ -4,6 +4,8 @@ extends Node3D
 
 signal feedback(kind: String, at: Vector3)
 
+const Opponent = preload("res://ai/opponent.gd")
+const GuardSteering = preload("res://game/guard_steering.gd")
 const PLAYER_MAX := 140
 const ENEMY_MAX := 94
 const QUIVER := 8
@@ -30,14 +32,13 @@ var enemy_aware := false
 
 var _hero: CharacterBody3D
 var _foe: CharacterBody3D
-var _enemy_cd := 0.0
-var _reaction := 1.5
-var _last_seen := Vector3.ZERO
-var _memory := 0.0
+var enemy_action := "idle"
+var enemy_stamina := 1.0
+var _ai: Opponent
+var _block_confirmed := false
 var _player_dir := Vector3.FORWARD
 var _foe_dir := Vector3.FORWARD
 var _riding_attack := false
-var _probe := SphereShape3D.new()
 var _arrows: Array[Shot] = []
 
 
@@ -52,7 +53,11 @@ class Shot:
 func setup(hero: CharacterBody3D, foe: CharacterBody3D) -> void:
 	_hero = hero
 	_foe = foe
-	_probe.radius = 0.42
+	_ai = Opponent.new(0.20)
+	_ai.steering = GuardSteering.new(_ai.brain)
+	_ai.sight.radius = 22.0
+	# The loose horse blocks walking and weapons, not sight over its back.
+	_ai.sight.mask = ENVIRONMENT | BODIES
 	player_hp = PLAYER_MAX
 	enemy_hp = ENEMY_MAX
 	ammo = QUIVER
@@ -61,9 +66,9 @@ func setup(hero: CharacterBody3D, foe: CharacterBody3D) -> void:
 	enemy_block = false
 	enemy_aware = false
 	reload = 0.0
-	_enemy_cd = 0.0
-	_memory = 0.0
-	_reaction = 1.5
+	enemy_action = "idle"
+	enemy_stamina = 1.0
+	_block_confirmed = false
 	_foe.velocity = Vector3.ZERO
 	cancel()
 	for arrow in _arrows:
@@ -82,8 +87,7 @@ func tick(dt: float, attack: bool, block: bool, weapon: int, aim_point: Vector3,
 		return
 	var ready_time := maxf(0.0, dt - reload)
 	reload = maxf(0.0, reload - dt)
-	_enemy_cd = maxf(0.0, _enemy_cd - dt)
-	_reaction = maxf(0.0, _reaction - dt)
+	_advance_enemy(dt, mounted)
 	player_block = block and player_swing <= 0.0
 	if block or weapon != 2:
 		draw = 0.0
@@ -99,7 +103,6 @@ func tick(dt: float, attack: bool, block: bool, weapon: int, aim_point: Vector3,
 				draw = minf(1.0, draw + ready_time)
 			elif draw > EPS:
 				_shoot(aim_point, mounted)
-	_advance_enemy(dt, mounted)
 
 	# Evaluate both directions before applying either casualty (M0 R01b).
 	var to_hero := 0
@@ -150,67 +153,60 @@ func _strike(source: CharacterBody3D, target: CharacterBody3D, facing: Vector3,
 	if not _ray(a, b, OBSTACLES).is_empty():
 		return 0
 	if _guard(target, direction, guarding):
-		feedback.emit("block", b)
+		_shield_contact(b, target == _foe)
 		return 0
 	return 39 if riding else 29
 
 
+func _visible_pose() -> String:
+	# Called only when sight.sample actually hits the hero. Read the pose that
+	# reached the renderer last tick, never this tick's buffered controls.
+	if player_block:
+		# A visible shield on the far side no longer protects this line.
+		return "guard" if _guard(_hero, _hero.global_position - _foe.global_position, true) else ""
+	if player_swing > 0.0:
+		if player_swing < CONTACT:
+			return "windup"
+		return "strike" if player_swing < CONTACT + 0.12 else "recover"
+	return "windup" if draw > 0.05 else ""
+
+
+func _shield_contact(point: Vector3, guard_blocked: bool) -> void:
+	if guard_blocked:
+		_block_confirmed = true
+		enemy_stamina = maxf(0.0, enemy_stamina - 0.12)
+	feedback.emit("block", point)
+
+
 func _advance_enemy(dt: float, mounted: bool) -> void:
-	var here := _foe.global_position
-	var offset := _hero.global_position - here
-	offset.y = 0
-	var dist := offset.length()
-	var chest := _chest(_foe, false)
-	# A loose horse blocks weapons and motion, not sight over its back.
-	enemy_aware = dist <= 22.0 and _ray(chest, _chest(_hero, mounted), ENVIRONMENT).is_empty()
-	if enemy_aware:
-		_last_seen = _hero.global_position
-		_memory = 3.5
-	else:
-		_memory = maxf(0.0, _memory - dt)
-	var motion := Vector3.ZERO
-	enemy_block = false
-	if _reaction <= EPS and _memory > 0 and enemy_swing <= 0.0:
-		var goal := _last_seen
-		# Route the fighter through the gate, without pursuing an unseen live position.
-		if not enemy_aware and here.z * goal.z < 0.0 and absf(here.z) > 0.3:
-			goal = Vector3(0, here.y, 0)
-		var approach := (goal - here) * Vector3(1, 0, 1)
-		var dir := approach.normalized()
-		if dir.length_squared() > 0.0:
-			_foe.rotation.y = atan2(-dir.x, -dir.z)
-		var in_reach := enemy_aware and dist <= (1.99 if mounted else 1.79)
-		var clear := in_reach and _ray(chest, _chest(_hero, mounted), OBSTACLES).is_empty()
-		if clear and _enemy_cd <= EPS:
-			_foe_dir = dir
+	var busy := enemy_swing > 0.0
+	var own := {
+		"health": float(enemy_hp) / ENEMY_MAX, "stamina": enemy_stamina,
+		"mounted": false, "shield": true, "ready": not busy, "busy": busy,
+		"blocked": _block_confirmed,
+	}
+	_block_confirmed = false
+	_ai.sight.target_height = 2.02 if mounted else 1.14
+	var command := _ai.tick(dt, _foe, _hero, _visible_pose, own)
+	enemy_aware = _ai.brain.memory.visible
+	enemy_action = command.action
+	enemy_block = command.guard and not busy
+	var motion: Vector3 = command.velocity
+	var facing: Vector3 = command.facing
+	if not busy:
+		_foe.rotation.y = atan2(-facing.x, -facing.z)
+		if command.attack and not enemy_block:
+			# Commit to the current heading. No homing during the telegraph.
+			_foe_dir = -_foe.global_basis.z
 			enemy_swing = EPS
-			_enemy_cd = 1.65
-			feedback.emit("enemy_swing", here)
+			enemy_stamina = maxf(0.0, enemy_stamina - 0.22)
+			feedback.emit("enemy_swing", _foe.global_position)
 		else:
-			enemy_block = enemy_aware and dist < 3.0 and _enemy_cd > 0.28
-			if not clear and approach.length() > 0.15:
-				dir = _walk_direction(here, dir, minf(1.55, approach.length()))
-				motion = dir * (1.65 if enemy_block else 3.45)
+			enemy_stamina = minf(1.0, enemy_stamina + dt * (0.04 if enemy_block else 0.26))
 	_foe.velocity.x = motion.x
 	_foe.velocity.z = motion.z
 	_foe.velocity.y = -0.5 if _foe.is_on_floor() else _foe.velocity.y - GRAVITY * dt
 	_foe.move_and_slide()
-
-
-func _walk_direction(here: Vector3, forward: Vector3, span: float) -> Vector3:
-	# Sweep the fighter's width. A centre ray can miss an obstacle that
-	# catches the shoulder, leaving the fighter walking in place.
-	var query := PhysicsShapeQueryParameters3D.new()
-	query.shape = _probe
-	query.transform = Transform3D(Basis.IDENTITY, here + Vector3.UP * 0.9)
-	query.collision_mask = OBSTACLES
-	var space := get_world_3d().direct_space_state
-	for angle in [0, 20, -20, 40, -40, 60, -60, 82, -82, 100, -100]:
-		var candidate := forward.rotated(Vector3.UP, deg_to_rad(angle))
-		query.motion = candidate * span
-		if space.cast_motion(query)[0] >= 1.0:
-			return candidate
-	return Vector3.ZERO
 
 
 func _shoot(aim_point: Vector3, mounted: bool) -> void:
@@ -256,7 +252,7 @@ func _fly(dt: float) -> int:
 		if not hit.is_empty():
 			if hit.collider == _foe:
 				if _guard(_foe, arrow.velocity, enemy_block):
-					feedback.emit("block", hit.position)
+					_shield_contact(hit.position, true)
 				else:
 					damage += arrow.damage
 			else:

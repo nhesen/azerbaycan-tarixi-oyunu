@@ -20,6 +20,8 @@ Mövcud təhvil qəbul edilənədək həmin iş öz qolunda qalır. PM yoxlanmı
 
 ## Godot və Blender
 
+Cari ortaq versiyalar Godot 4.8 stable və Blender 4.3.2-dir. [İşləyən model və klip cədvəli](INTEGRATION.md) və [sınaq vəziyyəti](STATUS.md) bütün rollar üçündür. Hazırkı atın 1,60 m oturacağını yeni modellər üçün ilkin 1,49 m nümunəsi ilə əvəz etməyin.
+
 - Oyun kökü `prototype/m1/`. Godot 4 stable, GDScript, Blender və glTF 2.0 binary (`.glb`). İstifadə edilən dəqiq versiyaları təhvilə yazın. `.godot/` keşini göndərməyin. Godot-un təmiz importu yerli Blender quraşdırmasından asılı qalmamalıdır.
 - 1 vahid = 1 metr. Blender-də +Z yuxarı, +Y irəli. GLB-də və Godot oyun kökündə +Y yuxarı, −Z irəli, +X sağa. Blender ixracında +Y Up aktiv olsun. Fərqli baxışlı model üçün bir dəfə adapter düyünü istifadə edin. Oyun kodunda ikinci dəfə çevirməyin.
 - Hərəkət və toqquşmanı oyun idarə edir. Modelin kökü yer səviyyəsində, miqyası 1-dir. Atın gediş klipləri yerində oynayır. Süvari yəhərin hərəkətinə bağlanır. İxracda yəhər, sağ və sol əl, silah və qalxanın bağlandığı sümük və ya düyün adlarını qeyd edin. Kliplərin faktiki adlarını dayanma, addım, çapma, zərbə və müdafiə vəziyyətlərinə uyğunlaşdırın. Çatışmayan klipi ayrıca göstərin.

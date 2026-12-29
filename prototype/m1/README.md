@@ -1,12 +1,12 @@
 # Qala qapısı · M1
 
-Birəbir, üçüncü şəxs kamerası ilə oynanan **ilk sınaq səhnəsi**. Qala, döyüşçülər və at müvəqqəti modellərdir. Məkan bədii tərtibatdır. Oyunun dili Azərbaycan dilidir.
+Bir oyunçu, bir qarovulçu və bir atla üçüncü şəxs kamerasından oynanan sınaq səhnəsidir. Tək tağlı qapı və kiçik meydan XV əsrin ikinci yarısındakı Bakıdan ilhamlanıb. Memarlıq və geyim bədii şərhdir. Atın öz skeleti işləyir. Döyüşçülərin zirehi hərəkətli hissələrdən yığılıb. Üz, əllər və sürətli at yerişi hələ sınaq mərhələsindədir.
 
 ## Başlamaq
 
 Windows x86-64 paketini ayrıca qovluğa tam çıxar. `QalaQapisi.exe` və `QalaQapisi.pck` eyni qovluqda qalmalıdır. EXE-ni aç, **Enter** bas. Oyun internet və ayrıca Godot quraşdırılması tələb etmir.
 
-Mənbədən açmaq üçün Godot 4.8 Stable layihə menecerində bu qovluqdakı `project.godot` faylını idxal et. İlk idxal bitəndə **F5** bas. Windows versiyası ekranı tam açır. Mənbə paketində müvəqqəti vizualların işləməsi üçün ayrıca model yükləmək lazım deyil.
+Mənbədən açmaq üçün `m1-integration` qolu üzrə Godot 4.8 Stable layihə menecerində bu qovluğun `project.godot` faylını idxal et. İlk idxal bitəndə **F5** bas. GLB və materiallar layihənin içindədir.
 
 ## Məqsəd
 
@@ -24,7 +24,7 @@ Qarovulçunu məğlub et və ya darvazanın o tərəfində qızılı sərhədin 
 | Sağ düymə | Öndən gələn zərbəni dəf et və ya oxu sərf etmədən yayı endir |
 | Esc | Fasilə ver və ya davam et. Menyuda R ilə yenidən başla |
 
-İlk sınaqda **2** bas, nişangahı qarovulçunun sinəsinə gətir, yayı bir saniyə gər və burax. Rəqib yaxınlaşanda **1** ilə qılınca keç. Müdafiəni zərbədən sonra burax. Atlı qılınc zərbəsi atın yönünə gedir.
+İlk sınaqda **2** bas, nişangahı qarovulçunun sinəsinə gətir, yayı bir saniyə gər və burax. Rəqib yaxınlaşanda **1** ilə qılınca keç. Qalxanı rəqibə tərəf çevir. Eyni istiqamətdə dayansan, rəqib yan tərəfə keçə bilər. İkinci ox üçün yenidən nişan al. Atlı qılınc zərbəsi atın yönünə gedir.
 
 ## Təkrarlanan yoxlamalar
 
@@ -36,6 +36,15 @@ godot --headless --fixed-fps 60 --path . --script tests/motor_test.gd
 godot --headless --fixed-fps 60 --path . --script tests/combat_test.gd
 godot --headless --fixed-fps 60 --path . --script tests/rig_test.gd
 godot --headless --fixed-fps 60 --path . --script tests/scene_test.gd
+godot --headless --fixed-fps 60 --path . --script tests/navigation_test.gd
+godot --headless --fixed-fps 60 --path . --script tests/pursuit_test.gd
+godot --headless --fixed-fps 60 --path . --script tests/balance_test.gd
+godot --headless --fixed-fps 60 --path . --script tests/pm_models.gd
+godot --headless --fixed-fps 60 --path . --script tests/pm_gate_test.gd
+godot --headless --fixed-fps 60 --path . --script tests/pm_route.gd
+godot --headless --fixed-fps 60 --path . --script world/check_mount.gd
+python3 ai/tests/run.py
+python3 tests/history_test.py
 mkdir build
 godot --headless --path . --export-release "Windows Desktop" build/QalaQapisi.exe
 ```
@@ -43,3 +52,5 @@ godot --headless --path . --export-release "Windows Desktop" build/QalaQapisi.ex
 `--fixed-fps 60` simulyasiya addımını sabitləşdirir. Qrafik performansı ölçmür. İxrac qovluğuna Godot lisenziyasını, üçüncü tərəf bildirişlərini və [şrift lisenziyasını](ui/OFL.txt) əlavə et.
 
 [İnteqrasiya müqaviləsi, mənbələr və yoxlama sərhədləri](../../docs/m1/INTEGRATION.md)
+
+[Cari qəbul və açıq məsələlər](../../docs/m1/STATUS.md) · [QA sınaqları](tests/QA_R02.md) · [Oyun resursları](game/ASSET_LICENSES.md) · [World mənbələri](assets/ASSET_LICENSES.md)

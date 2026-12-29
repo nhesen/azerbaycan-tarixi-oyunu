@@ -179,11 +179,10 @@ func pivot() -> Vector3:
 
 func camera_position(yaw: float, pitch: float, distance: float, shoulder: float) -> Vector3:
 	# Sweep the actual diagonal rather than applying an unchecked shoulder
-	# shift after a centre ray. Ignore the player, not the parked horse.
+	# shift after a centre ray. Keep all SOLID layers, excluding only the player.
 	var anchor := pivot()
 	var offset := Basis.from_euler(Vector3(pitch, yaw, 0.0)) * Vector3(shoulder, 0.0, distance)
 	var q := _query(_lens, anchor, false)
-	q.collision_mask = 1 | 4
 	var space := get_world_3d().direct_space_state
 	if not space.intersect_shape(q, 1).is_empty():
 		return anchor

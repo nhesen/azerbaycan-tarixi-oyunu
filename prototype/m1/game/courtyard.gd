@@ -171,11 +171,17 @@ func _light() -> void:
 	env.background_mode = Environment.BG_SKY
 	env.sky = Sky.new()
 	env.sky.sky_material = sky_material
+	if ResourceLoader.exists("res://assets/sky.hdr"):
+		var panorama := PanoramaSkyMaterial.new()
+		panorama.panorama = load("res://assets/sky.hdr")
+		panorama.energy_multiplier = 1.12
+		env.sky.sky_material = panorama
+		env.sky_rotation = Vector3(0,1.50,0)
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color = Color("c4d6ed")
 	env.ambient_light_energy = .39
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
-	env.tonemap_exposure = .91
+	env.tonemap_exposure = .83
 	env.fog_enabled = true
 	env.fog_light_color = Color("ecd2b2")
 	env.fog_density = .005

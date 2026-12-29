@@ -19,7 +19,9 @@ func tick(dt: float, body: CharacterBody3D, subject: PhysicsBody3D,
 	if instance != _subject_id:
 		brain.forget_subject()
 		_subject_id = instance
-	var report := sight.sample(body, subject, pose) if brain.memory.due() else {}
+	var health: float = own.get("health", 1.0)
+	var can_observe := is_finite(health) and health > 0.0 and is_finite(dt) and dt > 0.0
+	var report := sight.sample(body, subject, pose) if can_observe and brain.memory.due() else {}
 	var command := brain.step(dt, body.global_position, -body.global_basis.z, own, report)
 	if not is_finite(dt) or dt <= 0.0:
 		return command

@@ -1,0 +1,6 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+PASS yaw=0.0000 pitch=0.0000 guard_crossed=true camera_inside_guard=0/338
+closest XZ gap=6.1541 at tick=314 camera=(0.06, 1.550086, 11.1) guard=(-0.406364, -0.003759, 4.963637)
+FAIL yaw=2.9808 pitch=0.0000 guard_crossed=true camera_inside_guard=15/338
+closest XZ gap=0.0090 at tick=242 camera=(-0.33675, 1.550086, 2.868034) guard=(-0.341123, 0.000455, 2.875941)

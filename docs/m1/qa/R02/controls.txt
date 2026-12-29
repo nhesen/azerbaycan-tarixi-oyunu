@@ -1,0 +1,54 @@
+===== LOCAL CONTROL / qa_bow_cancel.control =====
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+PASS left-first draw=0.500 cancelled=0.000 resumed=0.000 ammo=8 shots=0
+PASS fresh click after left-first: 8 -> 7
+PASS right-first draw=0.500 cancelled=0.000 resumed=0.000 ammo=8 shots=0
+PASS fresh click after right-first: 8 -> 7
+===== LOCAL CONTROL / qa_camera_guard.control =====
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+PASS yaw=0.0000 pitch=0.0000 guard_crossed=true camera_inside_guard=0/338
+closest XZ gap=5.8662 at tick=337 camera=(0.06, 1.550086, 11.1) guard=(-0.415408, 0.000845, 5.253049)
+PASS yaw=2.9808 pitch=0.0000 guard_crossed=true camera_inside_guard=0/338
+closest XZ gap=0.5462 at tick=286 camera=(-0.33675, 1.550086, 2.868034) guard=(-0.323812, 0.000838, 2.321981)
+===== LOCAL CONTROL / pose.control =====
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+ENGINE GodotPhysics3D
+60 steps at 60 Hz observer=live pose_calls=30
+60 steps at 60 Hz observer=hidden pose_calls=0
+60 steps at 60 Hz observer=dead pose_calls=0
+PASS: ceiling respected
+===== LOCAL CONTROL / slope.control =====
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+ENGINE GodotPhysics3D
+angle=0.0 mode=AI attack=true tick=162 detours=0 visible=148 pos=(0.0, 0.000942, -3.961283)
+angle=5.0 mode=direct attack=true tick=117 detours=0 visible=103 pos=(0.0, 0.378952, -3.970697)
+angle=5.0 mode=AI attack=true tick=164 detours=0 visible=150 pos=(0.0, 0.377473, -3.9538)
+PASS: approach and attack on both surfaces
+===== LOCAL CONTROL / world-evidence/control.log =====
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+Idle FrontLHoof | yaw=0.00 rad | slip=0.0 cm | sole-road=-2.7..-2.7 mm
+Idle HindLHoof | yaw=0.00 rad | slip=0.0 cm | sole-road=1.7..1.7 mm
+Idle FrontRHoof | yaw=0.00 rad | slip=0.0 cm | sole-road=-2.2..-2.2 mm
+Idle HindRHoof | yaw=0.00 rad | slip=0.0 cm | sole-road=16.6..16.6 mm
+A FrontLHoof | yaw=0.00 rad | slip=0.0 cm | sole-road=-2.7..-2.7 mm
+A HindLHoof | yaw=0.00 rad | slip=0.0 cm | sole-road=1.7..1.7 mm
+A FrontRHoof | yaw=0.00 rad | slip=0.0 cm | sole-road=-2.2..-2.2 mm
+A HindRHoof | yaw=0.00 rad | slip=0.0 cm | sole-road=16.6..16.6 mm
+D FrontLHoof | yaw=0.00 rad | slip=0.0 cm | sole-road=-2.7..-2.7 mm
+D HindLHoof | yaw=0.00 rad | slip=0.0 cm | sole-road=1.7..1.7 mm
+D FrontRHoof | yaw=0.00 rad | slip=0.0 cm | sole-road=-2.2..-2.2 mm
+D HindRHoof | yaw=0.00 rad | slip=0.0 cm | sole-road=16.6..16.6 mm
+Slips above 3 cm while planted: 0
+===== LOCAL CONTROL / arch =====
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+x=0.0 mesh_hit=false first=(0.0, 0.0, 0.0) stone=false past_gate=true
+x=1.8 mesh_hit=true first=(1.8, 3.303556, 0.9362) stone=true past_gate=false
+x=1.4 mesh_hit=true first=(1.4, 3.295464, 0.966022) stone=true past_gate=false
+x=-1.4 mesh_hit=true first=(-1.4, 3.293805, 0.972133) stone=true past_gate=false
+Shots crossing visible stone=0

@@ -28,6 +28,7 @@ var _block := false
 var _jump := false
 var _mount := false
 var _zoom := 0.
+var _camera_reach := INF
 var _last_yaw := 0.
 var _look_delay := 0.
 var _capture_pending := false
@@ -151,13 +152,16 @@ func _input(event: InputEvent) -> void:
 		_look_delay=1.25
 	if event is InputEventMouseButton:
 		if event.button_index==MOUSE_BUTTON_LEFT:
-			_attack=event.pressed
-			_latched=_latched or event.pressed
+			# A press during bow cancellation is not a new draw.
+			_attack=event.pressed and not (_next_weapon==2 and _block)
+			_latched=_latched or _attack
 		elif event.button_index==MOUSE_BUTTON_RIGHT:
 			_block=event.pressed
 			if _block:
 				duel.cancel()
 				_latched=false
+				if _next_weapon==2:
+					_attack=false
 
 func _feedback(kind: String, _p: Vector3) -> void:
 	match kind:
@@ -172,12 +176,16 @@ func _update_camera(dt: float) -> void:
 	var target_zoom := 1. if weapon==2 and (_attack or duel.draw>0.) and not _block else 0.
 	_zoom=lerpf(_zoom,target_zoom,1.-exp(-dt*9.))
 	camera.fov=lerpf(61.,46.,_zoom)
-	var distance := lerpf(4.65 if hero.mounted else 4.10,2.6,_zoom)
+	var distance := lerpf(5.50 if hero.mounted else 4.10,2.6,_zoom)
 	if state==State.INTRO: distance=5.95
-	camera.global_position=hero.camera_position(yaw,pitch,distance,.53)
+	var anchor := hero.pivot()
+	var arm := hero.camera_position(yaw,pitch,distance,.53)-anchor
+	# Contract immediately for an obstacle. Extend along the checked segment
+	# at most 15 cm per 60 Hz tick, even if the guard sidesteps out of view.
+	_camera_reach=minf(arm.length(),_camera_reach+9.0*dt)
+	camera.global_position=anchor+arm.limit_length(_camera_reach)
 	camera.rotation=Vector3(pitch,yaw,0)
-	var clearance := camera.global_position.distance_to(hero.pivot())
-	own.visible=clearance>(1.24 if hero.mounted else .68)
+	own.visible=_camera_reach>(1.24 if hero.mounted else .68)
 
 func _aim_point() -> Vector3:
 	var pos := camera.global_position
@@ -238,7 +246,13 @@ func _physics_process(dt: float) -> void:
 	duel.tick(dt,attack,_block,weapon,_aim_point() if weapon==2 else Vector3.ZERO,hero.mounted)
 	_latched=false
 	_jump=false
-	_visible_foe=duel.enemy_aware and not camera.is_position_behind(foe.position)
+	# The guard looking away must not hide its health bar. Trace from the camera.
+	var chest := foe.global_position + Vector3.UP * 1.14
+	_visible_foe = false
+	if camera.is_position_in_frustum(chest):
+		var sight := PhysicsRayQueryParameters3D.create(camera.global_position, chest, 7, [hero.get_rid()])
+		sight.hit_from_inside = true
+		_visible_foe = get_world_3d().direct_space_state.intersect_ray(sight).get("collider") == foe
 	rules.advance(duel.player_hp>0,duel.enemy_hp>0,Rules.inside(hero.position),Rules.inside(foe.position))
 	_animate(dt,false)
 	if not rules.result.is_empty():

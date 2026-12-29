@@ -1,0 +1,173 @@
+Testing GodotPhysics3D
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+ENGINE GodotPhysics3D
+foot first_frame=15 swings=2 contact=2.03750658035278
+ok first reaction after 250 ms
+ok close 8 m and request melee in reach
+ok no collider penetration
+ok wall hides both movement and animation callback
+ok rejected point (0.0, 0.0, 2.0)
+ok rejected point (4.0, 0.0, 0.0)
+ok rejected point (0.0, 0.0, -26.0)
+ok off-axis and distant pose never read
+ok hidden node
+ok only pose and point cross the boundary
+ok target removed
+ok empty ray is not confirmation
+ok new duel subject cannot inherit queued strike
+ok S06 A/B hidden movement and pose do not change decisions
+ok S06/S07 C opens gate and provokes pursuit and melee
+ok tick never moves the body or issues attack plus guard
+ok visible windup, confirmed block and delayed riposte
+ok moving target is tracked with lag, not its live position
+detour lateral=1.1918671131134 end=(-0.443898, 0.0, -6.008317)
+ok avoid low obstacle, rejoin and attack
+rider phases=["idle", "charge", "attack", "pass", "search", "circle"] attacks=2 end=(-0.587218, 0.0, -10.12195)
+ok rider closes and rides through
+ok rider speed, heading change and no strafing
+ok rider wheels back for a new pass
+ok rider turns on an arc in open space
+mounted retreat distance=6.96182537078857
+ok hurt mount breaks away without resuming pursuit
+ok do not step off ledge
+ok no access to undelivered observations
+ok attack on delivered sight
+ok swing is a pulse
+ok cooldown prevents extra attack
+ok game can veto attack
+ok no sword across floors
+ok windup prompts shield
+ok no phantom shield
+ok no instant riposte
+ok riposte after own block
+ok held block event cannot rearm
+ok missed counter window expires
+ok no counter on mere guard
+ok exhaustion
+ok retreat hysteresis
+ok energy recovered
+ok hurt
+ok hurt bot never searches forward
+ok busy suppresses search
+ok dead
+ok stun stops mounted pass
+ok search only last delivered point
+ok forget old contact
+ok queued snapshot is a copy
+ok reject invalid sensor point
+ok repeated observed attack starts change next choice
+ok caution decays
+ok one long pose is one attack
+ok sustained shield prompts flanking
+ok reaction 0.18 s at 30 Hz
+ok reaction 0.25 s at 30 Hz
+ok reaction 0.42 s at 30 Hz
+ok reaction 0.18 s at 60 Hz
+ok reaction 0.25 s at 60 Hz
+ok reaction 0.42 s at 60 Hz
+ok reaction 0.18 s at 120 Hz
+ok reaction 0.25 s at 120 Hz
+ok reaction 0.42 s at 120 Hz
+ok S07 tiny range changes do not alternate approach and circle
+ok S07 leave close range
+ok M0 R04 scores
+ok M0 hold boundary 250
+ok M0 hold boundary 500
+ok M0 hold boundary 750
+ok M0 hold boundary 760
+ok M0 tie order
+ok M0 invalidate
+ok M0 no available plan
+{ "pairs": 1024, "steps": 214920, "mismatches": 0, "invalid": 0, "actions": { "idle": 34193, "charge": 13704, "retreat": 15273, "hold": 1740, "approach": 37374, "search": 52897, "guard": 15802, "attack": 897, "pass": 30773, "circle": 2985, "recover": 9215, "counter": 67 } }
+ok paired hidden-data invariance
+ok replay reach, cooldown, speed and mutually exclusive requests
+ok replays cannot pass with an inert bot
+M1 AI PASS 76
+
+Testing Jolt Physics
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+ENGINE Jolt Physics
+foot first_frame=15 swings=2 contact=2.03750658035278
+ok first reaction after 250 ms
+ok close 8 m and request melee in reach
+ok no collider penetration
+ok wall hides both movement and animation callback
+ok rejected point (0.0, 0.0, 2.0)
+ok rejected point (4.0, 0.0, 0.0)
+ok rejected point (0.0, 0.0, -26.0)
+ok off-axis and distant pose never read
+ok hidden node
+ok only pose and point cross the boundary
+ok target removed
+ok empty ray is not confirmation
+ok new duel subject cannot inherit queued strike
+ok S06 A/B hidden movement and pose do not change decisions
+ok S06/S07 C opens gate and provokes pursuit and melee
+ok tick never moves the body or issues attack plus guard
+ok visible windup, confirmed block and delayed riposte
+ok moving target is tracked with lag, not its live position
+detour lateral=1.19240927696228 end=(-0.448543, 0.0, -6.012657)
+ok avoid low obstacle, rejoin and attack
+rider phases=["idle", "charge", "attack", "pass", "search", "circle"] attacks=2 end=(-0.582805, 0.0, -10.13364)
+ok rider closes and rides through
+ok rider speed, heading change and no strafing
+ok rider wheels back for a new pass
+ok rider turns on an arc in open space
+mounted retreat distance=6.96182489395142
+ok hurt mount breaks away without resuming pursuit
+ok do not step off ledge
+ok no access to undelivered observations
+ok attack on delivered sight
+ok swing is a pulse
+ok cooldown prevents extra attack
+ok game can veto attack
+ok no sword across floors
+ok windup prompts shield
+ok no phantom shield
+ok no instant riposte
+ok riposte after own block
+ok held block event cannot rearm
+ok missed counter window expires
+ok no counter on mere guard
+ok exhaustion
+ok retreat hysteresis
+ok energy recovered
+ok hurt
+ok hurt bot never searches forward
+ok busy suppresses search
+ok dead
+ok stun stops mounted pass
+ok search only last delivered point
+ok forget old contact
+ok queued snapshot is a copy
+ok reject invalid sensor point
+ok repeated observed attack starts change next choice
+ok caution decays
+ok one long pose is one attack
+ok sustained shield prompts flanking
+ok reaction 0.18 s at 30 Hz
+ok reaction 0.25 s at 30 Hz
+ok reaction 0.42 s at 30 Hz
+ok reaction 0.18 s at 60 Hz
+ok reaction 0.25 s at 60 Hz
+ok reaction 0.42 s at 60 Hz
+ok reaction 0.18 s at 120 Hz
+ok reaction 0.25 s at 120 Hz
+ok reaction 0.42 s at 120 Hz
+ok S07 tiny range changes do not alternate approach and circle
+ok S07 leave close range
+ok M0 R04 scores
+ok M0 hold boundary 250
+ok M0 hold boundary 500
+ok M0 hold boundary 750
+ok M0 hold boundary 760
+ok M0 tie order
+ok M0 invalidate
+ok M0 no available plan
+{ "pairs": 1024, "steps": 214920, "mismatches": 0, "invalid": 0, "actions": { "idle": 34193, "charge": 13704, "retreat": 15273, "hold": 1740, "approach": 37374, "search": 52897, "guard": 15802, "attack": 897, "pass": 30773, "circle": 2985, "recover": 9215, "counter": 67 } }
+ok paired hidden-data invariance
+ok replay reach, cooldown, speed and mutually exclusive requests
+ok replays cannot pass with an inert bot
+M1 AI PASS 76

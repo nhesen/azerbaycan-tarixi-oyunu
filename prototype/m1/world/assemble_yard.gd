@@ -12,6 +12,26 @@ func _block(center: Vector3, size: Vector3) -> void:
 	shape.size = size
 	_solid(shape, center)
 
+# The arch in gate.glb is curved. These local (half-width, underside height)
+# samples follow the visible opening at the courtyard scene's import scale.
+# Keep separate wedges so a convex hull cannot fill the hollow under the apex.
+func _arch() -> void:
+	var profile := PackedVector2Array([
+		Vector2(0.0,4.082), Vector2(0.3,3.992), Vector2(0.6,3.850),
+		Vector2(0.9,3.647), Vector2(1.1,3.463), Vector2(1.3,3.224),
+		Vector2(1.4,3.065), Vector2(1.5,2.874), Vector2(1.6,2.616)
+	])
+	for side in [-1.0,1.0]:
+		for i in range(1,profile.size()):
+			var points := PackedVector3Array()
+			for endpoint in [profile[i-1],profile[i]]:
+				for z in [-0.86,0.97]:
+					points.append(Vector3(side*endpoint.x,endpoint.y,z))
+					points.append(Vector3(side*endpoint.x,7.04,z))
+			var wedge := ConvexPolygonShape3D.new()
+			wedge.points = points
+			_solid(wedge,Vector3.ZERO)
+
 func _place(source: Mesh, center: Vector3) -> MeshInstance3D:
 	var instance := MeshInstance3D.new()
 	instance.mesh = source
@@ -88,7 +108,7 @@ func _ready() -> void:
 		else:
 			_ground_blades(part, heights)
 	_block(Vector3(0,-0.5,0), Vector3(30,1,38))
-	_block(Vector3(0,5.52,0), Vector3(3.2,3.04,2.0))
+	_arch()
 	var bronze := StandardMaterial3D.new()
 	bronze.albedo_color = Color("eeb25a")
 	bronze.metallic = 0.43
@@ -106,3 +126,4 @@ func _ready() -> void:
 		_rampart(wall,Vector3(0,0,18.5*side),PI if side>0 else 0.0,28.25)
 		_edge(Vector3(5*side,.009,-9),Vector3(.092,.014,8),bronze)
 		_edge(Vector3(0,.009,-9+4*side),Vector3(10,.014,.092),bronze)
+	preload("res://world/daylight_detail.gd").apply($Gate, $Land)

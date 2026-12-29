@@ -3,11 +3,21 @@ extends RefCounted
 ## Optional ground_mask should contain only walkable scenery (0 disables ledge probes).
 var ground_mask := 0
 var _side := 1.0
+var _floor_clearance := 0.0
 
 
 func _free(body: CharacterBody3D, shift: Vector3) -> bool:
-	if body.test_move(body.global_transform, shift):
-		return false
+	# A horizontal sweep touches the ground as soon as an incline starts.
+	# Slide the remaining probe up the floor and still reject walls beyond it.
+	var hit := KinematicCollision3D.new()
+	var start := body.global_transform.translated(body.up_direction * _floor_clearance)
+	if body.test_move(start, shift, hit):
+		var normal := hit.get_normal()
+		if normal.dot(body.up_direction) < cos(body.floor_max_angle):
+			return false
+		start.origin += hit.get_travel() + normal * body.safe_margin * 2.0
+		if body.test_move(start, hit.get_remainder().slide(normal)):
+			return false
 	if ground_mask == 0:
 		return true
 	# Check the next footing as well as the end of the lookahead.
@@ -19,10 +29,10 @@ func _free(body: CharacterBody3D, shift: Vector3) -> bool:
 
 
 func _supported(body: CharacterBody3D, end: Vector3) -> bool:
-	var ray := PhysicsRayQueryParameters3D.create(end + Vector3.UP * 0.36,
-		end + Vector3.DOWN * 0.55, ground_mask, [body.get_rid()])
+	var ray := PhysicsRayQueryParameters3D.create(end + body.up_direction * 0.36,
+		end - body.up_direction * 0.55, ground_mask, [body.get_rid()])
 	var floor_hit := body.get_world_3d().direct_space_state.intersect_ray(ray)
-	return not floor_hit.is_empty() and floor_hit.normal.y >= 0.7
+	return not floor_hit.is_empty() and floor_hit.normal.dot(body.up_direction) >= cos(body.floor_max_angle)
 
 
 static func turn(forward: Vector3, goal: Vector3, limit: float) -> Vector3:

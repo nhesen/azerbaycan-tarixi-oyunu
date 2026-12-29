@@ -34,6 +34,15 @@ func mouse_button(button: MouseButton, down: bool) -> void:
 	Input.parse_input_event(e)
 	Input.flush_buffered_events()
 
+func track(shoulder := false) -> void:
+	var delta: Vector3 = g.foe.position - g.hero.position
+	var mouse := InputEventMouseMotion.new()
+	var heading := atan2(-delta.x, -delta.z)
+	if shoulder:
+		heading += asin(0.53 / maxf(0.53, Vector2(delta.x, delta.z).length()))
+	mouse.screen_relative.x = wrapf(g.yaw - heading,-PI,PI) / .0024
+	g._input(mouse)
+
 func frames(ticks: int) -> void:
 	for i in ticks: await physics_frame
 
@@ -117,7 +126,10 @@ func _run() -> void:
 	await frames(5)
 	check(g.duel.ammo==8 and g.state==g.State.PLAY,"no shot after pause")
 	mouse_button(MOUSE_BUTTON_LEFT,true)
-	await frames(60)
+	# The guard saw the cancelled draw. Track the sidestep before releasing.
+	for frame in 60:
+		track(true)
+		await physics_frame
 	mouse_button(MOUSE_BUTTON_LEFT,false)
 	await frames(49)
 	check(g.duel.ammo==7 and g.duel.enemy_hp<94,"real camera bow hit")
@@ -135,11 +147,19 @@ func _run() -> void:
 	check(g.state==g.State.PAUSE,"focus loss")
 	await fresh()
 	mouse_button(MOUSE_BUTTON_RIGHT,true)
-	await frames(500)
+	# Turn with the circling opponent. An unattended shield exposes the flank.
+	for frame in 500:
+		track()
+		await physics_frame
 	check(g.duel.player_hp==140 and g.hero.position.distance_to(g.foe.position)<2.0,"enemy came through gate, shield held")
 	mouse_button(MOUSE_BUTTON_RIGHT,false)
 	mouse_button(MOUSE_BUTTON_LEFT,true)
-	await frames(660)
+	for frame in 660:
+		if g.state==g.State.OVER: break
+		track()
+		key(KEY_W,g.hero.position.distance_to(g.foe.position)>1.6)
+		await physics_frame
+	key(KEY_W,false)
 	mouse_button(MOUSE_BUTTON_LEFT,false)
 	print("Melee ",g.rules.result," ",g.duel.player_hp," / ",g.duel.enemy_hp)
 	check(g.state==g.State.OVER and g.rules.result=="win","sword win possible")

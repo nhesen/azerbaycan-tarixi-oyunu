@@ -1,5 +1,7 @@
 # M1 · Bir rəqib üçün Godot 4 modulu
 
+**Oyun səhnəsi ilə əlaqə.** Aşağıdakı mətn ayrıca modulun ilkin təhvilidir. İndi `m1-game` səhnəsi bu modulu 0,20 saniyəlik gecikmə, 22 m görmə həddi və maneələr üçün ayrıca marşrut hesabı ilə işlədir. [Oyunda qoşulma və balans sınaqları](../../../docs/m1/INTEGRATION.md#6-ai-inteqrasiyası-və-maneələr) sənədinə baxın.
+
 Giriş nöqtəsi [opponent.gd](opponent.gd) faylındakı `tick()` metodudur. Eyni modul piyada keşikçini və atlı rəqibi idarə edir. Hər duel üçün yeni instansiya yaradın. [Vizual və tarixi kataloq](../../../docs/m1/history/README.md) personaj və meydan üçün istinadları verir.
 
 ## Sınağı təkrar etmək

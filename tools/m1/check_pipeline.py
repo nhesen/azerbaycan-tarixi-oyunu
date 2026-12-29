@@ -66,6 +66,8 @@ func run() -> void:
             quit(1)
             return
         player.play(clip)
+        player.seek(0.0, true)
+        check_position(saddle, Vector3.UP * 1.5)
         player.seek(0.5, true)
         check_position(saddle, Vector3.UP * 1.6, 0.002)
         player.seek(1.0, true)

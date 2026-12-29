@@ -1,0 +1,15 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+Idle FrontLHoof | yaw=0.00 rad | slip=0.0 cm | sole-road=-2.7..-2.7 mm
+Idle HindLHoof | yaw=0.00 rad | slip=0.0 cm | sole-road=1.7..1.7 mm
+Idle FrontRHoof | yaw=0.00 rad | slip=0.0 cm | sole-road=-2.2..-2.2 mm
+Idle HindRHoof | yaw=0.00 rad | slip=0.0 cm | sole-road=16.6..16.6 mm
+A FrontLHoof | yaw=0.55 rad | slip=28.7 cm | sole-road=-3.0..-2.7 mm
+A HindLHoof | yaw=0.55 rad | slip=42.4 cm | sole-road=1.7..16.6 mm
+A FrontRHoof | yaw=0.55 rad | slip=28.7 cm | sole-road=-2.7..-2.2 mm
+A HindRHoof | yaw=0.55 rad | slip=42.4 cm | sole-road=-1.1..16.6 mm
+D FrontLHoof | yaw=-0.55 rad | slip=28.7 cm | sole-road=-3.0..-2.7 mm
+D HindLHoof | yaw=-0.55 rad | slip=42.4 cm | sole-road=1.7..16.6 mm
+D FrontRHoof | yaw=-0.55 rad | slip=28.7 cm | sole-road=-2.7..-2.2 mm
+D HindRHoof | yaw=-0.55 rad | slip=42.4 cm | sole-road=-1.1..16.6 mm
+Slips above 3 cm while planted: 4

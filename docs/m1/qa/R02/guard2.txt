@@ -1,0 +1,6 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+A ticks=90 shield=0 first_seen=-1 active=-1 hit=-1 hp=140 AI_clock_error_s=0.00000000
+B ticks=90 shield=90 first_seen=-1 active=-1 hit=-1 hp=140 AI_clock_error_s=0.00000000
+C ticks=430 shield=0 first_seen=102 active=102 hit=429 hp=111 AI_clock_error_s=0.00000000
+Hidden traces equal=true steps=90 failures=0

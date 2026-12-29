@@ -32,6 +32,7 @@ var tick := 0
 var dust: Array[MeshInstance3D] = []
 var active_dust: Array[float] = []
 var last_foot := 0
+var motion := preload("res://world/horse_motion.gd").new()
 
 
 func _ready() -> void:
@@ -61,6 +62,8 @@ func _ready() -> void:
 	bones.reset_bone_poses()
 	gait.play(CLIP)
 	gait.pause()
+	motion.setup(bones)
+	preload("res://world/daylight_detail.gd").apply($Gate, $Land)
 	prepare_trail()
 	for root in [$Land, $Gate]:
 		for node in root.find_children("*", "MeshInstance3D", true, false):
@@ -321,6 +324,7 @@ func _process(delta: float) -> void:
 			speed = 0
 		set_camera()
 	animate_mount()
+	motion.step(dt, speed)
 	trail(dt)
 
 
