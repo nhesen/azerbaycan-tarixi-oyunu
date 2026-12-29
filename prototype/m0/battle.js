@@ -528,15 +528,32 @@
   }
 
   function separate(s,alive,paths) {
+    let pushed=false;
     for (let i=0;i<alive.length;i++) for(let j=i+1;j<alive.length;j++) {
       const u=alive[i], v=alive[j], d=distance(u,v);
       const overlap=u.r+v.r-d;
       if (overlap<=0 || u.layer!==v.layer) continue;
+      pushed=true;
       const dx=d>EPS?(v.x-u.x)/d:1, dy=d>EPS?(v.y-u.y)/d:0;
       const a=u.id===s.selected ? .18 : v.id===s.selected ? .82 : .5;
       move(s,u,-dx*overlap*a,-dy*overlap*a,null,paths[i]);
       move(s,v,dx*overlap*(1-a),dy*overlap*(1-a),null,paths[j]);
     }
+    return pushed;
+  }
+
+  // A push can squeeze a third body against an obstacle. Measure the
+  // remaining overlap after the full pass, not an intermediate contact.
+  function crowded(alive) {
+    for (let i=0;i<alive.length;i++) {
+      const u=alive[i];
+      if (u.mounted) continue;
+      for (let j=i+1;j<alive.length;j++) {
+        const v=alive[j];
+        if (!v.mounted && u.layer===v.layer && distance(u,v)<u.r+v.r-.1) return true;
+      }
+    }
+    return false;
   }
 
   function nearest(s,u,range,eligible=null) {
@@ -955,7 +972,10 @@
       s.planStarted=true;
       order(s,'advance','all',s.commanders.B);
     }
-    const alive=s.units.filter(live), paths=alive.map(u=>({u,x:u.x,y:u.y}));
+    // Each push changes the next contact. Use deployment order on a copy
+    // so reordering the roster cannot change the outcome of a battle.
+    const alive=s.units.filter(live).sort((a,b)=>a.id<b.id?-1:a.id>b.id?1:0);
+    const paths=alive.map(u=>({u,x:u.x,y:u.y}));
     const pending=s.pendingRelease;
     s.pendingRelease=null;
     const accepted=pending && pending.battle===s.id && pending.charge===unit(s,pending.id)?.charge &&
@@ -969,7 +989,11 @@
       return u.id===s.selected?playerIntent(s,u,input):s.bots?bot(s,u,dt):{cancel:true};
     });
     for(let i=0;i<alive.length;i++) drive(s,alive[i],dt,intents[i],alive[i].id===s.selected,releases,swings,paths[i]);
-    separate(s,alive,paths); separate(s,alive,paths);
+    separate(s,alive,paths);
+    if (separate(s,alive,paths)) {
+      // Bound the extra work even when nobody can move any farther.
+      for (let pass=0;pass<12 && crowded(alive);pass++) separate(s,alive,paths);
+    }
     // Replay the first leg unless another body changed the preview.
     for (const p of paths) if (p.slide) {
       if (p.u.x===p.slide.x && p.u.y===p.slide.y) {p.u.x=p.stopX;p.u.y=p.stopY;}

@@ -502,3 +502,15 @@
 **Sınaq.** Əvvəl DOM sınağı xətanı təkrarladı, düzəlişdən sonra yeni iki sınaq keçdi. Chromium 141-də 1366 piksel enində 33/43 nəticə 43/43 oldu, 320 piksel enində də 43/43. M, pauza, Tab, Shift və ikinci düyməni buraxana qədər keçən vaxt ayrıca yoxlandı. Oyun qolu `node check.js` 349/349. Tam sınaqlarla inteqrasiya `node check.js` və `node check.js --release` hər biri 548/548, buraxılan 0. 12 brauzer qrupu və Dar döngə cütü keçdi. HTML SHA-256 `55b3732c6e448f0a735d0348b79de7561513e400e37dd6272729a3c347f4bc5e`. Əvvəlki qeyddəki 23 sınaq PM yığımına hələ daxil edilməyib.
 
 **Növbəti risk.** Sıxlıqda döyüşçü siyahısının emal sırası son hökmü dəyişə bilir. QA-133/134 ilkin müşahidə pəncərələri açıq qalır.
+
+## 29 dekabr · Sıxlıq zamanı döyüşçülərin ardıcıllığı
+
+**Baza.** Oyun `2cb2aaf`, PM `6b3127c`, QA `7998e33`, AI `9fba0cb`, WG `1273b95`. Sonrakı PM `dab058a` və QA `566a8a9` yeniləmələri yalnız sənəddir. Fayllar `battle.js`, `game-crowd.test.js`, `GAME.md`.
+
+**Qüsur.** Klassik döyüşdə 4,24 / 5,90 / 22,56 saniyədə əmrlər veriləndə vahidlərin saxlanma sırasını çevirmək B-nin meydan qələbəsini A-nın rəqibi sıradan çıxarması ilə əvəz edirdi. Dar döngədə və son 20 ms-də də hökm dəyişirdi. Divar qarşısında üç piyadanın toqquşma dairələri 29,68 sm üst-üstə düşürdü.
+
+**Düzəliş.** Canlı döyüşçülərin ayrıca siyahısı sabit ID sırası ilə işlənir. Əsas siyahı dəyişmir. İki tam keçiddən sonra eyni qatda piyada cütü 10 sm-dən çox bir-birinin içinə keçibsə məhdud sayda əlavə ayırma aparılır. İlk 3 sm-lik variant iki taktiki sınağı pozdu və qəbul edilmədi. 10 sm həddi fiziki toqquşma radiusunu dəyişmir.
+
+**Sınaq.** Əvvəl 0/4, sonra 4/4. Hər iki tam gediş üçün vaxt, hökm, meydan, bütün son koordinatlar və can eynidir. Sərhədin iki tərəfindəki son addım və geriyə sərbəst çıxış yoxlandı. `node check.js` tək qolda 353/353. İnteqrasiya və `--release` hər biri 552/552, buraxılan 0. Chromium 141-də 12 qrup və Dar döngə cütü keçdi. `node game-cross-plan.test.js --dense` bir sınaqda 5 324 gedişi keçdi. HTML SHA-256 `653447d2b422ef00bf039c100830ad1dd2193a1da3ad86a131d460528f3a2bc9`.
+
+**Qalan risk.** İtələmənin ümumi trayektoriyası boş atın dairəsini çox az kəsə bilir. Süvari ilə piyada arasında qalıcı sıxlıq ayrıca həll tələb edir. QA-133/134 açıqdır.
