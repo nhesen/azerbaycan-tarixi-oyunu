@@ -1297,3 +1297,43 @@ test('Nəzarət rekordu · addımın ortasında kəsilən müddət və nəticən
   el('cover').scrollTop=96;el('home').onclick();
   assert.equal(el('cover').scrollTop,0);
 });
+
+test('Müşahidə · itirilmiş döyüşçü və oxsuz yay üçün keçmiş maneə növbəti əmri örtmür',()=>{
+  for(const scenario of ['open','bend'])for(const reason of ['A03','A05','empty']){
+    const g=host(),{el,tap,tick}=g;
+    el(scenario).onclick();el('go').onclick();tap('Tab');tick(20);
+    const s=g.s;s.bots=false;
+    const archer=s.units.find(v=>v.id==='A05'),clue=()=>el('clue').textContent;
+    assert.match(clue(),/A03/);
+    const report=structuredClone(s.intel.shield);
+    if(reason==='empty'){
+      archer.ammo=1;
+      g.press('Space');tick(80);g.release('Space');tick(20);
+      assert.equal(archer.ammo,0);
+      assert.match(clue(),/Ox qalmayıb/);
+      tap('Tab');tick(20);
+    }else{
+      const u=s.units.find(v=>v.id===reason);
+      s.arrows.push({id:++s.serial,owner:'B05',x:u.x,y:u.y,vx:28,vy:0,damage:u.hp,life:1,layer:0});
+      tick(20);assert.equal(u.hp,0);
+    }
+    assert.doesNotMatch(clue(),/atış xətti|A03/);
+    assert.match(clue(),/3 ilə/);
+    assert.equal(s.intel.shield.id,report.id);
+    tap('Escape');el('reset').onclick();tick(20);tap('Tab');tick(20);
+    assert.match(clue(),/A03/);
+  }
+});
+
+test('Müşahidə · gizlindəki rəqib itkisi əvvəlki xəbərdarlığı dəyişmir',()=>{
+  const g=host(),{el,tick,tap}=g;
+  el('bend').onclick();el('go').onclick();tap('Tab');tick(20);tap('Tab');tick(20);
+  const s=g.s;s.bots=false;
+  const before=el('clue').textContent;
+  assert.match(before,/A03/);
+  const u=s.units.find(v=>v.id==='B03');
+  assert.equal(el('enemy').textContent,'0');
+  u.hp=0;tick(20);
+  assert.equal(el('clue').textContent,before);
+  assert.equal(el('enemy').textContent,'0');
+});
