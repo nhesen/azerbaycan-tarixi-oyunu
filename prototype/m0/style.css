@@ -337,7 +337,7 @@ h1{font:normal clamp(46px,5.6vw,92px)/1.13 Georgia,'Times New Roman',serif;lette
 
 /* Reserve one row for controls and one for reports on short screens.
    The corresponding camera margins live in app.js. */
-@media(min-width:430px) and (max-width:619px) and (max-height:400px){
+@media(min-width:430px) and (max-width:619px) and (max-height:620px){
   #hud:has(#observations:not([hidden])) .top,.top{top:3px}
   #hud:has(#observations:not([hidden])) .tools,.tools{top:3px;right:4px}
   #hud:has(#observations:not([hidden])) #zone,#zone{
@@ -360,4 +360,58 @@ h1{font:normal clamp(46px,5.6vw,92px)/1.13 Georgia,'Times New Roman',serif;lette
   .player small,.swapBox small{font-size:10.5px}
   .swapBox button{padding:4px 1px;font-size:11px}
   #target{margin:0}
+}
+
+/* Group controls into side panels in short, zoomed windows.
+   Keep the centre free for the selected fighter and pointer aiming. */
+@media(min-width:280px) and (max-width:300px) and (max-height:255px),
+      (min-width:301px) and (max-width:429px) and (max-height:369px){
+  #hud{
+    --rail:clamp(94px,28vw,112px);
+    display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:2px
+  }
+  #hud :is(.top,.tools,#zone,#observations),
+  #hud:has(#observations:not([hidden])) :is(.top,.tools,#zone){
+    width:var(--rail);position:relative;inset:auto;transform:none;max-width:none;
+    line-height:1.09;min-width:0;flex-shrink:0
+  }
+  .team,.clock{min-width:0;padding:2px 4px}
+  .team b,.clock strong{font-size:12px}
+  .clock small{display:block;font-size:8px;line-height:1.15;letter-spacing:0}
+  #hud .tools{gap:2px}
+  .tools button{font-size:10px;padding:4px 1px;flex:1}
+  #hud #zone,#hud #observations,#clue,#hud #notice{
+    font-size:10px;text-align:center;white-space:normal;line-height:1.1;overflow-wrap:anywhere
+  }
+  #hud #zone{gap:2px;padding:2px 1px 4px;flex-wrap:wrap}
+  #hold{white-space:nowrap}
+  #hud #observations{padding:2px}
+  #hud #observations strong{display:block;margin:0}
+  #hud #notice,#hud:has(#observations:not([hidden])) #notice{
+    position:absolute;left:50%;top:2px;right:auto;transform:translateX(-50%);
+    width:calc(100% - 2 * var(--rail) - 8px);max-width:none;padding:2px
+  }
+  #hud .bottom{
+    position:absolute;inset:2px 2px auto auto;transform:none;
+    width:var(--rail);display:flex;align-items:stretch;gap:2px;
+    flex-direction:column;line-height:1.1;white-space:normal
+  }
+  .player,.swapBox,.actions{padding:2px;gap:2px}
+  .player{height:47px}
+  .bottom kbd{display:none}
+  .player .body{min-width:0}
+  .player strong{display:block;font-size:10.5px}
+  .player small,.swapBox small{display:block;font-size:10px;text-align:center}
+  .actions div{gap:2px}
+  #groups{display:grid;grid-template-columns:1fr 1fr}
+  .commands{flex-direction:column}
+  .actions button,#groups button,.swapBox button{
+    min-width:0;font-size:10px;line-height:1.1;padding:2px 0;white-space:normal;overflow-wrap:anywhere
+  }
+  #target{margin:0}
+}
+@media(min-width:280px) and (max-width:429px) and (max-height:172px){
+  #hud .bottom{gap:1px;top:1px}
+  .actions button,#groups button{padding-block:1px}
+  #hud .actions{padding-block:1px}
 }

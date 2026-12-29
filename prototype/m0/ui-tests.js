@@ -1794,3 +1794,27 @@ test('R01 · 30 s tamamlananda son zərbənin nəzarəti kəsib-kəsmədiyi ayr�
     assert.equal(el('recordA').textContent,'0,0 s');
   }
 });
+
+test('Kamera · çox alçaq görünüşdə nişan və xəritə iki panel arasında qalır',()=>{
+  const g=host();
+  g.el('bend').onclick();g.el('go').onclick();g.tap('Tab');g.tick();
+  const a=g.s.units.find(u=>u.id==='A05');
+  for(const [w,h,rail] of [[284,160,94],[301,213,94],[378,213,106],[429,320,112]]){
+    g.resize(w,h);
+    const points=[[a.x,a.y],[10,-8.6],[14,2],[0,4]];
+    for(const map of [false,true]){
+      if(map)g.tap('KeyM');
+      g.tick(0);
+      for(const [x,y] of map?[[-8,-26],[20,30]]:points){
+        const p=g.project(x,y,g.view);
+        assert.ok(p.x>rail+3 && p.x<w-rail-3 && p.y>54 && p.y<h-6,
+          w+'×'+h+' '+x+','+y+' → '+p.x+','+p.y);
+      }
+    }
+    g.tap('KeyM');g.tick(0);
+  }
+  g.resize(568,400);
+  const scale=g.view.scale;
+  g.resize(568,401);
+  assert.ok(Math.abs(scale-g.view.scale)<.1);
+});
