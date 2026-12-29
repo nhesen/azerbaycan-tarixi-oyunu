@@ -1,8 +1,18 @@
 # Qala qapısı · QA qüsur dəftəri
 
-**29 dekabr 2026, 04:33 Bakı · QA təhvili bitdi, M0 qəbulu açıqdır.** Bu sənəd müstəqil yoxlamadır. Başlıqdakı vaxt son sübutun vaxtıdır. Sıra P0, P1, P2, P3-dür. P0 əsas qaydanı pozur, P1 prototipin qəbulunu saxlayır, P2 inkişaf zamanı düzəlir, P3 təkmilləşdirmədir. Tapıntılar aşağıdakı konkret versiyalara aiddir.
+**29 dekabr 2026, 04:34 Bakı · QA təhvili bitdi, M0 qəbulu açıqdır.** Bu sənəd müstəqil yoxlamadır. Başlıqdakı vaxt son sübutun vaxtıdır. Sıra P0, P1, P2, P3-dür. P0 əsas qaydanı pozur, P1 prototipin qəbulunu saxlayır, P2 inkişaf zamanı düzəlir, P3 təkmilləşdirmədir. Tapıntılar aşağıdakı konkret versiyalara aiddir.
 
-## Cari qəbul · 04:33 Bakı
+## Cari qəbul · 04:34 Bakı
+
+**Yeni faktiki dəyişiklik — m0-night 7da8624120dc2ef08a44a7d137bc08d90800dfa4.** İnteqrasiya qolu game-live-mount.test.js canlı hərəkət sınağını və son təhvil qeydlərini əlavə edir. Təmiz nüsxədə node check.js --release 457/457, node check.js 457/457 və node --test game-live-mount.test.js 8/8 keçdi.
+
+| Prioritet | Reproduksiya və nəticə | Qəbul şərti |
+|---|---|---|
+| P1 · QA-157 · NIGHT · qismən təsdiqləndi | B04 və B06 üçün canlılıq, sürət, at yaxınlığı, kəskin dönüş, meydan girişi və 500/150 addımlıq pəncərələr inteqrasiyada da keçdi. Əsas B04 447/500, B06 əsas pəncərə 63/150, erkən pəncərə 150/150 verdi. | QA-133 və QA-134 əsas döyüş ssenarisində tam qəbul meyarını keçməlidir. Bu commit testin inteqrasiyaya daxil olmasını təsdiqləyir, açıq qüsurları bağlamır. |
+
+**Sınaq sərhədi.** Deterministik canlı simulyasiya keçirilib. Real Windows, RTX 3050 Ti, tam 3D və insan oynanışı ölçülməyib.
+
+## Əvvəlki qəbul · 04:33 Bakı
 
 **Yeni faktiki dəyişiklik — m0-game f2b38d616b891304698984b4cba2501808876b81.** Commit QA-133 və QA-134 üçün canlı hərəkət ölçümü əlavə edir. Təmiz m0-game nüsxəsində node check.js --release 272/272, node check.js 272/272 və node --test game-live-mount.test.js 8/8 keçdi. Əmr tətbiqini qəsdən yalnız hold-a çevirən mənfi nəzarət bütün 8 canlı sınağı uğursuz etdi.
 
