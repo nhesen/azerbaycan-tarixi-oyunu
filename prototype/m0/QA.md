@@ -1,8 +1,18 @@
 # Qala qapısı · QA qüsur dəftəri
 
-**29 dekabr 2026, 04:36 Bakı · QA təhvili bitdi, M0 qəbulu açıqdır.** Bu sənəd müstəqil yoxlamadır. Başlıqdakı vaxt son sübutun vaxtıdır. Sıra P0, P1, P2, P3-dür. P0 əsas qaydanı pozur, P1 prototipin qəbulunu saxlayır, P2 inkişaf zamanı düzəlir, P3 təkmilləşdirmədir. Tapıntılar aşağıdakı konkret versiyalara aiddir.
+**29 dekabr 2026, 04:37 Bakı · QA təhvili bitdi, M0 qəbulu açıqdır.** Bu sənəd müstəqil yoxlamadır. Başlıqdakı vaxt son sübutun vaxtıdır. Sıra P0, P1, P2, P3-dür. P0 əsas qaydanı pozur, P1 prototipin qəbulunu saxlayır, P2 inkişaf zamanı düzəlir, P3 təkmilləşdirmədir. Tapıntılar aşağıdakı konkret versiyalara aiddir.
 
-## Cari qəbul · 04:36 Bakı
+## Cari qəbul · 04:37 Bakı
+
+**Yeni faktiki dəyişiklik — m0-game 20422c4a3cd7cb94e7bb050378a5b1ab6cd112ff.** Commit maili divar küncünü kəsən diaqonal addımı rədd edir və düz qapı yanaşmasında ilk maneəyə qədər hərəkəti saxlayır. Təmiz m0-game nüsxəsində node check.js --release 288/288, node check.js 288/288 və node --test game-wall-stop.test.js game-wall-sweep.test.js 13/13 keçdi. Divar süpürmə yoxlamasını qəsdən boşaldan mənfi nəzarət 2 test uğursuzluğu verdi.
+
+| Prioritet | Reproduksiya və nəticə | Qəbul şərti |
+|---|---|---|
+| P1 · QA-159 · GAME · bağlandı | D1–D3 küncləri, Q1 keçid boşluğu, 4 addım ölçüsü, at itkisi, blok, 7 məsafə və 4 vaxt nöqtəsi yoxlandı. Ox təması divar sərhədində düzgün vaxtda qaldı, qılınc artıq məsafədən dəymədi, erkən dayanma və divara batma təkrar olunmadı. | Qanuni xətt divarın küncünü kəsməməli, toxunma sərbəst qalmalı, divar qarşısında dayanma ilk maneədə olmalı və nəticə addım ölçüsündən asılı qalmamalıdır. Şərt bu SHA-da ödənir. |
+
+**Sınaq sərhədi.** Deterministik Battle.js həndəsə sınaqları keçirilib. Real Canvas, Windows, RTX 3050 Ti və fiziki insan oynanışı ölçülməyib.
+
+## Əvvəlki qəbul · 04:36 Bakı
 
 **Yeni faktiki dəyişiklik — m0-game 56ef20a3f7107664b80e2979f2efea71ef944599.** Commit oxçu gərilərkən nişan xəttindəki ilk görünən dostu, rəqibi və divarı göstərir, köhnə müşahidə xəbərini cari nişanla qarışdırmır. Təmiz m0-game nüsxəsində node check.js --release 275/275, node check.js 275/275 və node --test ui-tests.js 62/62 keçdi. aimClue nəticəsini qəsdən həmişə “Hədəf görünmür” edən mənfi nəzarət 1 test uğursuzluğu verdi.
 
