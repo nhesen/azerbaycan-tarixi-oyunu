@@ -1,8 +1,18 @@
 # Qala qapısı · QA qüsur dəftəri
 
-**29 dekabr 2026, 05:34 Bakı · QA təhvili bitdi, M0 qəbulu açıqdır.** Bu sənəd müstəqil yoxlamadır. Başlıqdakı vaxt son sübutun vaxtıdır. Sıra P0, P1, P2, P3-dür. P0 əsas qaydanı pozur, P1 prototipin qəbulunu saxlayır, P2 inkişaf zamanı düzəlir, P3 təkmilləşdirmədir. Tapıntılar aşağıdakı konkret versiyalara aiddir.
+**29 dekabr 2026, 05:36 Bakı · QA təhvili bitdi, M0 qəbulu açıqdır.** Bu sənəd müstəqil yoxlamadır. Başlıqdakı vaxt son sübutun vaxtıdır. Sıra P0, P1, P2, P3-dür. P0 əsas qaydanı pozur, P1 prototipin qəbulunu saxlayır, P2 inkişaf zamanı düzəlir, P3 təkmilləşdirmədir. Tapıntılar aşağıdakı konkret versiyalara aiddir.
 
-## Cari qəbul · 05:34 Bakı
+## Cari qəbul · 05:36 Bakı
+
+**Yeni faktiki dəyişiklik — m0-game ce13d0ff5dfe585ac6f80ba46ac72135fdd77895.** Başlanğıc və fasilə ekranlarında sol/sağ klik, 1–4, Q/E, Tab, Space, Shift, M və Esc idarələri göstərilir. Qısa üfüqi ekranlarda panel iki sütuna keçir və əsas düymə görünən sahədə saxlanılır. Fasilə mətni istiqamətli müdafiəni izah edir.
+
+| Prioritet | Reproduksiya və nəticə | Qəbul şərti |
+|---|---|---|
+| P2 · QA-173 · GAME · bağlandı | Təmiz nüsxədə `node check.js --release` 371/371 və `node check.js` 371/371 keçdi. Mənbə yığımından sonra `node --test ui-tests.js` 85/85 keçdi. Yeni idarəetmə sınağı bütün göstərişləri, dəstə əmri, xəritə və fasilə vəziyyətini yoxladı. Təlimat siyahısına saxta düymə əlavə edən mənfi nüsxə 85 sınaqdan 1-ni uğursuz etdi, qaytarılmış kod 1. | Başlanğıc və fasilə ekranında əsas klaviatura/siçan idarələri görünməli, fasilə istiqamətli müdafiəni izah etməli, qısa ekranlarda əsas düymə əlçatan qalmalıdır. Bu SHA-da deterministik DOM sınaqları ilə ödənir. |
+
+**Sınaq sərhədi.** 1366×768, 568×320 və 320×568 görünüş iddiaları bu sessiyada fiziki brauzer screenshot ölçümü ilə yenidən təsdiqlənməyib. Sensor/touch dəstəyi də ölçülməyib. QA-133/134 və m0-night inteqrasiyası açıqdır.
+
+## Əvvəlki qəbul · 05:34 Bakı
 
 **Yeni faktiki dəyişiklik — m0-game d755e3915ba310127165accf011dde33f5f5e750.** Eyni məsafəli hədəf seçimində onluq yuvarlaqlaşdırma fərqi artıq sıra ID-sindən asılı nəticə yaratmır. Tie həddi xəritənin ±30 m diapazonuna uyğun `32 × Number.EPSILON` olaraq saxlanılıb və silah radiusunu böyütmür.
 
