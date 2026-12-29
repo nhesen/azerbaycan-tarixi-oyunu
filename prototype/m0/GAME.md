@@ -406,3 +406,11 @@
 **Baza.** Oyun `5fc6ffd`, inteqrasiya `7da8624`, QA `3d01dfc`, AI `9fba0cb`, WG `1273b95`. Fayllar `app.js`, `ui-tests.js`, `GAME.md`. Oxçuya keçid göstərişi 1,8 saniyə ərzində ekranda qalırdı. İlk atışdan sonra yay hələ hazırlanarkən və hətta 8 ox tükənəndən sonra yayı gərməyi tövsiyə edirdi. Keçid indi idarənin kimə verildiyini bildirir. Ox bitibsə yaxın döyüşü göstərir. Gərmə təlimatı silahın cari vəziyyətindən asılıdır.
 
 **Sınaq.** Əvvəl DOM 0/2 və iki ölçüdə Chromium 0/2. Sonra DOM 2/2, həqiqi girişlə idarə olunan Chromium 141-də səkkiz ölçüdə 8/8. Oxları sərf etmə, qılınc, Tab, fasilə və yeni döyüşdə 8 ox yoxlandı. Əlavə 16/16 gedişdə sərkərdə və oxçu itkisi zamanı idarə düzgün dəyişdi. Tək oyun qolu 297/297. İnteqrasiya ilə `node check.js` və `node check.js --release` 496/496, buraxılan 0. Brauzerdə 12 ümumi qrup və taktika cütü keçdi. Açıq risk son atışdan sonra yaxın döyüşə qalan 0,86 saniyənin görünməməsidir.
+
+## 29 dekabr · R06 · Kənarda çəp addım və sürüşmə
+
+**Baza.** Oyun `6b29e29`, inteqrasiya `7da8624`, QA `3d01dfc`, AI `9fba0cb`, WG `1273b95`. Fayllar `battle.js`, `game-field-slide.test.js`, `GAME.md`. A01 sağ sərhəddən 6,5 sm aralıda W+D basanda 20 ms-lik addım onu 19,325-də saxlayırdı. B05-in oxu dəyirdi, daha kiçik zaman addımında yan keçirdi. İndi döyüşçü sərhədə qədər çəp gedir, qalan müddətdə həmin sərhəd boyunca hərəkət edir. İkinci hissədə nə yeni hücum, nə də əlavə komanda qərarı yaranır.
+
+**Sınaq.** Beş yeni sınaq 0/5-dən 5/5-ə keçdi. 6 400 yaxınlaşmada yanlış son nöqtə, ilişmə, sürət aşımı və sərhəddən çıxma 0. Blok, sürət dəyişikliyi, ox və atlı itkisini birləşdirən 720 hal xətasızdır. Chromium 141-də W+D ilə son mövqe (19,39 m, 9,08344 m) oldu. Uzaq ox və qılınc yan keçdi, yaxın təmaslar 0,1373160355 və 0,04 saniyədə qeyd edildi.
+
+**Yığım.** Tək oyun qolu 302/302. İnteqrasiya ilə `node check.js` və `node check.js --release` 501/501, buraxılan 0. 12 brauzer qrupu və taktika cütü keçdi. Başqa bədən son mövqeyi itələyib dəyişərsə, mövcud birləşmiş yol qaydası qalır. Daş divarın səthi və xarici sərhəd ayrı maneələrdir. Növbəti iş yaxın döyüşdə zərbənin hazırlıq vaxtıdır.

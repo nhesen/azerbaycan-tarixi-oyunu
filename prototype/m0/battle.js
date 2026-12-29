@@ -464,6 +464,23 @@
     }
   }
   function move(s,u,dx,dy,path,origin) {
+    // Reach the edge at the original diagonal speed. Only the component
+    // parallel to it survives. Preview the final position for separation.
+    if (path && u.id===s.selected && dx && dy && !onGround(u,u.x+dx,u.y+dy)) {
+      const tx=((dx>0?field[2]-u.r:field[0]+u.r)-u.x)/dx;
+      const ty=((dy>0?field[3]-u.r:field[1]+u.r)-u.y)/dy;
+      const t=Math.min(tx,ty);
+      if (t<1 && t>=0 && clearStep(u,u.x+dx*t,u.y+dy*t)) {
+        const sx=tx>ty?dx*(1-t):0, sy=ty>tx?dy*(1-t):0;
+        if (t<=EPS) return move(s,u,sx,sy,path);
+        approach(s,u,dx,dy,path,t);
+        if (path.stop===t && (sx || sy)) {
+          move(s,u,sx,sy,{});
+          path.slide={dx:sx,dy:sy,x:u.x,y:u.y};
+        }
+        return;
+      }
+    }
     // Keep the clear part of a straight player step. Stay a few floating
     // point units off the closed stone face so lateral motion stays legal.
     if (path && u.id===s.selected && (!dx || !dy) && !onGround(u,u.x+dx,u.y+dy)) {
@@ -838,12 +855,16 @@
         // Each split consumes a stop, speed change or mounted loss. Recheck the
         // untravelled path without restarting attacks or spending cooldown.
         const remaining=[];
-        for (const {u,endX,endY,stop=1,turn,pace,travel} of paths) if (live(u)) {
+        for (const {u,endX,endY,stop=1,turn,pace,travel,slide} of paths) if (live(u)) {
           const tail={u,x:u.x,y:u.y,turn,pace};
           remaining.push(tail);
-          if (stop*travel<=k+EPS) continue;
+          if (stop*travel<=k+EPS) {
+            if (slide) move(s,u,slide.dx,slide.dy,tail);
+            continue;
+          }
           if (stop<1) tail.stop=(stop*travel-k)/(travel-k);
           approach(s,u,endX-u.x,endY-u.y,tail);
+          if (slide && u.x===endX && u.y===endY) tail.slide=slide;
           if (tail.stop) {tail.stopX=u.x;tail.stopY=u.y;}
         }
         return resolveTick(s,(1-k)*dt,remaining,swings,releases);
@@ -903,6 +924,11 @@
     });
     for(let i=0;i<alive.length;i++) drive(s,alive[i],dt,intents[i],alive[i].id===s.selected,releases,swings,paths[i]);
     separate(s,alive,paths); separate(s,alive,paths);
+    // Replay the first leg unless another body changed the preview.
+    for (const p of paths) if (p.slide) {
+      if (p.u.x===p.slide.x && p.u.y===p.slide.y) {p.u.x=p.stopX;p.u.y=p.stopY;}
+      else p.slide=null;
+    }
     resolveTick(s,dt,paths,swings,releases);
   }
 
