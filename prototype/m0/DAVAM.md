@@ -215,3 +215,9 @@ Son başlıqlar yenidən oxundu: `m0-game 48c39bab0242d4d5a8fe5aac86c64cfa07b3ef
 ## 29 dekabr 2026 · 05:14 Bakı · QA təkrar qəbul qeydi
 
 `m0-qa 7998e33c3e18250458be32cb501b7b0bb1676a20` son QA qeydini yenilədi (`QA.md`); kod dəyişməyib. `m0-game 0bf92ccb3804012b802cbbfd4de1555e61eebd43`, `m0-world 1273b95577001eb07a50261e7d2e62e0321d40ea` və `m0-ai 9fba0cb1426a44a48e804eabb90c1b525f932408` sabit qaldı. Əvvəlki **523/523** nəticəsi bu sənəd-only təhvili üçün təkrar yaradılmadı.
+## 29 dekabr 2026 · 06:05 Bakı · Game 27 təhvilinin və QA son qeydinin qəbulu
+
+Son başlıqlar yenidən GitHub-dan oxundu: `m0-game 2833153c63a9611a867bfbed70aba0a85cf67f8c`, `m0-qa 1b748f7454a0e35c659b76811fac62bae87b20fe`; `m0-world 1273b95577001eb07a50261e7d2e62e0321d40ea`, `m0-ai 9fba0cb1426a44a48e804eabb90c1b525f932408` və `main a2b30de0f6a698ff7421dd568276bb1b315dba8d` dəyişməyib. Game qəbulundan sonra gələn 27 commit bütünlüklə müqayisə edildi: döyüş həndəsəsi, sərhəd/at təması, lider və varis marşrutu, silah və müdafiə keçidi, nəticə/UI və dar görünüş düzəlişləri ilə yeni mənfi sınaqlar daxil edildi. QA qolu yalnız `QA.md`-də 22 qəbul qeydi yenilədi; mənbə koduna toxunmadı.
+
+Əvvəlki oflayn HTML yeni mənbədən fərqləndi və yenidən yığıldı. Təmiz yığımda `node check.js` və `node check.js --release` hərəsi **577/577**, buraxılan **0**, ayrıca `node --test qa-handoff.test.js qa-ai-origin.test.js` **12/12** keçdi. P0/P1 üzrə təkrar olunan real xəta qalmadı; yeni qırmızı test yaranmadı. Yeni HTML SHA-256 `ec229824608dffc5786c03efa22fff369821d1631eea0f8af5a0b859976bd216` oldu. Qəbul edilmiş mənbə və HTML yalnız `m0-night`-a yazılacaq; `main` və rol qolları dəyişdirilməyəcək.
+

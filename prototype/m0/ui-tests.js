@@ -473,7 +473,9 @@ test('QA-107 · ekrandakı vaxt həqiqi nəzarəti qabaqlamır',()=>{
 // layout is checked separately. This fixture checks only camera projection.
 const viewports=[
   [1366,768,120,100],[1280,800,120,100],[1024,600,96,86],
-  [844,390,96,86],[640,480,96,86],[320,568,154,132]
+  [844,390,96,86],[640,480,96,86],[320,568,154,132],
+  [256,454,110,120],[213,378,110,120],[160,284,110,120],
+  [430,256,80,64],[454,256,80,64],[568,320,80,64],[619,400,80,64]
 ];
 test('Xəritə · hər iki uc və künclər statusla düymələrin arasında qalır',()=>{
   const g=host();
@@ -501,6 +503,22 @@ test('Dar döngə · oxçu, qapı və geniş yol kiçik ekranda da idarənin alt
     }
   }
   assert.deepEqual([anchor.x,anchor.y,g.s.t,anchor.ammo],start);
+});
+
+test('Dar döngə · alçaq ekranda qapı və oxçunun sağındakı nişan daralmır',()=>{
+  const g=host();
+  g.el('bend').onclick();g.el('go').onclick();g.tap('Tab');g.tick();
+  const a=g.s.units.find(u=>u.id==='A05');
+  for(const [w,h] of [[430,256],[454,256],[568,320],[619,400]]){
+    g.resize(w,h);
+    const screen=(x,y)=>g.project(x,y,g.view);
+    const right=screen(10,a.y),left=screen(a.x,a.y);
+    assert.ok(screen(1.6,0).x-screen(-1.6,0).x>=20);
+    assert.ok(right.x-left.x>60 && right.x<w-12);
+    assert.ok(right.y>84 && right.y<h-66);
+    assert.equal(g.s.selected,'A05');
+    assert.equal(a.ammo,8);
+  }
 });
 
 test('QA-117 · hər iki istiqamətdə atış buraxılışdan sonrakı hərəkətə dönmür',()=>{
@@ -1380,4 +1398,399 @@ test('Dəstə seçimi · varis, boş dəstə, son döyüşçü və yenidən baş
   tap('Escape');el('reset').onclick();tick(20);
   assert.doesNotMatch(note(),/Əmr alan yoxdur/);
   tap('Digit1');assert.equal(note(),'Hamı · Saxla 5 · İrəli 0');
+});
+
+test('Yay · Space və siçan eyni gərmədə son buraxılış istiqamətini saxlayır',()=>{
+  for(const start of ['both','latePointer','lateSpace'])for(const first of ['mouse','key'])
+  for(const variant of ['now','19ms','map']){
+    const g=bowInput(),{press,release,tap,tick,send,s,bow,project,view}=g;
+    s.bots=false;
+    const east=project(bow.x+8,bow.y,view).x,west=project(bow.x-4,bow.y,view).x;
+    if(start!=='latePointer')send('pointerdown',1,0,4,west);
+    if(start!=='lateSpace')press('Space');
+    tick(240);
+    if(start==='latePointer')send('pointerdown',1,0,4,west);
+    if(start==='lateSpace')press('Space');
+    send('pointermove',1,-1,4,east);
+    if(first==='mouse')send('pointerup',0,0,4,east);else release('Space');
+    assert.equal(s.pendingRelease,null);
+    if(variant==='19ms')tick(19);
+    if(variant==='map' && first==='mouse'){tap('KeyM');tick(0);}
+    if(first==='mouse')release('Space');else send('pointerup',0,0,4,east);
+    assert.ok(s.pendingRelease && Math.abs(s.pendingRelease.aim)<1e-8,JSON.stringify({first,start,variant,shot:s.pendingRelease}));
+    tick(20);
+    assert.equal(bow.ammo,7);assert.equal(s.arrows.length,1);
+    assert.ok(s.arrows[0].vx>0 && Math.abs(s.arrows[0].vy)<1e-8);
+  }
+});
+
+test('Yay · klaviaturanın növbəti addımı və ləğv edilmiş atış siçan bucağını daşımır',()=>{
+  for(const action of ['continue','block','pause','swap','cancel']){
+    const {s,bow,press,release,tap,send,el,tick,view,project}=bowInput();
+    s.bots=false;
+    for(const v of s.units)if(v.side==='B')v.layer=1;
+    const target=s.units.find(u=>u.id==='B02');
+    Object.assign(target,{x:bow.x,y:bow.y+6,layer:0});
+    press('Space');send('pointerdown',1,0);tick(200);
+    const west=project(bow.x-4,bow.y,view).x;
+    if(action==='cancel')send('pointercancel',0,-1,4,west);
+    else send('pointerup',0,0,4,west);
+    if(action==='swap'){tap('Tab');tap('Tab');}
+    if(action==='block')tap('ShiftLeft');
+    if(action==='pause'){tap('Escape');el('go').onclick();}
+    if(action==='continue'||action==='cancel')tick(20);
+    release('Space');tick(20);
+    if(!['continue','cancel'].includes(action)){
+      assert.equal(bow.ammo,8);
+      press('Space');tick(200);release('Space');tick(20);
+    }
+    assert.equal(s.arrows.length,1);
+    assert.equal(bow.ammo,7);
+    assert.ok(s.arrows[0].vy>0 && Math.abs(s.arrows[0].vx)<1e-8,action);
+  }
+});
+
+test('Yay · iki kadr arasındakı qısa klik xəritə və ölçü dəyişikliyində ilk addımın dünya bucağını saxlayır',()=>{
+  for(const change of ['none','map','rotate'])for(const delay of [19,20,21,40]){
+    const {s,bow,press,release,tap,send,tick,view,resize,project}=bowInput();
+    s.bots=false;
+    for(const v of s.units)if(v.side==='B')v.layer=1;
+    Object.assign(s.units.find(u=>u.id==='B02'),{x:bow.x,y:bow.y+6,layer:0});
+    press('Space');tick(240);
+    const aim=project(bow.x+8,bow.y,view);
+    send('pointerdown',1,0,4,aim.x);send('pointerup',0,0,4,aim.x);
+    if(change==='map'){tap('KeyM');tick(0);}
+    if(change==='rotate')resize(390,844);
+    tick(delay);
+    release('Space');
+    const expected=delay>=40?Math.PI/2:0;
+    assert.ok(s.pendingRelease && Math.abs(s.pendingRelease.aim-expected)<1e-8,
+      JSON.stringify({change,delay,expected,actual:s.pendingRelease?.aim}));
+    tick(20);
+    assert.equal(bow.ammo,7);
+    assert.equal(s.arrows.length,1);
+    assert.ok(Math.abs(Math.atan2(s.arrows[0].vy,s.arrows[0].vx)-expected)<1e-8);
+  }
+});
+
+test('Döyüş · bir addımdan qısa klikdə xəritə və ekran çevrilməsi zərbəni döndərmir',()=>{
+  for(const kind of ['bow','sword','empty'])for(const change of ['none','map','rotate','mapAfter','rotateAfter']){
+    const {s,tap,bow,tick,el,view,project,resize}=bowInput();
+    s.bots=false;
+    if(kind==='sword'){tap('Tab');tick(20);}
+    if(kind==='empty')bow.ammo=0;
+    const u=s.units.find(v=>v.id===s.selected);
+    const p=project(u.x+6,u.y+3,view),expected=Math.atan2(3,6);
+    // Aim with the visible projection, then release without a frame.
+    const g=project(u.x+6,u.y,view);
+    const target=kind==='sword'?g:p;
+    const field=el("field");
+    for(const type of ['pointerdown','pointerup'])field[type]({pointerId:4,button:0,
+      buttons:type==='pointerdown'?1:0,clientX:target.x,clientY:target.y});
+    if(change==='map'){tap('KeyM');tick(0);}
+    if(change==='rotate')resize(410,900);
+    tick(20);
+    const angle=kind==='sword'?0:expected;
+    assert.ok(Math.abs(u.dir-angle)<1e-8,JSON.stringify({kind,change,angle,dir:u.dir}));
+    if(change==='mapAfter'){tap('KeyM');tick(0);}
+    if(change==='rotateAfter')resize(900,410);
+    tick(20);
+    if(kind==='bow'){
+      assert.equal(bow.ammo,7);assert.equal(s.arrows.length,1);
+      const a=s.arrows[0];
+      assert.ok(Math.abs(Math.atan2(a.vy,a.vx)-angle)<1e-8,change);
+    }else{
+      assert.ok(u.attack>0 && Math.abs(u.dir-angle)<1e-8);
+      assert.equal(s.arrows.length,0);
+    }
+  }
+});
+
+test('Blok · qısa sağ klik göstərilən tərəfdən gələn oxu saxlayır, arxanı açıq qoyur',()=>{
+  for(const actor of ['A01','A05'])for(const action of ['tap','map','resize','held','cancel'])
+  for(const side of [1,-1]){
+    const {s,el,tap,tick,view,project,resize}=bowInput();
+    s.bots=false;
+    if(actor==='A01'){tap('Tab');tick(20);}
+    const u=s.units.find(v=>v.id===actor),hp=u.hp;
+    const point=project(u.x+5,u.y,view);
+    const field=el('field');
+    const send=(type,buttons)=>field[type]({pointerId:7,button:2,buttons,clientX:point.x,clientY:point.y});
+    send('pointerdown',2);
+    if(action==='cancel')send('pointercancel',0);
+    else if(action!=='held')send('pointerup',0);
+    if(action==='map'){tap('KeyM');tick(0);}
+    if(action==='resize')resize(460,860);
+    s.arrows.push({id:++s.serial,owner:'B05',x:u.x+side*(u.r+.245),y:u.y,
+      layer:0,vx:-side*20,vy:0,damage:35,life:1});
+    tick(20);
+    assert.equal(u.block,action!=='cancel');
+    const saved=side===1 && action!=='cancel';
+    assert.equal(u.hp,hp-(saved?0:35),JSON.stringify({actor,action,side,dir:u.dir}));
+    assert.equal(s.events.filter(e=>e.type==='block' && e.id===actor).length,Number(saved));
+    if(action==='held')send('pointerup',0);
+    tick(20);assert.equal(u.block,false);
+  }
+});
+
+test('Müdafiə · basılı sağ düymə əvvəlki qısa hücumdan üstündür',()=>{
+  const {s,bow,tap,tick,send,project,view}=bowInput();
+  s.bots=false;tap('Tab');tick();
+  const u=s.units.find(v=>v.id===s.selected);
+  const field=project(u.x+6,u.y,view);
+  const west=project(u.x-8,bow.y,view);
+  send('pointerdown',1,0,4,west.x);send('pointerup',0,0,4,west.x);
+  send('pointerdown',2,2,4,field.x);
+  tick(20);
+  assert.ok(u.block && Math.cos(u.dir)>0 && !u.attack);
+  send('pointerup',0,2,4,field.x);tick(20);
+  assert.ok(!u.block && !u.attack);
+});
+
+test('Müdafiə · iki düymədən biri qalanda siçan tutulur, həqiqi ləğv qorunur',()=>{
+  for(const start of [1,2])for(const action of ['resume','cancel','wrong','pen','fail','throw','zero','blur']){
+    const {s,bow,el,send,tick,project,view,event}=bowInput();
+    s.bots=false;
+    const field=el('field'),east=project(bow.x+5,bow.y,view).x;
+    send('pointerdown',start,start===1?0:2);
+    send('pointermove',3,start===1?2:0);
+    tick(100);
+    assert.ok(bow.block && !bow.draw);
+    send('pointermove',2,0);
+    let attempts=0;
+    field.setPointerCapture=id=>{assert.equal(id,4);attempts++;if(action==='throw')throw Error('inactive');};
+    field.hasPointerCapture=id=>action!=='fail' && id===4;
+    const lost={pointerType:action==='pen'?'pen':'mouse',pointerId:4,buttons:action==='wrong'?1:action==='zero'?0:2};
+    if(action==='cancel')field.pointercancel(lost);
+    else field.lostpointercapture(lost);
+    if(action==='blur')event('blur');
+    send('pointermove',2,-1,4,east);tick(20);
+    assert.equal(attempts,Number(['resume','blur','fail','throw'].includes(action)),action);
+    assert.equal(bow.block,action==='resume',action);
+    if(bow.block)assert.ok(Math.abs(bow.dir)<1e-8);
+    send('pointerup',0,2,4,east);tick(40);
+    assert.equal(bow.block,false);
+    assert.equal(bow.ammo,8);assert.equal(s.arrows.length,0);
+  }
+});
+
+test('İdarəetmə · başlanğıc və fasilədə klaviatura və siçan eyni hərəkətləri göstərir',()=>{
+  const {tap,el,tick,s}=host();
+  const guide=bundle.slice(bundle.indexOf('<div id="guide"'),bundle.indexOf('<section id="summary"'));
+  for(const name of ['W A S D','1–4','Tab','Sol klik','Sağ klik','Boşluq','Shift','M','Esc'])
+    assert.ok(guide.includes('>'+name+'</kbd>'),name);
+  assert.equal(el('guide').hidden,false);
+  el('go').onclick();
+  tap('Digit2');tap('KeyE');tap('KeyM');tick(20);
+  assert.equal(el('map').classList.active,true);
+  assert.equal(s.units.find(u=>u.id==='A02').order,'advance');
+  assert.equal(s.units.find(u=>u.id==='A06').order,'hold');
+  tap('Escape');
+  assert.equal(el('guide').hidden,false);
+  assert.match(el('brief').textContent,/Sol düymə.*sağ düymə/);
+  const t=s.t;
+  tick(220);assert.equal(s.t,t);
+  tap('Escape');tick(20);assert.ok(s.t>t);
+});
+
+test('Yekun · uzun döyüşdə kəşf və ondan sonra dəyişən ilk əmr qalır',()=>{
+  for(const roll of [.25,.75]){
+    const g=host(()=>roll),{el,tap,tick}=g;
+    el('bend').onclick();el('go').onclick();tick(20);
+    const s=g.s;s.bots=false;
+    tap('Digit2');tap('KeyE'); // Before scouting.
+    tap('Tab');tap('Tab');
+    tap('Digit3');tap('KeyQ'); // Already holding.
+    tick(1000);
+    tap('KeyE'); // First changed order after the report.
+    tap('Digit2');
+    for(let i=0;i<56;i++)tap(i%2?'KeyE':'KeyQ');
+    assert.equal(s.events.length,48);
+    s.t=359.98;tick(20);
+    const lines=el('timeline').textContent.split('\n');
+    assert.equal(lines.length,7);
+    assert.match(lines[0],roll<.5?/00:00 +A05 süvarini yolda gördü/:/00:00 +Oxçu döngədə süvari görmədi/);
+    assert.match(lines[1],/00:01 +Süvari · İrəlilə/);
+    assert.match(lines.at(-1),/Piyadalar · İrəlilə/);
+    assert.match(el('totals').textContent,/59 əmr.*2 keçid.*0 ox/);
+    el('go').onclick();g.s.bots=false;tick(20);
+    g.s.t=359.98;tick(20);
+    assert.doesNotMatch(el('timeline').textContent,/süvari|Süvari/);
+  }
+});
+
+test('Yekun · kəşf yoxdursa və ya əmr dəyişməyibsə olmayan əlaqə əlavə edilmir',()=>{
+  for(const scout of [false,true]){
+    const g=host(),{el,tap,tick}=g;
+    el('bend').onclick();el('go').onclick();tick(20);
+    const s=g.s;s.bots=false;
+    if(scout){tap('Tab');tap('Tab');}
+    tap('Digit3');tap('KeyQ');
+    for(let i=0;i<10;i++){tap(i%2?'Digit2':'Digit4');tap('KeyQ');}
+    s.t=359.98;tick(20);
+    const rows=el('timeline').textContent.split('\n');
+    assert.equal(rows.length,7);
+    assert.equal(rows.some(r=>r.includes('A05 süvarini')),scout);
+    assert.ok(!rows.some(r=>r.includes('Süvari ·')));
+    assert.match(el('totals').textContent,/11 əmr/);
+  }
+});
+
+// Only the incoming arrow's distance changes between the two loss timings.
+// A simultaneous loss has no intermediate commander.
+test('İcmal · varisin vaxtı, iki ardıcıl itki və eynianlı itki',()=>{
+  for(const [delay,second] of [[.015,false],[.015,true],[.020,true]]){
+    const g=host(),{el,tick}=g;
+    el('bend').onclick();el('go').onclick();tick(0);
+    const s=g.s;
+    const put=(id,x,y,hp)=>Object.assign(s.units.find(u=>u.id===id),{x,y,hp});
+    const leader=put('A01',-5,-19,64);
+    put('A02',12,-3,second?29:94);
+    put('B02',13.2,-3,94);
+    s.arrows.push({id:++s.serial,owner:'B05',x:leader.x+leader.r+.045+28*delay,
+      y:leader.y,vx:-28,vy:0,life:1,damage:64,layer:0});
+    s.t=359.98;
+    tick(20);
+    assert.equal(s.result.reason,'time');
+    const commands=Array.from(s.events).filter(e=>e.type==='command'&&e.id[0]==='A');
+    assert.deepEqual(commands.map(e=>[e.id,e.t]),delay===.02?[['A03',360]]:
+      second?[['A02',359.995],['A03',360]]:[['A02',359.995]]);
+    const lines=el('timeline').textContent.split('\n');
+    const officers=lines.filter(t=>t.includes('Yeni komandir'));
+    assert.deepEqual(officers.map(t=>t.slice(0,5)+' '+t.slice(-3)),
+      commands.map(e=>(e.t===360?'06:00':'05:59')+' '+e.id));
+    if(!second){
+      const report=lines.findIndex(t=>t.includes('A02 süvarini yolda gördü'));
+      assert.ok(report>lines.indexOf(officers[0]));
+    }
+  }
+});
+
+// A05 first sees the blocked line after moving right. Seven and eight
+// releases distinguish a live firing opportunity from an empty quiver.
+test('İcmal · son oxdan sonra keçmiş xəbər qalır, yeni atış xəbərdarlığı yaranmır',()=>{
+  for(const shots of [8,7]){
+    const g=host(),{el,tick,tap,press,release}=g;
+    el('bend').onclick();el('go').onclick();tick(0);
+    const s=g.s,u=s.units.find(v=>v.id==='A05');
+    tap('Digit4');tap('KeyE');tick(700);tick(700);tap('KeyQ');tap('Tab');tick(20);
+    const fire=()=>{
+      const p=g.project(-6,u.y,g.view);
+      const e={pointerId:5,button:0,clientX:p.x,clientY:p.y};
+      el('field').pointerdown({...e,buttons:1});tick(40);
+      el('field').pointerup({...e,buttons:0});tick(20);
+    };
+    for(let i=0;i<shots;i++){
+      if(i)tick(880);
+      fire();
+    }
+    assert.equal(u.ammo,8-shots);
+    assert.equal(s.intel.shield,null);
+    press('KeyD');tick(320);release('KeyD');
+    if(shots===7){
+      assert.equal(s.intel.shield.id,'A03');
+      assert.match(el('clue').textContent,/A03/);
+      tick(560);fire();
+    }else assert.equal(s.intel.shield,null);
+    assert.equal(u.ammo,0);
+    assert.match(el('clue').textContent,/Ox qalmayıb/);
+    for(let n=0;n<100&&!s.result;n++)tick(800);
+    assert.ok(s.result);
+    assert.match(el('totals').textContent,/2 əmr.*1 keçid.*8 ox/);
+    assert.equal(el('timeline').textContent.includes('A03 oxçunun atış xəttini kəsdi'),shots===7);
+  }
+});
+
+test('Menyu · hər iki Enter oyunu başlayır, davam etdirir və fokuslanmış düyməyə müdaxilə etmir',()=>{
+  for(const code of ['Enter','NumpadEnter']){
+    const {el,event,document,tap,tick,s}=host();
+    const key=(repeat=false)=>{
+      let prevented=false;
+      event('keydown',{code,repeat,preventDefault(){prevented=true;}});
+      event('keyup',{code});
+      return prevented;
+    };
+    document.activeElement={tagName:'BUTTON',blur(){}};
+    assert.equal(key(),false);assert.ok(s.paused);
+    document.activeElement={tagName:'BODY',blur(){}};
+    assert.equal(key(true),true);assert.ok(s.paused);
+    key();tick(20);assert.ok(!s.paused && s.t>0);
+    assert.equal(key(),true);
+    tap('Escape');assert.ok(s.paused);
+    key();assert.ok(!s.paused);
+    s.t=359.98;tick(20);assert.ok(s.result);
+    const round=s.id;
+    assert.equal(key(true),true);assert.equal(s.id,round);
+    key();assert.equal(s.id,round+1);assert.ok(!s.paused && !s.result);
+    assert.equal(el('summary').hidden,true);
+  }
+});
+
+// Advance all 30 seconds using the regular 20 ms simulation. Only the
+// starting distance changes. The archer fires with the real Space control.
+test('R01 · 30 saniyənin sonundakı giriş və son itki üzrə hökm və rekord',()=>{
+  for(const mode of ['enterA','enterB','arrow'])for(const late of [-.001,0,.001]){
+    const g=host(),{s,el,tick,press,release}=g;
+    el('go').onclick();s.bots=false;s.t=329.98;
+    const shot=mode==='arrow',side=mode==='enterB'?'A':'B';
+    const a=s.units.find(v=>v.id===(shot?'A05':'A01'));
+    const b=s.units.find(v=>v.id===(shot?'B05':'B02'));
+    for(const u of s.units)if(u!==a&&u!==b)u.hp=0;
+    if(shot){
+      Object.assign(a,{x:0,y:9-.435-28*(.2+late)});
+      Object.assign(b,{x:0,y:9,hp:64});
+    }else{
+      Object.assign(a,{x:-1.6,y:side==='A'?9:5-5.9*(.02+late)});
+      Object.assign(b,{x:-1.6,y:side==='B'?9:5-3.45*(.02+late)});
+    }
+    tick(20);
+    assert.equal(s.t,330);assert.equal(s.zone.side,side);assert.equal(s.zone.time,0);
+    for(let n=0;n<28;n++)tick(1000);
+    if(shot){
+      tick(780);press('Space');tick(1000);release('Space');tick(20);
+      assert.equal(s.arrows.length,1);assert.equal(s.t,359.8);
+      tick(200);
+    }else{
+      tick(1000);tick(980);
+      if(side==='B')press('KeyW');else s.bots=true;
+      tick(20);
+    }
+    const reason=late>0?'control':shot?'loss':'time';
+    const winner=late>0?side:shot?'A':null;
+    assert.equal(s.result.reason,reason);assert.equal(s.result.winner,winner);
+    assert.equal(s.events.filter(e=>e.type==='result').length,1);
+    const change=s.events.find(e=>e.type==='zone'&&e.t>330);
+    if(late<=0){
+      assert.equal(change.t,360+late);
+      assert.equal(change.contested,!shot);
+      assert.equal(s.zone.time,0);
+    }else assert.equal(change,undefined);
+    assert.equal(el('title').textContent,winner==='A'?'Qələbə':winner==='B'?'Məğlubiyyət':'Heç-heçə');
+    assert.equal(el('record'+side).textContent,late<0?'29,9 s':'30,0 s');
+    assert.equal(el('track'+side).style.width==='100%',late>=0);
+    if(shot)assert.match(el('totals').textContent,/1 ox/);
+    if(late===0)assert.match(el('brief').textContent,shot?/30.*kəsildi.*Rəqib/:/30.*hər iki tərəf/);
+    else assert.doesNotMatch(el('brief').textContent,/kəsildi|hər iki tərəf/);
+  }
+});
+
+test('R01 · 30 s tamamlananda son zərbənin nəzarəti kəsib-kəsmədiyi ayrılır',()=>{
+  for(const mutual of [false,true]){
+    const {s,el,tick,press}=host();
+    el('go').onclick();s.bots=false;s.t=329.98;
+    const a=s.units.find(u=>u.id==='A01'),b=s.units.find(u=>u.id==='B01');
+    for(const u of s.units)if(u!==a && u!==b)u.hp=0;
+    Object.assign(a,{x:0,y:5,hp:mutual?39:140});
+    Object.assign(b,{x:0,y:3.5,hp:39});
+    tick(20);
+    for(let n=0;n<29;n++)tick(1000);
+    tick(980);press('Space');s.bots=true;tick(20);
+    assert.equal(s.t,360);
+    assert.equal(s.result.reason,mutual?'double':'loss');
+    assert.equal(el('recordA').textContent,'30,0 s');
+    if(mutual)assert.match(el('brief').textContent,/30.*kəsildi.*Hər iki/);
+    else assert.doesNotMatch(el('brief').textContent,/kəsildi/);
+    el('go').onclick();
+    assert.equal(el('recordA').textContent,'0,0 s');
+  }
 });

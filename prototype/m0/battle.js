@@ -194,7 +194,9 @@
       const note={x:u.x,y:u.y,t:s.t,viewer:from.id};
       s.intel.seen[u.id]=note;
       if (u===rider && onRoad) s.intel.road={...note};
-      if (from.n===5 && u.id==='B03') {
+      // Preserve previous observations, but an empty quiver no longer
+      // offers a firing line for the archer to inspect.
+      if (hasBow(from) && u.id==='B03') {
         const hit=firstHit({units:s.units.filter(v=>sensed.has(v.id))},from,u,from.id,.045).target;
         if (hit && hit.side===from.side && hit.n>=2 && hit.n<=4)
           s.intel.shield={id:hit.id,t:s.t,viewer:from.id};
@@ -373,7 +375,7 @@
     if(!dir || dir*(u.y-h.y)>=0 || gap>3.4)return false;
     return s.units.some(v=>{
       if(v===u || v.side!==u.side || !live(v) || v.mounted || v.layer!==u.layer ||
-         v.id===s.selected || v.order!=='advance' || distance(u,v)>u.r+v.r+.4)return false;
+         v.id===s.selected || distance(u,v)>u.r+v.r+.4 || !isAdvancing(s,v))return false;
       if(dir*(v.y-h.y)>=0)return true;
       const diff=distance(v,slot)-gap;
       return diff<-EPS || (Math.abs(diff)<=EPS && v.n<u.n);
@@ -443,17 +445,17 @@
 
   // A legal endpoint can hide a short chord through a horse. Ignore true
   // tangencies. Use the closest point before solving for the first contact.
-  function walkLimit(s,u,dx,dy){
+  function walkLimit(s,u,dx,dy,from=u){
     const len=dx*dx+dy*dy;
     if (!len) return 1;
     let limit=1;
     for (const h of s.horses) {
       if ((h.layer||0)!==u.layer) continue;
-      const x=u.x-h.x, y=u.y-h.y, r=horseRadius(u,h);
+      const x=from.x-h.x, y=from.y-h.y, r=horseRadius(u,h);
       const t=Math.min(1,-(x*dx+y*dy)/len);
       // A soldier caught inside a new clearance ring may still move out.
       if (t<=0 || Math.hypot(x+t*dx,y+t*dy)>=r-1e-12) continue;
-      limit=Math.min(limit,bodyHit(u,{x:u.x+dx,y:u.y+dy},h,r));
+      limit=Math.min(limit,bodyHit(from,{x:from.x+dx,y:from.y+dy},h,r));
     }
     return limit;
   }
@@ -518,37 +520,78 @@
     if (path && s.horses.length && clearStep(u,u.x+dx,u.y+dy))
       return approach(s,u,dx,dy,path);
     // The contact resolver sees a single segment from the tick origin.
-    // A body push must also keep this composed segment out of stone.
+    // A body push must keep this full segment clear of stone and horses.
     const clear=(x,y)=>clearStep(u,u.x+x,u.y+y) &&
       (!origin || clearStep(u,u.x+x,u.y+y,origin)) &&
-      (!s.horses.length || walkLimit(s,u,x,y)===1);
+      (!s.horses.length || (walkLimit(s,u,x,y)===1 &&
+        (!origin || walkLimit(s,u,u.x+x-origin.x,u.y+y-origin.y,origin)===1)));
     if (clear(dx,dy)) {u.x+=dx; u.y+=dy;}
     else if (dx && clear(dx,0)) u.x+=dx;
     else if (dy && clear(0,dy)) u.y+=dy;
   }
 
-  function separate(s,alive,paths) {
+  function separate(s,alive,paths,active=null,even=false) {
+    let pushed=false;
     for (let i=0;i<alive.length;i++) for(let j=i+1;j<alive.length;j++) {
       const u=alive[i], v=alive[j], d=distance(u,v);
       const overlap=u.r+v.r-d;
       if (overlap<=0 || u.layer!==v.layer) continue;
+      if (active) {
+        if (!active.has(u) && !active.has(v)) continue;
+        active.add(u); active.add(v);
+      }
+      pushed=true;
       const dx=d>EPS?(v.x-u.x)/d:1, dy=d>EPS?(v.y-u.y)/d:0;
-      const a=u.id===s.selected ? .18 : v.id===s.selected ? .82 : .5;
+      const a=even ? .5 : u.id===s.selected ? .18 : v.id===s.selected ? .82 : .5;
       move(s,u,-dx*overlap*a,-dy*overlap*a,null,paths[i]);
       move(s,v,dx*overlap*(1-a),dy*overlap*(1-a),null,paths[j]);
     }
+    return pushed;
+  }
+
+  // A push can squeeze a third body against an obstacle. Measure the
+  // remaining overlap after the full pass, not an intermediate contact.
+  function crowded(alive) {
+    let active=null;
+    for (let i=0;i<alive.length;i++) {
+      const u=alive[i];
+      for (let j=i+1;j<alive.length;j++) {
+        const v=alive[j];
+        if (u.layer!==v.layer || distance(u,v)>=u.r+v.r-.1) continue;
+        active??=new Set();
+        active.add(u); active.add(v);
+      }
+    }
+    // Include the whole touching line before applying any push. Iterating
+    // a Set also visits newly added neighbours, in either direction.
+    if (active) for (const u of active) for (const v of alive) {
+      if (u.layer===v.layer && !active.has(v) && distance(u,v)<=u.r+v.r+EPS) active.add(v);
+    }
+    return active;
   }
 
   function nearest(s,u,range,eligible=null) {
-    let enemy=null;
+    // Subtracting decimal map coordinates can give different low bits
+    // for equal distances. The tie tolerance never expands weapon range.
+    const tie=32*Number.EPSILON; // Coordinates on this field are within ±30 m.
+    let enemy=null,best=range,ties=null;
     for (const v of s.units) {
       if (!live(v) || u.side===v.side || u.layer!==v.layer || (eligible && !eligible(v))) continue;
       const d=distance(u,v);
-      if (d>range || !visible(s,u,v)) continue;
-      // Equal-distance aim must not depend on roster order. Once aimed,
-      // firstHit still resolves stone, front guards and bodies on that ray.
-      if (d===range && enemy && v.id>enemy.id) continue;
-      enemy=v; range=d;
+      if (d>range || d>best+tie || !visible(s,u,v)) continue;
+      if (!enemy || d<best-tie) {
+        enemy=v; best=d; ties=null;
+      } else {
+        ties??=[enemy];
+        ties.push(v);
+        best=Math.min(best,d);
+      }
+    }
+    // Compare against the actual minimum, not the last candidate.
+    // This avoids chains of approximate ties depending on roster order.
+    if (ties) {
+      enemy=null;
+      for (const v of ties) if ((!enemy || v.id<enemy.id) && distance(u,v)<=best+tie) enemy=v;
     }
     return enemy;
   }
@@ -591,14 +634,26 @@
     }
   }
 
+  function pressingAlly(u,v,dx,dy){
+    return u!==v && u.side===v.side && inZone(v) && distance(u,v)<=u.r+v.r+EPS &&
+      dx*(v.x-u.x)+dy*(v.y-u.y)>0 && canSeePoint(u,v);
+  }
   function recovery(s,u,goal,threat){
-    if(!goal || threat || u.order!=='advance' || !contains(goal,court) || u.layer || u.hit || u.attack){
+    // A post is assigned only during an advance. A leader's current
+    // decision can supersede the last order received as a subordinate.
+    if(!goal || threat || !contains(goal,court) || u.layer || u.hit || u.attack){
       stalled.delete(u);return;
     }
     let m=stalled.get(u);
     if(m && s.t-m.last>.02+EPS){stalled.delete(u);m=null;}
     if(m?.path){
       if(distance(m,u)>.25){m.x=u.x;m.y=u.y;m.t=s.t;}
+      // A fighter already on the court has no reason to push through an
+      // ally on a stalled detour. Recheck the next leg on every step.
+      if(s.t-m.t>=.3-EPS && inZone(u) &&
+        s.units.some(v=>pressingAlly(u,v,m.path[0].x-u.x,m.path[0].y-u.y))){
+        m.last=s.t;return u;
+      }
       if(s.t-m.t<.3-EPS || (inZone(u) && distance(u,m.path.at(-1))<=.06)){
         m.last=s.t;
         if(m.path.length>1 && distance(u,m.path[0])<.07)m.path.shift();
@@ -628,22 +683,25 @@
     if (!target) return input;
     return {...input,aim:Math.atan2(target.y-u.y,target.x-u.x)};
   }
-  function bot(s,u,dt) {
-    const bow=hasBow(u);
+  // Gate priority and movement must agree on who is actually marching.
+  function isAdvancing(s,u) {
     const leader=u.id===s.commanders.B;
     const directive=leader && s.adaptive ? dispatchers.get(s)?.active : null;
     // A successor follows their own last accepted order until their first
     // directive. The former leader's private plan never drives the successor.
-    const advancing=directive && directive.leader===u.id
+    return directive && directive.leader===u.id
       ? directive.plan!=='hold'
       : u.order==='advance' || (leader && s.planStarted && !s.adaptive);
+  }
+  function bot(s,u,dt) {
+    const bow=hasBow(u), advancing=isAdvancing(s,u);
     // In the tactical exercises the held A05 waits for the player's
     // fire decision. A local defensive strike is still possible.
     const guard=bow && u.side==='A' && !advancing && s.scenario!=='classic';
     let threat=nearest(s,u,guard?1.65:bow?19:advancing?6:2.7);
     // Empty quivers leave the two archers' assigned posts farther apart
     // than melee detection. Only close on a visible rival inside the court.
-    if (!threat && u.n===5 && !bow && advancing && u.order==='advance' && s.zone.contested && inZone(u))
+    if (!threat && u.n===5 && !bow && advancing && s.zone.contested && inZone(u))
       threat=nearest(s,u,sightRadius,inZone);
     let goal=null, attack=false, block=false, bowLine=false, aim;
     if (threat) {
@@ -718,7 +776,8 @@
       aim=ang;
     }
     // A full draw still needs a visible, unobstructed target at release.
-    return {dx,dy,aim,attack,block,bowLine,cancel:bow && u.draw>0 && !bowLine};
+    return {dx,dy,aim,attack,block,bowLine,rest:detour===u,post:!!goal && !threat,
+      cancel:bow && u.draw>0 && !bowLine};
   }
 
   function drive(s,u,dt,input,player,releases,swings,path) {
@@ -807,6 +866,12 @@
     // Replaying the path to the contact also places a fallen rider's mount
     // where the hit occurred instead of at the end of the intended move.
     const cuts=[1], windows=[];
+    // A control deadline is an observation point, not the end of a
+    // combat step. An earlier entry or loss can still cancel it.
+    if (s.zone.side) {
+      const hold=(30-s.zone.time)/dt;
+      if (hold>0 && hold<1) cuts.push(hold);
+    }
     let horizon=1;
     for (const path of paths) {
       const {u,x,y}=path;
@@ -955,7 +1020,10 @@
       s.planStarted=true;
       order(s,'advance','all',s.commanders.B);
     }
-    const alive=s.units.filter(live), paths=alive.map(u=>({u,x:u.x,y:u.y}));
+    // Each push changes the next contact. Use deployment order on a copy
+    // so reordering the roster cannot change the outcome of a battle.
+    const alive=s.units.filter(live).sort((a,b)=>a.id<b.id?-1:a.id>b.id?1:0);
+    const paths=alive.map(u=>({u,x:u.x,y:u.y}));
     const pending=s.pendingRelease;
     s.pendingRelease=null;
     const accepted=pending && pending.battle===s.id && pending.charge===unit(s,pending.id)?.charge &&
@@ -968,8 +1036,30 @@
       }
       return u.id===s.selected?playerIntent(s,u,input):s.bots?bot(s,u,dt):{cancel:true};
     });
+    // Suppress only the reciprocal push toward the waiting ally. Movement
+    // away, attacks, pursuit and all human input take precedence.
+    for(let i=0;i<alive.length;i++)if(intents[i].rest && alive[i].id!==s.selected){
+      for(let j=0;j<alive.length;j++){
+        const v=alive[j],p=intents[j];
+        if(p.post && v.id!==s.selected && inZone(v) && pressingAlly(v,alive[i],p.dx,p.dy)){
+          p.dx=p.dy=0;p.aim=undefined;
+        }
+      }
+    }
     for(let i=0;i<alive.length;i++) drive(s,alive[i],dt,intents[i],alive[i].id===s.selected,releases,swings,paths[i]);
-    separate(s,alive,paths); separate(s,alive,paths);
+    separate(s,alive,paths);
+    if (separate(s,alive,paths)) {
+      // Re-seed each pass. An unrelated crowd must not keep pushing a
+      // settled line elsewhere, particularly on the edge of the court.
+      // In a long blocked line, preserving the player's extra weight
+      // indefinitely compresses the last soldiers against the obstacle.
+      // Fall back to equal sharing only if the normal 12 passes failed.
+      for (let pass=0;pass<36;pass++) {
+        const active=crowded(alive);
+        if (!active) break;
+        separate(s,alive,paths,active,pass>=12);
+      }
+    }
     // Replay the first leg unless another body changed the preview.
     for (const p of paths) if (p.slide) {
       if (p.u.x===p.slide.x && p.u.y===p.slide.y) {p.u.x=p.stopX;p.u.y=p.stopY;}
@@ -983,8 +1073,8 @@
     const controlled=s.selected;
     while (dt>EPS && !s.result) {
       if (s.selected!==controlled) input={};
-      const delta=Math.min(.02,dt,360-s.t,s.zone.side?30-s.zone.time:Infinity);
-      if (delta<=EPS) {verdict(s); break;}
+      const delta=Math.min(.02,dt,360-s.t);
+      if (delta<=EPS || s.zone.time>=30-EPS) {verdict(s); break;}
       tick(s,delta,input);
       dt-=delta;
     }

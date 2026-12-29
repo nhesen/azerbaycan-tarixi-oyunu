@@ -1,8 +1,238 @@
 # Qala qapısı · QA qüsur dəftəri
 
-**29 dekabr 2026, 05:14 Bakı · QA təhvili bitdi, M0 qəbulu açıqdır.** Bu sənəd müstəqil yoxlamadır. Başlıqdakı vaxt son sübutun vaxtıdır. Sıra P0, P1, P2, P3-dür. P0 əsas qaydanı pozur, P1 prototipin qəbulunu saxlayır, P2 inkişaf zamanı düzəlir, P3 təkmilləşdirmədir. Tapıntılar aşağıdakı konkret versiyalara aiddir.
+**29 dekabr 2026, 06:22 Bakı · QA təhvili bitdi, M0 qəbulu açıqdır.** Bu sənəd müstəqil yoxlamadır. Başlıqdakı vaxt son sübutun vaxtıdır. Sıra P0, P1, P2, P3-dür. P0 əsas qaydanı pozur, P1 prototipin qəbulunu saxlayır, P2 inkişaf zamanı düzəlir, P3 təkmilləşdirmədir. Tapıntılar aşağıdakı konkret versiyalara aiddir.
 
-## Cari qəbul · 05:14 Bakı
+## Cari qəbul · 06:22 Bakı
+
+**Yeni faktiki dəyişiklik — m0-game 2833153c63a9611a867bfbed70aba0a85cf67f8c.** Meydanda artıq yanaşı dayanmış süvari və piyada bir-birinə doğru boş yürüşlə təkrar itələnmir. Təmas hər addımda yenidən yoxlanır, uzaqlaşma, təqib, hücum, oyunçu girişi və yeni açılan yol üstün qalır.
+
+| Prioritet | Reproduksiya və nəticə | Qəbul şərti |
+|---|---|---|
+| P1 · QA-189 · GAME · bağlandı | Təmiz nüsxədə node check.js --release və node check.js 401/401 keçdi. node --test game-court-contact.test.js 2/2 keçdi. Real geniş yol gedişi, roster tərsi, 150 canlı addım, 17,02–20,02 s meydan pəncərəsi, uzaqlaşma, başqa qat, görünən təhlükə və gizli təhlükə yoxlandı. Reciprocal push suppression-u söndürən mənfi nüsxə hər iki hədəf sınağını uğursuz etdi. | Yanaşı dostlar bir-birini kəskin dönüşlə təkrar itələməməli, meydandakı canlı addım və yol qorunmalı, uzaqlaşma/təqib/hücum və insan girişi boğulmamalıdır. Bu SHA-da sınaqlarla ödənir. |
+
+**Açıq risk.** Ehtiyat düzülüşündə iki süvarinin geriyə itələndiyi ayrıca nümunə qalır. QA-133/134, fiziki render və m0-night inteqrasiyası açıqdır.
+
+## Əvvəlki qəbul · 06:18 Bakı
+
+**Yeni faktiki dəyişiklik — m0-game 805a3a07a2562e5d1ff739ebd478e493b772f4b6.** Yekun mətnində 30 saniyəlik meydan rekordunun son anda hansı hadisə ilə kəsildiyi ayrılır. Kəsilmə yalnız real meydan dəyişməsi, son itki və ya qarşılıqlı itki olduqda yazılır; rekord, zolaq və qalib qaydası dəyişmir.
+
+| Prioritet | Reproduksiya və nəticə | Qəbul şərti |
+|---|---|---|
+| P1 · QA-188 · GAME · bağlandı | Təmiz nüsxədə node check.js --release və node check.js 399/399 keçdi. Mənbə yığımından sonra node --test ui-tests.js 93/93 keçdi. Son meydan girişi, 359,999 s ox, ±1 ms, iki tərəfli son itki, iki atlı, sağ qalan və restart ssenariləri 20 ms addımlarla yoxlandı. interruption mətnini söndürən mənfi nüsxə 93 sınaqdan 2-ni uğursuz etdi. | Tam 30 saniyəlik nəzarət, son anda kəsilən nəzarət, meydanda iki tərəf və son itki ayrı səbəblərlə göstərilməli, rekord/zolaq/qalib dəyişməməlidir. Bu SHA-da UI və inteqrasiya sınaqları ilə ödənir. |
+
+**Açıq risk.** R01-in düz 360 s rəqib girişi işçi variant olaraq qalır. QA-133/134, fiziki render və m0-night inteqrasiyası açıqdır.
+
+## Əvvəlki qəbul · 06:14 Bakı
+
+**Yeni faktiki dəyişiklik — m0-game 0da1ae94d9abd48371491f3e6fc1fd87e37a0191.** Alçaq üfüqi görünüşdə kamera üçün yuxarı/aşağı HUD zolaqları ayrıldı, 430–619 px en və 400 px-ə qədər hündürlükdə atış hədəfi keçid düyməsindən ayrıldı, alt idarə paneli üç sütuna keçirildi.
+
+| Prioritet | Reproduksiya və nəticə | Qəbul şərti |
+|---|---|---|
+| P2 · QA-187 · GAME · qismən təsdiqləndi | Təmiz nüsxədə node check.js --release və node check.js 397/397 keçdi. node --test ui-tests.js 91/91 keçdi. 430×256, 454×256, 568×320 və 619×400 viewportlarda kamera, nişan məsafəsi, seçilmiş A05 və 128 düymə yoxlaması keçdi. short=false mənfi mutasiyası UI sınaqlarında uğursuz oldu. | Alçaq üfüqi görünüşdə atış hədəfi keçid düyməsi ilə toqquşmamalı, kamera sahəsi yuxarı/aşağı zolaqları saxlamalı, seçilmiş döyüşçü mərkəzi görünməlidir. Deterministik viewport sınağı keçdi, fiziki cihaz/touch renderi ölçülməyib. Qəbul qismən təsdiqlənir. |
+
+**Açıq risk.** 430 px-dən dar və 256 px-dən alçaq görünüş, fiziki cihaz/touch, 5/24 HUD hədəfi, QA-133/134 və m0-night inteqrasiyası açıqdır.
+
+## Əvvəlki qəbul · 06:10 Bakı
+
+**Yeni faktiki dəyişiklik — m0-game bffec6c70db179af57cbdcd16d73681127846a54.** Dar portret və yüksək böyütmədə HUD, nişan, dəstə əmrləri, xəritə və kamera sahələri eyni görünüşə uyğunlaşdırılıb. 256/213/160 CSS pikseli enlər üçün ayrıca layout qaydaları əlavə olunub.
+
+| Prioritet | Reproduksiya və nəticə | Qəbul şərti |
+|---|---|---|
+| P2 · QA-186 · GAME · qismən təsdiqləndi | Təmiz nüsxədə node check.js --release və node check.js 396/396 keçdi. node --test ui-tests.js 90/90 keçdi. Yeni 256×454, 213×378 və 160×284 viewport kamera proyeksiya ssenariləri daxil edildi. zoomed=false mutasiyası UI sınaqlarında uğursuz oldu. | Dar portret görünüşdə nişan, əmrlər, xəritə və seçilmiş döyüşçü mərkəzi bir-birini örtməməlidir. Deterministik viewport sınağı keçdi, lakin fiziki brauzer, touch/pointer və real zoom renderi ölçülməyib. Qəbul qismən təsdiqlənir. |
+
+**Açıq risk.** Dar üfüqi ekranda kamera və düymə toqquşması, fiziki cihaz/touch, 5/24 HUD hədəfi, QA-133/134 və m0-night inteqrasiyası açıqdır.
+
+## Əvvəlki qəbul · 06:06 Bakı
+
+**Yeni faktiki dəyişikliklər — m0-game 6785d1c027a94867ed0173989b54f87d51f2d963 və 43178c7671f1f6dc9409cbe77cf7ea85939483ab.** Birinci commit Q1 keçidində yeni komandirin qərarı ilə iki piyadanın dar qapıdan keçməsini düzəldir. İkinci commit yüksək böyütmə və dar enlərdə ssenari/fasilə menyusunu bir şaquli sürüşmə oxunda saxlayır.
+
+| Prioritet | Reproduksiya və nəticə | Qəbul şərti |
+|---|---|---|
+| P1 · QA-184 · GAME · bağlandı | Təmiz nüsxədə node check.js --release və node check.js 396/396 keçdi. node --test game-commander-gate.test.js 1/1 keçdi. Keçmiş Saxla/İrəli əmri, roster tərsi, başqa qat, divar, at məsafəsi və yeganə yekun yoxlandı. Köhnə v.order !== advance məhdudiyyətini qaytaran mənfi nüsxə hədəf sınağını uğursuz etdi. | Yeni komandirin yürüş qərarı piyada keçidi ilə eyni hesablanmalı, köhnə əmr növbəni ilişdirməməli, başqa qat və divar qaydaları qorunmalıdır. Bu SHA-da sınaqla ödənir. |
+| P2 · QA-185 · GAME · qismən təsdiqləndi | Eyni release/source 396/396 keçdi. Yüksək böyütmə CSS qaydaları paketə daxil oldu. Fiziki brauzer screenshotu və real zoom bu sessiyada aparılmadı. GAME.md-də 5/24 HUD hədəfinin tam görünmədiyi açıq qeyd olunur. | 300 CSS pikselinə qədər dar və 100–200% böyüdülmüş görünüşdə ssenari/fasilə menyusu üfüqi daşmamalı, əsas elementlər əlçatan qalmalıdır. Kod səviyyəsində qismən təsdiq var, fiziki render və HUD hədəfləri açıqdır. |
+
+**Açıq risk.** 5/24 canlı HUD hədəfi tam görünmür, fiziki cihaz/şrift/zoom ölçülməyib, QA-133/134 və m0-night inteqrasiyası açıqdır.
+
+## Əvvəlki qəbul · 06:02 Bakı
+
+**Yeni faktiki dəyişiklik — m0-game c6466f0a38a7f419063cc315ddbe38af3f74116f.** Sursatsız oxçu varis olduqdan sonra ortaq meydanda görünən rəqibə öz qüvvədə olan qərarı ilə yaxınlaşa bilir. Əvvəlki Saxla əmri yeni qərarı bloklamır, yeni Saxla qərarı isə yaxınlaşmanı dayandırır.
+
+| Prioritet | Reproduksiya və nəticə | Qəbul şərti |
+|---|---|---|
+| P1 · QA-183 · GAME · bağlandı | Təmiz nüsxədə `node check.js --release` və `node check.js` 395/395 keçdi. `node --test game-archer-leader.test.js` 6/6 keçdi. Açıq yol, Dar döngə, Ehtiyat, tək varis, əvvəlki İrəli/Saxla, yeni müdafiə və roster tərsi yoxlandı. Düzgün tətbiq edilmiş mənfi mutasiya əvvəlki `u.order==='advance'` şərtini qaytardı və 6 sınaqdan 4-nü uğursuz etdi. | Oxçunun sursatı bitəndə yalnız ortaq meydanda görünən rəqibə yaxınlaşmalı, əvvəlki əmr yeni aktiv qərarı bloklamamalı, yeni Saxla qərarı irəliləyişi dayandırmalıdır. Bu SHA-da sınaqlarla ödənir. |
+
+**Açıq risk.** Q1-də köhnə əmrdən asılılıq, QA-133/134 və m0-night inteqrasiyası açıq qalır.
+
+## Əvvəlki qəbul · 05:58 Bakı
+
+**Yeni faktiki dəyişiklik — m0-game 595fe20e13697ad76ef52457cd598dd6d3ee8f91.** Sərkərdə və varis öz aktiv yürüş qərarı ilə boş atların yanından keçə bilir. Keçmiş tabelik əmri artıq sərkərdənin cari qərarını bloklamır, lakin yeni Saxla qərarı marşrutu dayandırır.
+
+| Prioritet | Reproduksiya və nəticə | Qəbul şərti |
+|---|---|---|
+| P1 · QA-182 · GAME · bağlandı | Təmiz nüsxədə `node check.js --release` və `node check.js` 389/389 keçdi. `node --test game-leader-route.test.js` 4/4 keçdi. Dar döngədə B01-in iki boş atın yanından 150 canlı addımı, tərs sıra, piyada/süvari varis, keçmiş İrəli/Saxla və yeni həqiqi Saxla qərarı yoxlandı. Köhnə `u.order !== advance` məhdudiyyətini qaytaran mənfi nüsxə 4 sınaqdan 3-nü uğursuz etdi. | Sərkərdənin öz aktiv planı köhnə tabelik əmri ilə bloklanmamalı, boş atların yanından stabil keçid olmalı, varis eyni qaydanı saxlamalı, yeni həqiqi Saxla qərarı isə irəliləyişi dayandırmalıdır. Bu SHA-da sınaqlarla ödənir. |
+
+**Açıq risk.** Oxçusuz B05 və Q1 sırası üzrə əvvəlki əmrdən asılılıq, QA-133/134 və m0-night inteqrasiyası açıq qalır.
+
+## Əvvəlki qəbul · 05:54 Bakı
+
+**Yeni faktiki dəyişiklik — m0-game 6000ed903f203bd2817b42cb0af7f82176c037af.** Nəticə paneli üçün CSS mətn böyüməsində başlıq, nəticə zolaqları və təkrar düymələrinin sıxılmasını yaxşılaşdırır, çox dar ekranlarda zolaqları ayrıca sətrə keçirir və overflow-wrap əlavə edir.
+
+| Prioritet | Reproduksiya və nəticə | Qəbul şərti |
+|---|---|---|
+| P2 · QA-181 · GAME · qismən təsdiqləndi | Təmiz nüsxədə `node check.js --release` və `node check.js` 385/385, mənbə yığımından sonra `node --test ui-tests.js` 90/90 keçdi. Kod paketində nəticə ekranı və restart DOM ssenariləri pozulmadı. | Böyüdülmüş mətn nəticə başlığını, zolaqları və təkrar düymələrini örtməməli, çox dar ekranlarda overflow olmamalıdır. Deterministik sınaq keçdi, lakin bu sessiyada fiziki brauzer screenshot və real font/zoom render ölçülməyib. Qəbul qismən təsdiqlənir. |
+
+**Açıq risk.** Fiziki cihaz və fərqli şrift/zoom, 300 CSS pikselindən dar canlı görünüş, QA-133/134 və m0-night inteqrasiyası açıqdır.
+
+## Əvvəlki qəbul · 05:50 Bakı
+
+**Yeni faktiki dəyişiklik — m0-game 1df9d5d86c4de12dc2cc97aa16b990cedbb76073.** Ləğv edilmiş meydan nəzarət həddi artıq qılınc və ox addımını qabağa çəkmir. Hədd yalnız meydan/itki hadisələrinin sıralanma nöqtəsi kimi istifadə olunur, uçan zərbə və hərəkət öz vaxtında həll edilir.
+
+| Prioritet | Reproduksiya və nəticə | Qəbul şərti |
+|---|---|---|
+| P1 · QA-180 · GAME · bağlandı | Təmiz nüsxədə `node check.js --release` və `node check.js` 385/385 keçdi. `node --test game-court-deadline.test.js` 3/3 keçdi. 359,985 s meydan girişi, 359,995 s uçan ox, 359,984 s real nəzarət, eyni-anlı itki, gecikmiş ox, bot oxu, roster tərsi və müdafiəsiz nəzarət ssenariləri yoxlandı. Deadline kəsilməsini söndürən mənfi nüsxə 3 sınaqdan 1-ni uğursuz etdi, qaytarılmış kod 1. | Ləğv edilmiş nəzarət həddi döyüş zərbəsini qabağa çəkməməli, uçan oxun/hücumun vaxtını dəyişməməli, real 30 saniyə nəzarətini, itki və heç-heçə hökmlərini qoruyub roster sırasından asılı olmamalıdır. Bu SHA-da sınaqlarla ödənir. |
+
+**Açıq risk.** QA-133/134-ün canlı addım nəticələri hələ əsas qəbul həddinə çatmır və m0-night son game SHA-sına inteqrasiya olunmayıb.
+
+## Əvvəlki qəbul · 05:47 Bakı
+
+**Yeni faktiki dəyişiklik — m0-game eac28e5d3adb07cc50705ff022c9d78c905088d3.** Oyun kodu dəyişmədən QA-133/134 üçün ayrıca canlı addım və təmas sübut testi əlavə olunub. Test yalnız üç oyunçu əmri verir, 20 ms intervalın hər iki ucunda döyüşçünü canlı sayır və hərəkət, meydan, təmas və itki vaxtını ayırır.
+
+| Prioritet | Reproduksiya və nəticə | Qəbul şərti |
+|---|---|---|
+| P1 · QA-179 · GAME · qismən təsdiqləndi | Təmiz nüsxədə `node check.js --release` və `node check.js` 382/382 keçdi. `node --test game-mount-evidence.test.js` 6/6 keçdi. B04 üç ±60 ms variantında 447/500 meydan addımı və 81 hərəkət verdi. B06 əsas pəncərədə 76/150 canlı, 40 hərəkət, 70 meydan addımı və 35,7251778321 s təmas verdi; erkən pəncərə 150/150-dir. Hərəkəti `B.step(s,0)` ilə sıfırlayan mənfi nüsxə sınaqları uğursuz oldu. | Canlı addım, meydanda olma, təmas və itki vaxtı ayrı ölçülməli, hərəkətsizlik və yerində titrəmə qəbul edilməməlidir. Test bunu təsdiqləyir. Lakin əsas B04/B06 pəncərələri əvvəlki tam qəbul hədəflərinə çatmadığı üçün QA-133/134 bağlanmır. |
+
+**Açıq hökm.** Bu commit ölçmə keyfiyyətini artırır, oyun davranışını düzəltmir. QA-133 və QA-134 açıqdır. m0-night inteqrasiyası son game SHA-sına çatmayıb.
+
+## Əvvəlki qəbul · 05:44 Bakı
+
+**Yeni faktiki dəyişikliklər — m0-game d7a9dd23baeac9485738acb23a78dc959d8c934f və ceede1b91c1607536b52a148871c0120b06cf917.** Oxçu bütün sursatını bitirdikdən sonra yeni atış-xətti xəbərdarlığı yaranmır, əvvəlki qanuni müşahidə qalır. Enter və NumpadEnter menyuda eyni başlat/davam/yenidən başlat davranışına qoşulub.
+
+| Prioritet | Reproduksiya və nəticə | Qəbul şərti |
+|---|---|---|
+| P2 · QA-177 · GAME · bağlandı | Son nüsxədə node check.js --release və node check.js 376/376 keçdi. node --test ui-tests.js 90/90 keçdi. 8+0 və 7+1 ox ssenariləri, əvvəlki müşahidənin qorunması, həqiqi hökm və təkrar yoxlandı. Sursat-xəbər məntiqini əvvəlki vəziyyətə qaytaran mənfi nüsxə UI sınaqlarında uğursuz oldu. | Son oxdan sonra yeni atış xəbərdarlığı yaradılmamalı, əvvəl yaranmış qanuni müşahidə tarixçədə qalmalı və yekun statistikası dəyişməməlidir. Bu SHA-da sınaqlarla ödənir. |
+| P2 · QA-178 · GAME · bağlandı | Eyni release/source 376/376 və UI 90/90 nəticələrində Enter və NumpadEnter üçün fokuslu düymə, repeat, pause, start, end və restart halları keçdi. NumpadEnter normallaşdırmasını çıxaran mənfi nüsxə 90 sınaqdan 2-ni uğursuz etdi, qaytarılmış kod 1. | Enter və NumpadEnter eyni menyu hərəkətlərini verməli, fokuslu düymənin standart davranışını pozmamalı, basılı repeat yeni döyüş açmamalıdır. Bu SHA-da DOM sınaqları ilə ödənir. |
+
+**Açıq risk.** QA-133/134, qısa ekranlarda fiziki uzun mətn davranışı və m0-night inteqrasiyası açıq qalır.
+
+## Əvvəlki qəbul · 05:41 Bakı
+
+**Yeni faktiki dəyişikliklər — m0-game a69060e432c227e5d799e86ecb50f0c51ed04ca0 və 22129cebddbe8064d7f470b4c194a9ad560ceb1d.** Birinci commit ardıcıl varislərin hadisə vaxtını və icmal sırasını düzəldir. İkinci commit qısa ekranlarda yekun, hadisələr və təkrar düymələrini eyni görünən paneldə yerləşdirir.
+
+| Prioritet | Reproduksiya və nəticə | Qəbul şərti |
+|---|---|---|
+| P1 · QA-175 · GAME · bağlandı | Təmiz son nüsxədə `node check.js --release` və `node check.js` 374/374 keçdi. Mənbə yığımından sonra `node --test ui-tests.js` 88/88 keçdi. Ardıcıl, eynianlı və ilk varisin sağ qaldığı itkilər, hadisə vaxtı, gizli rəqib varisi və icmal sırası yoxlandı. Komandir hadisələrini qəsdən yazmayan mənfi nüsxə UI sınaqlarından 1-ni uğursuz etdi, qaytarılmış kod 1. | Ardıcıl varis keçidləri həqiqi hadisə vaxtı ilə göstərilməli, aralıq varis uydurulmamalı, gizli rəqib varisi icmala düşməməli və müşahidə/əmr xronologiyası qorunmalıdır. Bu SHA-da sınaqlarla ödənir. |
+| P2 · QA-176 · GAME · qismən təsdiqləndi | Eyni son nüsxədə 374/374 release/source və 88/88 UI keçdi. Sonuç/yenidən başlatma panelinin DOM və yığılma sınaqları keçdi. Fiziki brauzer screenshotu bu sessiyada alınmadı. | Kiçik üfüqi ekranlarda hökm, hadisələr və təkrar düymələri görünən sahədə qalmalı, şaquli ekran düzülüşü pozulmamalı, overflow olmamalıdır. Kod və deterministik sınaq bunu qismən təsdiqləyir, real piksel ölçümü açıqdır. |
+
+**Açıq risk.** Fərqli şrift/miqyas və daha uzun mətnlə fiziki brauzer davranışı, qısa ekranlarda sürüşdürmə ehtiyacı, QA-133/134 və m0-night inteqrasiyası açıq qalır.
+
+## Əvvəlki qəbul · 05:38 Bakı
+
+**Yeni faktiki dəyişiklik — m0-game 619999ad2367bd69e34bcce7bccfae654946c61b.** Yeddi sətirlik döyüş icmalında ilk etibarlı kəşf və ondan sonra baş verən ilk real əmr dəyişikliyi qorunur. Eyni əmrin təkrarı dəyişiklik kimi sayılmır, yeni döyüşdə yaddaş sıfırlanır və fərziyyə əlavə edilmir.
+
+| Prioritet | Reproduksiya və nəticə | Qəbul şərti |
+|---|---|---|
+| P2 · QA-174 · GAME · bağlandı | Təmiz nüsxədə `node check.js --release` 373/373 və `node check.js` 373/373 keçdi. Mənbə yığımından sonra `node --test ui-tests.js` 87/87 keçdi. İki döngə, kəşfsiz gediş, dəyişməyən əmr, 48 hadisəlik bufer, 4 gediş və 4 təkrar ssenarisi yoxlandı. Yaddaşı ləğv edib sadə `shift()` istifadə edən mənfi nüsxə 87 sınaqdan 2-ni uğursuz etdi, qaytarılmış kod 1. | İlk kəşf və ilk həqiqi əmr dəyişikliyi xronoloji ardıcıllıqla qalmalı, təkrar əmr dəyişiklik kimi ayrılmamalı, yeni döyüşdə əvvəlki icmal daşınmamalıdır. Bu SHA-da DOM və inteqrasiya sınaqları ilə ödənir. |
+
+**Açıq risk.** Eyni addımda iki komandan itkisi zamanı aralıq varisin icmalda itməsi və qısa ekranlarda yekun düymələrinə sürüşdürmə ehtiyacı ayrıca həll edilməyib. QA-133/134 və m0-night inteqrasiyası açıqdır.
+
+## Əvvəlki qəbul · 05:36 Bakı
+
+**Yeni faktiki dəyişiklik — m0-game ce13d0ff5dfe585ac6f80ba46ac72135fdd77895.** Başlanğıc və fasilə ekranlarında sol/sağ klik, 1–4, Q/E, Tab, Space, Shift, M və Esc idarələri göstərilir. Qısa üfüqi ekranlarda panel iki sütuna keçir və əsas düymə görünən sahədə saxlanılır. Fasilə mətni istiqamətli müdafiəni izah edir.
+
+| Prioritet | Reproduksiya və nəticə | Qəbul şərti |
+|---|---|---|
+| P2 · QA-173 · GAME · bağlandı | Təmiz nüsxədə `node check.js --release` 371/371 və `node check.js` 371/371 keçdi. Mənbə yığımından sonra `node --test ui-tests.js` 85/85 keçdi. Yeni idarəetmə sınağı bütün göstərişləri, dəstə əmri, xəritə və fasilə vəziyyətini yoxladı. Təlimat siyahısına saxta düymə əlavə edən mənfi nüsxə 85 sınaqdan 1-ni uğursuz etdi, qaytarılmış kod 1. | Başlanğıc və fasilə ekranında əsas klaviatura/siçan idarələri görünməli, fasilə istiqamətli müdafiəni izah etməli, qısa ekranlarda əsas düymə əlçatan qalmalıdır. Bu SHA-da deterministik DOM sınaqları ilə ödənir. |
+
+**Sınaq sərhədi.** 1366×768, 568×320 və 320×568 görünüş iddiaları bu sessiyada fiziki brauzer screenshot ölçümü ilə yenidən təsdiqlənməyib. Sensor/touch dəstəyi də ölçülməyib. QA-133/134 və m0-night inteqrasiyası açıqdır.
+
+## Əvvəlki qəbul · 05:34 Bakı
+
+**Yeni faktiki dəyişiklik — m0-game d755e3915ba310127165accf011dde33f5f5e750.** Eyni məsafəli hədəf seçimində onluq yuvarlaqlaşdırma fərqi artıq sıra ID-sindən asılı nəticə yaratmır. Tie həddi xəritənin ±30 m diapazonuna uyğun `32 × Number.EPSILON` olaraq saxlanılıb və silah radiusunu böyütmür.
+
+| Prioritet | Reproduksiya və nəticə | Qəbul şərti |
+|---|---|---|
+| P2 · QA-172 · GAME · bağlandı | Təmiz nüsxədə `node check.js --release` 370/370 və `node check.js` 370/370 keçdi. `node --test game-rounding.test.js` 3/3 keçdi. Oyunçu/bot, tərs sıra, üç hədəf, 10⁻⁹ m fərq, başqa qat, açıq nişan və radiusdan kənar nümunələr yoxlandı. Tie həddini `0` edən mənfi nüsxə 3 sınaqdan 3-nü uğursuz etdi, qaytarılmış kod 1. | Eyni məsafəli hədəf seçimi roster sırasından asılı olmamalı, həqiqi minimum məsafə qorunmalı, başqa qat və radiusdan kənar vahid hədəf olmamalıdır. Tie toleransı atış məsafəsini genişləndirməməlidir. Bu SHA-da sınaqlarla ödənir. |
+
+**Açıq risk.** Başlanğıc/fasilə menyularında istiqamətli hücum və müdafiə izahı, 568×320-də düymə yerləşimi, QA-133/134 və m0-night inteqrasiyası hələ açıqdır.
+
+## Əvvəlki qəbul · 05:32 Bakı
+
+**Yeni faktiki dəyişiklik — m0-game 5262c8ef9332392f3d00c97807eef7c0fa717324.** İki siçan düyməsindən biri buraxıldıqda basılı müdafiə saxlanılır, pointer capture yalnız eyni mouse göstəricisi və qalan düymə üçün bir dəfə bərpa olunur. Sağ klik istiqaməti əvvəlki sol klikdən üstün tutulur, həqiqi ləğv və fokus itkisi bərpa edilmir.
+
+| Prioritet | Reproduksiya və nəticə | Qəbul şərti |
+|---|---|---|
+| P2 · QA-171 · GAME · bağlandı | Təmiz nüsxədə `node check.js --release` 367/367 və `node check.js` 367/367 keçdi. Mənbə yığımından sonra `node --test ui-tests.js` 84/84 keçdi. Sol/sağ düymə sırası, qalan düymə, cancel, yanlış pointer, qələm, capture xətası, blur və iki ekran ölçüsü ssenariləri keçdi. Pointer-capture bərpasını söndürən mənfi nüsxə 84 sınaqdan 1-ni uğursuz etdi, qaytarılmış kod 1. | Basılı müdafiə bir düymənin buraxılması ilə itirilməməli, bərpa yalnız eyni mouse pointer və qalan düyməyə aid olmalı, cancel/blur/başqa pointer hallarında müdaxilə etməməlidir. Bu SHA-da UI və deterministik sınaqlarla ödənir. |
+
+**Açıq risk.** Başqa brauzerlərdə fiziki siçan davranışı ölçülməyib. Eyni məsafədə rəqib seçiminin yuvarlaqlaşdırma həssaslığı, QA-133/134 və m0-night inteqrasiyası açıq qalır.
+
+## Əvvəlki qəbul · 05:30 Bakı
+
+**Yeni faktiki dəyişiklik — m0-game ce8e1aea2d6991b357d286647ab1110f7696a472.** Uzun piy  
+
+ida/süvari sıralarında təmas artıq yalnız bir istiqamətdə yayılmır. Aktiv təmas komponenti əvvəlcədən tam toplanır, 12 keçiddən sonra bərabər bölüşdürmə ilə basqı məhdudlaşdırılır, uzaq və ayrı qat qrupları qoşulmur.
+
+| Prioritet | Reproduksiya və nəticə | Qəbul şərti |
+|---|---|---|
+| P1 · QA-170 · GAME · bağlandı | Təmiz nüsxədə `node check.js --release` 365/365 və `node check.js` 365/365 keçdi. `node --test game-rider-crowd.test.js` 6/6 keçdi. 7 nəfərlik iki sıra, 11 canlı döyüşçü, divar və sahibsiz at, iki addım ölçüsü, tərs emal sırası və geriyə çıxış yoxlandı. 12 keçiddən sonrakı bərabər bölüşdürməni söndürən mənfi nüsxə 6 sınaqdan 1-ni uğursuz etdi, qaytarılmış kod 1. | Uzun sırada canlı bədənlər 10 sm həddini davamlı aşmamalı, emal sırası və at/divar qonşuluğu nəticəni dəyişməməli, ölü vahid son koordinatı ilə sıxlığı saxlamamalı, ayrı qat və uzaq qrup təsir etməməlidir. Bu SHA-da sınaqlarla ödənir. |
+
+**Açıq risk.** Sağ müdafiədən əvvəl sol klik və iki düymənin qarışıq girişi ayrıca giriş riski kimi qalır. QA-133/134 və m0-night inteqrasiyasının bu son game SHA-sına keçirilməsi açıqdır.
+
+## Əvvəlki qəbul · 05:28 Bakı
+
+**Yeni faktiki dəyişiklik — m0-game e26c1f8b3d51736ea64c934eb7d9607d1efc8db6.** Qısa sağ klik artıq göstərilən dünya istiqamətini bir addımlıq müdafiəyə saxlayır. Xəritə və resize bucağı dəyişmir, ləğv edilmiş blok tətbiq olunmur, əvvəlki sol klik sağ klik istiqamətini əvəz etmir.
+
+| Prioritet | Reproduksiya və nəticə | Qəbul şərti |
+|---|---|---|
+| P2 · QA-169 · GAME · bağlandı | Təmiz nüsxədə `node check.js --release` 363/363, sonra `node check.js` 363/363 keçdi. Mənbə yığımından sonra `node --test ui-tests.js` 82/82 keçdi. A01/A05, ön/arxa, xəritə, resize, uzun basma və ləğv olmaqla 20 yeni vəziyyət keçdi. Sağ klik istiqamətini silən mənfi nüsxə 82 sınaqdan 3-ni uğursuz etdi, qaytarılmış kod 1. | Qısa sağ klik göstərilən tərəfdən gələn zərbəni bloklamalı, arxa tərəfi açıq saxlamalı, xəritə/resize ilə dönməməli və ləğvdə blok yaratmamalıdır. Bu SHA-da deterministik UI sınaqları ilə ödənir. |
+
+**Açıq risk.** GAME.md-də yeddi nəfərlik uzun sırada təmas emal sırasının 10 sm həddini aşa bilməsi qeyd olunur. Bu sessiyada həmin risk ayrıca yenidən ölçülməyib. QA-133/134 və m0-night inteqrasiyasının bu son game SHA-sına keçirilməsi də açıqdır.
+
+## Əvvəlki qəbul · 05:25 Bakı
+
+**Yeni faktiki dəyişikliklər — m0-game 97698b590ea253211b5a0e7724b21d36b0c8e9cb və 85178dee8da6ce36beb8bda47daaf79d687707b6.** Birinci commit ayrı döyüşçü sıralarının itələnməsini təcrid edir və süvari sıxlığını azaldır. İkinci commit bir addımdan qısa klikdə yay, qılınc və boş oxçunun dünya istiqamətini xəritə/ölçü dəyişikliyindən qoruyur.
+
+| Prioritet | Reproduksiya və nəticə | Qəbul şərti |
+|---|---|---|
+| P1 · QA-168 · GAME · bağlandı | Təmiz m0-game nüsxəsində `node check.js --release` 362/362 və `node check.js` 362/362 keçdi. `node --test game-crowd-isolation.test.js game-rider-crowd.test.js` 5/5, `node --test game-horse-push.test.js game-horse-live-push.test.js` 2/2 keçdi. Mənbə yığımından sonra `node --test ui-tests.js` 81/81 keçdi. Qısa klik bucağını silən mənfi nüsxə 81 sınaqdan 2-ni uğursuz etdi, qaytarılmış kod 1. | Ayrı sıralardakı sıxlıq son hökmü və meydan vaxtını dəyişməməli, başqa qatdakı və uzaq sıxlıq təsir etməməli, qısa klikdən sonra silah istiqaməti xəritə/resize ilə dönməməlidir. Bu SHA-da sınaqlarla ödənir. |
+
+**Açıq risk.** GAME.md-də sağ kliklə qısa blok zamanı seçilən tərəfə çevrilməmə riski qeyd olunur. Bu sessiyada həmin risk ayrıca müstəqil ölçülməyib və bağlanmayıb. QA-133/134 də açıqdır. m0-night son yoxlanmış SHA `dab058ac26b9cb49c60877b90de00f259ecb3697` olaraq qalır, bu iki m0-game commitini hələ ehtiva etmir.
+
+## Əvvəlki qəbul · 05:22 Bakı
+
+**Yeni faktiki dəyişikliklər — m0-game 77824fcfc00a98c0b07e13df8d25ca5d0c03d346 və 1c74e59c2e951a3368d9d5961df571aa98001c1e.** Birinci commit təkan zamanı bütün aralıq trayektoriyanı sahibsiz atın dairəsinə qarşı yoxlayır. İkinci commit iki kadr arasındakı qısa siçan klikinin dünya bucağını xəritə və ölçü dəyişikliyindən sonra da saxlayır.
+
+| Prioritet | Reproduksiya və nəticə | Qəbul şərti |
+|---|---|---|
+| P1 · QA-166 · GAME · bağlandı | Təmiz m0-game nüsxəsində `node check.js --release` 355/355 və `node check.js` 355/355 keçdi. `node --test game-horse-push.test.js game-horse-live-push.test.js` 2/2 keçdi. İkinci yol yoxlamasını qəsdən `true` edən mənfi nüsxə 2 sınaqdan 1-ni uğursuz etdi, qaytarılmış kod 1. | Təkanla birləşən addımın heç bir aralıq nöqtəsi sahibsiz atın dairəsini kəsməməli, həqiqi toxunma və atın düşməsi zamanı qanuni çıxış qorunmalıdır. Bu SHA-da həndəsə sınaqları ilə ödənir. |
+| P2 · QA-167 · GAME · bağlandı | Təmiz m0-game nüsxəsində `node check.js --release` və `node check.js` 356/356 keçdi. Mənbə yığımından sonra `node --test ui-tests.js` 80/80 keçdi. 19/20/21/40 ms gecikmə, xəritə, ölçü dəyişikliyi, fokus və keçid ssenariləri təkrarlandı. `aim:clickAim` yolunu çıxaran mənfi nüsxə 80 sınaqdan 1-ni uğursuz etdi, qaytarılmış kod 1. | İki kadr arasındakı qısa klik buraxılış anının dünya bucağını saxlamalı, xəritə/resize köhnə pikseli yeni görünüşdə yenidən şərh etməməli, növbəti klaviatura addımı köhnə nişanı daşımamalıdır. Bu SHA-da ödənir. |
+
+**İnteqrasiya vəziyyəti.** m0-night son yoxlanmış SHA `dab058ac26b9cb49c60877b90de00f259ecb3697` olaraq qalıb və bu iki son m0-game commitini hələ ehtiva etmir. Buna görə onlar üçün m0-night inteqrasiya nəticəsi iddia edilmir. Son m0-night sübutu QA-165-dəki 523/523-dür.
+
+**Açıq hökmlər.** Yeni faktiki qüsur tapılmadı. GAME.md-də qeyd olunan sıxlıq izolyasiyası PM açıq geriləməsi ayrıca saxlanılır. QA-133-də B04 əsas pəncərəsi 447/500, QA-134-də B06 əsas pəncərəsi 63/150 olaraq açıq qalır. Real Windows, RTX 3050 Ti, tam 3D renderer və insan oynanışı hələ ölçülməyib.
+
+## Əvvəlki qəbul · 05:20 Bakı
+
+**Yeni faktiki dəyişikliklər — m0-game 2cb2aaf589aead2359d3c36e3635d8ca0f3b2936 və m0-night dab058ac26b9cb49c60877b90de00f259ecb3697.** m0-game Space və siçanın eyni yay gərməsində buraxılış sırasını sabitləşdirir, son siçan istiqamətini 20 ms addımına qədər qoruyur və xəritə, fasilə, keçid, fokus itkisi və ləğvdə köhnə nişanı silir. m0-night bu dəyişikliyi inteqrasiyaya daxil edir, əlavə kod dəyişmir, QA/DAVAM təhvil qeydi yenilənir.
+
+| Prioritet | Reproduksiya və nəticə | Qəbul şərti |
+|---|---|---|
+| P2 · QA-164 · GAME · bağlandı | Təmiz m0-game nüsxəsində əvvəl `node check.js --release` 349/349, sonra `node check.js` 349/349 keçdi. Mənbə yığımından sonra `node --test ui-tests.js` 79/79 və `node --test game-*.test.js` 150/150 keçdi. Yeni 24 istiqamət/sıra/variant ssenarisi və 5 ləğv-davam halı keçdi. `mouse.releaseAim??u.dir` qəsdən `u.dir` ilə əvəz edilən mənfi nüsxə 79 sınaqdan 2-ni uğursuz etdi, qaytarılmış kod 1. | Space və siçan bir gərmədə qarışıq buraxıldıqda nəticə buraxılış sırasından asılı olmamalı, seçilmiş son istiqamət saxlanmalı, keçid/fasilə/ləğv köhnə nişanı daşımamalıdır. Bu SHA-da ödənir. |
+| P2 · QA-165 · NIGHT · bağlandı | Təmiz m0-night nüsxəsində əvvəl `node check.js --release`, sonra `node check.js` 523/523 və 523/523 keçdi. HTML SHA-256 `6bc11136ed44566df7292d7deb6842327f42ab7b1cc8ef46b47d71640c00d9a9`. Ayrı QA reqressiyası `node --test qa-*.test.js` 129/129, oyun reqressiyası `node --test game-*.test.js` 127/127 keçdi. | İnteqrasiya qolu son yay mexanikasını itirmədən release/source yoxlamalarını sıfır buraxılanla keçməli, yığılmış HTML SHA-sı təhvil qeydindəki SHA ilə eyni olmalıdır. Bu SHA-da ödənir. |
+
+**Açıq hökmlər.** Yeni faktiki qüsur tapılmadı. QA-133-də B04 əsas pəncərəsi 447/500, QA-134-də B06 əsas pəncərəsi 63/150 olaraq açıq qalır. Real Windows, RTX 3050 Ti, tam 3D renderer və insan oynanışı hələ ölçülməyib. Bu sınaqlar onları keçirilmiş hesab etmir.
+
+## Əvvəlki qəbul · 05:17 Bakı
+
+**Yeni faktiki dəyişikliklər — m0-game 0bf92ccb3804012b802cbbfd4de1555e61eebd43 və m0-night 61b05fe34fdbc27f3a65e9a5a9c2476c5dba49d8.** m0-game-də dəstə seçiminin paneli ilə əmrin real alıcıları eyni `Battle.recipients` qaydasına keçirilib. Seçim artıq əmr yaratmır, Saxla/İrəli bölgüsü, itki sonrası saylar və `aria-pressed` vəziyyəti yenilənir. m0-night bu düzəlişi 521 sınaqlı inteqrasiyaya yığıb.
+
+| Prioritet | Reproduksiya və nəticə | Qəbul şərti |
+|---|---|---|
+| P2 · QA-162 · GAME · bağlandı | Təmiz m0-game nüsxəsində əvvəl `node check.js --release` 347/347, sonra `node check.js` 347/347 keçdi. Mənbə yığımından sonra `node --test ui-tests.js` 77/77, `node --test game-*.test.js` 150/150 keçdi. Yeni klik/rəqəm, qarışıq Saxla/İrəli, varis, boş dəstə, son döyüşçü və restart ssenariləri keçdi. `Battle.recipients`-də komandiri alıcıya qatan mənfi nüsxə 76/77 UI sınağında uğursuz oldu, qaytarılmış kod 1. | Panelin göstərdiyi alıcılar əmrin tətbiq etdiyi alıcılarla eyni olmalı, dəstə seçimi yan təsirsiz qalmalı, itki və varislikdən sonra saylar yenilənməli, boş dəstə düymələri söndürülməlidir. Bu SHA-da deterministik və UI sınaqları ilə ödənir. |
+| P2 · QA-163 · NIGHT · bağlandı | Təmiz m0-night nüsxəsində əvvəl `node check.js --release`, sonra `node check.js` 521/521 və 521/521 keçdi. HTML SHA-256 `d3e51293242ac72fb7bdabfa102604573b064efe143349d727066c280c3305b4`. Ayrı QA reqressiyası `node --test qa-*.test.js` 129/129, oyun reqressiyası `node --test game-*.test.js` 127/127 keçdi. | İnteqrasiya qolu son GAME dəyişikliklərini itirmədən release/source yoxlamalarını sıfır buraxılanla keçməli və təhvil SHA-sı faktiki yığımla uyğun olmalıdır. Bu SHA-da ödənir. |
+
+**Açıq hökmlər.** Yeni faktiki qüsur tapılmadı. QA-133-də B04 əsas pəncərəsi 447/500, QA-134-də B06 əsas pəncərəsi 63/150 olaraq açıq qalır. Real Windows, RTX 3050 Ti, tam 3D renderer və insan oynanışı hələ ölçülməyib. Bu sınaqlar onları keçirilmiş hesab etmir.
+
+## Əvvəlki qəbul · 05:14 Bakı
 
 **Yeni faktiki dəyişikliklər — m0-game 551fd1c0ec983de3b004c1e356fd81f6efb400cc və m0-night 99a4e35d25ce0964132335c809bec010b31c8ee6.** m0-game-də A03/A05 itkisi və oxsuz oxçu zamanı köhnə atış-maneə xəbəri artıq növbəti taktiki göstərişi örtmür. m0-night yalnız DAVAM.md-də əvvəlki HTML SHA-nı düzəldir.
 

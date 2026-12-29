@@ -153,6 +153,41 @@ h1{font:normal clamp(46px,5.6vw,92px)/1.13 Georgia,'Times New Roman',serif;lette
   #target{margin-left:2px}
   .player small{font-size:11px}
 }
+/* A zoomed portrait viewport can be narrower than the four key labels.
+   Keep the command names, including both actions and unit switching. */
+@media(max-width:300px){
+  #hud{display:grid;grid-template-columns:minmax(0,1fr) auto;align-content:start;gap:2px;padding:2px}
+  #hud :is(.top,.tools,#zone,#observations,#notice){
+    position:static;transform:none;line-height:1.18;max-width:100%;min-width:0
+  }
+  .top{justify-content:center}
+  .team,.clock{padding:3px;min-width:0}
+  .clock strong,.team b{font-size:13px}
+  .clock small,.bottom kbd{display:none}
+  .tools{grid-area:1/2;gap:2px}
+  .tools button{font-size:10px;min-width:22px;padding:4px}
+  #zone,#observations,#notice{
+    grid-column:1/-1;justify-self:center;font-size:10px;padding:2px 3px;white-space:normal;text-align:center
+  }
+  #hud #zone{gap:4px;padding-bottom:4px;width:100%;transform:translateX(0)}
+  #hold{white-space:nowrap}
+  #observations{width:100%}
+  #clue{font-size:10px}
+  #hud #notice{width:fit-content;max-width:100%;overflow-wrap:anywhere}
+  .bottom{width:calc(100% - 4px);gap:2px;line-height:1.18;bottom:2px}
+  .actions{padding:2px;gap:2px}
+  .actions div{gap:2px}
+  .actions button,#groups button,.swapBox button{
+    min-width:0;padding:4px 1px;font-size:clamp(10px,5.7vw,12px);white-space:normal;overflow-wrap:anywhere
+  }
+  .actions button:not(:disabled){flex:auto}
+  #target{margin:0}
+  .player,.swapBox{padding:2px;white-space:normal;overflow-wrap:anywhere}
+  .player .body{min-width:0}
+  .player small,.swapBox small{display:block;font-size:10px}
+  .player strong{font-size:11px}
+  .swapBox small{text-align:center}
+}
 @media(max-height:720px){#scenarios{margin-bottom:8px}#scenarios button{padding:6px}#explain{font-size:13px;min-height:2.6em;margin-top:4px}#guide{padding:5px 0}#guide>div{padding:2px;min-height:22px}#topic{margin-top:12px}#buttons{margin-top:12px}}
 
 #summary{max-width:366px;border-top:1px solid var(--edge);padding:12px 0}
@@ -162,7 +197,7 @@ h1{font:normal clamp(46px,5.6vw,92px)/1.13 Georgia,'Times New Roman',serif;lette
 #records{margin-top:14px;border-top:1px solid var(--edge);padding-top:12px}
 #records h2{display:flex;justify-content:space-between;align-items:baseline;gap:6px;flex-wrap:wrap;font-size:15px}
 #records small{font-size:12px;color:var(--soft);font-weight:400}
-#records div{display:grid;grid-template-columns:79px 1fr 53px;align-items:center;gap:8px;margin-top:5px;font-size:13px}
+#records div{display:grid;grid-template-columns:min(32%,79px) minmax(12px,1fr) min(24%,53px);align-items:center;gap:8px;margin-top:5px;font-size:13px}
 #records span{height:6px;border-radius:4px;overflow:hidden;background:#fff2}
 #records i{display:block;height:100%;background:var(--turq)}
 #records #trackB{background:#ed6543}
@@ -185,6 +220,153 @@ h1{font:normal clamp(46px,5.6vw,92px)/1.13 Georgia,'Times New Roman',serif;lette
   #summary{padding:9px 0}
   #summary:not([hidden])+#buttons{margin-top:12px}
   #summary:not([hidden])~#foot{margin-top:6px}
+}
+
+/* Key and pointer alternatives belong to the same action. */
+#guide kbd{flex-shrink:0}
+#guide .pointer{color:var(--turq);border-color:#63e4d354}
+#guide span{padding-left:5px;text-align:right}
+@media(max-height:810px){
+  #guide{padding:8px 0}
+  #guide>div{padding:2px 0;min-height:26px}
+  #guide:not([hidden])~#buttons{margin-top:18px}
+}
+@media(max-height:720px),(max-width:619px){
+  #guide{padding:5px 0}
+  #guide>div{min-height:22px}
+  #guide kbd{padding:2px 4px;font-size:11px}
+  #guide:not([hidden])~#buttons{margin-top:12px}
+}
+@media(max-width:619px) and (max-height:660px){
+  .panel:has(#guide:not([hidden])){padding:12px 0}
+  #guide:not([hidden])~#buttons #go{padding:9px 15px}
+  #guide:not([hidden])~#foot{font-size:12px}
+  .panel:has(#guide:not([hidden])) #topic{margin-top:7px}
+  .panel:has(#guide:not([hidden])) #brief{font-size:15px;margin-bottom:9px}
+  #scenarios button{font-size:13px}
+}
+/* Keep the start button in reach on a short landscape screen. */
+@media(min-width:550px) and (max-height:540px){
+  #cover:has(#guide:not([hidden])){background:#08181fd9}
+  .panel:has(#guide:not([hidden])){
+    display:grid;grid-template-columns:1fr 1fr;column-gap:3vw;
+    width:min(94vw,830px);margin:auto;padding:10px 0;
+  }
+  .panel:has(#guide:not([hidden]))>*{grid-column:1}
+  .panel:has(#guide:not([hidden])) #guide{grid-column:2;grid-row:1/6;align-self:center;max-width:100%}
+  .panel:has(#guide:not([hidden])) #foot{grid-column:2;grid-row:6;align-self:center;margin:0;font-size:12px}
+  .panel:has(#guide:not([hidden])) .seal{font-size:10px;gap:8px}
+  .panel:has(#guide:not([hidden])) .seal svg{height:26px;width:24px}
+  .panel:has(#guide:not([hidden])) #topic{margin:5px 0 0;font-size:10px}
+  .panel:has(#guide:not([hidden])) h1{font-size:37px;margin-bottom:4px}
+  .panel:has(#guide:not([hidden])) #brief{font-size:14px;line-height:1.35;margin-bottom:8px}
+  #scenarios{margin-bottom:0}
+  #scenarios button{font-size:12px;padding:6px 4px}
+  #guide span{font-size:12px}
+  #guide:not([hidden])~#buttons{grid-row:6;gap:6px;margin-top:6px}
+  #guide:not([hidden])~#buttons button{font-size:13px;min-width:0;padding:7px 10px;gap:8px}
+  #guide:not([hidden])~#home{margin-top:0;padding:3px 0}
+}
+/* At high zoom keep scenarios and pause actions on one scroll axis. */
+@media(max-width:300px){
+  .panel:has(#guide:not([hidden])){width:calc(100% - 16px);overflow-wrap:anywhere}
+  .panel:has(#guide:not([hidden])) .seal{flex-wrap:wrap;font-size:10px;gap:5px;letter-spacing:.08em}
+  .panel:has(#guide:not([hidden])) h1{font-size:clamp(23px,14vw,40px);line-height:1.22}
+  #scenarios>div,#guide>div{flex-wrap:wrap}
+  #scenarios button{flex:1 1 80px}
+  .panel:has(#guide:not([hidden])) button{white-space:normal;min-width:0;max-width:100%;overflow-wrap:anywhere}
+  #guide:not([hidden])~#buttons #go{gap:4px;padding:8px 6px;width:min(218px,100%)}
+}
+
+/* Keep the verdict, seven entries and replay controls together. */
+@media(max-height:740px){
+  .panel:has(#summary:not([hidden])){padding:9px 0}
+  .panel:has(#summary:not([hidden])) .seal svg{width:28px;height:31px}
+  .panel:has(#summary:not([hidden])) #topic{margin-top:7px}
+  .panel:has(#summary:not([hidden])) h1{font-size:42px;margin-bottom:5px}
+  .panel:has(#summary:not([hidden])) #brief{font-size:15px;line-height:1.35;margin-bottom:8px}
+  #summary{padding:8px 0}
+  #summary h2{font-size:14px;margin-bottom:4px}
+  #timeline{font-size:13px;line-height:1.5}
+  #totals{font-size:13px;margin-top:5px}
+  #records{margin-top:9px;padding-top:7px}
+  #records div{margin-top:4px}
+  #summary:not([hidden])~#buttons{margin-top:6px}
+  #summary:not([hidden])~#buttons #go{padding:8px 12px;font-size:15px;min-width:193px}
+  #summary:not([hidden])~#home{margin-top:3px}
+  #summary:not([hidden])~#foot{font-size:12px;margin-top:3px}
+}
+@media(min-width:550px) and (max-height:570px){
+  #cover:has(#summary:not([hidden])){background:#08181fe0}
+  .panel:has(#summary:not([hidden])){
+    display:grid;grid-template-columns: minmax(0,1fr) minmax(0,1.22fr);
+    column-gap:3vw;width:min(95vw,840px);margin:auto;padding:4px 0;
+  }
+  .panel:has(#summary:not([hidden]))>*{grid-column:1}
+  .panel:has(#summary:not([hidden])) #summary{
+    grid-column:2;grid-row:1/8;align-self:center;max-width:100%;
+    padding:0;border-top:0;border-left:1px solid var(--edge);padding-left:1.5vw
+  }
+  .panel:has(#summary:not([hidden])) .seal{gap:8px;font-size:10px}
+  .panel:has(#summary:not([hidden])) #brief{font-size:14px}
+  #summary:not([hidden])~#home{justify-self:start}
+}
+@media(max-width:649px) and (max-height:740px){
+  #timeline{font-size:12px;line-height:1.48}
+  #summary h2{font-size:13px}
+  #records small{font-size:11px}
+  #records div{font-size:12px}
+  #totals{font-size:12px}
+  #summary:not([hidden])~#foot{font-size:11px}
+}
+
+/* Text enlargement must preserve access to every line and control. */
+.panel:has(#summary:not([hidden])){
+  overflow-wrap:anywhere;
+}
+.panel:has(#summary:not([hidden]))>*{min-width:0}
+.panel:has(#summary:not([hidden])) .seal{flex-wrap:wrap;row-gap:4px}
+.panel:has(#summary:not([hidden])) h1{line-height:1.22;padding-top:.04em}
+#summary:not([hidden])~#buttons #go,
+#summary:not([hidden])~#home{
+  min-width:0;max-width:100%;white-space:normal;overflow-wrap:anywhere;
+}
+#summary:not([hidden])~#buttons #go{width:min(100%,218px)}
+#summary:not([hidden])~#home{text-align:left}
+@media(max-width:280px){
+  .panel:has(#summary:not([hidden])) .seal{font-size:9px;letter-spacing:.08em;gap:5px}
+  .panel:has(#summary:not([hidden])) .seal i{display:none}
+  .panel:has(#summary:not([hidden])) h1{font-size:clamp(21px,13vw,34px)}
+  #summary:not([hidden])~#buttons #go{gap:4px;font-size:14px;padding:8px 6px}
+  #records div{grid-template-columns:minmax(0,1fr) auto;gap:2px 4px}
+  #records div span{grid-column:1/-1;grid-row:2}
+}
+
+/* Reserve one row for controls and one for reports on short screens.
+   The corresponding camera margins live in app.js. */
+@media(min-width:430px) and (max-width:619px) and (max-height:400px){
+  #hud:has(#observations:not([hidden])) .top,.top{top:3px}
+  #hud:has(#observations:not([hidden])) .tools,.tools{top:3px;right:4px}
+  #hud:has(#observations:not([hidden])) #zone,#zone{
+    top:49px;max-width:36vw;text-align:center;white-space:normal;font-size:10.5px;gap:3px;padding:3px 4px 5px;line-height:1.14
+  }
+  #hold{white-space:nowrap}
+  #observations,#notice{
+    width:30vw;max-width:none;padding:4px;line-height:1.2;text-align:center;font-size:11px
+  }
+  #observations{top:3px;left:4px}
+  #hud:has(#observations:not([hidden])) #notice,#notice{top:34px;left:auto;right:4px;transform:none}
+  .bottom{width:calc(100% - 8px);max-width:560px;grid-template-columns:1fr 1.65fr 1fr;gap:3px}
+  .tools button{min-width:24px}
+  .bottom kbd{display:none}
+  .actions{grid-column:2;grid-row:1;padding:3px;gap:2px}
+  .actions div{gap:2px}
+  .actions button,#groups button{padding:3px 1px;font-size:11px}
+  .player,.swapBox{padding:3px}
+  .player .body{min-width:0}
+  .player small,.swapBox small{font-size:10.5px}
+  .swapBox button{padding:4px 1px;font-size:11px}
+  #target{margin:0}
 }
 </style>
 </head>
@@ -236,12 +418,14 @@ h1{font:normal clamp(46px,5.6vw,92px)/1.13 Georgia,'Times New Roman',serif;lette
   <div><button id="classic" class="active">Qala qapısı</button><button id="open">Açıq yol</button><button id="bend">Dar döngə</button></div>
   <p id="explain"></p>
 </section>
-<div id="guide">
+<div id="guide" role="group" aria-label="İdarəetmə">
 <div><kbd>W A S D</kbd><span>Hərəkət</span></div>
-<div><kbd>Q</kbd> <kbd>E</kbd><span>Saxla və irəlilə</span></div>
-<div><kbd>Tab</kbd><span>Oxçu və komandir arasında keç</span></div>
-<div><kbd>Boşluq</kbd><span>Vur və ya yayı gərib burax</span></div>
-<div><kbd>Shift</kbd><span>Blok et və ya yayı endir</span></div>
+<div><kbd>1–4</kbd><span>Dəstəni seç</span></div>
+<div><kbd>Q</kbd> <kbd>E</kbd><span>Saxla / İrəlilə</span></div>
+<div><kbd>Tab</kbd><span>Oxçu ilə komandir arasında keç</span></div>
+<div><kbd>Boşluq</kbd><kbd class="pointer">Sol klik</kbd><span>Vur və ya yayı gərib burax</span></div>
+<div><kbd>Shift</kbd><kbd class="pointer">Sağ klik</kbd><span>Blok et və ya yayı endir</span></div>
+<div><kbd>M</kbd> <kbd>Esc</kbd><span>Xəritə / Fasilə</span></div>
 </div>
 <section id="summary" hidden>
   <h2>Döyüşün gedişi</h2>
@@ -760,7 +944,9 @@ h1{font:normal clamp(46px,5.6vw,92px)/1.13 Georgia,'Times New Roman',serif;lette
       const note={x:u.x,y:u.y,t:s.t,viewer:from.id};
       s.intel.seen[u.id]=note;
       if (u===rider && onRoad) s.intel.road={...note};
-      if (from.n===5 && u.id==='B03') {
+      // Preserve previous observations, but an empty quiver no longer
+      // offers a firing line for the archer to inspect.
+      if (hasBow(from) && u.id==='B03') {
         const hit=firstHit({units:s.units.filter(v=>sensed.has(v.id))},from,u,from.id,.045).target;
         if (hit && hit.side===from.side && hit.n>=2 && hit.n<=4)
           s.intel.shield={id:hit.id,t:s.t,viewer:from.id};
@@ -939,7 +1125,7 @@ h1{font:normal clamp(46px,5.6vw,92px)/1.13 Georgia,'Times New Roman',serif;lette
     if(!dir || dir*(u.y-h.y)>=0 || gap>3.4)return false;
     return s.units.some(v=>{
       if(v===u || v.side!==u.side || !live(v) || v.mounted || v.layer!==u.layer ||
-         v.id===s.selected || v.order!=='advance' || distance(u,v)>u.r+v.r+.4)return false;
+         v.id===s.selected || distance(u,v)>u.r+v.r+.4 || !isAdvancing(s,v))return false;
       if(dir*(v.y-h.y)>=0)return true;
       const diff=distance(v,slot)-gap;
       return diff<-EPS || (Math.abs(diff)<=EPS && v.n<u.n);
@@ -1009,17 +1195,17 @@ h1{font:normal clamp(46px,5.6vw,92px)/1.13 Georgia,'Times New Roman',serif;lette
 
   // A legal endpoint can hide a short chord through a horse. Ignore true
   // tangencies. Use the closest point before solving for the first contact.
-  function walkLimit(s,u,dx,dy){
+  function walkLimit(s,u,dx,dy,from=u){
     const len=dx*dx+dy*dy;
     if (!len) return 1;
     let limit=1;
     for (const h of s.horses) {
       if ((h.layer||0)!==u.layer) continue;
-      const x=u.x-h.x, y=u.y-h.y, r=horseRadius(u,h);
+      const x=from.x-h.x, y=from.y-h.y, r=horseRadius(u,h);
       const t=Math.min(1,-(x*dx+y*dy)/len);
       // A soldier caught inside a new clearance ring may still move out.
       if (t<=0 || Math.hypot(x+t*dx,y+t*dy)>=r-1e-12) continue;
-      limit=Math.min(limit,bodyHit(u,{x:u.x+dx,y:u.y+dy},h,r));
+      limit=Math.min(limit,bodyHit(from,{x:from.x+dx,y:from.y+dy},h,r));
     }
     return limit;
   }
@@ -1084,37 +1270,78 @@ h1{font:normal clamp(46px,5.6vw,92px)/1.13 Georgia,'Times New Roman',serif;lette
     if (path && s.horses.length && clearStep(u,u.x+dx,u.y+dy))
       return approach(s,u,dx,dy,path);
     // The contact resolver sees a single segment from the tick origin.
-    // A body push must also keep this composed segment out of stone.
+    // A body push must keep this full segment clear of stone and horses.
     const clear=(x,y)=>clearStep(u,u.x+x,u.y+y) &&
       (!origin || clearStep(u,u.x+x,u.y+y,origin)) &&
-      (!s.horses.length || walkLimit(s,u,x,y)===1);
+      (!s.horses.length || (walkLimit(s,u,x,y)===1 &&
+        (!origin || walkLimit(s,u,u.x+x-origin.x,u.y+y-origin.y,origin)===1)));
     if (clear(dx,dy)) {u.x+=dx; u.y+=dy;}
     else if (dx && clear(dx,0)) u.x+=dx;
     else if (dy && clear(0,dy)) u.y+=dy;
   }
 
-  function separate(s,alive,paths) {
+  function separate(s,alive,paths,active=null,even=false) {
+    let pushed=false;
     for (let i=0;i<alive.length;i++) for(let j=i+1;j<alive.length;j++) {
       const u=alive[i], v=alive[j], d=distance(u,v);
       const overlap=u.r+v.r-d;
       if (overlap<=0 || u.layer!==v.layer) continue;
+      if (active) {
+        if (!active.has(u) && !active.has(v)) continue;
+        active.add(u); active.add(v);
+      }
+      pushed=true;
       const dx=d>EPS?(v.x-u.x)/d:1, dy=d>EPS?(v.y-u.y)/d:0;
-      const a=u.id===s.selected ? .18 : v.id===s.selected ? .82 : .5;
+      const a=even ? .5 : u.id===s.selected ? .18 : v.id===s.selected ? .82 : .5;
       move(s,u,-dx*overlap*a,-dy*overlap*a,null,paths[i]);
       move(s,v,dx*overlap*(1-a),dy*overlap*(1-a),null,paths[j]);
     }
+    return pushed;
+  }
+
+  // A push can squeeze a third body against an obstacle. Measure the
+  // remaining overlap after the full pass, not an intermediate contact.
+  function crowded(alive) {
+    let active=null;
+    for (let i=0;i<alive.length;i++) {
+      const u=alive[i];
+      for (let j=i+1;j<alive.length;j++) {
+        const v=alive[j];
+        if (u.layer!==v.layer || distance(u,v)>=u.r+v.r-.1) continue;
+        active??=new Set();
+        active.add(u); active.add(v);
+      }
+    }
+    // Include the whole touching line before applying any push. Iterating
+    // a Set also visits newly added neighbours, in either direction.
+    if (active) for (const u of active) for (const v of alive) {
+      if (u.layer===v.layer && !active.has(v) && distance(u,v)<=u.r+v.r+EPS) active.add(v);
+    }
+    return active;
   }
 
   function nearest(s,u,range,eligible=null) {
-    let enemy=null;
+    // Subtracting decimal map coordinates can give different low bits
+    // for equal distances. The tie tolerance never expands weapon range.
+    const tie=32*Number.EPSILON; // Coordinates on this field are within ±30 m.
+    let enemy=null,best=range,ties=null;
     for (const v of s.units) {
       if (!live(v) || u.side===v.side || u.layer!==v.layer || (eligible && !eligible(v))) continue;
       const d=distance(u,v);
-      if (d>range || !visible(s,u,v)) continue;
-      // Equal-distance aim must not depend on roster order. Once aimed,
-      // firstHit still resolves stone, front guards and bodies on that ray.
-      if (d===range && enemy && v.id>enemy.id) continue;
-      enemy=v; range=d;
+      if (d>range || d>best+tie || !visible(s,u,v)) continue;
+      if (!enemy || d<best-tie) {
+        enemy=v; best=d; ties=null;
+      } else {
+        ties??=[enemy];
+        ties.push(v);
+        best=Math.min(best,d);
+      }
+    }
+    // Compare against the actual minimum, not the last candidate.
+    // This avoids chains of approximate ties depending on roster order.
+    if (ties) {
+      enemy=null;
+      for (const v of ties) if ((!enemy || v.id<enemy.id) && distance(u,v)<=best+tie) enemy=v;
     }
     return enemy;
   }
@@ -1157,14 +1384,26 @@ h1{font:normal clamp(46px,5.6vw,92px)/1.13 Georgia,'Times New Roman',serif;lette
     }
   }
 
+  function pressingAlly(u,v,dx,dy){
+    return u!==v && u.side===v.side && inZone(v) && distance(u,v)<=u.r+v.r+EPS &&
+      dx*(v.x-u.x)+dy*(v.y-u.y)>0 && canSeePoint(u,v);
+  }
   function recovery(s,u,goal,threat){
-    if(!goal || threat || u.order!=='advance' || !contains(goal,court) || u.layer || u.hit || u.attack){
+    // A post is assigned only during an advance. A leader's current
+    // decision can supersede the last order received as a subordinate.
+    if(!goal || threat || !contains(goal,court) || u.layer || u.hit || u.attack){
       stalled.delete(u);return;
     }
     let m=stalled.get(u);
     if(m && s.t-m.last>.02+EPS){stalled.delete(u);m=null;}
     if(m?.path){
       if(distance(m,u)>.25){m.x=u.x;m.y=u.y;m.t=s.t;}
+      // A fighter already on the court has no reason to push through an
+      // ally on a stalled detour. Recheck the next leg on every step.
+      if(s.t-m.t>=.3-EPS && inZone(u) &&
+        s.units.some(v=>pressingAlly(u,v,m.path[0].x-u.x,m.path[0].y-u.y))){
+        m.last=s.t;return u;
+      }
       if(s.t-m.t<.3-EPS || (inZone(u) && distance(u,m.path.at(-1))<=.06)){
         m.last=s.t;
         if(m.path.length>1 && distance(u,m.path[0])<.07)m.path.shift();
@@ -1194,22 +1433,25 @@ h1{font:normal clamp(46px,5.6vw,92px)/1.13 Georgia,'Times New Roman',serif;lette
     if (!target) return input;
     return {...input,aim:Math.atan2(target.y-u.y,target.x-u.x)};
   }
-  function bot(s,u,dt) {
-    const bow=hasBow(u);
+  // Gate priority and movement must agree on who is actually marching.
+  function isAdvancing(s,u) {
     const leader=u.id===s.commanders.B;
     const directive=leader && s.adaptive ? dispatchers.get(s)?.active : null;
     // A successor follows their own last accepted order until their first
     // directive. The former leader's private plan never drives the successor.
-    const advancing=directive && directive.leader===u.id
+    return directive && directive.leader===u.id
       ? directive.plan!=='hold'
       : u.order==='advance' || (leader && s.planStarted && !s.adaptive);
+  }
+  function bot(s,u,dt) {
+    const bow=hasBow(u), advancing=isAdvancing(s,u);
     // In the tactical exercises the held A05 waits for the player's
     // fire decision. A local defensive strike is still possible.
     const guard=bow && u.side==='A' && !advancing && s.scenario!=='classic';
     let threat=nearest(s,u,guard?1.65:bow?19:advancing?6:2.7);
     // Empty quivers leave the two archers' assigned posts farther apart
     // than melee detection. Only close on a visible rival inside the court.
-    if (!threat && u.n===5 && !bow && advancing && u.order==='advance' && s.zone.contested && inZone(u))
+    if (!threat && u.n===5 && !bow && advancing && s.zone.contested && inZone(u))
       threat=nearest(s,u,sightRadius,inZone);
     let goal=null, attack=false, block=false, bowLine=false, aim;
     if (threat) {
@@ -1284,7 +1526,8 @@ h1{font:normal clamp(46px,5.6vw,92px)/1.13 Georgia,'Times New Roman',serif;lette
       aim=ang;
     }
     // A full draw still needs a visible, unobstructed target at release.
-    return {dx,dy,aim,attack,block,bowLine,cancel:bow && u.draw>0 && !bowLine};
+    return {dx,dy,aim,attack,block,bowLine,rest:detour===u,post:!!goal && !threat,
+      cancel:bow && u.draw>0 && !bowLine};
   }
 
   function drive(s,u,dt,input,player,releases,swings,path) {
@@ -1373,6 +1616,12 @@ h1{font:normal clamp(46px,5.6vw,92px)/1.13 Georgia,'Times New Roman',serif;lette
     // Replaying the path to the contact also places a fallen rider's mount
     // where the hit occurred instead of at the end of the intended move.
     const cuts=[1], windows=[];
+    // A control deadline is an observation point, not the end of a
+    // combat step. An earlier entry or loss can still cancel it.
+    if (s.zone.side) {
+      const hold=(30-s.zone.time)/dt;
+      if (hold>0 && hold<1) cuts.push(hold);
+    }
     let horizon=1;
     for (const path of paths) {
       const {u,x,y}=path;
@@ -1521,7 +1770,10 @@ h1{font:normal clamp(46px,5.6vw,92px)/1.13 Georgia,'Times New Roman',serif;lette
       s.planStarted=true;
       order(s,'advance','all',s.commanders.B);
     }
-    const alive=s.units.filter(live), paths=alive.map(u=>({u,x:u.x,y:u.y}));
+    // Each push changes the next contact. Use deployment order on a copy
+    // so reordering the roster cannot change the outcome of a battle.
+    const alive=s.units.filter(live).sort((a,b)=>a.id<b.id?-1:a.id>b.id?1:0);
+    const paths=alive.map(u=>({u,x:u.x,y:u.y}));
     const pending=s.pendingRelease;
     s.pendingRelease=null;
     const accepted=pending && pending.battle===s.id && pending.charge===unit(s,pending.id)?.charge &&
@@ -1534,8 +1786,30 @@ h1{font:normal clamp(46px,5.6vw,92px)/1.13 Georgia,'Times New Roman',serif;lette
       }
       return u.id===s.selected?playerIntent(s,u,input):s.bots?bot(s,u,dt):{cancel:true};
     });
+    // Suppress only the reciprocal push toward the waiting ally. Movement
+    // away, attacks, pursuit and all human input take precedence.
+    for(let i=0;i<alive.length;i++)if(intents[i].rest && alive[i].id!==s.selected){
+      for(let j=0;j<alive.length;j++){
+        const v=alive[j],p=intents[j];
+        if(p.post && v.id!==s.selected && inZone(v) && pressingAlly(v,alive[i],p.dx,p.dy)){
+          p.dx=p.dy=0;p.aim=undefined;
+        }
+      }
+    }
     for(let i=0;i<alive.length;i++) drive(s,alive[i],dt,intents[i],alive[i].id===s.selected,releases,swings,paths[i]);
-    separate(s,alive,paths); separate(s,alive,paths);
+    separate(s,alive,paths);
+    if (separate(s,alive,paths)) {
+      // Re-seed each pass. An unrelated crowd must not keep pushing a
+      // settled line elsewhere, particularly on the edge of the court.
+      // In a long blocked line, preserving the player's extra weight
+      // indefinitely compresses the last soldiers against the obstacle.
+      // Fall back to equal sharing only if the normal 12 passes failed.
+      for (let pass=0;pass<36;pass++) {
+        const active=crowded(alive);
+        if (!active) break;
+        separate(s,alive,paths,active,pass>=12);
+      }
+    }
     // Replay the first leg unless another body changed the preview.
     for (const p of paths) if (p.slide) {
       if (p.u.x===p.slide.x && p.u.y===p.slide.y) {p.u.x=p.stopX;p.u.y=p.stopY;}
@@ -1549,8 +1823,8 @@ h1{font:normal clamp(46px,5.6vw,92px)/1.13 Georgia,'Times New Roman',serif;lette
     const controlled=s.selected;
     while (dt>EPS && !s.result) {
       if (s.selected!==controlled) input={};
-      const delta=Math.min(.02,dt,360-s.t,s.zone.side?30-s.zone.time:Infinity);
-      if (delta<=EPS) {verdict(s); break;}
+      const delta=Math.min(.02,dt,360-s.t);
+      if (delta<=EPS || s.zone.time>=30-EPS) {verdict(s); break;}
       tick(s,delta,input);
       dt-=delta;
     }
@@ -3158,7 +3432,7 @@ h1{font:normal clamp(46px,5.6vw,92px)/1.13 Georgia,'Times New Roman',serif;lette
     open:{title:'Açıq yol',hint:'Sərkərdənin mövqeyindən geniş yolu yoxla. Yalnız gördüyün rəqiblər xəritədə görünəcək.'},
     bend:{title:'Dar döngə',hint:'Süvarinin yeri dəyişə bilər. Tab ilə oxçuya keç, sağdakı döngəni yoxla və əmr ver.'}
   };
-  const keys = new Set(), mouse = {id:null,owner:null,left:false,right:false,x:0,y:0};
+  const keys = new Set(), mouse = {id:null,owner:null,left:false,right:false,x:0,y:0,releaseAim:null,guardAim:null,chord:0};
   let s = Battle.create();
   const view={w:0,h:0,x:0,y:0,scale:1,time:0};
   const unit = id => s.units.find(u=>u.id===id);
@@ -3170,28 +3444,42 @@ h1{font:normal clamp(46px,5.6vw,92px)/1.13 Georgia,'Times New Roman',serif;lette
   let previous=null, roundForReset=s.id, lastHud=-1, snap=true, pulse=false;
   let cameraTarget=null, frozenFrame=false, previousFrame=null;
   let notes=[], orders=0, swaps=0, learnedRoad=false, learnedShield=false, checkedBend=false, sawElsewhere=false;
+  let firstReport=null, firstChange=null;
   const bestHold={A:0,B:0};
   const holdText=t=>(Math.floor(t*10)/10).toFixed(1).replace('.',',');
   // A challenge can reset the timer between two steps. Account for the
   // final fraction from public zone transitions, never from unit positions.
-  function completedHolds(previous,side,start){
+  function recordEvents(previous,side,start){
     if(s.events.at(-1)===previous)return;
+    let interruption;
     for(let i=s.events.lastIndexOf(previous)+1;i<s.events.length;i++){
       const e=s.events[i];
+      // An arrow and a later sword can cause two handovers in one tick.
+      // Use the actual time of each allied command before end-step sight.
+      if(e.type==='command' && e.id[0]==='A')logNote('Yeni komandir · '+e.id,e.t);
       if(e.type!=='zone')continue;
       if(side){
         const length=Math.round((e.t-start)*1e10)/1e10;
         bestHold[side]=Math.max(bestHold[side],Math.min(30,length));
+        // Preserve the full interval even if a simultaneous challenge or
+        // casualty resets the timer before the verdict at this boundary.
+        if(length>=30 && e.t===s.t && s.result)interruption=e;
       }
       side=e.side;
       start=e.t;
     }
+    return interruption;
   }
-  function logNote(note,t=s.t){
+  function logNote(note,t=s.t,kind=''){
     const stamp=clock(Math.floor(t));
     if(notes.length>0 && notes.at(-1).note===note && notes.at(-1).stamp===stamp)return;
-    notes.push({note,stamp});
-    if(notes.length>7)notes.shift();
+    const entry={note,stamp};
+    notes.push(entry);
+    // Keep the first observation and the first actual order change
+    // after it. Preserve chronology without claiming why it was given.
+    if(kind==='report' && !firstReport)firstReport=entry;
+    if(kind==='change' && firstReport && !firstChange)firstChange=entry;
+    if(notes.length>7)notes.splice(notes.findIndex(e=>e!==firstReport && e!==firstChange),1);
   }
   function observe(){
     // The publicly visible timer resets on a challenge. Sample it at
@@ -3201,22 +3489,23 @@ h1{font:normal clamp(46px,5.6vw,92px)/1.13 Georgia,'Times New Roman',serif;lette
     const {road,shield,bendCheck}=s.intel;
     if(bendCheck && !checkedBend){
       checkedBend=true;
-      logNote('Oxçu döngədə süvari görmədi',bendCheck.t);
+      logNote('Oxçu döngədə süvari görmədi',bendCheck.t,'report');
     }
     if(bendCheck?.elsewhere && !sawElsewhere){
       sawElsewhere=true;
-      logNote('Oxçu süvarini başqa yerdə gördü',bendCheck.t);
+      logNote('Oxçu süvarini başqa yerdə gördü',bendCheck.t,'report');
     }
     if(road && !learnedRoad){
       learnedRoad=true;
-      logNote(road.viewer+' süvarini yolda gördü',road.t);
+      logNote(road.viewer+' süvarini yolda gördü',road.t,'report');
     }
     if(shield && !learnedShield){
       learnedShield=true;
-      logNote(shield.id+' oxçunun atış xəttini kəsdi',shield.t);
+      logNote(shield.id+' oxçunun atış xəttini kəsdi',shield.t,'report');
     }
   }
   function beginLog(){
+    firstReport=firstChange=null;
     notes=[]; orders=swaps=0; learnedRoad=learnedShield=checkedBend=sawElsewhere=false;
     bestHold.A=bestHold.B=0;
     showRecords();
@@ -3252,10 +3541,12 @@ h1{font:normal clamp(46px,5.6vw,92px)/1.13 Georgia,'Times New Roman',serif;lette
     $('notice').style.opacity=1;
     flashUntil=s.t+1.8;
   }
-  let mouseAim=false, pointerPulse=false, rightPulse=false, shiftPulse=false, bowCancelled=false;
+  let pointerPulse=false, rightPulse=false, shiftPulse=false, bowCancelled=false;
   function clearPointer(){
+    mouse.chord=0;
+    mouse.releaseAim=mouse.guardAim=null;
     mouse.id=mouse.owner=null;
-    mouse.left=mouse.right=mouseAim=pointerPulse=rightPulse=false;
+    mouse.left=mouse.right=pointerPulse=rightPulse=false;
   }
   function clear(){
     keys.clear(); clearPointer(); pulse=shiftPulse=bowCancelled=false;
@@ -3280,7 +3571,7 @@ h1{font:normal clamp(46px,5.6vw,92px)/1.13 Georgia,'Times New Roman',serif;lette
     if(!Battle.restart(s,roundForReset))return;
     group='all';overview=false;panel('welcome');pick(scenario);
   }
-  function panel(next){
+  function panel(next,interruption){
     frozenFrame=false;
     if(next==='play' && mode==='welcome')beginLog();
     mode=next;
@@ -3320,7 +3611,7 @@ h1{font:normal clamp(46px,5.6vw,92px)/1.13 Georgia,'Times New Roman',serif;lette
     if(mode==='pause'){
       set('topic','DÖYÜŞ '+s.id+'   /   '+clock(Math.ceil(360-s.t)));
       set('title','Fasilə');
-      set('brief','1–4 ilə dəstəni seç. M ilə xəritəyə bax. Siçanın sol düyməsi ilə nişan alıb hücum et.');
+      set('brief','Kursoru rəqibə yönəlt. Sol düymə ilə hücum et, sağ düymə ilə həmin tərəfdən gələn zərbəni saxla.');
       $('go').innerHTML='Davam et <span>→</span>';
       set('foot',s.adaptive?'Əsgərin xəbəri rəqib sərkərdəsinə 2 saniyəyə çatır.':'Esc ilə döyüşə qayıt');
     }else if(mode==='end'){
@@ -3329,10 +3620,18 @@ h1{font:normal clamp(46px,5.6vw,92px)/1.13 Georgia,'Times New Roman',serif;lette
       set('topic','DÖYÜŞ '+s.id+'   /   '+clock(Math.floor(s.t)));
       set('title',winner==='A'?'Qələbə':winner==='B'?'Məğlubiyyət':'Heç-heçə');
       const who=winner==='A'?'Sənin ordun':'Rəqib';
-      set('brief',({time:'Altı dəqiqə başa çatdı. Meydanın sahibi dəyişmədi.',
+      const summary={time:'Altı dəqiqə başa çatdı. Meydanın sahibi dəyişmədi.',
         double:'Hər iki ordu eyni anda sıradan çıxdı.',
         control:who+' meydanı 30 saniyə fasiləsiz nəzarətdə saxladı.',
-        loss:who+' qarşı tərəfin bütün döyüşçülərini sıradan çıxardı.'})[reason]);
+        loss:who+' qarşı tərəfin bütün döyüşçülərini sıradan çıxardı.'};
+      if(interruption){
+        summary.time=interruption.contested?'30 saniyə tamamlananda hər iki tərəf meydanda idi.':
+          'Nəzarət 30-cu saniyənin sonunda kəsildi. Vaxt bitdi.';
+        summary.double='Nəzarət 30-cu saniyədə kəsildi. Hər iki ordu tükəndi.';
+        summary.loss='Nəzarət 30-cu saniyədə kəsildi. '+
+          (winner==='A'?'Rəqib son əsgərini itirdi.':'Son əsgərini itirdin.');
+      }
+      set('brief',summary[reason]);
       $('go').innerHTML='Yenidən başla <span>→</span>';
       set('foot','Sağ qalanlar   ·   Sənin ordun '+count('A')+'   /   Rəqib '+count('B'));
     }
@@ -3378,9 +3677,10 @@ h1{font:normal clamp(46px,5.6vw,92px)/1.13 Georgia,'Times New Roman',serif;lette
       button.setAttribute('aria-pressed',String(active));
   }
   function issue(cmd){
+    const changed=firstReport && !firstChange && Battle.recipients(s,group).some(u=>u.order!==cmd);
     if(Battle.order(s,cmd,group)){
       const title=names[group]+' · '+(cmd==='hold'?'Mövqeyi saxla':'İrəlilə');
-      orders++; logNote(title); flash(title);
+      orders++; logNote(title,s.t,changed?'change':''); flash(title);
     } else flash(count('A')===1?'Əmr alacaq başqa döyüşçü qalmayıb.':'Bu dəstədə əmr alacaq döyüşçü yoxdur.');
     updateHud();
   }
@@ -3500,12 +3800,12 @@ h1{font:normal clamp(46px,5.6vw,92px)/1.13 Georgia,'Times New Roman',serif;lette
   const down=(...codes)=>codes.some(k=>keys.has(k));
   addEventListener('keydown',e=>{
     if(e.ctrlKey || e.altKey || e.metaKey)return;
-    const key=e.code;
+    const key=e.code==='NumpadEnter'?'Enter':e.code;
     if(mode!=='play'){
       if(e.repeat){
         // A held attack or Enter can outlive gameplay. Native button
         // activation still happens if we only return from this handler.
-        if(key==='Space' || key==='Enter' || key==='NumpadEnter')e.preventDefault();
+        if(key==='Space' || key==='Enter')e.preventDefault();
         return;
       }
       if((key==='Escape'||key==='KeyP') && mode==='pause')start();
@@ -3514,6 +3814,7 @@ h1{font:normal clamp(46px,5.6vw,92px)/1.13 Georgia,'Times New Roman',serif;lette
     }
     if(['Space','Tab','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Enter'].includes(key))e.preventDefault();
     if(e.repeat || !activeAtInput())return;
+    if(key==='Enter')return;
     keys.add(key);
     if(key==='Space')pulse=true;
     if(key==='ShiftLeft' || key==='ShiftRight'){
@@ -3534,17 +3835,26 @@ h1{font:normal clamp(46px,5.6vw,92px)/1.13 Georgia,'Times New Roman',serif;lette
     }
   }
   function cancelAim(owner){
+    mouse.releaseAim=null;
     Battle.cancel(s,owner);
     lastHud=-1;
   }
+  function pointerDirection(u){
+    const p=World.unproject(mouse.x,mouse.y,view);
+    return Math.atan2(p.y-u.y,p.x-u.x);
+  }
   function releaseBow(byPointer){
-    if(mode!=='play' || mouse.left || down('Space') || mouse.right || rightPulse ||
+    if(mode!=='play' || mouse.left || mouse.right || rightPulse ||
        shiftPulse || down('ShiftLeft','ShiftRight'))return;
     const u=chosen();
-    if(!u?.draw)return;
-    const p=byPointer?World.unproject(mouse.x,mouse.y,view):null;
+    if(!u || (!u.draw && !pointerPulse))return;
+    // A short click may still be waiting for its first attack step.
+    // Save its world direction even before the sword or bow is raised.
+    if(byPointer)mouse.releaseAim=pointerDirection(u);
+    if(!u.draw || down('Space'))return;
     // Releasing changes the visible bow before the next 20 ms step.
-    if(Battle.acceptRelease(s,p?Math.atan2(p.y-u.y,p.x-u.x):u.dir))lastHud=-1;
+    if(Battle.acceptRelease(s,mouse.releaseAim??u.dir))lastHud=-1;
+    mouse.releaseAim=null;
   }
   addEventListener('keyup',e=>{
     if(!keys.has(e.code) || !activeAtInput())return;
@@ -3556,7 +3866,12 @@ h1{font:normal clamp(46px,5.6vw,92px)/1.13 Georgia,'Times New Roman',serif;lette
   field.oncontextmenu=e=>e.preventDefault();
   function pointer(e,left,right){
     const released=mouse.left && !left;
+    if(left===right)mouse.chord=0;
+    else if(mouse.left && mouse.right)mouse.chord=right?2:1;
     mouse.x=e.clientX; mouse.y=e.clientY;
+    // A one-step guard needs the normal of the shield at release,
+    // even if an earlier attack click also arrived during this frame.
+    if(mouse.right && !right && rightPulse)mouse.guardAim=pointerDirection(chosen());
     if(left && !mouse.left)pointerPulse=true;
     if(right && !mouse.right){
       rightPulse=true;
@@ -3593,29 +3908,44 @@ h1{font:normal clamp(46px,5.6vw,92px)/1.13 Georgia,'Times New Roman',serif;lette
     if(!down('Space'))cancelAim(owner);
   }
   field.addEventListener('pointercancel',losePointer);
-  field.addEventListener('lostpointercapture',losePointer);
+  field.addEventListener('lostpointercapture',e=>{
+    // Chromium can drop capture on the first move after releasing one
+    // of two mouse buttons. Recover only this transition, at most once.
+    if(mouse.chord && e?.pointerType==='mouse' && mouse.chord===e.buttons && ownsPointer(e)){
+      mouse.chord=0;
+      try{
+        field.setPointerCapture(e.pointerId);
+        if(field.hasPointerCapture(e.pointerId))return;
+      }catch{ /* The pointer may have ended before the callback. */ }
+    }
+    losePointer(e);
+  });
   function advance(){
-    const u=chosen(), aiming=mouse.left||mouse.right||pointerPulse||u.draw>0 && !down('Space') && mouseAim;
+    // A click entirely between frames still delivers one aiming pulse.
+    // Its pixels belonged to the view at release, even after a resize.
+    const clickAim=mouse.right ? null : rightPulse ? mouse.guardAim :
+      pointerPulse && !mouse.left ? mouse.releaseAim : null;
+    mouse.releaseAim=mouse.guardAim=null;
+    // The bow keeps its facing through release. Only live pointer
+    // input may supply another direction after the click is consumed.
+    const u=chosen(), aiming=mouse.left||mouse.right||pointerPulse;
     const block=mouse.right||rightPulse||shiftPulse||down('ShiftLeft','ShiftRight');
     const held=mouse.left||down('Space');
     // After lowering the bow, wait until the held attack controls are released.
     if(block && held && u.n===5 && u.ammo)bowCancelled=true;
-    const p=World.unproject(mouse.x,mouse.y,view);
     const input={
       dx:Number(down('KeyD','ArrowRight'))-Number(down('KeyA','ArrowLeft')),
       dy:Number(down('KeyW','ArrowUp'))-Number(down('KeyS','ArrowDown')),
       attack:!bowCancelled && (held || pulse || pointerPulse), block,
-      aim:aiming?Math.atan2(p.y-u.y,p.x-u.x):undefined
+      aim:clickAim ?? (aiming?pointerDirection(u):undefined)
     };
-    mouseAim=mouse.left||pointerPulse;
     pulse=pointerPulse=rightPulse=shiftPulse=false;
     const before=s.commanders.A, allies=count('A');
     const event=s.events.at(-1),control=s.zone.side,since=s.t-s.zone.time;
     Battle.step(s,fixed,input);
-    completedHolds(event,control,since);
+    const interruption=recordEvents(event,control,since);
     observe();
-    if(before!==s.commanders.A && s.commanders.A)logNote('Yeni komandir · '+s.commanders.A);
-    if(s.result)panel('end');
+    if(s.result)panel('end',interruption);
     else {
       if(u.id!==s.selected){clear();snap=true;flash('İdarə komandirə keçdi · '+s.commanders.A);}
       if(before!==s.commanders.A)flash('Yeni komandir · '+s.commanders.A);
@@ -3667,8 +3997,9 @@ h1{font:normal clamp(46px,5.6vw,92px)/1.13 Georgia,'Times New Roman',serif;lette
     // Reserve the HUD strips defined in style.css, without reading layout
     // or hidden units. The field is [-8,20] × [-26,30], foreshortened by .8.
     const narrow=view.w<620, compact=view.w<=1030 || view.h<=620;
-    const top=narrow?166:compact?110:140;
-    const bottom=narrow?138:compact?92:108;
+    const zoomed=view.w<=300, short=narrow && view.w>=430 && view.h<=400;
+    const top=short?84:zoomed?116:narrow?166:compact?110:140;
+    const bottom=short?66:zoomed?126:narrow?138:compact?92:108;
     const space=Math.max(40,view.h-top-bottom);
     let x=6,y=2,scale=Math.max(.1,Math.min((view.w-24)/28,(space-24)/(56*.8)));
     if(mode==='welcome'){
