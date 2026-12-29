@@ -710,7 +710,7 @@
       aim=ang;
     }
     // A full draw still needs a visible, unobstructed target at release.
-    return {dx,dy,aim,attack,block,cancel:bow && u.draw>0 && !bowLine};
+    return {dx,dy,aim,attack,block,bowLine,cancel:bow && u.draw>0 && !bowLine};
   }
 
   function drive(s,u,dt,input,player,releases,swings,path) {
@@ -734,7 +734,9 @@
       path.turn={at:time(s.t+recovery),facing,dir:u.dir,block:u.block};
     }
     if (u.block || input.cancel) u.draw=0;
-    else if (bow && (!input.attack || u.draw || player || !nearest(s,u,2))) {
+    // Keep the weapon chosen at the start of the tick. An opponent
+    // processed earlier may already have moved into melee range.
+    else if (bow && (!input.attack || u.draw || player || input.bowLine)) {
       // The string only moves after the previous shot has reloaded.
       // Releasing at the exact boundary must not spend another arrow.
       if (input.attack && dt-reload>EPS) {
