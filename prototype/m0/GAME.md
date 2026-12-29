@@ -230,3 +230,13 @@
 **Düzəliş və sübut.** Menyuda Boşluq, Enter və rəqəm bölməsindəki Enter üçün təkrar siqnalın brauzerə verdiyi avtomatik klik dayandırıldı. İlk basış və Tab naviqasiyası saxlanır. Yeni DOM sınağı əvvəl 0/1, sonra 1/1. Chromium-da oyun vəziyyətinə və saata müdaxiləsiz eyni səhvi təkrarladım. Düzəlişdən sonra fasilə qorundu, könüllü yeni basış döyüşü bir dəfə sıfırladı. Gecikmiş giriş müqayisələri 24/24 keçdi.
 
 **Yoxlama.** `node check.js` və `node check.js --release` inteqrasiya mənbəyi və əlavə QA ilə 388/388, son dörd rolun birgə nüsxəsində 421/421, buraxılan 0. Növbəti konkret qüsur maili hərəkətin atdan əvvəl meydan sərhədini kəsdiyi halda zaman addımından asılı hökmdür.
+
+## 29 dekabr · Mövcud boş atın yanından maili hərəkət
+
+**Baza.** Oyun `d9ff5a7`, inteqrasiya `c2de54a`, QA `223f886`, dünya `1273b95`, rəqib `99e28bc`. Dəyişənlər `battle.js`, `game-horse-sweep.test.js` və `GAME.md`. QA-nın son `c7c8237` qeydində yalnız AI üzrə sınaq izi dəyişib.
+
+**İki yeni nümunə.** 359,98 s, B nəzarəti 29,98 s. A05 (5,02 / 9) nöqtəsindən yuxarı və sola gedir. Boş at (3,86 / 8,9) olanda meydan sərhədi əvvəl gəlir. Köhnə kod bütün hərəkəti şaquli sürüşməyə çevirirdi. Başqa gedişdə A05 (5,04 / 9) nöqtəsindən sola gedir. (5,012 / 7,8601) nöqtəsindəki at üçün başlanğıc və son nöqtə açıqdır, aradakı hissə maneəni kəsir. 20 ms addımda köhnə kod atın içindən keçirdi. İndi bütün xətt üzrə ilk giriş axtarılır. Həqiqi toxunma, maneədən uzaqlaşma və ayrı qat sərbəstdir. Q1-də sərhədin özündə qalan bot da çıxış axtarır.
+
+**Sübut.** Yeni altı sınaq əvvəl 4/6, sonra 6/6. Hər birində sağ və sol, 20/5/1 ms yoxlandı. Chromium 141-də 10 idarə olunan son an nümunəsi, real düymələrlə əvvəl 6/10, indi 10/10. Ayrı həndəsə yoxlamasında 7 hərəkət bucağı × 9 təmas bucağı × 7 təmas vaxtı × 2 tərəf × 2 hərəkət növü. 1 764 vəziyyətin əvvəl 832-də ən azı bir addım ölçüsü hökmü səhv verirdi. Düzəlişlə 5 292 gedişdə səhv hökm, təmas yeri və vaxt sapması qeydə alınmadı. Qapının ayrıca 459 nümunəsində qaçaq keçid aşkarlanmadı.
+
+**Yığım.** `node check.js` və `node check.js --release` inteqrasiya mənbəyi və əlavə QA ilə 394/394, yuxarıdakı dörd işçi qolun birgə nüsxəsində 427/427, buraxılan 0. İlkin iki taktika Chromium-da keçdi. Bu say birgə yığıma aiddir. Əvvəlki fokus düzəlişi ilə menyu və idarə üçün geniş brauzer dəsti 18/31-dən 31/31-ə qalxdı, təbii saatla klaviatura naviqasiyası 3/3 keçdi. Yaxın məsafədə bir neçə cismin bir-birini eyni anda sıxması ayrıca riskdir.

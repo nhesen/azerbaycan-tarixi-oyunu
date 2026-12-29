@@ -379,7 +379,7 @@
       for(const h of memory.horses){
         // A falling rider can leave a soldier inside the new clearance ring.
         // Back out along the gate before seeking a collision-free route.
-        if(distance(u,h)<u.r+gateClearance){
+        if(distance(u,h)<=u.r+gateClearance+EPS){
           const side=Math.sign(u.y-h.y)||Math.sign(goal.y-h.y)||1;
           return {x:u.x,y:h.y+side*(u.r+1)};
         }
@@ -407,33 +407,32 @@
     if (x < -8+r || x > 20-r || y < -26+r || y > 30-r) return false;
     return !walls.some(w=>x>=w[0]-r && x<=w[2]+r && y>=w[1]-r && y<=w[3]+r);
   }
+  // A centred loose horse leaves only 1 m per side in the 3.2 m gate.
   const horseRadius=(u,h)=>u.r+(inGate(h) ? gateClearance : .75);
-  function canStand(s,u,x,y) {
-    if (!onGround(u,x,y)) return false;
-    return !s.horses.some(h=>{
-      if ((h.layer||0)!==u.layer) return false;
-      // QA §5.3. A centred loose horse leaves just 1 m on each side
-      // in the 3.2 m gate. Require the passing clearance, not only body width.
-      const minimum=horseRadius(u,h);
-      const next=Math.hypot(x-h.x,y-h.y);
-      // A mount may appear beside another person. Allow them to back out.
-      return next<minimum && next<=distance(u,h)+EPS;
-    });
+
+  // A legal endpoint can hide a short chord through a horse. Ignore true
+  // tangencies. Use the closest point before solving for the first contact.
+  function walkLimit(s,u,dx,dy){
+    const len=dx*dx+dy*dy;
+    if (!len) return 1;
+    let limit=1;
+    for (const h of s.horses) {
+      if ((h.layer||0)!==u.layer) continue;
+      const x=u.x-h.x, y=u.y-h.y, r=horseRadius(u,h);
+      const t=Math.min(1,-(x*dx+y*dy)/len);
+      // A soldier caught inside a new clearance ring may still move out.
+      if (t<=0 || Math.hypot(x+t*dx,y+t*dy)>=r-1e-12) continue;
+      limit=Math.min(limit,bodyHit(u,{x:u.x+dx,y:u.y+dy},h,r));
+    }
+    return limit;
   }
 
   // Preserve the original walking speed until the first blocked point.
   // Using the shortened displacement over the entire tick would delay
   // court entry and change relative arrow contacts.
   function approach(s,u,dx,dy,path) {
-    const end={x:u.x+dx,y:u.y+dy};
-    if (!onGround(u,end.x,end.y)) return;
-    let limit=1;
-    for (const h of s.horses) {
-      if ((h.layer||0)!==u.layer) continue;
-      const r=horseRadius(u,h);
-      if ((u.x-h.x)*dx+(u.y-h.y)*dy>=0) continue;
-      limit=Math.min(limit,bodyHit(u,end,h,r));
-    }
+    if (!onGround(u,u.x+dx,u.y+dy)) return;
+    const limit=walkLimit(s,u,dx,dy);
     if (limit<=EPS) return;
     u.x+=dx*limit;u.y+=dy*limit;
     if (limit<1-EPS) {
@@ -442,10 +441,12 @@
     }
   }
   function move(s,u,dx,dy,path) {
-    if (canStand(s,u,u.x+dx,u.y+dy)) {u.x+=dx; u.y+=dy;}
-    else if (dx && canStand(s,u,u.x+dx,u.y)) u.x+=dx;
-    else if (dy && canStand(s,u,u.x,u.y+dy)) u.y+=dy;
-    else if (path && s.horses.length) approach(s,u,dx,dy,path);
+    if (path && s.horses.length && onGround(u,u.x+dx,u.y+dy))
+      return approach(s,u,dx,dy,path);
+    const clear=(x,y)=>onGround(u,u.x+x,u.y+y) && (!s.horses.length || walkLimit(s,u,x,y)===1);
+    if (clear(dx,dy)) {u.x+=dx; u.y+=dy;}
+    else if (dx && clear(dx,0)) u.x+=dx;
+    else if (dy && clear(0,dy)) u.y+=dy;
   }
 
   function separate(s,alive) {
