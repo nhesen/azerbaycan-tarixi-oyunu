@@ -673,3 +673,11 @@
 **Mənfi nəzarət.** Əvvəlki iki yerli variant 2/6 və 1/6. Hərəkətsizlik və yerində titrəmə aşkarlandı. Müşahidə nüsxəsində 17,7 m yol və 149 dönüş, həmçinin tam dayanma ayrıca rədd olunur. Hazırkı iki komandirdə hərəsi 6/6. Chromium 141-də altı real əmr gedişi eyni rəqəmləri verdi. Tək oyun qolu 382/382. İnteqrasiya `node check.js` və `node check.js --release` hərəsi 581/581, buraxılan 0. 12 brauzer qrupu və Dar döngə cütü keçdi. HTML dəyişməyib, SHA-256 `16e4c735328f0d46d0ddc375297fb7fe65816b5ff4cce80d2e14eb1bece5d2f1`.
 
 **Açıq.** QA ilkin pəncərələri və qanuni döyüş itkisini ayrıca qiymətləndirməlidir. Can, zərər, sürət, AI, əmr vaxtı dəyişməyib. PM inteqrasiyası son oyun qolundan geri qalır. Növbəti risk qısa ekranda uzun yekun sətirləri və şrift miqyasıdır.
+
+## 29 dekabr · Ləğv edilmiş nəzarət həddi hücumu tezləşdirməsin
+
+Əsas `eac28e5`, yerli inteqrasiya `dab058a`, QA `98ecb68`, AI `9fba0cb`, dünya `1273b95`. `battle.js` və `game-court-deadline.test.js`. A01 son 20 ms-də 359,985 s anında meydana girir və B-nin sayğacını dayandırır. B05-in artıq uçan oxu 359,995 s-də çatır. Köhnə 30 saniyə həddini 359,994 / 359,995 / 359,996 etdikdə eyni vəziyyətdə əvvəl A, sonra heç-heçə, sonra B qalib gəlirdi. Səbəb ləğv edilmiş həddin bütün addımı bölərək qılınc zərbəsini qabağa çəkməsi idi.
+
+İndi 30 saniyə həddi yalnız meydan və itki hadisələrinin sıralanmasında işlənir. Hər üç ssenaridə B 359,995 s-də qalibdir. Həqiqi 359,984 s nəzarət qələbəsi və 360 s eyni anlı itkilər ayrıca yoxlanıb. Üç yeni sınaq 0/3 → 3/3. Ayrıca iki oxlu nəzarət 3/3. Tək qol 385/385. Yerli inteqrasiyada adi və buraxılış yoxlamaları hərəsi 584/584, buraxılan 0. 5 324 gedişli sıx yoxlama, Chromium 141-də 12 qrup və Dar döngə cütü keçdi. HTML SHA-256 `ab859d4fa6824423a20fa4de8ce2a73d0265bb098c338c7585172e35f4b02c7c`.
+
+QA-133/134 açıqdır. Yeni müşahidə köhnə tabelik əmri Saxla olan varisin öz İrəli qərarı zamanı dönməsidir. Ayrı sınaqda araşdırılır.

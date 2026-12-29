@@ -850,6 +850,12 @@
     // Replaying the path to the contact also places a fallen rider's mount
     // where the hit occurred instead of at the end of the intended move.
     const cuts=[1], windows=[];
+    // A control deadline is an observation point, not the end of a
+    // combat step. An earlier entry or loss can still cancel it.
+    if (s.zone.side) {
+      const hold=(30-s.zone.time)/dt;
+      if (hold>0 && hold<1) cuts.push(hold);
+    }
     let horizon=1;
     for (const path of paths) {
       const {u,x,y}=path;
@@ -1041,8 +1047,8 @@
     const controlled=s.selected;
     while (dt>EPS && !s.result) {
       if (s.selected!==controlled) input={};
-      const delta=Math.min(.02,dt,360-s.t,s.zone.side?30-s.zone.time:Infinity);
-      if (delta<=EPS) {verdict(s); break;}
+      const delta=Math.min(.02,dt,360-s.t);
+      if (delta<=EPS || s.zone.time>=30-EPS) {verdict(s); break;}
       tick(s,delta,input);
       dt-=delta;
     }
