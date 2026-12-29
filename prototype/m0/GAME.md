@@ -414,3 +414,11 @@
 **Sınaq.** Beş yeni sınaq 0/5-dən 5/5-ə keçdi. 6 400 yaxınlaşmada yanlış son nöqtə, ilişmə, sürət aşımı və sərhəddən çıxma 0. Blok, sürət dəyişikliyi, ox və atlı itkisini birləşdirən 720 hal xətasızdır. Chromium 141-də W+D ilə son mövqe (19,39 m, 9,08344 m) oldu. Uzaq ox və qılınc yan keçdi, yaxın təmaslar 0,1373160355 və 0,04 saniyədə qeyd edildi.
 
 **Yığım.** Tək oyun qolu 302/302. İnteqrasiya ilə `node check.js` və `node check.js --release` 501/501, buraxılan 0. 12 brauzer qrupu və taktika cütü keçdi. Başqa bədən son mövqeyi itələyib dəyişərsə, mövcud birləşmiş yol qaydası qalır. Daş divarın səthi və xarici sərhəd ayrı maneələrdir. Növbəti iş yaxın döyüşdə zərbənin hazırlıq vaxtıdır.
+
+## 29 dekabr · Yaxın döyüşdə növbəti zərbə
+
+**Baza.** Oyun `a100bf2`, inteqrasiya `7da8624`, QA `3d01dfc`, AI `9fba0cb`, WG `1273b95`. Fayllar `app.js`, `style.css`, `ui-tests.js`, `GAME.md`. Son oxdan sonra 0,86 saniyə, oyunçunun qılınc zərbəsindən sonra isə 0,61 saniyə ərzində yenidən vurmaq olmur. Hazırlıq vaxtı indi bütün ölçülərdə görünür. Blokda qalan oyunçuya bloku buraxmaq xatırladılır. Silah, zərər və zaman qaydaları dəyişmədi.
+
+**Sınaq.** Səkkiz ardıcıl atış, son atışın hər iki tərəfində iki Tab, basılı və qısa hücum, hökmlə eyni andakı əmrlər. 859/860/861 ms-də çatan son ox nəticəni müvafiq olaraq məğlubiyyət, heç-heçə və qələbə etdi. 5 yeni hal əvvəl 3/5, sonra 5/5. Chromium-da vaxt göstəricisi 8/8. İlk variantda mətn çıxanda düymələr yer dəyişirdi. Eyni nöqtədə basıb buraxanda 36 klikdən cəmi 14-ü keçdi. Sabit panel və qısa mətnlə 12 ekran ölçüsündə 36/36. Bu nəticə zərbənin hazırlıq vaxtına aiddir. A01-dən A05-ə keçəndə düymənin adının uzanması kiçik ekranlarda ayrıca yoxlanır.
+
+**Yığım.** Tək oyun qolu 307/307. İnteqrasiya ilə `node check.js` və `node check.js --release` 506/506, buraxılan 0. 12 brauzer qrupu və taktika cütü keçdi. Növbəti qüsur daş divarda çəp hərəkət zamanı oxun addımdan asılı təmasıdır.

@@ -197,16 +197,20 @@
     const strength=Math.round(100*u.draw)+'%';
     const health=u.hp+' / '+u.maxHp;
     const ammo=archer?' · '+u.ammo+' ox':'';
-    const waiting=archer && u.ammo && !drawing && u.cool>1e-8;
+    const melee=!archer || !u.ammo;
+    const waiting=!drawing && u.cool>1e-8;
     const left=waiting?(Math.ceil(u.cool*100-1e-7)/100).toFixed(2).replace('.',',')+' s':'';
     const resetAttack=archer && u.ammo && bowCancelled;
     const detail=resetAttack?'Burax':drawing?strength:left;
-    const action=u.block?' · Blok':compact && detail?' · '+detail:'';
+    const action=u.block?' · Blok':compact && !melee && detail?' · '+detail:'';
     set('stats',health+ammo+action);
-    if(!archer || !u.ammo)set('tip','Boşluq · Zərbə　 Shift · Blok');
-    else if(resetAttack)set('tip','Hücum düyməsini burax');
+    $('tip').classList.toggle('strike',melee && waiting);
+    if(melee && waiting)set('tip','Zərbəyə '+left);
+    else if(melee)set('tip',u.block?'Bloku burax':compact?'Boşluq · Zərbə':'Boşluq · Zərbə　 Shift · Blok');
+    else if(resetAttack)set('tip',compact?'Hücumu burax':'Hücum düyməsini burax');
     else if(u.block)set('tip','Bloku burax');
-    else if(waiting)set('tip','Yay hazırlanır · '+left);
+    else if(waiting)set('tip',compact?'Yay hazırlanır':'Yay hazırlanır · '+left);
+    else if(compact)set('tip',drawing?'Atmaq üçün burax':'Boşluq · Yayı gər');
     else set('tip',drawing?'Gərilmə '+strength+' · Burax':'Boşluq · Yayı gər və burax');
   }
   function aimClue(u,visible){

@@ -54,6 +54,7 @@ h1{font:normal clamp(46px,5.6vw,92px)/1.13 Georgia,'Times New Roman',serif;lette
 .tag{font-weight:800;font-size:13px;color:var(--turq);border:1px solid #4d918b;border-radius:50%;display:grid;place-items:center;width:43px;height:43px}
 .player .body{min-width:125px}
 .player small,.swapBox small{font-size:12px;color:#c4d0c6}
+.swapBox small.strike{display:block;color:var(--gold);font-variant-numeric:tabular-nums}
 .hp{height:5px;border-radius:2px;background:#fff2;margin:6px 0 2px;overflow:hidden}
 .hp i{display:block;background:var(--turq);height:100%}
 .actions,.swapBox{display:flex;flex-direction:column;padding:6px;gap:5px}
@@ -61,7 +62,7 @@ h1{font:normal clamp(46px,5.6vw,92px)/1.13 Georgia,'Times New Roman',serif;lette
 .actions button{font-size:13px;flex:1;padding:6px 10px}
 #groups button{padding:4px 6px;border-color:transparent;font-size:12px}
 #groups kbd{border:0;padding:1px;min-width:10px;color:var(--gold)}
-.swapBox{padding:8px 12px}
+.swapBox{padding:8px 12px;width:216px}
 .swapBox button{width:100%;font-size:14px;padding:7px 12px}
 #target{margin-left:6px}
 @media(max-height:680px){.panel{padding:14px 0}#topic{margin:14px 0 0}h1{font-size:50px;margin-bottom:6px}#guide{padding:6px 0}#guide>div{padding:2px 0;min-height:24px}#buttons{margin-top:16px}#brief{margin-bottom:12px;font-size:16px}#foot{margin-top:8px}}
@@ -96,7 +97,9 @@ h1{font:normal clamp(46px,5.6vw,92px)/1.13 Georgia,'Times New Roman',serif;lette
   #notice{top:46px;right:8px;justify-content:center}
   .bottom{bottom:6px;gap:4px}
   .player,.swapBox{padding:7px}
-  .tag,.swapBox small{display:none}
+  .tag{display:none}
+  .swapBox{width:150px;gap:2px}
+  .swapBox small{font-size:11px}
   .player .body{min-width:114px}
   .actions button,.swapBox button{font-size:12px;padding:5px}
 }
@@ -134,7 +137,7 @@ h1{font:normal clamp(46px,5.6vw,92px)/1.13 Georgia,'Times New Roman',serif;lette
   .hp{margin:2px 0 0}
   .actions{grid-column:span 2;grid-row:2;padding:4px;gap:3px}
   .actions button,#groups button{padding:3px 4px}
-  .swapBox{justify-content:center}
+  .swapBox{width:auto;justify-content:center}
 }
 @media(max-height:720px){#scenarios{margin-bottom:8px}#scenarios button{padding:6px}#explain{font-size:13px;min-height:2.6em;margin-top:4px}#guide{padding:5px 0}#guide>div{padding:2px;min-height:22px}#topic{margin-top:12px}#buttons{margin-top:12px}}
 

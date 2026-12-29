@@ -1117,3 +1117,119 @@ test('Oxçuya keçid · son oxdan sonra xəbərdarlıq və yeni raund',()=>{
   assert.match(g.el('stats').textContent,/8 ox/);
   assert.doesNotMatch(g.el('notice').textContent,/qalmayıb/i);
 });
+
+// Eight genuine draws and releases. Keep all bots active during the HUD test.
+function spendArrows(early=false){
+  const g=host();g.el('go').onclick();g.tap('Tab');g.tick(0);
+  for(let n=1;n<=8;n++){
+    g.press('Space');g.tick(20);g.release('Space');
+    if(n===8 && early){g.tap('Tab');g.tap('Tab');}
+    g.tick(20);
+    if(n<8)g.tick(860);
+  }
+  if(!early){g.tap('Tab');g.tap('Tab');}
+  assert.equal(g.s.selected,'A05');
+  assert.equal(g.s.t,6.34);
+  assert.equal(g.s.events.filter(e=>e.type==='arrow'&&e.id==='A05').length,8);
+  const u=g.s.units.find(v=>v.id==='A05');
+  assert.equal(u.ammo,0);assert.equal(u.cool,.86);
+  return {g,u};
+}
+
+test('R02 · səkkizinci oxun buraxılışı ətrafında iki Tab yay göstərişini saxlamır',()=>{
+  for(const early of [false,true]){
+    const {g}=spendArrows(early);
+    for(const ms of [0,820,40]){
+      g.tick(ms);
+      assert.match(g.el('stats').textContent,/0 ox/);
+      assert.match(g.el('tip').textContent,/Zərbə/);
+      assert.doesNotMatch(g.el('notice').textContent,/gər|burax/i);
+    }
+  }
+});
+
+function meleeAfterShot(only){
+  const {g,u}=spendArrows(true);
+  const v=g.s.units.find(w=>w.id==='B02');
+  g.s.bots=false;
+  // Isolate melee from the earlier arrow, which flew north.
+  Object.assign(v,{x:u.x+1.4,y:u.y,hp:21});
+  for(const fighter of g.s.units)
+    if(fighter!==u && fighter!==v && (only || fighter.side==='B'))fighter.hp=0;
+  u.hp=39;
+  return {g,u,v};
+}
+
+test('R01b/R06 · son oxdan sonra tək basış, davamlı hücum və son zərbə',()=>{
+  for(const [input,ms,winner] of [
+    ['tap',860,'B'],['held',859,'B'],['held',860,null],['held',861,'A'],
+    ['edge',860,null],['late',860,'B']
+  ]){
+    const {g,u,v}=meleeAfterShot(true);
+    g.tick(820);
+    g.s.arrows.push({id:++g.s.serial,owner:'B05',x:u.x,y:u.y-u.r-.045-28*(ms-820)/1000,
+      vx:0,vy:28,damage:39,life:1,layer:0});
+    if(input==='tap')g.tap('Space');
+    if(input==='held')g.press('Space');
+    g.tick(20);assert.equal(v.hp,21);
+    if(input==='edge')g.tap('Space');
+    g.elapse(20);g.tap(input==='late'?'Space':'KeyE');g.tick(20);
+    assert.equal(g.s.t,ms<860?7.199:7.2);
+    assert.equal(g.s.result.winner,winner);
+    assert.equal(g.s.result.reason,winner?'loss':'double');
+    assert.equal(g.s.events.filter(e=>e.type==='result').length,1);
+    assert.equal(g.s.events.filter(e=>e.type==='hit'&&e.id==='B02').length,winner==='B'?0:1);
+    assert.equal(g.el('title').textContent,winner==='B'?'Məğlubiyyət':winner?'Qələbə':'Heç-heçə');
+  }
+});
+
+test('R02 · son zərbədən əvvəlki əmr bir dəfə, hökmlə eyni vaxtda və sonra sıfır dəfə',()=>{
+  for(const gap of [859,860,861]){
+    const {g}=meleeAfterShot(false);
+    g.press('Space');g.elapse(gap);g.tap('KeyE');g.tick(20);
+    assert.equal(g.s.result.winner,'A');
+    assert.equal(g.s.t,7.2);
+    assert.equal(g.s.events.filter(e=>e.type==='order'&&e.issuer==='A01').length,gap<860?1:0);
+    assert.equal(g.s.events.filter(e=>e.type==='result').length,1);
+  }
+});
+
+test('Zərbəyə qalan vaxt · son oxdan sonra erkən basış və hazır zərbə',()=>{
+  for(const early of [true,false]){
+    const {g,u}=spendArrows(early);
+    g.resize(320,568);
+    const hint=g.el('tip');
+    for(const [step,left] of [[0,'0,86 s'],[320,'0,54 s'],[500,'0,04 s'],[20,'0,02 s']]){
+      g.tap('Space');g.tick(step);
+      assert.ok(hint.textContent.includes('Zərbəyə '+left),hint.textContent);
+      assert.ok(hint.classList.strike);
+      assert.equal(u.ammo,0);
+    }
+    g.tap('Space');g.tick(20);
+    assert.equal(u.attack,.24);
+    assert.match(hint.textContent,/0,61 s/);
+    g.tick(600);assert.match(hint.textContent,/0,01 s/);
+    g.tick(20);assert.match(hint.textContent,/Boşluq · Zərbə/);
+    assert.ok(!hint.classList.strike);
+  }
+});
+
+test('Zərbəyə qalan vaxt · sərkərdə, blok, fasilə və oxçuya keçid',()=>{
+  const g=host();g.el('go').onclick();
+  const tip=g.el('tip');
+  g.tap('Space');g.tick(20);
+  assert.match(tip.textContent,/Zərbəyə 0,61 s/);
+  g.tap('Escape');g.tick(500);g.tap('Escape');g.tick(0);
+  assert.match(tip.textContent,/0,61 s/);
+  g.tap('Tab');g.tick(20);
+  assert.ok(!tip.classList.strike);
+  assert.match(tip.textContent,/Yayı gər/);
+  g.tap('Tab');g.tick(20);assert.match(tip.textContent,/0,57 s/);
+  g.press('ShiftLeft');g.tick(240);
+  assert.match(g.el('stats').textContent,/Blok/);
+  assert.match(tip.textContent,/0,33 s/);
+  g.tick(340);assert.match(tip.textContent,/Bloku burax/);
+  g.release('ShiftLeft');g.tick(20);
+  assert.match(tip.textContent,/Boşluq · Zərbə/);
+  assert.ok(!tip.classList.strike);
+});
