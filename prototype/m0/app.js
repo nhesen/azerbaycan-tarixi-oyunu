@@ -196,10 +196,13 @@
     const ammo=archer?' · '+u.ammo+' ox':'';
     const waiting=archer && u.ammo && !drawing && u.cool>1e-8;
     const left=waiting?(Math.ceil(u.cool*100-1e-7)/100).toFixed(2).replace('.',',')+' s':'';
-    const detail=drawing?strength:left;
+    const resetAttack=archer && u.ammo && bowCancelled;
+    const detail=resetAttack?'Burax':drawing?strength:left;
     const action=u.block?' · Blok':compact && detail?' · '+detail:'';
     set('stats',health+ammo+action);
     if(!archer || !u.ammo)set('tip','Boşluq · Zərbə　 Shift · Blok');
+    else if(resetAttack)set('tip','Hücum düyməsini burax');
+    else if(u.block)set('tip','Bloku burax');
     else if(waiting)set('tip','Yay hazırlanır · '+left);
     else set('tip',drawing?'Gərilmə '+strength+' · Burax':'Boşluq · Yayı gər və burax');
   }
@@ -306,7 +309,10 @@
     else if(/^Digit[1-4]$/.test(key)){group=groups[Number(key.at(-1))-1].dataset.group;updateHud();}
   });
   function rearm(){
-    if(!mouse.left && !down('Space'))bowCancelled=false;
+    if(bowCancelled && !mouse.left && !down('Space')){
+      bowCancelled=false;
+      lastHud=-1;
+    }
   }
   function releaseBow(byPointer){
     if(mode!=='play' || mouse.left || down('Space') || mouse.right || rightPulse ||

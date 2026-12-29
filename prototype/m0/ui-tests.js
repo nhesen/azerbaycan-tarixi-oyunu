@@ -974,3 +974,39 @@ test('Oxçu · gözləmə vaxtı blok, idarə keçidi və boş oxqabı məlumat�
   assert.equal(g.bow.ammo,0);assert.doesNotMatch(stats(),/0,86 s/);
   assert.match(g.el('tip').textContent,/Zərbə/);
 });
+
+test('Oxçu · blokdan sonra yeni gərmə üçün basılı qalan bütün hücum düymələrini burax',()=>{
+  for(const [width,height] of [[1366,768],[320,568]])for(const mouseFirst of [false,true]){
+    const {el,s,resize,bow,send,tick,press,release}=bowInput();s.bots=false;
+    resize(width,height);
+    const tip=()=>el('tip').textContent,stats=()=>el('stats').textContent;
+    const prompt=()=>width<1030?stats():tip();
+    press('Space');tick(80);send('pointerdown',1,0);tick(20);
+    assert.match(prompt(),/10%/);
+    press('ShiftLeft');tick(20);
+    assert.equal(bow.draw,0);assert.match(stats(),/Blok/);assert.doesNotMatch(tip(),/Yayı gər/);
+    release('ShiftLeft');tick(20);
+    assert.match(prompt(),/burax/i);
+    const keyUp=()=>release('Space'),mouseUp=()=>send('pointerup',0,0);
+    (mouseFirst?mouseUp:keyUp)();tick(100);
+    assert.match(prompt(),/burax/i);assert.doesNotMatch(tip(),/Yayı gər/);
+    assert.equal(bow.ammo,8);assert.equal(bow.draw,0);
+    (mouseFirst?keyUp:mouseUp)();tick(0);
+    assert.doesNotMatch(stats(),/Burax/);assert.match(tip(),/Yayı gər/);
+    press('Space');tick(80);assert.match(prompt(),/8%/);
+    release('Space');tick(20);assert.equal(bow.ammo,7);
+    assert.equal(s.events.filter(e=>e.type==='arrow').length,1);
+  }
+});
+
+test('Oxçu · blok tək basılanda və ya ləğvdən sonra fasilə veriləndə yeni gərmə açıqdır',()=>{
+  const {el,s,bow,press,release,tick,tap}=bowInput();s.bots=false;
+  const tip=()=>el('tip').textContent;
+  press('ShiftLeft');tick(20);assert.match(tip(),/Bloku burax/);
+  release('ShiftLeft');tick(20);assert.match(tip(),/Yayı gər/);
+  press('Space');tick(80);press('ShiftLeft');tick(20);release('ShiftLeft');tick(20);
+  assert.match(tip(),/burax/i);
+  tap('KeyP');release('Space');tap('KeyP');tick(20);
+  assert.match(tip(),/Yayı gər/);
+  assert.equal(bow.draw,0);assert.equal(bow.ammo,8);
+});

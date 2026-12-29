@@ -332,3 +332,11 @@
 **Sınaq.** İki DOM yoxlaması əvvəl 0/2, indi 2/2. Chromium 141-də Tab, Space, təkrar gərmə və vaxt sərhədində buraxılışla 8 ölçüdə 0/8-dən 8/8-ə keçdi. 440 ms-də 0,42 s, 840 ms-də 0,02 s göstərildi. 320 × 568 daxil olmaqla düymələr tərpənmədi. Gərmə üçün əvvəlki 48 müqayisə də keçdi.
 
 **Yığım.** Tək oyun qolu 262/262. İnteqrasiya ilə `node check.js` və `node check.js --release` 461/461, buraxılan 0. 12 ümumi brauzer qrupu və taktika cütü keçdi. Blokla ləğv edilmiş gərmədə hücum düyməsi basılı qalırsa yeni atış üçün buraxma tələbi ayrıca göstərilməlidir.
+
+## 29 dekabr · Ləğv edilən atışın bərpası
+
+**Baza.** Oyun `d62fdac`, inteqrasiya `bd3a86e`, QA `1212047`, AI `9fba0cb`, WG `1273b95`. Dəyişənlər `app.js`, `ui-tests.js`, `GAME.md`. Blokla ləğv edilmiş gərmədən sonra Space və ya sol düymə basılı qalsa, köhnə ipucu yayı gərməyi təklif edirdi. İndi hücum düyməsini buraxmaq tələb olunur. Tək qalxan aktivdirsə geniş panel bloku buraxmağı xatırladır. Son hücum düyməsi buraxılan kimi göstəriş dəyişir, başqa simulyasiya addımı gözləmir.
+
+**Sınaq.** Yeni DOM sınaqları əvvəl 0/2, sonra 2/2. Chromium 141-də 3 ölçü və 8 giriş variantı ilə 4/24-dən 24/24-ə keçdi. Hər iki Shift, sağ düymə, klaviatura ilə siçanın qarışıq istifadəsi və düymələri fərqli sıra ilə buraxmaq yoxlandı. Əlavə vaxt göstəricisi 8/8. Düymə üst-üstə düşməsi və brauzer xətası qeydə alınmadı.
+
+**Yığım.** Tək oyun qolu 264/264, inteqrasiya ilə `node check.js` və `node check.js --release` 463/463, 0 buraxılan. 12 ümumi brauzer qrupu və taktika cütü keçdi. QA-133/134 üçün canlı müşahidə aralıqlarını ayrıca yoxlayıram.
