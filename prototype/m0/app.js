@@ -99,7 +99,9 @@
     ctx.setTransform(dpr,0,0,dpr,0,0);
     snap=true;
   }
-  function flash(msg){
+  let groupNotice=false;
+  function flash(msg,roster=false){
+    groupNotice=roster;
     set('notice',msg);
     $('notice').style.opacity=1;
     flashUntil=s.t+1.8;
@@ -213,6 +215,22 @@
     } else flash('Oxçu sıradan çıxıb');
     updateHud();
   }
+  function groupStatus(troops){
+    const title=group==='all'?'Hamı':names[group];
+    if(!troops.length)return title+' · Əmr alan yoxdur';
+    const advancing=troops.filter(u=>u.order==='advance').length;
+    return title+' · Saxla '+(troops.length-advancing)+' · İrəli '+advancing;
+  }
+  function selectGroup(key){
+    group=key;
+    flash(groupStatus(Battle.recipients(s,group)),true);
+    updateHud();
+  }
+  function pressed(button,active){
+    button.classList.toggle('active',active);
+    if(button.getAttribute?.('aria-pressed')!==String(active))
+      button.setAttribute('aria-pressed',String(active));
+  }
   function issue(cmd){
     if(Battle.order(s,cmd,group)){
       const title=names[group]+' · '+(cmd==='hold'?'Mövqeyi saxla':'İrəlilə');
@@ -303,13 +321,13 @@
     set('target',archer?(commandsAsArcher?'Komandir sənsən':'Komandirə qayıt'):canScout?'Oxçuya keç':'Oxçu sıradan çıxıb');
     $('swap').disabled=!canScout || commandsAsArcher;
     $('map').classList.toggle('active',overview);
-    for(const b of groups)b.classList.toggle('active',b.dataset.group===group);
-    const receivers=s.units.filter(x=>x.hp>0 && x.side==='A' && x.id!==s.commanders.A &&
-      (group==='all'||(group==='foot' && x.n>=2 && x.n<=4)||(group==='horse' && x.n===6)||(group==='archer'&&x.n===5)));
+    for(const b of groups)pressed(b,b.dataset.group===group);
+    const receivers=Battle.recipients(s,group);
+    if(groupNotice && s.t<flashUntil)set('notice',groupStatus(receivers));
     const empty=receivers.length===0;
     for(const b of commands){
       b.disabled=empty;
-      b.classList.toggle('active',!empty && receivers.every(x=>x.order===b.dataset.order));
+      pressed(b,!empty && receivers.every(x=>x.order===b.dataset.order));
     }
     $('orderReason').hidden=!empty;
     set('orderReason',!empty?'':count('A')===1?'Əmr alan qalmayıb':'Dəstədə əmr alan yoxdur');
@@ -330,7 +348,7 @@
   }
   $('swap').onclick=()=>{if(activeAtInput())swap();};
   $('map').onclick=()=>{if(activeAtInput())toggleMap();};
-  groups.forEach(b=>b.onclick=()=>{if(activeAtInput()){group=b.dataset.group;updateHud();}});
+  groups.forEach(b=>b.onclick=()=>{if(activeAtInput())selectGroup(b.dataset.group);});
   commands.forEach(b=>b.onclick=()=>{if(activeAtInput())issue(b.dataset.order);});
   document.querySelectorAll('button').forEach(b=>b.addEventListener('mousedown',e=>e.preventDefault()));
   const down=(...codes)=>codes.some(k=>keys.has(k));
@@ -361,7 +379,7 @@
     else if(key==='KeyM')toggleMap();
     else if(key==='KeyQ')issue('hold');
     else if(key==='KeyE')issue('advance');
-    else if(/^Digit[1-4]$/.test(key)){group=groups[Number(key.at(-1))-1].dataset.group;updateHud();}
+    else if(/^Digit[1-4]$/.test(key))selectGroup(groups[Number(key.at(-1))-1].dataset.group);
   });
   function rearm(){
     if(bowCancelled && !mouse.left && !down('Space')){

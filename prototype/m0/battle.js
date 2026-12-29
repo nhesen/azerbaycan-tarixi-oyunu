@@ -99,15 +99,20 @@
     return true;
   }
 
-  function order(s,cmd,group='all',issuer=s.commanders.A,expectedId=s.id) {
-    if (!ready(s) || expectedId!==s.id || !['hold','advance'].includes(cmd)) return false;
+  // The command panel and order dispatch must agree after a succession.
+  function recipients(s,group='all',issuer=s.commanders.A) {
     const actor = unit(s,issuer);
-    if (!live(actor) || s.commanders[actor.side]!==issuer) return false;
-    const recipients = s.units.filter(u => u.side===actor.side && live(u) && u.id!==issuer &&
+    if (!live(actor) || s.commanders[actor.side]!==issuer) return [];
+    return s.units.filter(u => u.side===actor.side && live(u) && u.id!==issuer &&
       (group==='all' || (group==='foot' && u.n>=2 && u.n<=4) ||
        (group==='horse' && u.n===6) || (group==='archer' && u.n===5)));
-    if (!recipients.length) return false;
-    for (const u of recipients) u.order=cmd;
+  }
+
+  function order(s,cmd,group='all',issuer=s.commanders.A,expectedId=s.id) {
+    if (!ready(s) || expectedId!==s.id || !['hold','advance'].includes(cmd)) return false;
+    const troops=recipients(s,group,issuer);
+    if (!troops.length) return false;
+    for (const u of troops) u.order=cmd;
     event(s,'order',{issuer,group,cmd});
     return true;
   }
@@ -985,6 +990,6 @@
     }
   }
 
-  globalThis.Battle={create,step,settle,order,swap,cancel,acceptRelease,restart,inZone,firstHit,arrowRange,
+  globalThis.Battle={create,step,settle,order,recipients,swap,cancel,acceptRelease,restart,inZone,firstHit,arrowRange,
     visible,sight,visiblePoint,sightRadius,sightWalls,wallHit};
 })();

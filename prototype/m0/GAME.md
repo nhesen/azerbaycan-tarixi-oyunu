@@ -482,3 +482,13 @@
 **Yoxlama.** İki DOM sınağı əvvəl 1/2, indi 2/2. Chromium 141-də 320×568 və 1366×768, Açıq yol və Dar döngə, dörd vəziyyət. 4/16-dan 16/16-ya yüksəldi. Nişan 16/16, sursat 8/8. Əvvəlki `473be5e` üzrə 48/48 əlavə brauzer yoxlaması da son oxu, əvvəlki əl atışını, qılıncı və ilk yeni girişi təsdiqlədi. Tək oyun qolu 345/345. İnteqrasiya ilə `node check.js` və `node check.js --release` 544/544, buraxılan 0. 12 ümumi qrup və taktika cütü keçdi.
 
 **PM üçün.** `731e138` paketinin SHA-256 dəyəri `48c39ba` ilə yerli yığımın eynisidir. Son PM yeniləməsində başqa rolların işlək mənbələri dəyişməyib. 515 və 529 sayları arasındakı fərq ayrıca yoxlanıb. `game-facing.test.js` PM-də 3, oyun qolunda 11 sınaqdır. `game-bow-reload.test.js` PM-də yoxdur, oyun qolunda 6 sınaqdır. Növbəti inteqrasiyaya bu iki faylın tam versiyaları da daxil edilməlidir. Yalnız yeni commit fərqlərini götürmək bu 14 halı kənarda saxlayır. Yeni mənbə ilə gözlənən oflayn HTML SHA-256 `d3e51293242ac72fb7bdabfa102604573b064efe143349d727066c280c3305b4`. QA-133/134 üzrə son hökm müstəqil QA-ya aiddir.
+
+## 29 dekabr · Dəstənin qüvvədə olan əmrləri
+
+**Baza.** Oyun `551fd1c`, PM `99a4e35`, QA `3d01dfc`, AI `9fba0cb`, WG `1273b95`. Fayllar `battle.js`, `app.js`, `ui-tests.js`, `GAME.md`. Rəqəmlə və ya siçanla dəstə seçiləndə Saxla və İrəli əmrlərini daşıyan döyüşçülərin sayı qısa müddət görünür. Qarışıq əmr halında hər iki düymə sönük olsa da bölgü məlumdur. Məsələn, 2, E, 1 ardıcıllığında Hamı · Saxla 2 · İrəli 3 görünür. Dəstə seçimi əmr yaratmır. İtki anında saylar yenilənir. Ekran oxuyucuları üçün də aktiv vəziyyət bildirilib.
+
+**İnterfeys.** `Battle.recipients(s, group, issuer)` canlı əmr alanların siyahısını qaytarır. Susmaya görə bütün dəstələr və A komandiri seçilir. Komandir və itirilənlər sayılmır. Məsələn, ilk anda `Battle.recipients(s, 'foot')` A02, A03, A04 obyektlərini verir. Panel onları yalnız oxuyur. Eyni seçim qaydasından əmr göndəriləndə də istifadə edilir.
+
+**Sınaq.** Əvvəl 0/2, sonra 2/2. Chromium 141-də 9/9 ekran ölçüsündə əmr, seçmə, itki, düymənin vəziyyəti və panelin örtülməməsi yoxlandı. Tək oyun qolu 347/347. İnteqrasiya ilə `node check.js` və `node check.js --release` 546/546, buraxılan 0. 12 brauzer qrupu və taktika cütü keçdi. `551fd1c` üçün əlavə 4 096 gedişdə 9 290 830 addım və 48 085 keçid keçdi.
+
+**İnteqrasiya.** PM `99a4e35` üçün 519, eyni oyun kodunu tam sınaqlarla yığanda 542 nəticə var. Çatışmayan 23 sınaq üçün `game-facing.test.js` (+8), `game-bow-reload.test.js` (+6), `game-sword-aim.test.js` (+5), `game-archer-melee.test.js` (+2) və `game-archer-choice.test.js` (+2) son nüsxələri lazımdır. Növbəti risk siçan və Space ilə birgə gərilən yayın buraxılma istiqamətidir.
