@@ -356,6 +356,21 @@ class Check(unittest.TestCase):
         stop = json.loads(self.metro.read_bytes())['services'][0]['stops'][0]
         self.patch_service(stops=[dict(stop, way=True)])
 
+    def test_metro_arrival_direction(self):
+        data = json.loads(self.metro.read_bytes())
+        service = data['services'][0]
+        stop = service['stops'][0]
+        # A shared terminal can keep the incoming stop until the turn.
+        for arrival, way in ((0, 0), (10, 0), (40, 1), (41, 1)):
+            for doors in ('left', 'right'):
+                with self.subTest(arrival=arrival, doors=doors):
+                    valid = dict(stop, arrive=arrival, way=way, doors=doors,
+                                 open=arrival + 0.8, shut=arrival + 26.4, leave=arrival + 30)
+                    service['stops'] = [valid]
+                    self.metro.write_text(json.dumps(data))
+                    self.assertEqual(inspect_city(self.content)['errors'], [])
+                    self.patch_service(stops=[dict(valid, way=1 - way)])
+
     def test_metro_rail_order(self):
         data = json.loads(self.metro.read_bytes())
         data['lines'][0]['there']['points'].insert(1, [15, 0, 0, 31])

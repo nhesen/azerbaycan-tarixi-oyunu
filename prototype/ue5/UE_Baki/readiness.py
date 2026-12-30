@@ -300,6 +300,10 @@ def _metro(path):
                     or not stop['open'] + stop['move'] <= stop['shut']
                     or not stop['shut'] + stop['move'] <= stop['leave'] <= loop):
                 raise ValueError(f'metro qapılarının vaxtı və ya tərəfi yanlışdır — stansiya {i}')
+            # citygen/metro/clock.rs records the incoming way. FService::When
+            # switches at Turn. A wrong way flips bLeft in BakuMetroTrain.
+            if way != int(stop['arrive'] >= service['turn']):
+                raise ValueError(f'metro dayanacağının gəliş istiqaməti yanlışdır — stansiya {i}')
             previous_leave = stop['leave']
             served.add(i)
     if not entrances.intersection(served):
