@@ -28,9 +28,10 @@ Yerli UE 5.8 mühitində Baslat.cmd --smoke və ya bash Baslat.command --smoke s
 |---|---:|---|
 | python3 -B Tests/Preflight.py | 7/7 | Yerli blok, tekstura və şablon xətaları, köçürmədən öncə dayanma, süni şəhər və mənbə ilə birləşmə |
 | python3 -B Tests/Packs.py | 18/18 | Süni hissələr, ötürmənin bərpası, arxiv və SHA-256 xətaları |
-| python3 -B Tests/Readiness.py | 37/37 | Süni küçə qrafı, beş girişin radiusu, metro, avtobus və əlavə məlumatlar |
-| python3 -B Tests/Installed.py /yol/baku-drive | 15/15 | 171 mənbə, süni səhnə və UE şablonları ilə yerli hazırlıq |
-| python3 -B Tests/CityRun.py --test | 385/385 | Beş girişin süni jurnalları, W ilə irəliləyiş, yanlış mövqe, hadisə sırası, qayıdış və nəqliyyat |
+| python3 -B Tests/Readiness.py | 44/44 | Süni küçə qrafı, beş girişin radiusu, metro, avtobus və əlavə məlumatlar |
+| python3 -B Tests/Installed.py /yol/baku-drive | 19/19 | 171 mənbə, süni səhnə və UE şablonları ilə yerli hazırlıq |
+| python3 -B UE_Baki/test_bus_selection.py /yol/baku-drive | keçdi | 41 model adı, dayanacaq, digər küçə obyektləri, boş və təkrar model. Yaradılan C++ filtrinin müstəqil sınağı |
+| python3 -B Tests/CityRun.py --test | 410/410 | Beş girişin süni jurnalları, W ilə irəliləyiş, yanlış mövqe, hadisə sırası, vaxt ardıcıllığı, gecəyarısı keçidi, mühərrik xətaları, qayıdış və nəqliyyat |
 | python3 -B Tests/AtlasBrowser.py | keçdi | Chromium-da 5 məkan, axtarış, ölçü, sürüşdürmə, böyütmə, telefon ölçüsü və oflayn rejim |
 | python3 -B Tests/Gateways.py | keçdi | 37 keçidin oxu və yan divarları, bağlı yol, eyni binada üç keçid, Tolstoy küçəsində gediş və dönüş |
 | python3 -B Tests/StreetEntry.py | keçdi | 1 315 adlı küçədə giriş, 3 küçədə ağaclarla 3D gediş |

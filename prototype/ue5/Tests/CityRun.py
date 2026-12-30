@@ -4,6 +4,7 @@ Run without arguments to test all five entrances. --site N isolates a failure.
 --test uses only synthetic data and does not start the engine.
 """
 import argparse
+from datetime import datetime
 import math
 import os
 from pathlib import Path
@@ -27,6 +28,7 @@ ERRORS = ('Fatal error:', 'Assertion failed:', 'TravelFailure', 'QALA_SITE_FALLB
           'QALA_CITY_MISSING', 'QALA_LOAD_FAILED', 'QALA_CITY_FAILED',
           'QALA_CITY_FOOT_FAILED', 'The city has no ground', 'Traffic: no lanes or no cars')
 PREFIX = re.compile(r'^(?:\[[^\]]*\]\s*)*(LogTemp|LogBakuDrive):\s*(?:(?:Display|Log):\s*)?(.*)$')
+UE_TIME = re.compile(r'^\[(\d{4}\.\d{2}\.\d{2}-\d{2}\.\d{2}\.\d{2}:\d{3})\]')
 POSITION = re.compile(r'X=(-?\d+\.\d+) Y=(-?\d+\.\d+) Z=(-?\d+\.\d+)')
 # Parse a complete summary even when its counts indicate failure. Filtering
 # out zero counts in the regex hid contradictory records after a valid one.
@@ -50,11 +52,14 @@ def validate_log(log, code, site, pieces):
 
     events, services = {}, {}
     location = heading = None
+    previous_time = None
     for index, line in enumerate(log.splitlines()):
         match = PREFIX.fullmatch(line.strip())
         if not match:
             continue
         category, row = match.groups()
+        if category == 'LogBakuDrive' and row.startswith(('Error:', 'Fatal:')):
+            raise ValueError('City runtime error: ' + row)
         if row.startswith(('QALA_SITE_', 'QALA_CITY_')):
             token, _, rest = row.partition(' ')
             if len(events) >= len(STEPS) or token != STEPS[len(events)]:
@@ -62,6 +67,16 @@ def validate_log(log, code, site, pieces):
             city_event = token in ('QALA_SITE_READY', 'QALA_CITY_FOOT_READY')
             if category != ('LogBakuDrive' if city_event else 'LogTemp'):
                 raise ValueError('Wrong event source: ' + row)
+            # These eight events run on the game thread. Check clock order if
+            # UE date prefixes are present, without timing asynchronous services
+            # or equating wall time with the simulated walk duration.
+            stamp = UE_TIME.match(line.lstrip())
+            current_time = datetime.strptime(stamp[1], '%Y.%m.%d-%H.%M.%S:%f') if stamp else None
+            if events and (previous_time is None) != (current_time is None):
+                raise ValueError('Inconsistent travel timestamps: ' + row)
+            if previous_time is not None and current_time < previous_time:
+                raise ValueError('Travel clock moved backwards: ' + row)
+            previous_time = current_time
             if token in ('QALA_CITY_ON_GROUND', 'QALA_CITY_WALKED'):
                 rest, _, coords = rest.partition(' ')
                 if token == 'QALA_CITY_ON_GROUND':
@@ -143,6 +158,16 @@ def test():
                 f'LogTemp: Display: QALA_CITY_RETURN_OK {site}']
         log = '\r\n'.join('[2026.12.30-01.00.00:000][  8]' + row for row in rows)
         expect(log, site, True)
+        # A midnight crossing is valid. A stale or unstamped F10 after a
+        # timestamped walk is not, even with the expected textual event order.
+        before = '[2026.12.30-23.59.59:999][999]'
+        after = '[2026.12.31-00.00.00:000][  0]'
+        midnight = '\n'.join((before if i < 8 else after) + row for i, row in enumerate(rows))
+        expect(midnight, site, True)
+        expect(midnight.replace(after + rows[9], before + rows[9]), site)
+        expect(midnight.replace(after + rows[9], rows[9]), site)
+        expect(midnight.replace(before, '[2026.02.30-23.59.59:999][999]'), site)
+        expect(log + '\nLogBakuDrive: Error: The city has no sun, no sky or no eye: 2 of 3', site)
         expect(log + '\nLogBakuDrive: Log: Metro: 23 kinds of pieces come', site, True)
         for bad in ('Display: Ground: 0 pieces', 'Display: Metro: 0 stations, 0 trains',
                     'Traffic: 4 lanes, 2 turns, 2 kinds of cars, 10 on the road',

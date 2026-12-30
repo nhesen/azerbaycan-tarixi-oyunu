@@ -10,6 +10,7 @@ STAMP = 'Qala-code.json'
 # Known pre-stamp generators. Preserve offline migration across footing changes.
 OLD_HELP = '0046714e87eba1017d36e623ee416b7829243e6d9d005857d9e3451e651c48df'
 OLD_QUARTER_HELP = '23d9ed135d945cb9182a80836c3982b07468609c1d059d8fee1964e6639d0af8'
+OLD_TRAFFIC = 'd79e309b70292028dcbe0ba8ca7394472b1a705ddec9206d8989fbbdba40a5b5'
 
 
 def digest(data):
@@ -108,6 +109,8 @@ def refresh(runtime, source=None):
         helper = previous.get('BakuDrive/BakuHelp.cpp')
         if helper in (OLD_HELP, OLD_QUARTER_HELP):
             baseline['BakuDrive/BakuHelp.cpp'] = helper
+        if previous.get('BakuDrive/BakuTraffic.cpp') == OLD_TRAFFIC:
+            baseline['BakuDrive/BakuTraffic.cpp'] = OLD_TRAFFIC
         compare(previous, baseline)
     else:
         compare(previous, record['files'])

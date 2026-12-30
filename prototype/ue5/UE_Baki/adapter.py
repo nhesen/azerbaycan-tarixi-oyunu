@@ -44,14 +44,17 @@ def edit(key,s):
         s=once(s,'int32 Most = 60;', 'int32 Most = 3;')
         a='\t\tconst UBodySetup* Setup = Mass > 0.0f'
         s=once(s,a,'''		// Qala. Only traffic meshes within the vehicle kit. Never match a street prop by prefix alone.
-		if (Mesh && QalaCity::RemoveParking(Mesh->GetPathName().StartsWith(TEXT("/Game/City/Kits/Cars/")), Mass > 0.0f, Mesh->GetName().StartsWith(TEXT("CityBus"))))
+		if (!Mesh) { continue; }
+		const FString QalaPath = Mesh->GetPathName();
+		if (QalaCity::RemoveParking(QalaPath.StartsWith(TEXT("/Game/City/Kits/Cars/")), Mass > 0.0f, Mesh->GetName().StartsWith(TEXT("CityBus"))))
 		{
 			It->Copies->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 			It->Copies->SetVisibility(false, true);
 			It->Copies->ClearInstances();
 			continue;
 		}
-		if (!Mesh || !Mesh->GetName().StartsWith(TEXT("CityBus"))) { continue; }
+		// Use the same asset as the depot fallback. Repeated crowds share one bus kind.
+		if (QalaPath != TEXT("/Game/City/Kits/Cars/CityBus.CityBus") || Kinds.IsValidIndex(Bus)) { continue; }
 '''+a)
         s=once(s,'\t\tKinds.Add({ *It, FVector(Box.X, Box.Y, Box.Z), Box.Center, Mass, Share });',
                  '\t\tBus = Kinds.Add({ *It, FVector(Box.X, Box.Y, Box.Z), Box.Center, Mass, Share });')
