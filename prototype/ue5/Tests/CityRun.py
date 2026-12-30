@@ -5,6 +5,7 @@ Run without arguments to test all five entrances. --site N isolates a failure.
 """
 import argparse
 from datetime import datetime
+import json
 import math
 import os
 from pathlib import Path
@@ -17,6 +18,9 @@ project = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(project/'UE_Baki'))
 from install_city import check, storage_root
 from connected import ground
+from readiness import _package
+
+TIMEOUT = 600
 
 # Independent reference in metres, east and south of the origin in Atlas/Baki.html.
 SITES = {1: (-447.67, 428.18), 2: (-767.86, 424.73), 3: (-494.81, -88.61),
@@ -39,9 +43,16 @@ SERVICES = {
 }
 METRO_FAILURE = re.compile(
     r"^(?:(?:Error|Warning):\s*)?Metro: (?:its list can't be read|not in this game|no piece )")
+SESSION = re.compile(r'^(?:\[[^\]]*\]\s*)*(?:Log file (?:open|closed)\b|LogInit:\s+Command Line:)')
+FAILURE = re.compile(r'^(?:\[[^\]]*\]\s*)*\w+:\s*(?:Fatal:|Error:)')
 
 
-def validate_log(log, code, site, pieces):
+def timestamp(line):
+    stamp = UE_TIME.match(line.lstrip())
+    return datetime.strptime(stamp[1], '%Y.%m.%d-%H.%M.%S:%f') if stamp else None
+
+
+def validate_log(log, code, site, pieces, *, require_time=False):
     if code != 0:
         raise ValueError('Unreal exit ' + str(code))
     if site not in SITES or pieces < 1:
@@ -52,14 +63,19 @@ def validate_log(log, code, site, pieces):
 
     events, services = {}, {}
     location = heading = None
-    previous_time = None
+    previous_time = first_time = requested = returning = None
+    service_times = {}
     for index, line in enumerate(log.splitlines()):
+        if FAILURE.match(line.strip()):
+            raise ValueError('Engine error: ' + line)
+        if 0 < len(events) < len(STEPS) and SESSION.match(line.strip()):
+            raise ValueError('Travel crossed engine sessions')
         match = PREFIX.fullmatch(line.strip())
         if not match:
             continue
         category, row = match.groups()
-        if category == 'LogBakuDrive' and row.startswith(('Error:', 'Fatal:')):
-            raise ValueError('City runtime error: ' + row)
+        if row.startswith(('Warning: QALA_SITE_', 'Warning: QALA_CITY_')):
+            raise ValueError('Unexpected travel warning: ' + row)
         if row.startswith(('QALA_SITE_', 'QALA_CITY_')):
             token, _, rest = row.partition(' ')
             if len(events) >= len(STEPS) or token != STEPS[len(events)]:
@@ -70,13 +86,22 @@ def validate_log(log, code, site, pieces):
             # These eight events run on the game thread. Check clock order if
             # UE date prefixes are present, without timing asynchronous services
             # or equating wall time with the simulated walk duration.
-            stamp = UE_TIME.match(line.lstrip())
-            current_time = datetime.strptime(stamp[1], '%Y.%m.%d-%H.%M.%S:%f') if stamp else None
+            current_time = timestamp(line)
+            if not events:
+                first_time = current_time
+                if require_time and first_time is None:
+                    raise ValueError('Enable UE date and time in the log')
+            if current_time and first_time and (current_time - first_time).total_seconds() > TIMEOUT:
+                raise ValueError('Travel exceeds process timeout')
             if events and (previous_time is None) != (current_time is None):
                 raise ValueError('Inconsistent travel timestamps: ' + row)
             if previous_time is not None and current_time < previous_time:
                 raise ValueError('Travel clock moved backwards: ' + row)
             previous_time = current_time
+            if token == 'QALA_CITY_REQUEST':
+                requested = current_time
+            elif token == 'QALA_CITY_F10':
+                returning = current_time
             if token in ('QALA_CITY_ON_GROUND', 'QALA_CITY_WALKED'):
                 rest, _, coords = rest.partition(' ')
                 if token == 'QALA_CITY_ON_GROUND':
@@ -115,6 +140,9 @@ def validate_log(log, code, site, pieces):
                         or (name == 'ground' and values[0] != pieces)
                         or (name == 'traffic' and values[1] != 1)):
                     raise ValueError('Duplicate or invalid city service: ' + row)
+                # Bound asynchronous records by the request and F10, not
+                # by the immediately preceding game-thread event.
+                service_times[name] = timestamp(line)
                 services[name] = index
     if len(events) != len(STEPS):
         raise ValueError('Missing event: ' + STEPS[len(events)])
@@ -126,16 +154,19 @@ def validate_log(log, code, site, pieces):
             services['traffic'] < events['QALA_CITY_FOOT_READY'] and
             events['QALA_CITY_REQUEST'] < services['metro'] < events['QALA_CITY_F10']):
         raise ValueError('Service evidence belongs to the wrong stage')
+    for name, when in service_times.items():
+        if (when is None) != (requested is None) or (when and not requested <= when <= returning):
+            raise ValueError('Inconsistent service timestamp: ' + name)
     return location
 
 
 def test():
     count = 0
 
-    def expect(log, site, ok=False, code=0, pieces=17):
+    def expect(log, site, ok=False, code=0, pieces=17, *, live=False):
         nonlocal count
         try:
-            value = validate_log(log, code, site, pieces)
+            value = validate_log(log, code, site, pieces, require_time=live)
         except ValueError:
             if ok:
                 raise
@@ -157,13 +188,26 @@ def test():
                 f'LogTemp: Display: QALA_CITY_F10 {site}',
                 f'LogTemp: Display: QALA_CITY_RETURN_OK {site}']
         log = '\r\n'.join('[2026.12.30-01.00.00:000][  8]' + row for row in rows)
-        expect(log, site, True)
+        expect(log, site, True, live=True)
+        expect('\n'.join(rows), site, live=True)
         # A midnight crossing is valid. A stale or unstamped F10 after a
         # timestamped walk is not, even with the expected textual event order.
         before = '[2026.12.30-23.59.59:999][999]'
         after = '[2026.12.31-00.00.00:000][  0]'
         midnight = '\n'.join((before if i < 8 else after) + row for i, row in enumerate(rows))
         expect(midnight, site, True)
+        for i in (2, 4, 6):
+            for stamp in ('', '[2023.12.30-01.00.00:000]', '[2027.01.01-01.00.00:000]'):
+                expect(midnight.replace(before + rows[i], stamp + rows[i]), site)
+        expect(midnight.replace(after, '[2026.12.31-00.10.00:000]'), site)
+        for boundary in ('Log file closed, 12/30/26', 'Log file open, 12/30/26', 'LogInit: Command Line: -game'):
+            expect(midnight.replace(after + rows[8], boundary + '\n' + after + rows[8]), site)
+        expect('Log file open, 12/30/26\n' + midnight + '\nLog file closed, 12/31/26', site, True)
+        for failure in (f'LogTemp: Warning: QALA_CITY_F10 {site}',
+                        f'LogBakuDrive: Warning: QALA_SITE_READY {site}',
+                        'LogTemp: Fatal: Internal Error', 'LogLoad: Error: Missing asset',
+                        f'LogTemp: Error: QALA_CITY_RETURN_OK {site}'):
+            expect(log + '\n' + after + failure, site)
         expect(midnight.replace(after + rows[9], before + rows[9]), site)
         expect(midnight.replace(after + rows[9], rows[9]), site)
         expect(midnight.replace(before, '[2026.02.30-23.59.59:999][999]'), site)
@@ -216,14 +260,32 @@ def test():
     print(f'{count} synthetic travel log cases passed. No engine run.')
 
 
+def check_materials(runtime):
+    stamp = runtime/'Saved/QalaMaterials.ok'
+    if stamp.is_symlink() or stamp.read_text(encoding='ascii').splitlines() != ['QALA_MATERIALS_READY']:
+        raise ValueError('Material preparation incomplete')
+    rows = json.loads((runtime/'Tools/SourceArt/materials.json').read_text(encoding='utf-8-sig'))
+    if not isinstance(rows, list) or not rows:
+        raise ValueError('Invalid material list')
+    for name in ['M_Qala'] + [f'I{i:03d}' for i in range(len(rows))]:
+        asset = runtime/'Content/Qala'/(name + '.uasset')
+        try:
+            _package(asset)
+        except ValueError as exc:
+            raise ValueError(f'{asset}: {exc}') from exc
+
+
 def run(engine, selected=None, *, storage=None):
     runtime = storage_root(storage, engine) / 'Runtime'
     if not (runtime/'Qala.source').is_file():
-        raise FileNotFoundError('Missing local city: ' + str(runtime))
+        raise FileNotFoundError('Yerli şəhər tapılmadı — ' + str(runtime))
     check(runtime, project=project)
     pieces = ground(runtime/'Content')
-    if not (runtime/'Content/Qala/M_Qala.uasset').is_file():
-        raise FileNotFoundError('Build first via ' + str(runtime / 'Baslat.cmd'))
+    try:
+        check_materials(runtime)
+    except (ValueError, FileNotFoundError) as exc:
+        error = FileNotFoundError if isinstance(exc, FileNotFoundError) else ValueError
+        raise error(f"{exc}. Materialları yenidən hazırla — {runtime / 'Baslat.cmd'} --prepare") from exc
     editor = engine/'Engine/Binaries/Win64/UnrealEditor.exe'
     if not editor.is_file():
         raise FileNotFoundError(editor)
@@ -239,8 +301,9 @@ def run(engine, selected=None, *, storage=None):
             proc = subprocess.run([str(editor), str(runtime/'QalaQapisi.uproject'), '-game',
                 '-QalaCitySmoke', f'-QalaSmokeSite={site}', '-unattended', '-BakuTraffic',
                 '-BakuBike', '-BakuNoRest', '-nosound', '-windowed', '-ResX=1280', '-ResY=720',
-                '-nosplash', '-nop4', '-NoCrashDialog', '-abslog=' + str(name)], timeout=600)
-            pos = validate_log(name.read_text('utf-8-sig', errors='replace'), proc.returncode, site, pieces)
+                '-nosplash', '-nop4', '-NoCrashDialog', '-abslog=' + str(name)], timeout=TIMEOUT)
+            pos = validate_log(name.read_text('utf-8-sig', errors='replace'),
+                               proc.returncode, site, pieces, require_time=True)
         except (ValueError, subprocess.TimeoutExpired, OSError) as error:
             failures.append(f'Site {site}: {error}')
             print(failures[-1], flush=True)
@@ -252,18 +315,23 @@ def run(engine, selected=None, *, storage=None):
         print('QALA_CITY_SMOKE_PASS 5/5')
 
 
-if __name__ == '__main__':
+def arguments(argv=None):
     p = argparse.ArgumentParser()
     choose = p.add_mutually_exclusive_group()
     choose.add_argument('--test', action='store_true', help='only synthetic log tests, no UE')
     choose.add_argument('--site', type=int, choices=tuple(SITES), help='check only one entry in Unreal')
-    p.add_argument('--storage', type=Path, help='same external folder as install_city.py --storage')
+    p.add_argument('--storage', type=Path, default=os.getenv('QALA_STORAGE') or None,
+                   help='external folder, defaults to QALA_STORAGE')
     p.add_argument('--engine', type=Path, default=Path(os.getenv('QALA_UE_ROOT', r'C:\Program Files\Epic Games\UE_5.8')))
-    args = p.parse_args()
+    return p.parse_args(argv)
+
+
+if __name__ == '__main__':
+    args = arguments()
     if args.test:
         test()
     else:
         try:
             run(args.engine.resolve(), args.site, storage=args.storage)
         except (OSError, ValueError, RuntimeError) as failure:
-            p.exit(1, f'City check failed: {failure}\n')
+            sys.exit(f'Şəhər yoxlaması alınmadı — {failure}')

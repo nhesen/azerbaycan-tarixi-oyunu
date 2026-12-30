@@ -78,6 +78,13 @@ def run(browser, path, stress, shots, districts=False):
             print('3D walk, no Godot startup', flush=True)
         else:
             assert not old.evaluate('baku3D.state().on')
+        # Shift+F10 belongs to the browser context menu. Neither the
+        # document nor the focused atlas should consume modified shortcuts.
+        for context in (page, old):
+            assert context.evaluate('''() => ['shiftKey','altKey','ctrlKey','metaKey','repeat'].every(
+                key => window.dispatchEvent(new KeyboardEvent('keydown',
+                    {code:'F10',cancelable:true,[key]:true})))''')
+        assert page.evaluate("document.body.dataset.mode==='CITY' && !leaving")
         if n:
             page.keyboard.press('F10')
         else:
@@ -97,10 +104,10 @@ def run(browser, path, stress, shots, districts=False):
             page.wait_for_url('**?qala=' + ('3d' if key == 'u' else 'plan'),
                               wait_until='domcontentloaded')
             city(key == 'u', count)
+    boots = len(starts)
     if districts:
         # Previously crashed here. Exercise both in one engine instance, then
         # make sure the player can still enter combat without reloading Godot.
-        boots = len(starts)
         for key, state in [('v','OLD'), ('b','BAKI')]:
             page.keyboard.press(key)
             mode(state)
@@ -129,6 +136,7 @@ def run(browser, path, stress, shots, districts=False):
             return document.body.dataset.mode===state && !leaving &&
               document.getElementById('map').hidden && document.getElementById('visit').hidden
         }""", state)
+    assert len(starts) == boots and len(page.frames) == 1, starts
     shot('resume')
     assert not errors, errors
     print('PASS. Separate renderers, movement, return, duel, input guards, offline.')

@@ -4,13 +4,13 @@ Linux mühitində C++20 ilə müstəqil sınaqlar keçib. Xam nəticə [buradad�
 
 | Sınaq | Nəticə | Əhatə |
 |---|---:|---|
-| Duel.cpp | 36/36 | Silah, müdafiə, at, maneə, meydan, ölüm və sıfırlama. Əlavə 40 000 simulyasiya addımı |
+| Duel.cpp | 38/38 | Silah, müdafiə, at, maneə, meydan, ölüm və sıfırlama. Əlavə 40 000 simulyasiya addımı |
 | Mesh.cpp | 182/182 | Altı model, 31 hərəkət, xarab fayllar, ölçü, UV, rəng, oynaq çevirmələri və oturuş |
 | Stage.cpp | 31/31 | Gəzinti sərhədləri, tağ, qablar, ağac, giriş kadrı, sıfırlama, ata minmə və enmə, ox |
-| Tests/Foot.cpp | 24/24 | Süni səthlərdə piyada yeri, çıxış istiqaməti, bağlı yollar və R ilə ilişmədən çıxış |
+| Tests/Foot.cpp | 35/35 | Süni səthlərdə piyada yeri, çıxış istiqaməti, bağlı yollar və R ilə ilişmədən çıxış |
 | UE_Baki/test_policy.cpp | 10/10 | Şəhər üçün filtr qaydaları, müstəqil C++ sınağı |
 
-İlk üç dəsti layihənin kökündə bash Tests/run.sh ilə təkrarlamaq olar. Vaxt ölçüsü yalnız lokal CPU çevirməsinə aiddir. Şəkil sürəti barədə nəticə vermir. UE_Baki/verify.py yerli mənbə ilə 171 faylı yoxladı, 165-i eyni qaldı, 6 fayla piyada və nəqliyyat dəyişiklikləri tətbiq edildi. Bu mərhələ şəhəri açmır.
+İlk üç dəsti layihənin kökündə bash Tests/run.sh ilə təkrarlamaq olar. Vaxt ölçüsü yalnız lokal CPU çevirməsinə aiddir. Şəkil sürəti barədə nəticə vermir. UE_Baki/verify.py yerli mənbə ilə 171 faylı yoxladı, 164-ü eyni qaldı, 7 fayla piyada və nəqliyyat dəyişiklikləri tətbiq edildi. Bu mərhələ şəhəri açmır.
 
 Başlatma və material qurma addımları sınaq üçün əvəzlənmiş proqramlarla yoxlanıb. Windows batch skripti statik oxunub. Unreal C++ modulu, UHT, Editor, materialların real idxalı, oyun məntiqinin mühərrik daxilində işə düşməsi və Windows/Mac görüntüsü bu mühitdə yoxlanmayıb.
 
@@ -19,7 +19,7 @@ Yerli UE 5.8 mühitində Baslat.cmd --smoke və ya bash Baslat.command --smoke s
 ## Fayllar və keçid
 
 - python3 -B Tests/Archive.py üç səhnənin eyni məzmunla bərpasını, təkrar işi, çatışmayan və korlanmış hissələrin rəddini, yerli dəyişikliyin qorunmasını yoxlayır.
-- python3 -B Tests/Connected.py /yol/baku-drive əmri 37 yoxlamadan keçib. Tərtibatçı kodu və xəritə əvəzinə müvəqqəti sınaq faylları ilə işləyir. İki modul, bir əsas giriş, ilkin səviyyə, yerli UE şablonları, mənbənin qorunması, çatışmayan fayllar və yerli brauzer rejimində fokus şərti yoxlanır. Əlavə modulun qeydiyyatı adapterdəki altı dəyişiklikdən sonra tətbiq edilir.
+- python3 -B Tests/Connected.py /yol/baku-drive əmri 44 yoxlamadan keçib. Tərtibatçı kodu və xəritə əvəzinə müvəqqəti sınaq faylları ilə işləyir. İki modul, bir əsas giriş, ilkin səviyyə, yerli UE şablonları, mənbənin qorunması, çatışmayan fayllar və yerli brauzer rejimində fokus şərti yoxlanır. Əlavə modulun qeydiyyatı adapter dəyişikliklərindən sonra tətbiq edilir.
 - Real Pixel Streaming sessiyası, U və F10 keçidləri mühərrikdə sınaq gözləyir.
 
 ## Şəhər və xəritə sınaqları
@@ -28,10 +28,13 @@ Yerli UE 5.8 mühitində Baslat.cmd --smoke və ya bash Baslat.command --smoke s
 |---|---:|---|
 | python3 -B Tests/Preflight.py | 7/7 | Yerli blok, tekstura və şablon xətaları, köçürmədən öncə dayanma, süni şəhər və mənbə ilə birləşmə |
 | python3 -B Tests/Packs.py | 18/18 | Süni hissələr, ötürmənin bərpası, arxiv və SHA-256 xətaları |
-| python3 -B Tests/Readiness.py | 44/44 | Süni küçə qrafı, beş girişin radiusu, metro, avtobus və əlavə məlumatlar |
-| python3 -B Tests/Installed.py /yol/baku-drive | 19/19 | 171 mənbə, süni səhnə və UE şablonları ilə yerli hazırlıq |
+| python3 -B Tests/Readiness.py | 50/50 | Süni küçə qrafı, beş girişin radiusu, metro, avtobus və əlavə məlumatlar |
+| python3 -B Tests/Installed.py /yol/baku-drive | 28/28 | 171 mənbə, süni səhnə və UE şablonları ilə yerli hazırlıq |
 | python3 -B UE_Baki/test_bus_selection.py /yol/baku-drive | keçdi | 41 model adı, dayanacaq, digər küçə obyektləri, boş və təkrar model. Yaradılan C++ filtrinin müstəqil sınağı |
-| python3 -B Tests/CityRun.py --test | 410/410 | Beş girişin süni jurnalları, W ilə irəliləyiş, yanlış mövqe, hadisə sırası, vaxt ardıcıllığı, gecəyarısı keçidi, mühərrik xətaları, qayıdış və nəqliyyat |
+| python3 -B Tests/NativeProject.py /yol/baku-drive | 7/7 | İki modullu mənbə layihəsi, təzə quraşdırma və yerli yeniləmə |
+| python3 -B Tests/SeparateDisk.py /yol/baku-drive | 5/5 | Ayrıca diskdə süni quraşdırma, yoxlama və yeniləmə |
+| python3 -B Tests/CityStartup.py | 7/7 | Boş jurnalla sıfır çıxış kodu, yaddaş qovluğu, hazırlıq qeydi, əsas material və son instansiya |
+| python3 -B Tests/CityRun.py --test | 510/510 | Beş girişin süni jurnalları, W ilə irəliləyiş, yanlış mövqe, hadisə sırası, vaxt ardıcıllığı, gecəyarısı keçidi, mühərrik xətaları, qayıdış və nəqliyyat |
 | python3 -B Tests/AtlasKeyboard.py | keçdi | 1280×760 və 390×844 ekranlarda siçansız ölçmə, fokus, təkrar Enter və Esc |
 | python3 -B Tests/AtlasBrowser.py | keçdi | Chromium-da 5 məkan, axtarış, ölçü, sürüşdürmə, böyütmə, telefon ölçüsü və oflayn rejim |
 | python3 -B Tests/Gateways.py | keçdi | 37 keçidin oxu və yan divarları, bağlı yol, eyni binada üç keçid, Tolstoy küçəsində gediş və dönüş |
@@ -40,7 +43,16 @@ Yerli UE 5.8 mühitində Baslat.cmd --smoke və ya bash Baslat.command --smoke s
 
 `g++ -std=c++20 Tests/Foot.cpp -o /tmp/qala-foot && /tmp/qala-foot` əmri adapterin istifadə etdiyi QalaFoot.inl faylını sınaq səthləri ilə işlədir. Canlı sınaq üçün yeni Runtime hazırlanıb yığılmalıdır. Əvvəlki yığımlarda W ilə gediş barədə jurnal yoxdur.
 
-CityRun əvvəlcə başlanğıc mövqeyi və baxış bucağını, sonra W ilə gedişin son mövqeyini tələb edir. Geri, yana və həddən artıq uzağa hərəkət uğursuz sayılır. CityRun eyni sınaqda uğurlu sətrin əvvəlində və ya ardınca gələn ziddiyyətli məlumatı da rədd edir. Nümunələrə sıfır qatar, ikinci nəqliyyat növü, boş yol, oxunmayan metro məlumatı və çatışmayan metro hissəsi daxildir. Sadəcə metro hissələrinin sayının bildirilməsi səhv sayılmır. Jurnal nəqliyyatın canlı görüntüsünü və sərnişin minməsini təsdiqləyə bilməz.
+### Şəhərə giriş və qayıdış
+
+- **UE 5.8** menyusunda 1–5 ilə giriş seç, U ilə şəhərə keç. Piyada rejimi avtomatik başlayır. W ilə irəlilə, F10 ilə menyuya qayıt və Enter ilə döyüşə başla. Döyüşdə F ata minib-düşmək üçündür.
+- **Oflayn HTML** menyusunda K planı, U isə 3D xəritəni açır. 1–5 ilə məkan seç, F ilə piyada rejiminə keç. F10 və ya «Oyuna keç» səni menyuya qaytarır. Shift+F10 xəritəni bağlamamalıdır.
+
+Windows-da layihəni yığdıqdan sonra oyunu bağla. İlkin layihə qovluğunda `python -B Tests/CityRun.py` işlət. Ayrıca disk üçün proqram `QALA_STORAGE` dəyərindən istifadə edir. `--storage "E:\QalaCity"` yazsan, həmin yol üstün tutulur. Proqram `Runtime` qovluğunu özü əlavə edir. Hazırlıq qeydi, əsas material və ya instansiya başlığı qüsurludursa, həmin `Runtime` qovluğunda `Baslat.cmd --prepare` işlət.
+
+Hər girişə ayrıca jurnal və ən çox 600 saniyə ayrılır. UE jurnalında tarix və vaxt açıq olmalıdır. Yer səthi, nəqliyyat və metro qeydləri U sorğusu ilə F10 arasına düşməlidir. Arada yeni sessiya başlayarsa və ya jurnalda Error yaxud Fatal qeydi varsa, sınaq keçmir. Qayıdış ilk döyüş addımı ilə təsdiqlənir. `--site 4` yalnız dördüncü girişi yoxlayır. `--test` mühərriki açmır.
+
+CityRun əvvəlcə başlanğıc mövqeyi və baxış bucağını, sonra W ilə gedişin son mövqeyini tələb edir. Geri, yana və həddən artıq uzağa hərəkət uğursuz sayılır. CityRun eyni sınaqda uğurlu sətrin əvvəlində və ya ardınca gələn ziddiyyətli məlumatı da rədd edir. Nümunələrə sıfır qatar, ikinci nəqliyyat növü, boş yol, oxunmayan metro məlumatı və çatışmayan metro hissəsi daxildir. Sadəcə metro hissələrinin sayının bildirilməsi səhv sayılmır. Kod yalnız CityBus modelini seçir. Avtobusun və qatarın hərəkətini, sərnişin kimi minməyi və küçələrdə minik avtomobillərinin olmadığını canlı oyunda ayrıca yoxla.
 
 Brauzer sınaqları üçün Playwright və Chromium lazımdır. QALA_CHROMIUM ilə mövcud brauzerin yolunu, QALA_ATLAS ilə təkfayllı nüsxəni seçmək olar. Qala mənbəyi və təkfayllı nüsxə ayrıca yoxlanıb. Tests/CityRun.py əmrini --test olmadan işlətmək üçün qurulmuş UE 5.8 və yığılmış [yerli şəhər](../UE_Baki/OXU.md) lazımdır. Mühərrikdə işləyən sınaq bu mühitdə aparılmayıb.
 
@@ -66,7 +78,7 @@ python3 -B Tests/City3D.py
 python3 -B Tests/CityPlaces.py
 python3 -B Tests/Square.py --shot "$WORK/Baki_Fevvare_Chromium.jpg"
 python3 -B Tools/JoinWeb.py "$WORK/Qala_Qapisi_3D_Web.html" "$QALA_ATLAS" "$WORK/Qala_Qapisi_Baki_Seher.html"
-python3 -B Tests/WebGame.py "$WORK/Qala_Qapisi_Baki_Seher.html" --stress --shots "$WORK/kadrlar"
+python3 -B Tests/WebGame.py "$WORK/Qala_Qapisi_Baki_Seher.html" --stress --districts --shots "$WORK/kadrlar"
 ```
 
 - City3D keçdi. Beş məkan, piyada maneələri, İstiqlaliyyətdə yolun istiqaməti, yerli yol teksturasının mövqeyi, WebGL obyektlərinin silinməsi, məcburi kontekst itkisi, bərpa və WebGL 2 olmadan plan yoxlandı.

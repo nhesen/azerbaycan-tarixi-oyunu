@@ -68,7 +68,8 @@ async function showCity(){
    navigate('oyun')
  }
  function shortcut(e){
-   if(e.code==='F10'&&!e.repeat){e.preventDefault();$('back').click()}
+   if(e.code!=='F10'||e.repeat||e.shiftKey||e.ctrlKey||e.altKey||e.metaKey)return
+   e.preventDefault();$('back').click()
  }
  window.addEventListener('keydown',shortcut,true)
  $('status').textContent='Bakı yüklənir…'
