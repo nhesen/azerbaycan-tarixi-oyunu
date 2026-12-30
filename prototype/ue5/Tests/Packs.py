@@ -73,9 +73,42 @@ class PackTests(unittest.TestCase):
             (self.cache / name).write_bytes(chunk)
             self.packs[group].append(row(chunk, name))
 
-    def setup_content(self, *, low_disk=False):
+    def setup_content(self, *, low_disk=False, offline=False):
         with patch.object(p, 'manifest', return_value=self.packs):
-            return p.install(self.cache, self.dev, low_disk=low_disk)
+            return p.install(self.cache, self.dev, low_disk=low_disk, offline=offline)
+
+    def test_offline_never_repairs_or_fetches_a_part(self):
+        self.write('city', self.city)
+        (self.cache / 'models.tar.b.part').write_bytes(b'unfinished')
+        tail = self.cache / 'city.tar.c'
+        original = tail.read_bytes()
+        tail.unlink()
+        with patch.object(p, '_part', side_effect=AssertionError('download path')):
+            with self.assertRaisesRegex(FileNotFoundError, 'city.tar.c'):
+                self.setup_content(offline=True)
+            tail.write_bytes(b'X' * len(original))
+            with self.assertRaisesRegex(ValueError, 'Bad cached part'):
+                self.setup_content(offline=True)
+            self.assertEqual(tail.read_bytes(), b'X' * len(original))
+            self.assertFalse(self.content.exists())
+            tail.write_bytes(original)
+            before = {f.name: f.read_bytes() for f in self.cache.iterdir()}
+            self.assertEqual(self.setup_content(offline=True), 4)
+            self.assertEqual(before, {f.name: f.read_bytes() for f in self.cache.iterdir()})
+        self.opener.open.assert_not_called()
+
+    def test_offline_loss_after_initial_layout_check(self):
+        self.write('city', self.city)
+        tail = self.cache / 'city.tar.c'
+        check = p.offline_layout
+        def detach(folder):
+            check(folder)
+            tail.unlink()
+        with patch.object(p, 'offline_layout', side_effect=detach), \
+                self.assertRaisesRegex(FileNotFoundError, 'city.tar.c'):
+            self.setup_content(offline=True)
+        self.assertFalse(self.content.exists())
+        self.opener.open.assert_not_called()
 
     def simulated_downloads(self, keep=()):
         blobs={}

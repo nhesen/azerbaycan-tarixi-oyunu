@@ -208,14 +208,32 @@ def _path(name, group):
     return Path(*parts) if suffix in allowed else None
 
 
-def _extract(root, group, rows, seen, cache, scratch):
+def offline_layout(folder):
+    """Check the full local split set before staging. Hash each part at use."""
+    if _link(folder) or not folder.is_dir():
+        raise NotADirectoryError(str(folder))
+    for rows in manifest().values():
+        for row in rows:
+            path = folder / row['name']
+            if _link(path) or not path.is_file():
+                raise FileNotFoundError(str(path))
+            if path.stat().st_size != row['size']:
+                raise ValueError('Wrong offline part size: ' + str(path))
+
+
+def _extract(root, group, rows, seen, cache, scratch, *, offline=False):
     count = 0
     with ExitStack() as stack:
         if scratch is None:
             paths = []
             for row in rows:
                 print('SHA-256:', row['name'], flush=True)
-                paths.append(_part(cache, row))
+                # Never fall through to _part in offline mode, even if an
+                # external disk disappears after the initial layout check.
+                path = _cached(cache, row) if offline else _part(cache, row)
+                if path is None:
+                    raise FileNotFoundError(str(cache / row['name']))
+                paths.append(path)
             streams = (stack.enter_context(p.open('rb')) for p in paths)
         else:
             streams = stack.enter_context(closing(_stream_verified(rows, cache, scratch)))
@@ -249,8 +267,10 @@ def _extract(root, group, rows, seen, cache, scratch):
     return count
 
 
-def install(cache: Path, dev: Path, *, low_disk=False) -> int:
-    """Keep verified packs by default. Opt in to temporary single-part downloads."""
+def install(cache: Path, dev: Path, *, low_disk=False, offline=False) -> int:
+    """Offline uses the supplied split archive folder read-only, without HTTP."""
+    if offline and low_disk:
+        raise ValueError('Offline parts cannot be consumed as downloads')
     cache, dev = Path(cache), Path(dev)
     project = dev / 'unreal'
     content = project / 'Content'
@@ -260,7 +280,10 @@ def install(cache: Path, dev: Path, *, low_disk=False) -> int:
         raise FileExistsError('Already populated: ' + str(content))
     if content.resolve() in (cache.resolve(), *cache.resolve().parents):
         raise ValueError('Keep cache outside the destination Content directory')
-    cache.mkdir(parents=True, exist_ok=True)
+    if offline:
+        offline_layout(cache)
+    else:
+        cache.mkdir(parents=True, exist_ok=True)
     packs = manifest()
     # A corrupt existing tail must fail before a missing earlier part costs
     # bandwidth. Recheck at consumption since a transfer can take hours.
@@ -280,7 +303,7 @@ def install(cache: Path, dev: Path, *, low_disk=False) -> int:
             scratch.mkdir()
         for group in ('models', 'city'):
             try:
-                count += _extract(root, group, packs[group], seen, cache, scratch)
+                count += _extract(root, group, packs[group], seen, cache, scratch, offline=offline)
             except (tarfile.TarError, EOFError) as exc:
                 raise ValueError('Incomplete developer pack: ' + group) from exc
         if not (root/'City/Baku.umap').is_file() or not (root/'City/Ground_0.umap').is_file():

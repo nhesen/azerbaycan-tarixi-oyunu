@@ -129,7 +129,8 @@ def prepare(root,engine,cache,output,installer,code=developer_source,*,low_disk=
     if free<required:
         raise OSError('Diskdə ən azı %d bayt boş yer lazımdır (%.2f GB).'%(required,required/1e9))
     root.mkdir(parents=True,exist_ok=True)
-    cache.mkdir(exist_ok=True)
+    # The source and archive providers create their own download caches.
+    # An external offline pack directory must never be created or changed.
     with tempfile.TemporaryDirectory(prefix='CityTemp-',dir=root) as tmp:
         dev=Path(tmp)/'developer'
         ue=dev/'unreal'
@@ -158,6 +159,39 @@ def prepare(root,engine,cache,output,installer,code=developer_source,*,low_disk=
             installer(cache,dev)
         print('3/3  Qala və Bakı birləşdirilir',flush=True)
         return connect(ue,output,project,engine,private_stage=True)
+
+def prepare_offline(root, engine, archives, *, source=None, project=None):
+    """Join local v1 split archives to the native export or a pinned checkout.
+
+    install_city.py --offline-packs PATH --engine UE_ROOT [--source BAKU_DRIVE]
+    """
+    project = project or base.parent
+    if engine is None:
+        raise ValueError('--offline-packs üçün --engine tələb olunur.')
+    native = native_project.is_native(project)
+    if not native and source is None:
+        source = root / '.cache-city' / lock['commit']
+        if not source.is_dir():
+            raise ValueError('Baku Drive kodu üçün --source yolunu göstər.')
+    for folder in (archives, source):
+        if folder is not None:
+            if _redirected(folder) or not folder.is_dir():
+                raise NotADirectoryError(str(folder))
+            if folder.resolve() in (root.resolve(), *root.resolve().parents):
+                raise ValueError('Çıxış qovluğu yerli mənbə və ya arxiv qovluğunun içində ola bilməz.')
+    packs.offline_layout(archives)
+    if native and source is not None:
+        preflight_source(project, source)
+
+    def local_code(_, ue):
+        folder = source / 'unreal' if (source / 'unreal/BakuDrive.uproject').is_file() else source
+        original, _overlay = validate(folder)
+        mirror_files(ue, original)
+
+    def local_packs(folder, dev):
+        return packs.install(folder, dev, offline=True)
+
+    return prepare(root, engine, archives, root / 'Runtime', local_packs, local_code, project=project)
 
 def city_mode_cooked(path):
     """Follow the generated array entry through section changes, clear and remove."""
@@ -237,13 +271,16 @@ def main(argv=None):
     args.add_argument('--source',type=Path,help='local pinned developer source instead of cache')
     args.add_argument('--preflight',action='store_true',help='offline project and optional template checks')
     args.add_argument('--download',action='store_true',help='download the pinned developer packs, about 19.6 GB')
+    args.add_argument('--offline-packs',type=Path,metavar='DIR',
+                      help='install all 11 local city.tar.* and models.tar.* parts without HTTP. '
+                           'Use --engine UE_ROOT and, for a source checkout, --source BAKU_DRIVE')
     args.add_argument('--low-disk',action='store_true',help='verify then consume one temporary part at a time. New downloads are not retained for restart.')
     o=args.parse_args(argv)
-    if sum((o.plan,o.download,o.check,o.preflight,o.refresh_source,o.refresh_atlas,o.refresh_packaging)) != 1:args.error('Select one action')
-    if o.source and not (o.check or o.refresh_source or o.preflight):
-        args.error("Use --source with --preflight, --check or --refresh-source")
+    if sum((o.plan,o.download,o.offline_packs is not None,o.check,o.preflight,o.refresh_source,o.refresh_atlas,o.refresh_packaging)) != 1:args.error('Select one action')
+    if o.source and not (o.check or o.refresh_source or o.preflight or o.offline_packs):
+        args.error("Use --source with --preflight, --offline-packs, --check or --refresh-source")
     if o.low_disk and not (o.download or o.plan):args.error('--low-disk requires --download or --plan')
-    if o.storage and o.preflight:args.error('Use --storage with --plan, --download, --check or a refresh action')
+    if o.storage and o.preflight:args.error('Use --storage with --plan, --download, --offline-packs, --check or a refresh action')
     if hasattr(sys.stdout,'reconfigure'):sys.stdout.reconfigure(errors='replace')
     try:
         root=base if o.preflight else storage_root(o.storage,o.engine)
@@ -293,11 +330,14 @@ def main(argv=None):
             backup=refresh(runtime,o.source,project=base.parent)
             if backup:print('Əvvəlki kod saxlanıldı:',backup)
             else:print('Kod aktualdır.')
-        elif o.download and o.engine:
-            n=prepare(root,o.engine,cache,runtime,packs.install,low_disk=o.low_disk,project=base.parent)
+        elif o.offline_packs or (o.download and o.engine):
+            if o.offline_packs:
+                n=prepare_offline(root,o.engine,o.offline_packs,source=o.source,project=base.parent)
+            else:
+                n=prepare(root,o.engine,cache,runtime,packs.install,low_disk=o.low_disk,project=base.parent)
             print('Ground:',n)
             print(runtime/'Baslat.cmd')
-        else:args.error('Choose --check or --download --engine PATH')
+        else:args.error('--download requires --engine PATH')
     except (OSError,ValueError,RuntimeError) as error:
         print('Qala:',str(error))
         sys.exit(1)

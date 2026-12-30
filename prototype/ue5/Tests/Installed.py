@@ -132,7 +132,7 @@ class Install(unittest.TestCase):
         self.install.assert_not_called()
         self.assertFalse(self.output.exists())
 
-    def test_low_disk_end_to_end(self):
+    def split_release(self):
         # Eleven tiny uncompressed tar parts, the real locked source and the
         # same transfer, unpack, verify and link paths used by the CLI.
         self.stage_project()
@@ -154,6 +154,51 @@ class Install(unittest.TestCase):
                 blobs[piece]=chunk
                 manifest[name].append(dict(name=piece,size=len(chunk),id=1,
                     sha256=hashlib.sha256(chunk).hexdigest()))
+        return manifest, blobs
+
+    def test_offline_parts_from_separate_volume(self):
+        manifest, blobs = self.split_release()
+        archives = self.project.parent / 'Bakı' / 'target' / 'packs'
+        archives.mkdir(parents=True)
+        for name, data in blobs.items():
+            (archives / name).write_bytes(data)
+        release = hashes(archives)
+        native = self.project.parent / 'Combined source'
+        (self.project / 'Tests').mkdir()
+        shutil.copyfile(PROJECT / 'Tests/CityRun.py', self.project / 'Tests/CityRun.py')
+        source = REFERENCE.parent if REFERENCE.name == 'unreal' else REFERENCE
+        with redirect_stdout(io.StringIO()):
+            city.native_project.export(self.project, REFERENCE, native)
+        self.http.side_effect = AssertionError('HTTP source request')
+        with patch.object(city.packs, 'manifest', return_value=manifest), \
+                patch.object(shutil, 'disk_usage', return_value=self.free), \
+                patch.object(city.packs, '_part', side_effect=AssertionError('HTTP pack request')), \
+                redirect_stdout(io.StringIO()):
+            for name, project, options in (
+                    ('checkout', self.project, ['--source', str(source)]),
+                    ('native', native, [])):
+                destination = self.project.parent / name
+                runtime = destination / 'Runtime'
+                with self.subTest(name=name), patch.object(city, 'base', project / 'UE_Baki'):
+                    command = ['--engine', str(self.engine), '--storage', str(destination),
+                               '--offline-packs', str(archives)]
+                    if name == 'checkout':
+                        with self.assertRaises(SystemExit):
+                            city.main(command)  # Do not fetch missing source code.
+                        self.assertFalse(destination.exists())
+                    city.main(command + options)
+                    city.main(['--check', '--storage', str(destination)])
+                    self.assertEqual(hashes(archives), release)
+                    self.assertEqual(hashes(self.engine), self.engine_before)
+                    self.assertEqual(list(destination.iterdir()), [runtime])
+                    self.assertTrue((runtime / 'Source/BakuDrive/BakuDrive.cpp').is_file())
+                    for rel, digest in self.original.items():
+                        self.assertEqual(hashlib.sha256((runtime / 'Content' / rel).read_bytes()).digest(),
+                                         digest)
+        self.http.assert_not_called()
+
+    def test_low_disk_end_to_end(self):
+        manifest, blobs = self.split_release()
         def download(partial,row,url):
             self.assertEqual(list(partial.parent.iterdir()),[])
             partial.write_bytes(blobs.pop(row['name']))
