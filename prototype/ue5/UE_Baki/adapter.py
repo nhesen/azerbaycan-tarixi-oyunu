@@ -6,7 +6,7 @@ from pathlib import Path
 base=Path(__file__).resolve().parent
 lock=json.loads((base/'upstream.json').read_text(encoding='utf8'))
 MOD='Source/BakuDrive/'
-changes={'BakuDrivePawn.cpp','BakuTraffic.cpp','BakuWalker.cpp','BakuHelp.cpp','BakuHelp.h','BakuRuns.cpp'}
+changes={'BakuCarSound.cpp','BakuDrivePawn.cpp','BakuTraffic.cpp','BakuWalker.cpp','BakuHelp.cpp','BakuHelp.h','BakuRuns.cpp'}
 
 def blob(b):
     return hashlib.sha1(b'blob '+str(len(b)).encode()+b'\0'+b).hexdigest()
@@ -78,6 +78,13 @@ def edit(key,s):
         # The carrier no longer presents an obstacle to buses.
         s=span(s,'\tconst USkeletalMeshComponent* His_ = ', '\t// The motorcycle, ridden or not.', '')
         s=span(s,'void UBakuTraffic::Leave(const FLook& Look, const FTransform& Stands)\n{','\n}', 'void UBakuTraffic::Leave(const FLook& Look, const FTransform& Stands)\n{\n\t// No player vehicle is ever deposited on a street.')
+    elif key=='BakuCarSound.cpp':
+        # Until possession the invisible host still reports IsDriven(). The
+        # motorcycle borrows its voice, so keep the stream alive with silence.
+        s=once(s,'if (const bool bRuns = Car->IsDriven() || (Bike && Bike->IsRidden()); Player &&',
+                 'const bool bRuns = Bike && Bike->IsRidden();\n\tif (Player &&')
+        s=once(s,'\tVoice.Fill(Bit,','\tif (bRuns)\n\t{\n\t\tVoice.Fill(Bit,')
+        s=once(s,'\tWave->QueueAudio(', '\t}\n\telse { Bit.AddZeroed(Ahead - Have); }\n\tWave->QueueAudio(')
     elif key=='BakuWalker.cpp':
         a='F  get in, any parked car will do'
         if s.count(a)!=2: raise ValueError('Unexpected walker help')

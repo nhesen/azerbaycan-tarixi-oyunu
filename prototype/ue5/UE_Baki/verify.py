@@ -11,11 +11,17 @@ before=sources(ue)
 after=transform(before)
 def src(n):return after[MOD+'Baku'+n+'.cpp'].decode()
 assert len(before)==171
-assert sum(before[n]==after[n] for n in before)==165
+assert sum(before[n]==after[n] for n in before)==164
 assert all(after[n]==b for n,b in before.items() if n.startswith('Config/') or (base/'visual'/Path(n).name).exists())
 assert before==sources(ue)
 for n in before:
     assert after[n].count(b'{')-after[n].count(b'}')==before[n].count(b'{')-before[n].count(b'}')
+sound=src('CarSound').split('void UBakuCarSound::TickComponent',1)[1]
+assert 'Car->IsDriven()' not in sound and 'const bool bRuns = Bike && Bike->IsRidden();' in sound
+assert sound.index('if (Have >= Ahead)') < sound.index('if (bRuns)') < sound.index('Voice.Fill(Bit,') < sound.index('else { Bit.AddZeroed(Ahead - Have); }') < sound.index('Wave->QueueAudio(')
+assert 'Bike->Physics().rpm' in sound and 'Bike->GasNow()' in sound
+for name in ('BakuTrafficSound.cpp','BakuSounds.cpp','BakuBike.cpp','BakuMetro.cpp'):
+    assert after[MOD+name]==before[MOD+name]
 t=src('Traffic')
 weights=t[t.index('const FWeight Weights[]'):t.index('float StandingMassOf')]
 prefixes=re.findall(r'TEXT\("([A-Za-z0-9_]+)"\)',weights)
@@ -58,6 +64,6 @@ for n in ('Config/DefaultEngine.ini',MOD+'BakuTraffic.cpp',MOD+'BakuLight.cpp'):
     try:check_data(before[n]+b'!',n)
     except ValueError:pass
     else:raise AssertionError('invalid input accepted')
-print('Pinned input and temporary native staging OK. 171 files verified, 165 byte-identical, 6 edited, 1 policy header added.')
+print('Pinned input and temporary native staging OK. 171 files verified, 164 byte-identical, 7 edited, 1 policy header added.')
 print('Vehicle catalogue matched 41/41 names, 40 car names and one CityBus. Static check only.')
 print('No UE compilation, map, gameplay, screenshot or platform performance claims.')
