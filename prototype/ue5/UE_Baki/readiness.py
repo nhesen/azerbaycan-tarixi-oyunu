@@ -207,6 +207,34 @@ def _metro_points(parent, layer, *fields):
     return rows
 
 
+def _metro_escalator(stairs, parts):
+    # FBakuMetroData::Read joins local 2D paths at their endpoints. Rigid
+    # placement preserves lengths. Work in metres and skip gaps <= 0.5 cm.
+    x = z = length = 0.0
+    previous = None
+    for name in stairs.get('pieces', []):
+        end = (x, z)
+        for point in parts.get(name, {}).get('path', []):
+            if not _vector(point, 2):
+                raise ValueError(f'eskalatorun yolu yanlışdır — {name}')
+            end = (x + point[0], z + point[1])
+            if previous is not None:
+                gap = math.dist(previous, end)
+                if gap <= 0.005:
+                    continue
+                length += gap
+            previous = end
+        x, z = end
+    if not length:
+        return  # The reader discards flights with fewer than two points.
+    # ABakuMetroPlace::Stairs divides and takes fmod even on the first
+    # update of a stationary flight. The step count must fit an int32.
+    every = stairs.get('every')
+    if (not _number(every) or every <= 0 or length / every >= 2**31
+            or not _number(stairs.get('speed')) or stairs['speed'] < 0):
+        raise ValueError('eskalatorun pillə aralığı və ya sürəti yanlışdır')
+
+
 def _metro(path):
     # FBakuMetroData::Read, FService::When and the stop indices used in MetroRide.
     data = _json(path)
@@ -233,10 +261,7 @@ def _metro(path):
         for layer in ('waiting', 'benches'):
             _metro_points(inside, layer, 'at')
         for stairs in _metro_points(inside, 'escalators', 'start'):
-            # Only referenced parts are read as 2D paths by FBakuMetroData.
-            for name in stairs.get('pieces', []):
-                if any(not _vector(p, 2) for p in parts.get(name, {}).get('path', [])):
-                    raise ValueError(f'eskalatorun yolu yanlışdır — {name}')
+            _metro_escalator(stairs, parts)
         for piece in inside.get('pieces', []):
             if not _vector(piece, 4, 1) or not isinstance(piece[0], str):
                 raise ValueError('stansiya hissəsi natamamdır')

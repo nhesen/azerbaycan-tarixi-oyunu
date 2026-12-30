@@ -220,6 +220,42 @@ class Check(unittest.TestCase):
                 self.metro.write_text(json.dumps(data))
                 self.issue('metro.json')
 
+    def test_metro_escalator_motion(self):
+        data = json.loads(self.metro.read_bytes())
+        inside = data['stations'][0]['inside']
+        data['parts']['Stair'] = {'path': [[0, 0], [4.33, 2.5]]}
+        flight = dict(start=[0, 0, 0], pieces=['Stair'], step='EscalatorStep',
+                      y=0, turn=180, every=0.405, speed=0.75, runs='down')
+        for runs, speed in (('up', 0.5), ('down', 0.75), ('off', 0)):
+            inside['escalators'] = [dict(flight, runs=runs, speed=speed)]
+            self.metro.write_text(json.dumps(data))
+            self.assertEqual(inspect_city(self.content)['errors'], [])
+        for key, values in [('every', (None, 0, -0.1, 1e-12, True, float('inf'))),
+                            ('speed', (None, -0.5, False, float('nan')))]:
+            for value in values:
+                with self.subTest(key=key, value=value):
+                    bad = flight.copy()
+                    if value is None:
+                        del bad[key]
+                    else:
+                        bad[key] = value
+                    inside['escalators'] = [flight, bad]
+                    self.metro.write_text(json.dumps(data))
+                    self.issue('metro.json')
+
+    def test_metro_escalator_path_join(self):
+        data = json.loads(self.metro.read_bytes())
+        inside = data['stations'][0]['inside']
+        flight = dict(start=[0, 0, 0], pieces=['Short'], runs='off', speed=0, every=0)
+        inside['escalators'] = [flight]
+        data['parts']['Short'] = {'path': [[0, 0], [0.004, 0]]}
+        self.metro.write_text(json.dumps(data))
+        self.assertEqual(inspect_city(self.content)['errors'], [])
+        # Each piece alone is below the reader's 5 mm threshold.
+        flight['pieces'].append('Short')
+        self.metro.write_text(json.dumps(data))
+        self.issue('metro.json')
+
     def test_metro_auxiliary_points(self):
         data = json.loads(self.metro.read_bytes())
         inside = data['stations'][0]['inside']
@@ -234,7 +270,7 @@ class Check(unittest.TestCase):
             fields.extend((car, key, ('at',)) for key in ('bogies', 'wheels', 'sit', 'stand'))
         for parent, key, names in fields:
             parent[key] = [{name: [1, -2, 0.3] for name in names}]
-        inside['escalators'][0]['pieces'] = ['Stair']
+        inside['escalators'][0].update(pieces=['Stair'], every=0.405, speed=0.75)
         self.metro.write_text(json.dumps(data))
         self.assertEqual(inspect_city(self.content)['errors'], [])
         for parent, key, names in fields:
