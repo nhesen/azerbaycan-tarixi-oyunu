@@ -28,6 +28,15 @@ OLD_MAP = '8109741377e3ce02f2696ef730773466b77d4f74b248dd8533fcbd19b164a56d'
 PRE_SMOKE_PEOPLE = '3359fa2dbbb8cb5e919470a4b355c905802ae53c6e6db4424d06c057e4a9ea16'
 OLD_PEOPLE = '44feeddb8b0725aca844cf8a36b9a3cc0b1f06759783546219d5cf6ece1838f8'
 OLD_TRAFFIC = 'd79e309b70292028dcbe0ba8ca7394472b1a705ddec9206d8989fbbdba40a5b5'
+# Exact generated files from the previous city with buses and civilian crowds.
+# Accept them only at their original paths during an explicit source refresh.
+PRE_EMPTY_STREETS = {
+    'BakuDrive/BakuMetroCrowd.h': '13bfa373fd961101d87925745ed0e79932d66e13fc3c8269b919e38c15a468e0',
+    'BakuDrive/QalaPolicy.h': '81d3a87d8e8a86db30f74adcf8c305fd1e88b697ce166d6d750deb2be76339ef',
+    'BakuDrive/BakuDrivePawn.cpp': '56c0a883b093f64eff91cec63399a5cac1a407fbcd6cecd7f593a547fbdbdf8e',
+    'BakuDrive/BakuPeople.cpp': 'e4b466ded36268f1fc45b442c170f4d5b7b6452a92330a89a15062dbc3d27b12',
+    'BakuDrive/BakuTraffic.cpp': 'e5759ed29fee5cfe48867927388ca97d5b2ea4dd97b242d1f8ee44e3568bf384',
+}
 
 
 def digest(data):
@@ -141,6 +150,9 @@ def refresh(runtime, source=None, *, project=None):
     if record is None:
         # No record of local edits. Migrate only the known pre-stamp build.
         baseline = wanted.copy()
+        for name, known in PRE_EMPTY_STREETS.items():
+            if name in wanted and previous.get(name) == known:
+                baseline[name] = known
         if previous.get('BakuDrive/BakuCarSound.cpp') == OLD_CAR_SOUND:
             baseline['BakuDrive/BakuCarSound.cpp'] = OLD_CAR_SOUND
         if previous.get('QalaQapisi/QalaQapisi.Build.cs') == OLD_BUILD:

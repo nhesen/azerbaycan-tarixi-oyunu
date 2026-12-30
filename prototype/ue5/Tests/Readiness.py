@@ -28,7 +28,7 @@ def make_fixture(content):
         + struct.pack('<7i4f', 0, 2, 0, 1, 0, 1, 3, 10, 1, 0, 2)
         + points + struct.pack('<ifi', 0, 1, 0))
     put('City/Data/walks.bin', struct.pack('<4ifii', 1, 2, 0, 2, 1, -1, -1) + points)
-    put('City/Data/people.json', b'{"people":[{"name":"Test","player":false,"clips":[[0,12,24,0]]}]}')
+    put('City/Data/people.json', b'{"people":[{"name":"Test","player":true,"clips":[[0,12,24,0]]}]}')
     starts = [(-448, -428), (-768, -425), (-495, 89), (-949, -634), (6540, 6666)]
     put('City/Data/city.json', json.dumps({'streets': [
         {'kind': 'residential', 'width': 5, 'line': [[x, y, 0], [x+15, y, 0]]}
@@ -138,35 +138,24 @@ class Check(unittest.TestCase):
         self.city.write_text(json.dumps(data))
         self.issue('city.json')
 
-    def test_missing_bus(self):
+    def test_no_bus_asset_needed(self):
         (self.content / 'City/Kits/Cars/CityBus.uasset').unlink()
-        self.issue('CityBus')
+        self.assertEqual(inspect_city(self.content), {'errors': [], 'warnings': []})
 
-    def test_bus_needs_horizontal_room(self):
+    def test_short_and_minor_roads_need_no_bus_spawn(self):
         original = self.traffic.read_bytes()
-        for dx, dy, dz in [(0, 0, 30), (8, 0, 1), (1, 1, 100), (0, 0, 0)]:
-            with self.subTest(end=(dx, dy, dz)):
+        for rank, length in [(1, 50), (3, 8), (2, 2)]:
+            with self.subTest(rank=rank, length=length):
                 raw = bytearray(original)
-                struct.pack_into('<3f', raw, 92, dx, dy, dz)
+                struct.pack_into('<i', raw, 60, rank)
+                struct.pack_into('<f', raw, 92, length)
                 self.traffic.write_bytes(raw)
-                self.issue('traffic.bin')
+                self.assertEqual(inspect_city(self.content), {'errors': [], 'warnings': []})
 
-    def test_bus_turns_and_offsets(self):
-        # A long minor lane and short major lane cannot provide a bus spot.
-        # A bend on the next eligible lane exceeds 8 m only along the polyline.
-        def write(rank, length):
-            header = struct.pack('<4s6I2f', b'BTRF', 2, 3, 7, 0, 0, 3, 30, 2)
-            def lane(first, n, category):
-                return struct.pack('<7i4f', first, n, 0, 0, 0, 0, category, 10, 1, 0, 2)
-            points = struct.pack('<21f', 0, 0, 0, 50, 0, 0, 0, 0, 0, 2, 0, 0,
-                                 10, 10, 0, 14, 10, 0, 14, 10 + length, 0)
-            self.traffic.write_bytes(header + lane(0, 2, 1) + lane(2, 2, 4) + lane(4, 3, rank) + points)
-        write(2, 5)
-        self.issue('traffic.bin')
-        write(3, 4)
-        self.issue('traffic.bin')
-        write(3, 4.1)
-        self.assertEqual(inspect_city(self.content)['errors'], [])
+    def test_bus_free_city_still_needs_metro(self):
+        (self.content / 'City/Kits/Cars/CityBus.uasset').unlink()
+        (self.content / 'Metro/MiddleCar.uasset').unlink()
+        self.issue('MiddleCar')
 
     def test_traffic_truncated(self):
         self.traffic.write_bytes(self.traffic.read_bytes()[:-1])
@@ -179,7 +168,7 @@ class Check(unittest.TestCase):
         self.patch_traffic(40, 3)
 
     def test_traffic_lanes(self):
-        self.patch_traffic(60, 2)
+        self.patch_traffic(24, 2)  # more lanes than paths
 
     def test_traffic_nan(self):
         self.patch_traffic(80, float('nan'), '<f')

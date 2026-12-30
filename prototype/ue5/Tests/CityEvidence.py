@@ -20,7 +20,7 @@ def travel(site=1, *, step=1.15, side=0, rise=0):
         f'LogTemp: Display: QALA_CITY_REQUEST {site}',
         'LogBakuDrive: Display: Ground: 17 pieces',
         f'LogBakuDrive: QALA_SITE_READY {site}',
-        'LogBakuDrive: Traffic: 1 lanes, 0 turns, 1 kinds of cars, 2 on the road',
+        'LogBakuDrive: Traffic: 1 lanes, 0 turns, 0 kinds of cars, 0 on the road',
         f'LogBakuDrive: QALA_CITY_FOOT_READY {site}',
         'LogBakuDrive: Display: Metro: 1 stations, 1 trains',
         f'LogTemp: Display: QALA_CITY_ON_GROUND {site} X={x:.2f} Y={y:.2f} Z=11.20 YAW=0.000',
@@ -29,8 +29,8 @@ def travel(site=1, *, step=1.15, side=0, rise=0):
         f'LogTemp: Display: QALA_DUEL_MOUNTED {site}',
         f'LogTemp: Display: QALA_CITY_RETURN_OK {site}',
     ]
-    rows[4] += ('\n[2026.12.30-11.00.04:000][  4]LogBakuDrive: People: 1 figures, 1 walks, 0 crossings to go over, on the pavements'
-                '\n[2026.12.30-11.00.04:000][  4]LogBakuDrive: QALA_PEOPLE_INITIAL 1')
+    rows[4] += ('\n[2026.12.30-11.00.04:000][  4]LogBakuDrive: People: 1 figures, 0 walks, 0 crossings to go over, nobody there'
+                '\n[2026.12.30-11.00.04:000][  4]LogBakuDrive: QALA_METRO_CROWD_OFF')
     return '\n'.join(f'[2026.12.30-11.00.{i:02d}:000][{i:3d}]{row}' for i,row in enumerate(rows))
 
 
@@ -184,15 +184,21 @@ class Evidence(unittest.TestCase):
             city.validate_log(log, 0, 1, 17, require_time=True, content=self.content)
         log = travel()
         rows = log.splitlines()
-        initial = next(line for line in rows if 'QALA_PEOPLE_INITIAL' in line)
         summary = next(line for line in rows if 'People:' in line)
-        verify(log.replace(initial, initial[:-1]+'0'))
-        empty = log.replace(initial, '').replace('1 figures, 1 walks','0 figures, 0 walks').replace('on the pavements','nobody there')
-        verify(empty)
-        for bad in (log.replace(initial,''), log.replace(summary,''), log+'\n'+initial,
-                    log.replace(initial, initial[:-1]+'201'), empty+'\n'+initial,
-                    log.replace('1 walks','2 walks'), log.replace('1 figures','0 figures'),
-                    log.replace(initial, '').replace(summary, initial+'\n'+summary)):
+        metro = next(line for line in rows if 'QALA_METRO_CROWD_OFF' in line)
+        verify(log)
+        verify(log.replace('1 figures', '0 figures'))
+        for bad in (log.replace(summary, ''), log.replace(metro, ''),
+                    log.replace(metro, summary), log.replace(summary, metro),
+                    log.replace('nobody there','on the pavements'),
+                    log.replace('0 walks', '1 walks'), log.replace('1 figures', '-1 figures'),
+                    log.replace('QALA_METRO_CROWD_OFF', 'Warning: QALA_METRO_CROWD_OFF'),
+                    log.replace('QALA_METRO_CROWD_OFF', 'QALA_METRO_CROWD_OFF extra'),
+                    log.replace(metro, metro.replace('11.00.04','11.00.06')),
+                    log.replace(metro, metro.replace('LogBakuDrive:', 'LogTemp:')),
+                    log.replace(metro, metro.replace('QALA_METRO_CROWD_OFF','QALA_PEOPLE_INITIAL 0')),
+                    log.replace(metro, metro.replace('QALA_METRO_CROWD_OFF','QALA_PEOPLE_INITIAL 1')+'\n'+metro),
+                    log + '\nLogTemp: QALA_METRO_CROWD_ON', log + '\n' + metro):
             with self.subTest(log=bad), self.assertRaises(ValueError):
                 verify(bad)
 
@@ -207,19 +213,16 @@ class Evidence(unittest.TestCase):
         (self.content/'People/Test.uasset').unlink()
         with self.assertRaises(ValueError):
             verify(log)
-        disabled = '\n'.join(row for row in log.splitlines() if 'QALA_PEOPLE_INITIAL' not in row)
-        disabled = disabled.replace('on the pavements', 'nobody there')
-        with self.assertRaises(ValueError):
-            verify(disabled)
-        verify(disabled.replace('1 figures, 1 walks', '0 figures, 0 walks'))
+        verify(log.replace('1 figures', '0 figures'))
 
     def test_runtime_counts(self):
         def verify(log):
             city.validate_log(log, 0, 1, 17, require_time=True, content=self.content)
         verify(travel())
-        verify(travel().replace('2 on the road','3 on the road'))
-        with self.assertRaises(ValueError):
-            verify(travel().replace('2 on the road','4 on the road'))
+        for kinds, vehicles in ((1, 0), (0, 1), (1, 2), (1, 3), (2, 4)):
+            with self.subTest(kinds=kinds, vehicles=vehicles), self.assertRaises(ValueError):
+                verify(travel().replace('0 kinds of cars, 0 on the road',
+                                        f'{kinds} kinds of cars, {vehicles} on the road'))
         for item in ('1 lanes','0 turns','1 stations','1 trains'):
             with self.subTest(item=item), self.assertRaises(ValueError):
                 verify(travel().replace(item,'2'+item[1:]))

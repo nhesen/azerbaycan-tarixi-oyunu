@@ -28,16 +28,16 @@ Arxivin son hissəsi çatışmadıqda bərpa olunmuş ilk səhnələr də oyun q
 
 | Əmr | Nəticə | Sərhəd |
 |---|---:|---|
-| python3 -B Tests/Preflight.py | 9/9 | Yerli blok, tekstura və şablon xətaları, köçürmədən öncə dayanma, süni şəhər və mənbə ilə birləşmə |
+| python3 -B Tests/Preflight.py | 11/11 | Yerli blok, tekstura və şablon xətaları, köçürmədən öncə dayanma, süni şəhər və mənbə ilə birləşmə |
 | python3 -B Tests/Packs.py | 18/18 | Süni hissələr, ötürmənin bərpası, arxiv və SHA-256 xətaları |
-| python3 -B Tests/Readiness.py | 50/50 | Süni küçə qrafı, beş girişin radiusu, metro, avtobus və əlavə məlumatlar |
-| python3 -B Tests/Installed.py /yol/baku-drive | 28/28 | 171 mənbə, süni səhnə və UE şablonları ilə yerli hazırlıq |
+| python3 -B Tests/Readiness.py | 57/57 | Süni küçə qrafı, beş girişin radiusu, avtobus modeli olmadan quraşdırma, metro və əlavə məlumatlar |
+| python3 -B Tests/Installed.py /yol/baku-drive | 33/33 | 171 mənbə, süni səhnə və UE şablonları ilə yerli hazırlıq |
 | python3 -B UE_Baki/test_bus_selection.py /yol/baku-drive | keçdi | 41 model adı, dayanacaq, digər küçə obyektləri, boş və təkrar model. Yaradılan C++ filtrinin müstəqil sınağı |
 | python3 -B Tests/NativeProject.py /yol/baku-drive | 7/7 | İki modullu mənbə layihəsi, təzə quraşdırma və yerli yeniləmə |
 | python3 -B Tests/SeparateDisk.py /yol/baku-drive | 5/5 | Ayrıca diskdə süni quraşdırma, yoxlama və yeniləmə |
 | python3 -B Tests/CityStartup.py | 7/7 | Boş jurnalla sıfır çıxış kodu, yaddaş qovluğu, hazırlıq qeydi, əsas material və son instansiya |
-| python3 -B Tests/CityEvidence.py | 11/11 | Süni jurnal, qarışıq sessiya, W hədləri, avtobus, metro, tekstura və səhnə bütövlüyü, bir girişin uğursuzluğu |
-| python3 -B Tests/CityRun.py --test | 843/843 | Üç yanlış giriş nömrəsi, iki quraşdırma xətası, beş girişin süni jurnalları, LogInit, Display və Log sətirlərində yanlış və təkrar giriş seçimi, W ilə irəliləyiş, U, W, F10 və duel keçidlərində eyni kadr və millisaniyə, metro stansiyasının indeksi, yanlış mövqe, hadisə sırası, vaxt ardıcıllığı, gecəyarısı keçidi, sıfır çıxış kodu ilə kritik xəta və uğursuz `ensure` qeydləri, qayıdış və nəqliyyat |
+| python3 -B Tests/CityEvidence.py | 11/11 | Süni jurnal, qarışıq sessiya, W hədləri, boş küçələr, metro, tekstura və səhnə bütövlüyü, bir girişin uğursuzluğu |
+| python3 -B Tests/CityRun.py --test | 918/918 | Üç yanlış giriş nömrəsi, iki quraşdırma xətası, beş girişin süni jurnalları, LogInit, Display və Log sətirlərində yanlış və təkrar giriş seçimi, W ilə irəliləyiş, U, W, F10 və duel keçidlərində eyni kadr və millisaniyə, metro stansiyasının indeksi, yanlış mövqe, hadisə sırası, vaxt ardıcıllığı, gecəyarısı keçidi, sıfır çıxış kodu ilə kritik xəta və uğursuz `ensure` qeydləri, qayıdış və nəqliyyat |
 | python3 -B Tests/AtlasKeyboard.py | keçdi | 1280×760 və 390×844 ekranlarda siçansız ölçmə, fokus, təkrar Enter və Esc |
 | python3 -B Tests/AtlasBrowser.py | keçdi | Chromium-da 5 məkan, axtarış, ölçü, sürüşdürmə, böyütmə, telefon ölçüsü və oflayn rejim |
 | python3 -B Tests/Gateways.py | keçdi | 37 keçidin oxu və yan divarları, bağlı yol, eyni binada üç keçid, Tolstoy küçəsində gediş və dönüş |
@@ -55,13 +55,13 @@ Windows-da layihəni yığdıqdan sonra oyunu bağla. İlkin layihədə `prototy
 
 Hər girişə ayrıca jurnal və ən çox 600 saniyə ayrılır. UE jurnalında tarix və vaxt açıq olmalıdır. Başlatma əmri vaxt möhürü ilə yazılıbsa, giriş seçimi ondan əvvəl ola bilməz. Bu halda 600 saniyə həmin əmrdən hesablanır. Yer səthi, nəqliyyat və metro qeydləri U sorğusu ilə F10 arasına düşməlidir. Arada yeni sessiya başlayarsa və ya jurnalda Error yaxud Fatal qeydi varsa, sınaq keçmir. F10 menyuya qaytarır. Avtomatik sınaq Enter ilə dueli başladır və F ilə ata minir. Eyni giriş nömrəsi üçün `QALA_CITY_F10 N`, `QALA_DUEL_MOUNTED N`, `QALA_CITY_RETURN_OK N` bu ardıcıllıqla gəlməlidir. Köhnə yığımın tək qayıdış qeydi kifayət etmir. Tam keçid üçün eyni icrada çıxış kodu 0 və ayrıca `QALA_CITY_SMOKE_PASS 5/5` sətri tələb olunur. `QALA_SITE_PASS 5` yalnız beşinci girişin nəticəsidir. `--site 4` yalnız dördüncü girişi yoxlayır. `--test` mühərriki açmır.
 
-`People` qeydi küçədəki piyadaları təsvir edir. Model sayı yerli siyahı və fayllarla tutuşdurulur. `nobody there` rejimində də sıfırdan çox yol göstərilirsə, say `walks.bin` ilə uyğun gəlməlidir. Bu halı `python3 -B Tests/CityCrowd.py` beş girişdə süni məlumatla yoxlayır. `QALA_PEOPLE_INITIAL` 0–200 aralığında olmalıdır. Sıfır görünən piyada olduğunu təsdiqləmir. Əlavə piyada paketi olmadan `nobody there` mümkündür. Oyunçunun piyada hərəkəti ayrıca yoxlanır.
+`People` qeydində `nobody there` və sıfır piyada marşrutu gözlənilir. Yüklənmiş model sayı yalnız oyunçu üçün nəzərdə tutulmuş yerli modellərlə tutuşdurulur. `QALA_METRO_CROWD_OFF` yalnız küçədə mülki insan sayı sıfır olduqda və metro sərnişinləri sistemi yaranmadıqda yazılır. Köhnə `QALA_PEOPLE_INITIAL` qeydi olan jurnal sınaqdan keçmir. `python3 -B Tests/CityCrowd.py` bu şərtləri süni məlumatlarla yoxlayır. Oyunçunun piyada hərəkəti ayrıca yoxlanır.
 
-Standart sınaqda zolaq və döngə sayları `traffic.bin` başlığı ilə, stansiya və cədvəldəki qatar sayları isə `metro.json` ilə tutuşdurulur. Başlanğıc nəqliyyat qeydində bir model növü və 1–3 nəqliyyat vasitəsi gözlənilir. Bunlar küçədə müşahidəni əvəz etmir. Sınaq səsi söndürür. Adi açılışda səsi və hərəkəti də yoxla.
+Standart sınaqda zolaq və döngə sayları `traffic.bin` başlığı ilə, stansiya və cədvəldəki qatar sayları isə `metro.json` ilə tutuşdurulur. Başlanğıc nəqliyyat qeydində avtomobil növlərinin və yoldakı nəqliyyat vasitələrinin sayı sıfır olmalıdır. Bunlar küçədə müşahidəni əvəz etmir. Sınaq səsi söndürür. Adi açılışda səsi və hərəkəti də yoxla.
 
 Metro jurnalında stansiya indeksi sıfırdan başlayır. Məsələn, dörd stansiya yüklənibsə, yalnız 0–3 indeksləri mümkündür.
 
-CityRun əvvəlcə başlanğıc mövqeyi və baxış bucağını, sonra W ilə gedişin son mövqeyini tələb edir. Geri, yana və həddən artıq uzağa hərəkət uğursuz sayılır. CityRun eyni sınaqda uğurlu sətrin əvvəlində və ya ardınca gələn ziddiyyətli məlumatı da rədd edir. Nümunələrə sıfır qatar, ikinci nəqliyyat növü, boş yol, oxunmayan metro məlumatı və çatışmayan metro hissəsi daxildir. Metro hissələrinin sayı və ayrıca stansiyanın yüklənməsi barədə qeydlər səhv sayılmır. Natamam və ziddiyyətli nəqliyyat sayğacları rədd edilir. Kod yalnız CityBus modelini seçir. Avtobusun və qatarın hərəkətini, sərnişin kimi minməyi və küçələrdə minik avtomobillərinin olmadığını canlı oyunda ayrıca yoxla.
+CityRun əvvəlcə başlanğıc mövqeyi və baxış bucağını, sonra W ilə gedişin son mövqeyini tələb edir. Geri, yana və həddən artıq uzağa hərəkət uğursuz sayılır. CityRun eyni sınaqda uğurlu sətrin əvvəlində və ya ardınca gələn ziddiyyətli məlumatı da rədd edir. Nümunələrə sıfır qatar, yolda avtobus, çatışmayan zolaq məlumatı, oxunmayan metro məlumatı və çatışmayan metro hissəsi daxildir. Metro hissələrinin sayı və ayrıca stansiyanın yüklənməsi barədə qeydlər səhv sayılmır. Natamam və ziddiyyətli nəqliyyat sayğacları rədd edilir. Canlı oyunda metronun girişlərini, qatarın hərəkətini, oyunçunun vaqona minib düşməsini və şəhərdə avtobusların, minik avtomobillərinin və mülki insanların olmadığını yoxla.
 
 Brauzer sınaqları üçün Playwright və Chromium lazımdır. QALA_CHROMIUM ilə mövcud brauzerin yolunu, QALA_ATLAS ilə təkfayllı nüsxəni seçmək olar. Qala mənbəyi və təkfayllı nüsxə ayrıca yoxlanıb. Tests/CityRun.py əmrini --test olmadan işlətmək üçün qurulmuş UE 5.8 və yığılmış [yerli şəhər](../UE_Baki/OXU.md) lazımdır. Mühərrikdə işləyən sınaq bu mühitdə aparılmayıb.
 

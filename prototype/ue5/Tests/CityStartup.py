@@ -70,7 +70,8 @@ class Startup(unittest.TestCase):
             args = call.args[0]
             self.assertIn(f'-QalaSmokeSite={site}', args)
             self.assertIn('-QalaCitySmoke', args)
-            self.assertIn('-BakuTraffic', args)
+            self.assertNotIn('-BakuTraffic', args)
+            self.assertNotIn('-BakuPeople', args)
             log, = [Path(a.split('=', 1)[1]) for a in args if a.startswith('-abslog=')]
             self.assertEqual(log.parent, self.root / 'Saved/Logs')
             self.assertEqual(log.read_bytes(), b'')

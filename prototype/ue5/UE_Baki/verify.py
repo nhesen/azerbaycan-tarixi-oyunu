@@ -11,8 +11,10 @@ before=sources(ue)
 after=transform(before)
 def src(n):return after[MOD+'Baku'+n+'.cpp'].decode()
 assert len(before)==171
-assert sum(before[n]==after[n] for n in before)==163
-assert all(after[n]==b for n,b in before.items() if n.startswith('Config/') or (base/'visual'/Path(n).name).exists())
+assert sum(before[n]==after[n] for n in before)==161
+crowd_files={MOD+'BakuPeople.cpp', MOD+'BakuMetroCrowd.h'}
+assert all(after[n]==b for n,b in before.items() if n not in crowd_files and
+           (n.startswith('Config/') or (base/'visual'/Path(n).name).exists()))
 assert before==sources(ue)
 for n in before:
     assert after[n].count(b'{')-after[n].count(b'}')==before[n].count(b'{')-before[n].count(b'}')
@@ -32,6 +34,14 @@ assert [n for n in names if n.startswith('CityBus')]==['CityBus']
 assert 'Shares - 1' not in t and 'QalaCity::CanScheduleBus' in t and 'const int32 k = Bus;' in t
 assert t.index('It->Copies->SetCollisionEnabled(ECollisionEnabled::NoCollision)')<t.index('It->Copies->ClearInstances();')<t.index('const UBodySetup* Setup = Mass >')
 assert 'Bus = Kinds.Add({ Depot' in t and 'Bus = Kinds.Add({ *It' in t
+assert 'bOn = QalaCity::BusesEnabled() &&' in t and 'Shape = QalaCity::BusesEnabled() &&' in t
+assert 'QalaCity::CiviliansEnabled() && UBakuStory::Wanted()' in src('DrivePawn')
+assert 'QalaCity::CiviliansEnabled() && bRead' in src('People')
+assert src('People').index('!bQalaPlayer') < src('People').index('LoadObject<UStaticMesh>') < src('People').index('Skip the NPC path network') < src('People').index('TEXT("walks.bin")')
+assert 'void UBakuPeople::Fill()\n{\n\tif (!bOn) { return; }' in src('People')
+assert 'GetPeople()->Player()' in src('Walker')
+assert b'return QalaCity::CiviliansEnabled() && (' in after[MOD+'BakuMetroCrowd.h']
+assert 'GetSubsystem<UBakuMetroCrowd>() && People->Count() == 0' in src('DrivePawn')
 assert 'bOwnLeft = true' not in t and 'Ghost->SetStaticMesh(nullptr)' in src('Runs')
 assert 'SetActorHiddenInGame(true)' not in src('DrivePawn')
 assert 'GetMesh()->SetHiddenInGame(true, false)' in src('DrivePawn')
@@ -64,6 +74,6 @@ for n in ('Config/DefaultEngine.ini',MOD+'BakuTraffic.cpp',MOD+'BakuLight.cpp'):
     try:check_data(before[n]+b'!',n)
     except ValueError:pass
     else:raise AssertionError('invalid input accepted')
-print('Pinned input and temporary native staging OK. 171 files verified, 163 byte-identical, 8 edited, 1 policy header added.')
+print('Pinned input and temporary native staging OK. 171 files verified, 161 byte-identical, 10 edited, 1 policy header added.')
 print('Vehicle catalogue matched 41/41 names, 40 car names and one CityBus. Static check only.')
 print('No UE compilation, map, gameplay, screenshot or platform performance claims.')

@@ -92,34 +92,8 @@ def _records(f, fmt, count):
         count -= batch
 
 
-def _bus_space(stream, offset, count):
-    # UBakuTraffic::Read places the first candidate 4 m along a lane and
-    # strictly more than 4 m from the end. Match its horizontal float run.
-    xyz = Struct('<3f')
-    scalar = Struct('<f')
-
-    def single(value):
-        return scalar.unpack(scalar.pack(value))[0]
-
-    stream.seek(offset)
-    previous = None
-    length = 0.0
-    for x, y, _ in _records(stream, xyz, count):
-        if not (abs(x) < 100000 and abs(y) < 100000):
-            return False
-        x, y = single(x * 100), single(y * 100)
-        if previous is not None:
-            dx, dy = single(x - previous[0]), single(y - previous[1])
-            cm = single(math.sqrt(single(single(dx * dx) + single(dy * dy))))
-            length = single(length + single(cm / 100))
-            if length > 8:
-                return True
-        previous = x, y
-    return False
-
-
 def _traffic(path):
-    # UBakuTraffic::Read and the bus rank check in UBakuTraffic::Add.
+    # Check the road graph without requiring any route to support bus spawning.
     raw = _header(path, TRAFFIC.size)
     if len(raw) != TRAFFIC.size:
         raise ValueError('trafik başlığı natamamdır')
@@ -130,20 +104,14 @@ def _traffic(path):
         raise ValueError('trafik faylının ölçüsü yanlışdır')
     if not (0 < lanes <= paths and math.isfinite(cycle) and cycle > 1 and math.isfinite(amber) and amber >= 0):
         raise ValueError('yol və işıqfor göstəriciləri yanlışdır')
-    bus_lane = False
-    point_offset = TRAFFIC.size + paths * PATH.size
-    with path.open('rb') as f, path.open('rb') as probe:
+    with path.open('rb') as f:
         f.seek(TRAFFIC.size)
         for i, row in enumerate(_records(f, PATH, paths)):
-            start, n, link, k, crossing, m, rank, speed, wait, shift, green = row
+            start, n, link, k, crossing, m, _rank, speed, wait, shift, green = row
             if (min(start, link, k, crossing, m) < 0 or n < 2 or start + n > points
                     or link + k > nexts or crossing + m > clash or speed <= 0
                     or not all(map(math.isfinite, (speed, wait, shift, green)))):
                 raise ValueError('yanlış yol qeydi ' + str(i))
-            if not bus_lane and i < lanes and rank >= 3:
-                bus_lane = _bus_space(probe, point_offset + 12 * start, n)
-        if not bus_lane:
-            raise ValueError('avtobus üçün uyğun yol yoxdur')
         for xyz in _records(f, Struct('<3f'), points):
             if not all(abs(v) < 100000 for v in xyz):
                 raise ValueError('yol koordinatı yanlışdır')
@@ -432,7 +400,6 @@ def inspect_city(content: Path) -> dict:
 
     check('City/Data/city.json', _streets)
     check('City/Data/traffic.bin', _traffic)
-    check('City/Kits/Cars/CityBus.uasset', _package)
     check('Metro/Data/metro.json', _metro)
     for name in ('HeadCar', 'MiddleCar'):
         check('Metro/' + name + '.uasset', _package)

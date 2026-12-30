@@ -6,7 +6,8 @@ from pathlib import Path
 base=Path(__file__).resolve().parent
 lock=json.loads((base/'upstream.json').read_text(encoding='utf8'))
 MOD='Source/BakuDrive/'
-changes={'BakuCarSound.cpp','BakuDrivePawn.cpp','BakuDrivePawn.h','BakuTraffic.cpp','BakuWalker.cpp','BakuHelp.cpp','BakuHelp.h','BakuRuns.cpp'}
+changes={'BakuCarSound.cpp','BakuDrivePawn.cpp','BakuDrivePawn.h','BakuTraffic.cpp','BakuWalker.cpp','BakuHelp.cpp','BakuHelp.h','BakuRuns.cpp',
+         'BakuPeople.cpp','BakuMetroCrowd.h'}
 
 def blob(b):
     return hashlib.sha1(b'blob '+str(len(b)).encode()+b'\0'+b).hexdigest()
@@ -42,11 +43,14 @@ def edit(key,s):
     if key=='BakuTraffic.cpp':
         s=once(s,'#include "BakuTraffic.h"','#include "BakuTraffic.h"\n#include "QalaPolicy.h"')
         s=once(s,'int32 Most = 60;', 'int32 Most = 3;')
+        s=once(s,'bOn = !FParse::Param', 'bOn = QalaCity::BusesEnabled() && !FParse::Param')
         a='\t\tconst UBodySetup* Setup = Mass > 0.0f'
         s=once(s,a,'''		// Qala. Only traffic meshes within the vehicle kit. Never match a street prop by prefix alone.
 		if (!Mesh) { continue; }
 		const FString QalaPath = Mesh->GetPathName();
-		if (QalaCity::RemoveParking(QalaPath.StartsWith(TEXT("/Game/City/Kits/Cars/")), Mass > 0.0f, Mesh->GetName().StartsWith(TEXT("CityBus"))))
+		const bool bQalaBus = QalaPath == TEXT("/Game/City/Kits/Cars/CityBus.CityBus");
+		if (QalaCity::RemoveParking(QalaPath.StartsWith(TEXT("/Game/City/Kits/Cars/")), Mass > 0.0f,
+			Mesh->GetName().StartsWith(TEXT("CityBus")), bQalaBus))
 		{
 			It->Copies->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 			It->Copies->SetVisibility(false, true);
@@ -54,8 +58,20 @@ def edit(key,s):
 			continue;
 		}
 		// Use the same asset as the depot fallback. Repeated crowds share one bus kind.
-		if (QalaPath != TEXT("/Game/City/Kits/Cars/CityBus.CityBus") || Kinds.IsValidIndex(Bus)) { continue; }
+		if (!QalaCity::BusesEnabled() || !bQalaBus || Kinds.IsValidIndex(Bus)) { continue; }
 '''+a)
+        # Do not load the fallback depot or create moving vehicles. The street
+        # graph is separate from the vehicle catalogue and still checked by CityRun.
+        depot='Shape = FPackageName::DoesPackageExist(TEXT("/Game/City/Kits/Cars/CityBus"))'
+        s=once(s,depot,depot.replace('= ', '= QalaCity::BusesEnabled() && '))
+        s=once(s,'if (Kinds.IsEmpty()) { bOn = false; SetComponentTickEnabled(false); return; }',
+               '''if (Kinds.IsEmpty())
+	{
+		bOn = false;
+		SetComponentTickEnabled(false);
+		if (!Read()) { UE_LOG(LogBakuDrive, Warning, TEXT("Traffic: traffic.bin is damaged")); }
+		return;
+	}''')
         s=once(s,'\t\tKinds.Add({ *It, FVector(Box.X, Box.Y, Box.Z), Box.Center, Mass, Share });',
                  '\t\tBus = Kinds.Add({ *It, FVector(Box.X, Box.Y, Box.Z), Box.Center, Mass, Share });')
         s=once(s,'if (bOn && (!Read() || Shares == 0))','if (bOn && (!Read() || !Kinds.IsValidIndex(Bus)))')
@@ -69,8 +85,7 @@ def edit(key,s):
 	}
 	const int32 k = Bus;
 ''')
-        # Registration loads the street graph and removes parked cars. Wait for
-        # the pawn's final position before placing buses around the player.
+        # Report real counts after the player has selected a location.
         s=span(s,'\tAgain();\n\tUE_LOG(LogBakuDrive, Log, TEXT("Traffic:', '\n}',
                '\tUE_LOG(LogBakuDrive, Log, TEXT("Traffic data ready in %.0f ms"), (FPlatformTime::Seconds() - Began) * 1000.0);')
         fill='\tfor (int32 i = 0; bOn && i < 400 && Cars.Num() < Most; i++) { Add(true); }'
@@ -78,6 +93,23 @@ def edit(key,s):
         # The carrier no longer presents an obstacle to buses.
         s=span(s,'\tconst USkeletalMeshComponent* His_ = ', '\t// The motorcycle, ridden or not.', '')
         s=span(s,'void UBakuTraffic::Leave(const FLook& Look, const FTransform& Stands)\n{','\n}', 'void UBakuTraffic::Leave(const FLook& Look, const FTransform& Stands)\n{\n\t// No player vehicle is ever deposited on a street.')
+    elif key=='BakuPeople.cpp':
+        # The player can use a figure from this component even with an empty street.
+        s=once(s,'#include "BakuPeople.h"', '#include "BakuPeople.h"\n#include "QalaPolicy.h"')
+        shape='\t\tconst FString Path = FString::Printf(TEXT("/Game/People/%s"), *One->GetStringField(TEXT("name")));'
+        s=once(s,shape,'''		bool bQalaPlayer = false;
+		if (!QalaCity::CiviliansEnabled() && (!One->TryGetBoolField(TEXT("player"), bQalaPlayer) || !bQalaPlayer)) { continue; }
+'''+shape)
+        loaded='\tif (Figures.IsEmpty()) { return false; }'
+        s=once(s,loaded,loaded+'\n\tif (!QalaCity::CiviliansEnabled()) { return true; } // Skip the NPC path network.')
+        s=once(s,'bOn = bRead &&', 'bOn = QalaCity::CiviliansEnabled() && bRead &&')
+        s=once(s,'void UBakuPeople::Fill()\n{','void UBakuPeople::Fill()\n{\n\tif (!bOn) { return; }')
+    elif key=='BakuMetroCrowd.h':
+        # Passengers have a separate world subsystem, independent of the trains.
+        s=once(s,'#include "BakuMetroCrowd.generated.h"',
+               '#include "QalaPolicy.h"\n#include "BakuMetroCrowd.generated.h"')
+        worlds='WorldType == EWorldType::Game || WorldType == EWorldType::PIE'
+        s=once(s,worlds,'QalaCity::CiviliansEnabled() && ('+worlds+')')
     elif key=='BakuCarSound.cpp':
         # Until possession the invisible host still reports IsDriven(). The
         # motorcycle borrows its voice, so keep the stream alive with silence.
@@ -118,9 +150,20 @@ def edit(key,s):
         s=once(s,'Ground.ImpactNormal.Z < 0.6',
                '!(Ground.ImpactNormal.Z >= (bQalaFoot ? FMath::Cos(FMath::DegreesToRadians(50.0f)) : 0.6))')
         s=once(s,'#include "BakuDrivePawn.h"','#include "BakuDrivePawn.h"\n#include "Engine/World.h"')
-        # The optional narrative requires People->Player() in UBakuStory::Call.
-        # Avoid a quest that can never progress on a base developer install.
-        s=once(s,'if (UBakuStory::Wanted())', 'if (UBakuStory::Wanted() && (People->Player() || FParse::Param(FCommandLine::Get(), TEXT("BakuStoryTest"))))')
+        s=once(s,'#include "BakuPeople.h"', '#include "BakuPeople.h"\n#include "BakuMetroCrowd.h"\n#include "QalaPolicy.h"')
+        # Check the world's actual passenger subsystem, not just a command-line flag.
+        people='\tPeople->RegisterComponent();'
+        s=once(s,people,people+'''
+	if (!GetWorld()->GetSubsystem<UBakuMetroCrowd>() && People->Count() == 0)
+	{
+		UE_LOG(LogBakuDrive, Log, TEXT("QALA_METRO_CROWD_OFF"));
+	}''')
+        # Baku Drive's side story casts its own civilians independently of street density.
+        s=once(s,'if (UBakuStory::Wanted())', 'if (QalaCity::CiviliansEnabled() && UBakuStory::Wanted() && (People->Player() || FParse::Param(FCommandLine::Get(), TEXT("BakuStoryTest"))))')
+        for flag in ('BakuStoryTest', 'BakuPeopleTest', 'BakuTrafficTest'):
+            enabled='QalaCity::BusesEnabled()' if flag=='BakuTrafficTest' else 'QalaCity::CiviliansEnabled()'
+            test='if (FParse::Param(FCommandLine::Get(), TEXT("'+flag+'")))'
+            s=once(s,test,test.replace('if (', 'if ('+enabled+' && '))
         constructor='ABakuDrivePawn::ABakuDrivePawn('
         s=once(s,constructor,"""static bool QalaAnchor(int32 Number, FVector& Target)
 {
@@ -159,11 +202,11 @@ def edit(key,s):
 			else { UE_LOG(LogBakuDrive, Warning, TEXT("QALA_SITE_FALLBACK %d"), QalaSite); }
 		}
 	}
-	if (Traffic->IsOn()) { Traffic->Again(); }
+	Traffic->Again();
 """+anchor)
         # Keep the component owner. Deleting this pawn triggers an automatic vehicle respawn.
         s=span(s,'\tGetWorld()->GetTimerManager().SetTimer(FlipCheckTimer,','\n','')
-        s=span(s,'\tGetWorld()->GetTimerManager().SetTimer(SeaCheckTimer,','\n}', '''	// Only the vehicle is dormant. Metro, pedestrians, buses, time, map and air keep ticking.
+        s=span(s,'\tGetWorld()->GetTimerManager().SetTimer(SeaCheckTimer,','\n}', '''	// Metro, time, map and air keep ticking while the host vehicle is dormant.
 	// World lights, way marks and dynamic debris share the pawn as their owner.
 	// Hide the car's own mesh attachment tree only, excluding runtime world components.
 	TArray<USceneComponent*> QalaParts;
@@ -269,7 +312,7 @@ def vehicle_policy():
     """Catch incomplete local headers before stamping or replacing a working build."""
     raw = (base / 'QalaPolicy.h').read_bytes()
     code = re.sub(rb'//[^\n]*|/\*.*?\*/', b'', raw, flags=re.S)
-    required = (b'RemoveParking', b'CanScheduleBus', b'EnoughSpace')
+    required = (b'RemoveParking', b'CanScheduleBus', b'EnoughSpace', b'BusesEnabled', b'CiviliansEnabled')
     if (not re.search(rb'\bnamespace\s+QalaCity\s*\{', code)
             or code.count(b'{') != code.count(b'}') or not code.rstrip().endswith(b'}')
             or any(not re.search(rb'\bconstexpr\s+bool\s+' + name + rb'\s*\([^()]*\)\s*\{', code)

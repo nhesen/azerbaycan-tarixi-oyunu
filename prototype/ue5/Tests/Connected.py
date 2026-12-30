@@ -86,20 +86,19 @@ with tempfile.TemporaryDirectory() as tmp:
     ok('GlobalDefaultGameMode=/Script/QalaQapisi.QalaGameMode' in config and 'GameDefaultMap=/Engine/Maps/Entry' in config,'start')
     ok('r.Shadow.Virtual.Enable=1' in config and '[CoreRedirects]' in config,'renderer')
     guards={'BakuNight.cpp','BakuLight.cpp','BakuMetro.cpp'}
-    ok(all((target/'Source/BakuDrive'/p.name).read_bytes()==p.read_bytes() for p in (project/'UE_Baki/visual').glob('*') if p.name not in guards | {'BakuMap.cpp', 'BakuPeople.cpp'}),'unchanged visual sources')
+    ok(all((target/'Source/BakuDrive'/p.name).read_bytes()==p.read_bytes() for p in (project/'UE_Baki/visual').glob('*') if p.name not in guards | {'BakuMap.cpp', 'BakuPeople.cpp', 'BakuMetroCrowd.h'}),'unchanged visual sources')
     people = (target/'Source/BakuDrive/BakuPeople.cpp').read_text(encoding='utf8')
-    crowd = before[c.MOD+'BakuPeople.cpp'].decode('utf8')
+    crowd = overlay[c.MOD+'BakuPeople.cpp'].decode('utf8')
     ok('Noise = Here;' in people and 'One.Scolds_ > 0.0f ? Here - One.At' in people,
        'pedestrian reaction tracks the current rider or walker')
-    smoke = 'FParse::Param(FCommandLine::Get(), TEXT("QalaCitySmoke"))'
-    log = '\n\tif (' + smoke + ') { UE_LOG(LogBakuDrive, Log, TEXT("QALA_PEOPLE_INITIAL %d"), Count()); }'
-    ok(people.count(smoke) == 2 and '\tFill();' + log in people,
-       'count optional pedestrians only after initial placement')
-    ok('TEXT("BakuPeople")) || ' + smoke + ');' in people,
-       'city smoke uses the same optional pedestrians as interactive play')
-    normal = people.replace(log, '').replace(' || ' + smoke, '')
+    ok('QalaCity::CiviliansEnabled() && bRead' in people and 'QalaCitySmoke' not in people
+       and 'QALA_PEOPLE_INITIAL' not in people, 'no smoke-only street population')
+    passenger = (target/'Source/BakuDrive/BakuMetroCrowd.h').read_text(encoding='utf8')
+    ok('return QalaCity::CiviliansEnabled() && (WorldType ==' in passenger
+       and passenger.index('"QalaPolicy.h"') < passenger.index('"BakuMetroCrowd.generated.h"'),
+       'metro passengers are disabled independently of station and train subsystems')
     ok('const AActor* Me = Car->Here();' in people and 'const FVector Here = Me->GetActorLocation(), Moves' in people
-       and normal == crowd.replace('Car->GetActorLocation()', 'Here'), 'preserve all other crowd behaviour')
+       and people == crowd.replace('Car->GetActorLocation()', 'Here'), 'preserve all other crowd behaviour')
     # The hidden vehicle is still the component owner. Its XY must not
     # appear as a parked car while walking or riding a motorcycle.
     mini = (target/'Source/BakuDrive/BakuMap.cpp').read_text(encoding='utf8')
@@ -120,6 +119,13 @@ with tempfile.TemporaryDirectory() as tmp:
     controller=(target/'Source/QalaQapisi/QalaPlay.cpp').read_text()
     walker = (target/'Source/BakuDrive/BakuWalker.cpp').read_text(encoding='utf8')
     bike = (target/'Source/BakuDrive/BakuDrivePawn.cpp').read_text(encoding='utf8')
+    ok(bike.index('QALA_SITE_READY') < bike.index('Traffic->Again();')
+       < bike.index('People->RegisterComponent();') < bike.index('!GetWorld()->GetSubsystem<UBakuMetroCrowd>()')
+       < bike.index('QALA_METRO_CROWD_OFF') < bike.index('QALA_CITY_FOOT_READY'),
+       'empty street and passenger evidence before possession')
+    ok('GetPeople()->Player()' in walker and 'UBakuMetroRide::Use' in walker
+       and 'QalaCity::CiviliansEnabled() && UBakuStory::Wanted()' in bike,
+       'keep walker and metro ride without ambient quest actors')
     ok(walker.count('F10  menyu') == 2 and walker.count('F  motosiklet / metro') == 2,
        'return hint for both walking modes')
     ok('F  en' in bike and 'F10  menyu' in bike, 'return hint on motorcycle')

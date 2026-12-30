@@ -16,6 +16,17 @@ def check(source):
     traffic = overlay[MOD + 'BakuTraffic.cpp'].decode('utf8')
     start = traffic.index('// Qala. Only traffic meshes')
     end = traffic.index('const UBodySetup* Setup = Mass >', start)
+    assert 'bOn = QalaCity::BusesEnabled() &&' in traffic
+    assert 'Shape = QalaCity::BusesEnabled() && FPackageName::DoesPackageExist' in traffic
+    assert traffic.index('if (Kinds.IsEmpty())') < traffic.index('SetComponentTickEnabled(false);') < traffic.index('if (!Read())')
+    people = overlay[MOD + 'BakuPeople.cpp'].decode('utf8')
+    metro = overlay[MOD + 'BakuMetroCrowd.h'].decode('utf8')
+    def statement(source, start):
+        line = source.index(start)
+        return source[line:source.index(';', line) + 1]
+    passenger_rule = statement(metro, 'return QalaCity::CiviliansEnabled()')
+    road_rule = statement(traffic, 'bOn = QalaCity::BusesEnabled()')
+    street_rule = statement(people, 'bOn = QalaCity::CiviliansEnabled()')
     catalog = json.loads((base / 'cars.json').read_text(encoding='utf8'))['pieces']
     test = r'''
 #include <cassert>
@@ -23,6 +34,13 @@ def check(source):
 #include <vector>
 #include "QalaPolicy.h"
 #define TEXT(x) x
+enum class EWorldType { Game, PIE, Editor };
+bool passengers(EWorldType WorldType) { ''' + passenger_rule + r''' }
+namespace FCommandLine { const char* Get() { return ""; } }
+namespace FApp { bool unattended; bool IsUnattended() { return unattended; } }
+namespace FParse {
+    bool Param(const char*, std::string name) { return name != "BakuEmpty"; }
+}
 struct FString : std::string {
     using std::string::string;
     bool StartsWith(const char* prefix) const { return starts_with(prefix); }
@@ -44,6 +62,19 @@ struct Registry : std::vector<const Asset*> {
     bool IsValidIndex(int index) const { return index >= 0 && index < int(size()); }
 };
 int main() {
+    for (auto world : {EWorldType::Game, EWorldType::PIE, EWorldType::Editor}) {
+        assert(!passengers(world));
+    }
+    // Even a supplied crowd pack and explicit upstream test flags must not
+    // silently restore street traffic or civilians in the Qala project.
+    for (bool unattended : {false, true}) {
+        FApp::unattended = unattended;
+        bool bRead = true, bOn = true;
+        ''' + road_rule + r'''
+        assert(!bOn);
+        ''' + street_rule + r'''
+        assert(!bOn);
+    }
     Registry Kinds;
     int Bus = -1;
     auto visit = [&](const Asset* Mesh, float Mass = 9000.f) {
@@ -69,16 +100,17 @@ int main() {
     for (const auto& prop : props) { assert(!visit(&prop)); }
     assert(Kinds.empty() && Bus == -1);
     const Asset bus{"/Game/City/Kits/Cars/CityBus.CityBus", "CityBus"};
-    assert(!visit(&bus));
-    assert(!visit(&bus));
+    assert(visit(&bus));
+    assert(visit(&bus));
+    assert(visit(&bus, 0.0f));
     for (const auto& prop : props) { assert(!visit(&prop)); }
-    assert(Kinds.size() == 1 && Kinds[Bus] == &bus);
+    assert(Kinds.empty() && Bus == -1);
     for (const std::string name : {''' + ','.join(json.dumps(n) for n in catalog) + r'''}) {
         const std::string path = "/Game/City/Kits/Cars/" + name + "." + name;
         const Asset model{path.c_str(), name.c_str()};
-        assert(visit(&model) == (name != "CityBus"));
+        assert(visit(&model));
     }
-    assert(Kinds.size() == 1 && Kinds[Bus] == &bus);
+    assert(Kinds.empty() && Bus == -1);
 }
 '''
     with tempfile.TemporaryDirectory() as tmp:
@@ -87,7 +119,7 @@ int main() {
                         '-I', str(base), '-x', 'c++', '-', '-o', str(binary)],
                        input=test, text=True, check=True)
         subprocess.run([str(binary)], check=True)
-    print(f'Bus selection passed for {len(catalog)} vehicle names, props, empty and duplicate meshes.')
+    print(f'No road vehicles registered. Checked {len(catalog)} vehicle names, props, empty and duplicate meshes.')
 
 
 if __name__ == '__main__':

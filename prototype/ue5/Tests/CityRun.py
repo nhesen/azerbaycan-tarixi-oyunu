@@ -82,46 +82,30 @@ def check_services(content, counts):
         raise ValueError('Station or scheduled train count differs from metro.json')
 
 
-PEOPLE = re.compile(r'People: (\d+) figures, (\d+) walks, (\d+) crossings to go over, (on the pavements|nobody there)')
-INITIAL = re.compile(r'QALA_PEOPLE_INITIAL (\d+)')
+PEOPLE = re.compile(r'People: (\d+) figures, (\d+) walks, (\d+) crossings to go over, nobody there')
+METRO_CROWD_OFF = 'QALA_METRO_CROWD_OFF'
 
 
 def check_crowd(records, content, start, end):
-    # The player is a separate pawn. Optional crowd assets can be absent,
-    # and a valid initial fill need not find a pedestrian near this site.
-    if not records and content is None:
-        return
-    if not records or not (summary := PEOPLE.fullmatch(records[0][0])):
-        raise ValueError('Missing or invalid People summary')
+    # The player may use a figure, but ambient walk paths should not be loaded.
+    # Require both spawn policies, even without optional local assets.
+    if (len(records) != 2 or not (summary := PEOPLE.fullmatch(records[0][0]))
+            or records[1][0] != METRO_CROWD_OFF):
+        raise ValueError('Missing or invalid street/metro crowd policy')
     for row, when in records:
         if (when is None) != (start is None) or (when and not start <= when <= end):
             raise ValueError('Invalid pedestrian timestamp: ' + row)
         start = when
     figures, walks, crossings = map(int, summary.groups()[:3])
-    # UBakuPeople::Read skips missing meshes and adds at most one pair of
-    # crossing ends per walk. A loadable package can still fail to spawn.
-    if crossings > walks or (walks and not figures):
-        raise ValueError('Impossible pedestrian path counts')
+    if walks or crossings:
+        raise ValueError('Unexpected civilian path network')
     if content is not None and figures:
         people = _json(content/'City/Data/people.json').get('people')
         models = {p.stem.casefold() for p in (content/'People').glob('*.uasset') if p.is_file()}
         if not isinstance(people, list) or figures > sum(
-                isinstance(person, dict) and isinstance(person.get('name'), str)
+                isinstance(person, dict) and person.get('player') is True and isinstance(person.get('name'), str)
                 and person['name'].casefold() in models for person in people):
-            raise ValueError('More figures than installed pedestrian models')
-    # UBakuPeople reads paths before deciding whether to spawn a crowd.
-    # In unattended mode "nobody there" can still report loaded walks.
-    if content is not None and walks:
-        header = _header(content/'City/Data/walks.bin', 8)
-        if len(header) != 8 or int.from_bytes(header[:4], 'little') != walks:
-            raise ValueError('Pedestrian path count differs from walks.bin')
-    if summary[4] == 'nobody there':
-        if len(records) != 1:
-            raise ValueError('Unexpected disabled crowd count')
-        return
-    initial = INITIAL.fullmatch(records[1][0]) if len(records) == 2 else None
-    if not initial or int(initial[1]) > 200 or min(figures, walks) < 1:
-        raise ValueError('Invalid QALA_PEOPLE_INITIAL or pedestrian data')
+            raise ValueError('More figures than installed player models')
 
 
 def validate_log(log, code, site, pieces, *, require_time=False, content=None):
@@ -170,6 +154,13 @@ def validate_log(log, code, site, pieces, *, require_time=False, content=None):
             continue
         category, row = match.groups()
         warning = re.match(r'(?:Warning|Verbose|VeryVerbose):\s*(.*)', row)
+        message = warning[1] if warning else row
+        if message.startswith(('QALA_PEOPLE_', 'QALA_METRO_CROWD', 'People:')):
+            if (category != 'LogBakuDrive' or warning or 'traffic' not in services
+                    or 'QALA_CITY_FOOT_READY' in events):
+                raise ValueError('Unexpected crowd evidence: ' + row)
+            crowd.append((row, timestamp(line)))
+            continue
         if warning and warning[1].startswith(TRAVEL):
             raise ValueError('Unexpected travel warning: ' + row)
         if row.startswith(TRAVEL):
@@ -244,12 +235,6 @@ def validate_log(log, code, site, pieces, *, require_time=False, content=None):
             events[token] = index
             event_times[token] = current_time
         elif category == 'LogBakuDrive':
-            message = warning[1] if warning else row
-            if message.startswith('QALA_PEOPLE_INITIAL') or (message.startswith('People:') and 'figures' in message):
-                if warning or 'traffic' not in services or 'QALA_CITY_FOOT_READY' in events:
-                    raise ValueError('Unexpected crowd evidence: ' + row)
-                crowd.append((row, timestamp(line)))
-                continue
             # ABakuMetroPlace reports the zero-based index in All->Stations.
             # The summary may arrive separately from streaming diagnostics.
             if message.startswith('Metro: station ') and message.endswith(' is there'):
@@ -268,7 +253,7 @@ def validate_log(log, code, site, pieces, *, require_time=False, content=None):
                 if (name in services or values[0] == 0
                         or (name == 'ground' and values[0] != pieces)
                         or (name == 'metro' and values[1] == 0)
-                        or (name == 'traffic' and (values[2] != 1 or not 1 <= values[3] <= 3))):
+                        or (name == 'traffic' and values[2:] != (0, 0))):
                     raise ValueError('Duplicate or invalid city service: ' + row)
                 counts[name] = values
                 service_times[name] = timestamp(line)
@@ -356,7 +341,9 @@ def test():
                 f'LogTemp: Display: QALA_CITY_REQUEST {site}',
                 'LogBakuDrive: Display: Ground: 17 pieces',
                 f'LogBakuDrive: QALA_SITE_READY {site}',
-                'LogBakuDrive: Traffic: 61 lanes, 2 turns, 1 kinds of cars, 2 on the road',
+                'LogBakuDrive: Traffic: 61 lanes, 2 turns, 0 kinds of cars, 0 on the road',
+                'LogBakuDrive: People: 1 figures, 0 walks, 0 crossings to go over, nobody there',
+                'LogBakuDrive: QALA_METRO_CROWD_OFF',
                 f'LogBakuDrive: QALA_CITY_FOOT_READY {site}',
                 'LogBakuDrive: Display: Metro: 4 stations, 5 trains',
                 f'LogTemp: Display: QALA_CITY_ON_GROUND {site} X={x:.2f} Y={y:.2f} Z=11.20 YAW=0.000',
@@ -364,15 +351,17 @@ def test():
                 f'LogTemp: Display: QALA_CITY_F10 {site}',
                 f'LogTemp: Display: QALA_DUEL_MOUNTED {site}',
                 f'LogTemp: Display: QALA_CITY_RETURN_OK {site}']
+        (ground_row, ready, traffic, people, passengers, foot, metro,
+         standing, walked, back, mounted, done) = range(2, len(rows))
         start = '[2026.12.30-01.00.00:000]'
         log = '\r\n'.join(start + f'[{i:3d}]' + row for i, row in enumerate(rows))
-        for i in (1, 8, 9, 10):
+        for i in (1, walked, back, mounted):
             key = f'[{i:3d}]' + rows[i]
             for duplicate in (f'[{i-1:3d}]', f'[{i-1:03d}]', ''):
                 expect(log.replace(key, duplicate + rows[i]), site, live=True)
             expect(log.replace(f'[{i-1:3d}]' + rows[i-1], rows[i-1]), site, live=True)
-        expect(log.replace('[ 11]', '[ 10]'), site, True, live=True)
-        expect(log.replace('[  7]', '[999]').replace('[  8]', '[  0]'), site, True, live=True)
+        expect(log.replace(f'[{done:3d}]', f'[{mounted:3d}]'), site, True, live=True)
+        expect(log.replace(f'[{standing:3d}]', '[999]').replace(f'[{walked:3d}]', '[  0]'), site, True, live=True)
         expect(log, site, True, live=True)
         launch = 'LogInit: Command Line: -game -QalaCitySmoke '
         option = f'-QalaSmokeSite={site}'
@@ -395,18 +384,18 @@ def test():
         # timestamped walk is not, even with the expected textual event order.
         before = '[2026.12.30-23.59.59:999][999]'
         after = '[2026.12.31-00.00.00:000][  0]'
-        midnight = '\n'.join((before if i < 8 else after) + row for i, row in enumerate(rows))
+        midnight = '\n'.join((before if i < walked else after) + row for i, row in enumerate(rows))
         midnight = midnight.replace(before + rows[0], before.replace('[999]', '[998]') + rows[0])
-        midnight = midnight.replace(after + rows[8], after.replace('[  0]', '[999]') + rows[8])
-        for row in rows[10:]:
+        midnight = midnight.replace(after + rows[walked], after.replace('[  0]', '[999]') + rows[walked])
+        for row in rows[mounted:]:
             midnight = midnight.replace(after + row, after.replace('[  0]', '[  1]') + row)
         expect(midnight, site, True)
-        for i in (2, 4, 6):
+        for i in (ground_row, traffic, people, passengers, metro):
             for stamp in ('', '[2023.12.30-01.00.00:000]', '[2027.01.01-01.00.00:000]'):
                 expect(midnight.replace(before + rows[i], stamp + rows[i]), site)
         expect(midnight.replace(after, '[2026.12.31-00.10.00:000]'), site)
         for boundary in ('Log file closed, 12/30/26', 'Log file open, 12/30/26', 'LogInit: Command Line: -game'):
-            expect(midnight.replace(after + rows[9], boundary + '\n' + after + rows[9]), site)
+            expect(midnight.replace(after + rows[back], boundary + '\n' + after + rows[back]), site)
         expect('Log file open, 12/30/26\n' + midnight + '\nLog file closed, 12/31/26', site, True)
         expect(log + '\n' + after + 'LogTemp: Display: No critical error detected', site, True)
         for failure in ('LogWindows: Critical error:', 'LogOutputDevice: Warning: Ensure condition failed: Pawn',
@@ -416,19 +405,19 @@ def test():
                         'LogTemp: Fatal: Internal Error', 'LogLoad: Error: Missing asset',
                         f'LogTemp: Error: QALA_CITY_RETURN_OK {site}'):
             expect(log + '\n' + after + failure, site)
-        expect(midnight.replace(after + rows[9], before + rows[9]), site)
-        expect(midnight.replace(after + rows[9], rows[9]), site)
+        expect(midnight.replace(after + rows[back], before + rows[back]), site)
+        expect(midnight.replace(after + rows[back], rows[back]), site)
         expect(midnight.replace(before, '[2026.02.30-23.59.59:999][999]'), site)
         expect(log + '\nLogBakuDrive: Error: The city has no sun, no sky or no eye: 2 of 3', site)
         expect(log + '\nLogBakuDrive: Log: Metro: 23 kinds of pieces come', site, True)
         expect(log + '\nLogBakuDrive: Log: Metro: station 3 is there', site, True)
         station = 'LogBakuDrive: Log: Metro: station 0 is there'
-        expect(log.replace(rows[6], station + '\n' + start + '[  6]' + rows[6]), site, True)
+        expect(log.replace(rows[metro], station + '\n' + start + f'[{metro:3d}]' + rows[metro]), site, True)
         expect(log + '\nLogBakuDrive: Log: Metro: a square is there', site, True)
         for index in ('-1', '4', '999', 'x'):
             invalid = station.replace('station 0', 'station ' + index)
             expect(log + '\n' + invalid, site)
-            expect(log.replace(rows[6], invalid + '\n' + start + '[  6]' + rows[6]), site)
+            expect(log.replace(rows[metro], invalid + '\n' + start + f'[{metro:3d}]' + rows[metro]), site)
         for bad in ('Display: Metro: 0 station, 0 train', 'Warning: Metro: 0 train',
                     'Log: Traffic: 0 lane, 0 turns, 2 kinds of cars, 0 on the road',
                     'Warning: Traffic: 2 kinds of cars, 0 on the road',
@@ -443,13 +432,13 @@ def test():
         for dx, dy, height in [(0, 0, 11.2), (-1.5, 0, 11.2), (.95, 0, 11.2),
                                (1.25, .85, 11.2), (4, 0, 11.2), (1.5, 0, 15)]:
             bad = f'LogTemp: Display: QALA_CITY_WALKED {site} X={x+dx:.2f} Y={y+dy:.2f} Z={height:.2f}'
-            expect(log.replace(rows[8], bad), site)
+            expect(log.replace(rows[walked], bad), site)
         north = f'LogTemp: Display: QALA_CITY_WALKED {site} X={x:.2f} Y={y-1.25:.2f} Z=11.20'
-        expect(log.replace(rows[8], north).replace('YAW=0.000', 'YAW=-90.000'), site, True)
+        expect(log.replace(rows[walked], north).replace('YAW=0.000', 'YAW=-90.000'), site, True)
         expect(log.replace('YAW=0.000', 'YAW=nan'), site)
         expect(log.replace('YAW=0.000', 'YAW=180.000'), site)
         earlier = rows.copy()
-        earlier.insert(3, earlier.pop(6))
+        earlier.insert(ready, earlier.pop(metro))
         expect('\n'.join(earlier), site, True)
         for i in range(len(rows)):
             expect('\n'.join(rows[:i] + rows[i+1:]), site)
@@ -458,13 +447,17 @@ def test():
         expect(log, site % 5 + 1)
         for event in STEPS:
             expect(log.replace(f'{event} {site}', f'{event} {site}0'), site)
-        expect(log + '\n' + rows[3], site)
-        expect(log + '\n' + rows[4], site)
+        expect(log + '\n' + rows[ready], site)
+        expect(log + '\n' + rows[traffic], site)
         expect(log + '\n' + log, site)
         for tag in ERRORS:
             expect(log + '\nLogBakuDrive: Warning: ' + tag, site)
-        expect(log.replace('2 on the road', '0 on the road'), site)
-        expect(log.replace('1 kinds', '2 kinds'), site)
+        expect(log.replace('0 on the road', '1 on the road'), site)
+        expect(log.replace('0 kinds', '1 kinds'), site)
+        expect(log.replace('0 kinds of cars, 0 on the road', '1 kinds of cars, 2 on the road'), site)
+        expect(log.replace('nobody there', 'on the pavements'), site)
+        expect(log.replace(METRO_CROWD_OFF, 'QALA_METRO_CROWD_ON'), site)
+        expect(log.replace(METRO_CROWD_OFF, 'QALA_PEOPLE_INITIAL 0'), site)
         expect(log.replace('4 stations', '0 stations'), site)
         expect(log.replace('5 trains', '0 trains'), site)
         expect(log.replace(f'X={x:.2f}', f'X={x+401:.2f}'), site)
@@ -472,7 +465,9 @@ def test():
         expect(log.replace('Z=11.20', 'Z=nan'), site)
         expect(log.replace('LogTemp:', 'WrongGame:'), site)
         expect(log.replace('QALA_CITY_F10', 'QALA_CITY_F10_EXTRA'), site)
-        for a, b in ((2, 1), (3, 4), (3, 5), (6, 10), (7, 8), (8, 9), (9, 10), (10, 11)):
+        for a, b in ((ground_row, 1), (ready, traffic), (ready, foot), (traffic, people),
+                     (people, passengers), (passengers, foot), (metro, mounted),
+                     (standing, walked), (walked, back), (back, mounted), (mounted, done)):
             swapped = rows.copy()
             swapped[a], swapped[b] = rows[b], rows[a]
             expect('\n'.join(swapped), site)
@@ -570,7 +565,7 @@ def run(engine, selected=None, *, storage=None):
         print(f'Site {site}: {name}', flush=True)
         try:
             proc = subprocess.run([str(editor), str(runtime/'QalaQapisi.uproject'), '-game',
-                '-QalaCitySmoke', f'-QalaSmokeSite={site}', '-unattended', '-BakuTraffic',
+                '-QalaCitySmoke', f'-QalaSmokeSite={site}', '-unattended',
                 '-BakuBike', '-BakuNoRest', '-nosound', '-windowed', '-ResX=1280', '-ResY=720',
                 '-nosplash', '-nop4', '-NoCrashDialog', '-abslog=' + str(name)], timeout=TIMEOUT)
             pos = validate_log(name.read_text('utf-8-sig', errors='replace'),
