@@ -134,7 +134,7 @@ def validate_log(log, code, site, pieces, *, require_time=False, content=None):
             raise ValueError('Engine failure or fallback: ' + tag)
 
     events, services = {}, {}
-    location = heading = None
+    location = heading = ground_frame = None
     previous_time = first_time = requested = returning = None
     service_times, counts = {}, {}
     crowd = []
@@ -208,11 +208,17 @@ def validate_log(log, code, site, pieces, *, require_time=False, content=None):
                 xyz = tuple(float(v) for v in pos.groups())
                 if not all(map(math.isfinite, xyz)):
                     raise ValueError('Invalid coordinate')
+                frame = re.match(r'^\[[^\]]+\]\s*\[ *([0-9]+)\]', line.lstrip()) if current_time else None
                 if token == 'QALA_CITY_ON_GROUND':
+                    ground_frame = int(frame[1]) if frame else None
                     location = xyz
                     if math.dist(location[:2], SITES[site]) >= 400.0:
                         raise ValueError('Player outside the selected entrance radius')
                 else:
+                    # QalaPlay returns after pressing W. Movement needs a later tick.
+                    if (frame and ground_frame == int(frame[1])
+                            and current_time == event_times['QALA_CITY_ON_GROUND']):
+                        raise ValueError('W press and walk reported in the same frame and millisecond')
                     dx, dy, dz = (a-b for a, b in zip(xyz, location))
                     ahead = dx*math.cos(heading) + dy*math.sin(heading)
                     across = dy*math.cos(heading) - dx*math.sin(heading)
@@ -321,7 +327,12 @@ def test():
                 f'LogTemp: Display: QALA_CITY_F10 {site}',
                 f'LogTemp: Display: QALA_DUEL_MOUNTED {site}',
                 f'LogTemp: Display: QALA_CITY_RETURN_OK {site}']
-        log = '\r\n'.join('[2026.12.30-01.00.00:000][  8]' + row for row in rows)
+        start = '[2026.12.30-01.00.00:000]'
+        log = '\r\n'.join(start + ('[  8]' if i < 8 else '[  9]') + row for i, row in enumerate(rows))
+        expect(log.replace('[  9]', '[008]'), site, live=True)
+        expect(log.replace('[  9]', '[  8]'), site, live=True)
+        # Frame numbers wrap. Equal frame fields at distinct times are inconclusive.
+        expect(log.replace(start + '[  9]', '[2026.12.30-01.00.01:000][  8]'), site, True, live=True)
         expect(log, site, True, live=True)
         launch = 'LogInit: Command Line: -game -QalaCitySmoke '
         option = f'-QalaSmokeSite={site}'
