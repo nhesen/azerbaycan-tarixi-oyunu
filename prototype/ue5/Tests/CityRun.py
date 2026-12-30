@@ -144,8 +144,13 @@ def validate_log(log, code, site, pieces, *, require_time=False, content=None):
             if marker == 'LogInit: Command Line:':
                 # Some builds omit the command line. Reject contradictory
                 # launch arguments when they are actually reported.
-                args = re.findall(r'(?i)(?<!\S)-QalaSmokeSite(?:=([^\s]*))?(?=\s|$)', line)
-                if args and args != [str(site)]:
+                # Windows may quote the entire switch or just its value.
+                # Keep malformed tokens in the list so they cannot hide a
+                # conflicting site behind a second well-formed argument.
+                args = re.findall(r'(?i)(?<!\S)"?-QalaSmokeSite\b\S*', line)
+                switch = '-qalasmokesite'
+                valid = {f'{switch}={site}', f'"{switch}={site}"', f'{switch}="{site}"'}
+                if args and (len(args) != 1 or args[0].lower() not in valid):
                     raise ValueError('Wrong or duplicate -QalaSmokeSite')
             boundaries.add(marker)
         match = PREFIX.fullmatch(line.strip())
@@ -293,6 +298,14 @@ def test():
                 f'LogTemp: Display: QALA_CITY_RETURN_OK {site}']
         log = '\r\n'.join('[2026.12.30-01.00.00:000][  8]' + row for row in rows)
         expect(log, site, True, live=True)
+        launch = 'LogInit: Command Line: -game -QalaCitySmoke '
+        option = f'-QalaSmokeSite={site}'
+        wrong = f'-QalaSmokeSite={site % 5 + 1}'
+        for args in (f'"{option}"', f'-QalaSmokeSite="{site}"'):
+            expect(launch + args + '\n' + log, site, True, live=True)
+        for args in (f'"{wrong}"', f'{option} "{wrong}"', f'"{option}" {option}',
+                     f'"{option}', f'"-QalaSmokeSite"'):
+            expect(launch + args + '\n' + log, site, live=True)
         expect('\n'.join(rows), site, live=True)
         # A midnight crossing is valid. A stale or unstamped F10 after a
         # timestamped walk is not, even with the expected textual event order.
