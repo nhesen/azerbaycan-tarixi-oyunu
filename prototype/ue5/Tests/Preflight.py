@@ -108,6 +108,21 @@ class BeforeDownload(unittest.TestCase):
         path.write_bytes(original)
         city.project_inputs(self.project)
 
+    def test_map_scripts_before_transfer(self):
+        page = self.project / 'Atlas/Baki.html'
+        html = page.read_bytes()
+        for name in ('Data.js', 'Passages.js', 'City3D.js'):
+            tag = f'<script src="{name}"></script>'.encode()
+            self.assertIn(tag, html)
+            page.write_bytes(html.replace(tag, b'<!--' + tag + b'-->'))
+            with self.subTest(name=name), self.assertRaisesRegex(ValueError, name):
+                self.attempt()
+        self.source.assert_not_called()
+        # A legacy atlas without the passages layer remains installable.
+        (page.parent / 'Passages.js').unlink()
+        page.write_bytes(html.replace(b'<script src="Passages.js"></script>', b''))
+        city.project_inputs(self.project)
+
     def test_common_launcher_platform(self):
         import preflight
         cfg = json.loads((self.project/'QalaQapisi.uproject').read_bytes())

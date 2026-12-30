@@ -1,4 +1,5 @@
 """Read-only checks before the optional city transfer. No Unreal or HTTP imports."""
+from html.parser import HTMLParser
 import hashlib
 import json
 import re
@@ -87,16 +88,62 @@ def source_inputs(project):
             raise ValueError(f'{target} — {call}')
 
 
+MAP_SCRIPTS = ('Data.js', 'Passages.js', 'Relief.js', 'Trees.js', 'Landmarks.js', 'City3D.js')
+
+
+class _MapScripts(HTMLParser):
+    """Check the synchronous script sequence used by the shipped K map."""
+
+    def __init__(self):
+        super().__init__()
+        self.order = []
+        self.inert = 0
+        self.pending = False
+
+    def handle_starttag(self, tag, attrs):
+        if tag in ('template', 'noscript'):
+            self.inert += 1
+        if tag == 'script' and not self.inert:
+            self.pending = True
+            if not attrs:
+                self.order.append(None)  # inline bootstrap
+            elif len(attrs) == 1 and attrs[0][0] == 'src' and attrs[0][1]:
+                self.order.append(attrs[0][1])
+            else:
+                raise ValueError('Baki.html — skript atributları yanlışdır')
+
+    def handle_endtag(self, tag):
+        if tag == 'script':
+            self.pending = False
+        if tag in ('template', 'noscript') and self.inert:
+            self.inert -= 1
+
+
+def check_map_scripts(html, *, legacy=False):
+    scripts = _MapScripts()
+    scripts.feed(html.decode('utf-8-sig'))
+    scripts.close()
+    expected = [*MAP_SCRIPTS[:2], None, *MAP_SCRIPTS[2:]]
+    if legacy:
+        expected.remove('Passages.js')
+    for name in expected:
+        if name and scripts.order.count(name) != 1:
+            raise ValueError('Baki.html — ' + name)
+    if scripts.pending or scripts.order != expected:
+        raise ValueError('Baki.html — xəritə skriptlərinin sırası yanlışdır')
+
+
 def project_inputs(project):
     source_inputs(project)
     for name in ('Tools/Prepare.py', 'Tools/Scenes.py', 'Atlas/Baki.html', 'Atlas/Data.js',
                  'Atlas/Landmarks.js', 'Atlas/Relief.js', 'Atlas/Trees.js', 'Atlas/City3D.js',
                  'Config/DefaultGame.ini', 'Baslat.cmd', 'Baslat.command', 'Baslat-Brauzer.cmd'):
         _file(project / name)
-    # Older installed atlases predate this optional layer. Only require it
-    # where the installed page actually loads it.
-    if b'src="Passages.js"' in (project / 'Atlas/Baki.html').read_bytes():
-        _file(project / 'Atlas/Passages.js')
+    # Older installations have neither the Passages file nor its script tag.
+    passages = project / 'Atlas/Passages.js'
+    if passages.exists() or passages.is_symlink():
+        _file(passages)
+    check_map_scripts((project / 'Atlas/Baki.html').read_bytes(), legacy=not passages.exists())
     cfg = json.loads(_file(project / 'QalaQapisi.uproject').read_text(encoding='utf-8-sig'))
     if not isinstance(cfg, dict) or cfg.get('EngineAssociation') != '5.8':
         raise ValueError('QalaQapisi.uproject — UE 5.8')

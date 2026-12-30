@@ -3,10 +3,9 @@ from pathlib import Path
 import tempfile
 
 from adapter import mirror_files
-from preflight import _file
+from preflight import MAP_SCRIPTS as SCRIPTS, _file, check_map_scripts
 from runtime_source import check_marker, linked
 
-SCRIPTS = ('Data.js', 'Passages.js', 'Relief.js', 'Trees.js', 'Landmarks.js', 'City3D.js')
 FILES = ('Baki.html', 'ODbL.md', *SCRIPTS)
 
 
@@ -23,9 +22,7 @@ def _read(folder, fresh):
         raise ValueError(str(folder))
     if fresh:
         files = {name: _file(folder / name).read_bytes() for name in FILES}
-        for name in SCRIPTS:
-            if files['Baki.html'].count(f'src="{name}"'.encode()) != 1:
-                raise ValueError('Baki.html — ' + name)
+        check_map_scripts(files['Baki.html'])
         return files
     # Preserve modified versions as a unit. Never relocate unrelated files.
     files = {}

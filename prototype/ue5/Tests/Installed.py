@@ -273,6 +273,30 @@ class Install(unittest.TestCase):
         self.http.assert_not_called()
         self.install.assert_not_called()
 
+    def test_map_update_requires_active_scripts_in_order(self):
+        self.stage_project()
+        self.prepare()
+        page = self.project / 'Atlas/Baki.html'
+        html = page.read_bytes()
+        data = b'<script src="Data.js"></script>'
+        passages = b'<script src="Passages.js"></script>'
+        self.assertIn(data, html)
+        before = hashes(self.output)
+        for case, broken in (
+                ('comment', html.replace(data, b'<!--' + data + b'-->')),
+                ('late', html.replace(data, b'') + data),
+                ('duplicate', html + b"<SCRIPT SRC='Data.js'></SCRIPT>"),
+                ('async', html.replace(passages, b'<script async src="Passages.js"></script>')),
+                ('inert', html.replace(data, b'<template>' + data + b'</template>'))):
+            with self.subTest(case=case):
+                page.write_bytes(broken)
+                with self.assertRaisesRegex(ValueError, 'Baki.html'):
+                    city.refresh_atlas(self.output)
+                self.assertEqual(hashes(self.output), before)
+        page.write_bytes(html + b'<!--' + data + b'-->')
+        city.refresh_atlas(self.output)
+        self.assertEqual((self.output / 'Atlas/Baki.html').read_bytes(), page.read_bytes())
+
     def test_map_update_guards(self):
         self.stage_project()
         self.prepare()
