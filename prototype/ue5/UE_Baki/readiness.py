@@ -315,9 +315,13 @@ def _walks(path):
         raise ValueError('piyada məlumatının ölçüsü yanlışdır')
     with path.open('rb') as f:
         f.seek(head.size)
-        for first, n, busy, _, _ in _records(f, WALK, num):
+        for first, n, busy, left, right in _records(f, WALK, num):
             if first < 0 or n < 2 or first + n > total or not math.isfinite(busy):
                 raise _InvalidLayerData('piyada yolu yanlışdır')
+            # A negative On reverses direction. Otherwise On / 2 indexes Walks
+            # and On % 2 selects the entry end of that walk.
+            if left >= 2 * num or right >= 2 * num:
+                raise _InvalidLayerData('piyada yollarının bağlantısı yanlışdır')
         # The reader indexes all declared segments and converts metres to
         # single-precision centimetres before adding them to the spatial grid.
         for xyz in _records(f, Struct('<3f'), total):
@@ -329,8 +333,23 @@ def _people(path):
     people = _json(path)['people']
     if not isinstance(people, list) or not people:
         raise ValueError('piyada siyahısı boşdur')
-    names = {p['name'] for p in people if isinstance(p, dict)}
-    if not any(p.stem in names for p in (path.parents[2] / 'People').glob('*.uasset')):
+    models = {p.stem.casefold() for p in (path.parents[2] / 'People').glob('*.uasset')}
+    matched = False
+    for person in people:
+        if not isinstance(person, dict) or not isinstance(person.get('name'), str):
+            raise _InvalidLayerData('piyada modelinin adı yanlışdır')
+        if person['name'].casefold() not in models:
+            continue
+        matched = True
+        # UBakuPeople::Read skips unloaded shapes, then reads up to ClipCount
+        # records and reuses the first one if an older set has fewer clips.
+        clips = person.get('clips')
+        if not isinstance(clips, list) or not clips:
+            raise _InvalidLayerData('piyada animasiyası yoxdur — ' + person['name'])
+        for i, clip in enumerate(clips[:10]):
+            if not _vector(clip, 4) or clip[1] <= 0:
+                raise _InvalidLayerData(f"piyada animasiyası yanlışdır — {person['name']} [{i}]")
+    if not matched:
         raise ValueError('uyğun piyada modelləri yoxdur')
 
 

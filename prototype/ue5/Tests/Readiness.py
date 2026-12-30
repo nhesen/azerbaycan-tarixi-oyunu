@@ -28,7 +28,7 @@ def make_fixture(content):
         + struct.pack('<7i4f', 0, 2, 0, 1, 0, 1, 3, 10, 1, 0, 2)
         + points + struct.pack('<ifi', 0, 1, 0))
     put('City/Data/walks.bin', struct.pack('<4ifii', 1, 2, 0, 2, 1, -1, -1) + points)
-    put('City/Data/people.json', b'{"people":[{"name":"Test"}]}')
+    put('City/Data/people.json', b'{"people":[{"name":"Test","player":false,"clips":[[0,12,24,0]]}]}')
     starts = [(-448, -428), (-768, -425), (-495, 89), (-949, -634), (6540, 6666)]
     put('City/Data/city.json', json.dumps({'streets': [
         {'kind': 'residential', 'width': 5, 'line': [[x, y, 0], [x+15, y, 0]]}
@@ -394,6 +394,35 @@ class Check(unittest.TestCase):
     def test_optional_crowd(self):
         (self.content / 'People/Test.uasset').unlink()
         self.issue('people.json', 'warnings')
+
+    def test_pedestrian_links_use_both_ends_of_existing_walks(self):
+        path = self.content / 'City/Data/walks.bin'
+        raw = bytearray(path.read_bytes())
+        for left, right in ((0, 1), (-1, -1), (1, -1), (-2, 0)):
+            struct.pack_into('<ii', raw, 20, left, right)
+            path.write_bytes(raw)
+            self.assertEqual(inspect_city(self.content)['errors'], [])
+        for left, right in ((2, -1), (-1, 2), (0, 2**31-1)):
+            with self.subTest(left=left, right=right):
+                struct.pack_into('<ii', raw, 20, left, right)
+                path.write_bytes(raw)
+                self.issue('walks.bin')
+
+    def test_pedestrian_animation_records(self):
+        path = self.content / 'City/Data/people.json'
+        valid = [0, 12, 24, 0]
+        def write(clips):
+            path.write_text(json.dumps({'people': [
+                {'name': 'Missing', 'clips': []}, {'name': 'Test', 'clips': clips}]}))
+        # Older data reuses clip 0. Unloaded meshes and clips beyond ClipCount are skipped.
+        for clips in ([valid], [valid] * 10 + [None]):
+            write(clips)
+            self.assertEqual(inspect_city(self.content), {'errors': [], 'warnings': []})
+        for clips in (None, [], [None], [[0, 1, 30]], [valid, [0, 0, 24, 0]],
+                      [[0, 3, False, 0]], [valid]*9 + [[0, 1, float('nan'), 2]]):
+            with self.subTest(clips=clips):
+                write(clips)
+                self.issue('people.json')
 
     def test_walk_coordinates(self):
         path = self.content / 'City/Data/walks.bin'
