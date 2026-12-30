@@ -101,6 +101,12 @@ with tempfile.TemporaryDirectory() as tmp:
 
     controller=(target/'Source/QalaQapisi/QalaPlay.cpp').read_text()
     ok('CreateProc(' not in controller and 'FName(TEXT("/Game/City/Baku"))' in controller and 'FName(TEXT("/Engine/Maps/Entry"))' in controller and 'EKeys::F10' in controller,'same-process return')
+    ok('QALA_CITY_RETURN_OK' not in controller.split('void AQalaController::BeginPlay()')[1].split('void AQalaController::PlayerTick')[0],
+       'menu alone cannot pass the return smoke test')
+    ok('Session->ReturnSite=Previous;' in controller and 'QalaSendKey(PC,EKeys::Enter,IE_Pressed)' in controller
+       and 'QalaSendKey(PC,EKeys::Enter,IE_Released)' in controller
+       and controller.index('Fight.tick(Intent)') < controller.index('Fight.elapsed>0') < controller.index('QALA_CITY_RETURN_OK'),
+       'returned controller must start a live duel before reporting success')
     ok('PixelStreamingURL=' in controller and '&& !Streaming && World->GetGameViewport()' in controller,'browser focus guard')
     ok(all((target/p).is_file()for p in ['Tools/SourceArt/materials.json','Tools/Worlds/index.json','Tools/Scenes.py','Baslat.cmd','Baslat.command','Baslat-Brauzer.cmd','Tools/QalaLoopback.cjs']),'material and launch inputs')
     for name in ('VehicleTemplate','Characters','Vehicles','Input'):

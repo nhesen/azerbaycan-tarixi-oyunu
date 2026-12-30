@@ -29,6 +29,11 @@ int main() {
     check(!Duel::clear(-.536,5.163,.39) && Duel::clear(0,1.2,.39) &&
           !Duel::clear(0,1.3,.39) && !Duel::clear(17.9,0,.39),"arena bounds");
     d.reset(); run(d,{},700); check(d.result==2 && !d.hp,"guard wins");
+    Duel returned=d;
+    returned.reset();
+    check(!returned.result && returned.elapsed==0 && returned.hp==140,"return must wait for first tick");
+    returned.tick({});
+    check(!returned.result && returned.elapsed>0 && returned.canMount(),"first live duel after return");
     double end=d.elapsed; d.tick(c); check(d.elapsed==end,"freeze");
     d.reset(); c={}; c.block=true; run(d,c,600); check(d.hp==140,"guard frontal");
     c.yaw=3.14159; run(d,c,120); check(d.hp<140,"flanked");

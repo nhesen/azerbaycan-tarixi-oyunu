@@ -9,6 +9,7 @@ from preflight import source_inputs
 
 STAMP = 'Qala-code.json'
 # Known pre-stamp generators. Preserve offline migration across footing changes.
+OLD_PLAY = '41c0fa7e8f854c9636344ee78b60eea2d892073cf3b3a1488387d37b02015658'
 OLD_HELP = '0046714e87eba1017d36e623ee416b7829243e6d9d005857d9e3451e651c48df'
 OLD_QUARTER_HELP = '23d9ed135d945cb9182a80836c3982b07468609c1d059d8fee1964e6639d0af8'
 OLD_METRE_SWEEP_HELP = '1b32eb147aca88b7fdde1ae33aff74c09f04b148d0a5430564bc874161387732'
@@ -117,6 +118,8 @@ def refresh(runtime, source=None):
     if record is None:
         # No record of local edits. Migrate only the known pre-stamp build.
         baseline = wanted.copy()
+        if previous.get('QalaQapisi/QalaPlay.cpp') == OLD_PLAY:
+            baseline['QalaQapisi/QalaPlay.cpp'] = OLD_PLAY
         helper = previous.get('BakuDrive/BakuHelp.cpp')
         if helper in (OLD_HELP, OLD_QUARTER_HELP, OLD_METRE_SWEEP_HELP):
             baseline['BakuDrive/BakuHelp.cpp'] = helper

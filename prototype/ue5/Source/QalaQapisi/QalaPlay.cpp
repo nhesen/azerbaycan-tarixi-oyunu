@@ -63,6 +63,8 @@ struct FQalaSession
     FString CityStatus;
     int32 Site=1;
     int32 SmokeSite=0;
+    int32 ReturnSite=0;
+    bool bEnterSent=false;
     bool bDigitSent=false;
     bool bOpenKeySent=false;
     bool bOpeningCity=false;
@@ -206,6 +208,19 @@ struct FQalaSession
         auto Down=[&](const FKey& K){return PC.IsInputKeyDown(K);};
         auto Hit=[&](const FKey& K){return Pressed(PC,K);};
         const double DT=FMath::Clamp(Delta,0.,.12);
+        if(ReturnSite){
+            if(World->GetTimeSeconds()>15.f || Site!=ReturnSite ||
+               (Screen!=EQalaView::Title && Screen!=EQalaView::Duel)){
+                QalaSmokeFailed(TEXT("duel did not start after city return"));return;
+            }
+            if(!bEnterSent){
+                if(World->GetTimeSeconds()<.5f)return;
+                QalaSendKey(PC,EKeys::Enter,IE_Pressed);
+                bEnterSent=true;
+                return;
+            }
+            if(Screen==EQalaView::Title && !Hit(EKeys::Enter))return;
+        }
         if(Screen==EQalaView::Error){
             if(Yard.Component && Guard.Component && (Hit(EKeys::M)||Hit(EKeys::Escape))){
                 Reset(false); PositionCamera();
@@ -246,7 +261,10 @@ struct FQalaSession
                 }
                 return;
             }
-            if(Hit(EKeys::Enter))Reset(true);
+            if(Hit(EKeys::Enter)){
+                if(ReturnSite)QalaSendKey(PC,EKeys::Enter,IE_Released);
+                Reset(true);
+            }
             else if(Hit(EKeys::B)||Hit(EKeys::V)){Street(Hit(EKeys::V));return;}
         }else if(Screen==EQalaView::Pause || Screen==EQalaView::Result){
             if(Hit(EKeys::M))Reset(false);
@@ -307,6 +325,11 @@ struct FQalaSession
         if(Animate)ArtTime=FMath::Fmod(ArtTime,1./30.);
         UpdateActors(Animate);
         PositionCamera();
+        if(ReturnSite && Screen==EQalaView::Duel && Fight.elapsed>0 && !Fight.result){
+            UE_LOG(LogTemp,Display,TEXT("QALA_CITY_RETURN_OK %d"),ReturnSite);
+            ReturnSite=0;
+            FPlatformMisc::RequestExit(false);
+        }
     }
     bool Smoke()
     {
@@ -363,8 +386,7 @@ void AQalaController::BeginPlay()
             if(Previous!=Expected || Session->Screen!=EQalaView::Title){
                 QalaSmokeFailed(TEXT("incorrect return"));
             }else{
-                UE_LOG(LogTemp,Display,TEXT("QALA_CITY_RETURN_OK %d"),Previous);
-                FPlatformMisc::RequestExit(false);
+                Session->ReturnSite=Previous;
             }
         }else {Session->SmokeSite=Expected;}
         return;
