@@ -67,7 +67,9 @@ def _streets(path):
             if (not isinstance(point, list) or len(point) < 3
                     or not all(map(_number, point[:3]))):
                 raise ValueError(f'küçə koordinatı yanlışdır — {i}')
-            if pending and prev and prev[:2] != point[:2]:
+            # A sub-micrometre horizontal displacement collapses in the
+            # centimetre-space direction normalization. It cannot yield a lane.
+            if pending and prev and math.hypot(prev[0]-point[0], prev[1]-point[1]) >= 1e-6:
                 x, north, z = prev[:3]
                 for j in tuple(pending):
                     a, b = SITES[j]
@@ -183,6 +185,10 @@ def _metro(path):
                 raise ValueError('metro dayanacağı yanlışdır')
 
 
+class _InvalidWalkData(ValueError):
+    """The optional layer is present and will be consumed by the engine."""
+
+
 def _walks(path):
     head = Struct('<2i')
     raw = _header(path, head.size)
@@ -195,7 +201,12 @@ def _walks(path):
         f.seek(head.size)
         for first, n, busy, _, _ in _records(f, WALK, num):
             if first < 0 or n < 2 or first + n > total or not math.isfinite(busy):
-                raise ValueError('piyada yolu yanlışdır')
+                raise _InvalidWalkData('piyada yolu yanlışdır')
+        # The reader indexes all declared segments and converts metres to
+        # single-precision centimetres before adding them to the spatial grid.
+        for xyz in _records(f, Struct('<3f'), total):
+            if not all(abs(v) < 100000 for v in xyz):
+                raise _InvalidWalkData('piyada koordinatı yanlışdır')
 
 
 def _people(path):
@@ -215,6 +226,8 @@ def inspect_city(content: Path) -> dict:
     def check(key, test, optional=False):
         try:
             test(content / key)
+        except _InvalidWalkData as exc:
+            result['errors'].append(f'{key} — {exc}')
         except (OSError, ValueError, TypeError, KeyError, IndexError, OverflowError, RecursionError) as exc:
             result['warnings' if optional else 'errors'].append(f'{key} — {exc}')
 

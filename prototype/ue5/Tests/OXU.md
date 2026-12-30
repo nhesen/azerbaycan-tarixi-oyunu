@@ -7,7 +7,7 @@ Linux mühitində C++20 ilə müstəqil sınaqlar keçib. Xam nəticə [buradad�
 | Duel.cpp | 36/36 | Silah, müdafiə, at, maneə, meydan, ölüm və sıfırlama. Əlavə 40 000 simulyasiya addımı |
 | Mesh.cpp | 182/182 | Altı model, 31 hərəkət, xarab fayllar, ölçü, UV, rəng, oynaq çevirmələri və oturuş |
 | Stage.cpp | 31/31 | Gəzinti sərhədləri, tağ, qablar, ağac, giriş kadrı, sıfırlama, ata minmə və enmə, ox |
-| Tests/Foot.cpp | 18/18 | Süni səthlərdə piyada yeri, çıxış istiqaməti, bağlı yollar və R ilə ilişmədən çıxış |
+| Tests/Foot.cpp | 24/24 | Süni səthlərdə piyada yeri, çıxış istiqaməti, bağlı yollar və R ilə ilişmədən çıxış |
 | UE_Baki/test_policy.cpp | 10/10 | Şəhər üçün filtr qaydaları, müstəqil C++ sınağı |
 
 İlk üç dəsti layihənin kökündə bash Tests/run.sh ilə təkrarlamaq olar. Vaxt ölçüsü yalnız lokal CPU çevirməsinə aiddir. Şəkil sürəti barədə nəticə vermir. UE_Baki/verify.py yerli mənbə ilə 171 faylı yoxladı, 165-i eyni qaldı, 6 fayla piyada və nəqliyyat dəyişiklikləri tətbiq edildi. Bu mərhələ şəhəri açmır.
@@ -28,8 +28,8 @@ Yerli UE 5.8 mühitində Baslat.cmd --smoke və ya bash Baslat.command --smoke s
 |---|---:|---|
 | python3 -B Tests/Preflight.py | 7/7 | Yerli blok, tekstura və şablon xətaları, köçürmədən öncə dayanma, süni şəhər və mənbə ilə birləşmə |
 | python3 -B Tests/Packs.py | 18/18 | Süni hissələr, ötürmənin bərpası, arxiv və SHA-256 xətaları |
-| python3 -B Tests/Readiness.py | 33/33 | Süni küçə qrafı, beş girişin radiusu, metro, avtobus və əlavə məlumatlar |
-| python3 -B Tests/Installed.py /yol/baku-drive | 10/10 | 171 mənbə, süni səhnə və UE şablonları ilə yerli hazırlıq |
+| python3 -B Tests/Readiness.py | 37/37 | Süni küçə qrafı, beş girişin radiusu, metro, avtobus və əlavə məlumatlar |
+| python3 -B Tests/Installed.py /yol/baku-drive | 11/11 | 171 mənbə, süni səhnə və UE şablonları ilə yerli hazırlıq |
 | python3 -B Tests/CityRun.py --test | 385/385 | Beş girişin süni jurnalları, W ilə irəliləyiş, yanlış mövqe, hadisə sırası, qayıdış və nəqliyyat |
 | python3 -B Tests/AtlasBrowser.py | keçdi | Chromium-da 5 məkan, axtarış, ölçü, sürüşdürmə, böyütmə, telefon ölçüsü və oflayn rejim |
 | python3 -B Tests/Gateways.py | keçdi | 37 keçidin oxu və yan divarları, bağlı yol, eyni binada üç keçid, Tolstoy küçəsində gediş və dönüş |

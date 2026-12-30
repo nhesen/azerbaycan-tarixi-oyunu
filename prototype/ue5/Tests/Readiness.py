@@ -102,6 +102,13 @@ class Check(unittest.TestCase):
                 self.city.write_text(json.dumps(data))
                 self.issue('city.json')
 
+    def test_unusable_stadium_direction(self):
+        data = json.loads(self.city.read_bytes())
+        line = data['streets'][-1]['line']
+        line[1][0] = line[0][0] + 1e-9
+        self.city.write_text(json.dumps(data))
+        self.issue('city.json')
+
     def test_segment_start_only(self):
         # A final endpoint next to the stadium does not add a lane there.
         data = json.loads(self.city.read_bytes())
@@ -234,6 +241,27 @@ class Check(unittest.TestCase):
     def test_optional_crowd(self):
         (self.content / 'People/Test.uasset').unlink()
         self.issue('people.json', 'warnings')
+
+    def test_walk_coordinates(self):
+        path = self.content / 'City/Data/walks.bin'
+        original = path.read_bytes()
+        for i, value in enumerate([float('nan'), float('inf'), -1e36, 1e36, -float('inf'), float('nan')]):
+            with self.subTest(i=i):
+                data = bytearray(original)
+                struct.pack_into('<f', data, 28 + i*4, value)
+                path.write_bytes(data)
+                self.issue('walks.bin')
+
+    def test_walk_point_past_end(self):
+        path = self.content / 'City/Data/walks.bin'
+        data = bytearray(path.read_bytes())
+        struct.pack_into('<i', data, 8, 1)
+        path.write_bytes(data)
+        self.issue('walks.bin')
+
+    def test_missing_walks(self):
+        (self.content / 'City/Data/walks.bin').unlink()
+        self.issue('walks.bin', 'warnings')
 
     def test_optional_walks(self):
         (self.content / 'City/Data/walks.bin').write_bytes(b'')

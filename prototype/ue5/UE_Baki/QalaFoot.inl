@@ -47,23 +47,36 @@ bool UBakuHelp::QalaFootNear(const FVector& Origin, FTransform& Result, const AA
             if (!(Offset >= Skip && Offset < Radius) ||
                 GetWorld()->OverlapBlockingTestByChannel(Start, FQuat::Identity, ECC_Pawn, BodyShape, Query)) continue;
 
-            // Either direction is legal on foot. Require floor at 1 m and 2 m,
-            // and sweep the full walker capsule between the probes.
+            // A capsule sweep checks for obstacles, not missing pavement.
+            // Sample at 25 cm (below capsule radius) in both directions.
+            // Preserve the 45 cm rise limit across each sliding metre.
             for (const double Direction : {1.0, -1.0})
             {
-                FVector Prev = Start;
+                FVector SweepStart = Start;
                 bool Clear = true;
-                for (const double Step : {100.0, 200.0})
+                double Heights[9] = {Start.Z};
+                for (int32 Probe = 1; Probe <= 8; ++Probe)
                 {
+                    const double Step = Probe * 25.0;
                     FVector Next;
                     if (!Host->RoomBeside(Frame, FVector(Direction*Step,0,0), Next, Pedestrian) ||
-                        std::abs(Next.Z-Prev.Z) > 45.0 ||
-                        GetWorld()->SweepTestByChannel(Prev, Next, FQuat::Identity, ECC_Pawn, BodyShape, Query))
+                        std::abs(Next.Z-Heights[Probe-1]) > 45.0 ||
+                        std::abs(Next.Z-Heights[Probe > 4 ? Probe-4 : 0]) > 45.0)
                     {
                         Clear = false;
                         break;
                     }
-                    Prev = Next;
+                    Heights[Probe] = Next.Z;
+                    // Keep a continuous capsule sweep across each whole metre.
+                    if (Probe % 4 == 0)
+                    {
+                        if (GetWorld()->SweepTestByChannel(SweepStart, Next, FQuat::Identity, ECC_Pawn, BodyShape, Query))
+                        {
+                            Clear = false;
+                            break;
+                        }
+                        SweepStart = Next;
+                    }
                 }
                 if (Clear)
                 {

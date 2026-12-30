@@ -73,3 +73,9 @@ Chromium oflayn sınağında Square yeddi hovuzun WebGL buferində su səthləri
 - Baki_Fevvare_Chromium.jpg — ayrıca xəritədə piyada görünüşü.
 
 WebGame --stress birləşdirilmiş HTML-də K, U, F10, menyu, döyüş, pauza və davam sınaqlarından keçdi. Daxildəki xəritə ayrıca HTML ilə eynidir. Godot mühərriki və döyüş paketi dəyişməyib. UE 5.8-də real açılış və Bakının tam 1:1 qəbulu açıqdır.
+
+## UE piyada çıxışında səth və yol məlumatı
+
+`ac025461` üzərindəki süni sınaqda 1 m aralıqlı yoxlama 60 sm-lik dayaq boşluğunu buraxdı. Beş giriş və R üçün indi 2 m boyunca 25 sm aralıqla dayaq axtarılır. Hər metrdə kapsulun maneə yoxlaması saxlanıb. Quraşdırıcı istiqaməti sıfıra düşən küçəni uyğun giriş saymır. Oxuna bilən walks.bin daxilində səhv indeks, NaN və ya həddən kənar koordinat olan sınaq paketi qəbul edilmir. Son nöqtəsi NaN olan paketdən Runtime yaranmadı.
+
+Foot 24/24, Readiness 37/37, Connected 37/37, Installed 11/11 keçdi. Adapterin 171 mənbəsi tutuşduruldu. Səth, şəhər paketi və mühərrik şablonları sünidir. UE 5.8 və tam şəhər paketi burada yoxdur. Real hərəkət və nəqliyyat sınaqları açıqdır. Oflayn oyun faylı dəyişməyib.

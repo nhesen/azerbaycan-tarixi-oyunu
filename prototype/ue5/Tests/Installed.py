@@ -197,6 +197,20 @@ class Install(unittest.TestCase):
         self.install.assert_not_called()
         self.assertEqual(changed.read_bytes(), b'local edit')
 
+    def test_unsafe_pedestrian_layer(self):
+        self.stage_project()
+
+        def invalid_walk(cache, dev):
+            self.fixture(cache, dev)
+            path = self.stage / 'City/Data/walks.bin'
+            # A correct header and payload size with NaN at the last spot.
+            path.write_bytes(path.read_bytes()[:-4] + bytes.fromhex('0000c07f'))
+
+        self.install.side_effect = invalid_walk
+        with self.assertRaisesRegex(ValueError, 'walks.bin'):
+            self.prepare()
+        self.assertFalse(self.output.exists())
+
     def test_bad_dependency(self):
         self.stage_project()
         def incomplete(cache, dev):

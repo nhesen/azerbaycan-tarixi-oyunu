@@ -119,5 +119,22 @@ int main(){
         h.host.world.occupied=[&](FVector p){return p.X>at.X;};
         check(h.QalaFootNear(at,out,nullptr) && out.at.Y==at.Y+300);
     }
+    h.host={};
+    h.Lanes={{{0,0,0}}};
+    h.host.ground=[](FVector& p){return std::abs(p.X)<20 || std::abs(p.X)>80;};
+    check(!find()); // Both exit directions have a gap between old 1 m samples.
+    h.host.ground=[](FVector& p){return p.X<120 || p.X>180;};
+    check(find() && out.facing.x==-1);
+    h.host.ground=[](FVector& p){if(std::abs(p.X)==50)p.Z-=65;return true;};
+    check(!find()); // A hidden step down, even though 1 and 2 m are level.
+    h.host.ground=[](FVector& p){p.Z+=.17*p.X;return true;};
+    check(find() && out.facing.x==1); // Uniform incline.
+    h.host.ground=[](FVector& p){p.Z+=.52*p.X;return true;};
+    check(!find()); // Preserve the maximum rise over a metre.
+    h.host={};
+    h.Lanes={{{0,400,0}},{{0,650,0}}};
+    h.host.world.expected=&walking;
+    h.host.ground=[](FVector& p){return p.Y>500 || std::abs(p.X)!=150;};
+    check(h.QalaFootNear({},out,&walking) && out.at.Y==650);
     std::cout<<count<<" synthetic pedestrian search checks passed. No engine run.\n";
 }
