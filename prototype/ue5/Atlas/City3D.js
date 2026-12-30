@@ -550,11 +550,16 @@ void main(){
  vec3 warm=vec3(1.,.91,.765),ambient=vec3(.52,.578,.665)+.09*max(N.z,0.);
  vec3 lightColor=ambient+warm*sunlight*(.167+.635*lit);
  vec3 c=m*lightColor+spec*sunlight;
+ vec2 pixelSpan=fwidth(coord);
  if(paving>0.){
    vec2 p=coord*vec2(.93,1.9);
    p.x+=step(.5,fract(p.y*.5))*.5;
-   float seam=min(fract(p.x),fract(p.y));
-   c*=1.-paving*.18*(1.-smoothstep(.012,.04,seam))*(1.-smoothstep(8.,47.,r));
+   // Measure from either side of the joint in metres, not fractions of a slab.
+   vec2 gap=(.5-abs(fract(p)-.5))/vec2(.93,1.9);
+   // Broaden subpixel joints at grazing angles while reducing their contrast.
+   vec2 aa=max(vec2(.0055),pixelSpan*.5);
+   vec2 joint=(1.-smoothstep(.0095-aa,.0095+aa,gap))*min(vec2(1.),.0095/aa);
+   c*=1.-paving*.18*max(joint.x,joint.y)*(1.-smoothstep(8.,47.,r));
  }
  float mist=max(smoothstep(780.,1070.,df),1.-exp(-r*(.00063+(1.-max(N.z,0.))*.000155)));
  c=mix(c,atmosphere(d),mist);
