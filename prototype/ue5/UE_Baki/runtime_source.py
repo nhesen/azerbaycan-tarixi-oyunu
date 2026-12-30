@@ -39,6 +39,7 @@ PRE_GAME = {
         'cb7ffc75212acac1ad0780d5df22c8dd48882d919f42851326b12690b601c34b',
     },
     'QalaQapisi/QalaPlay.cpp': {
+        'cf29db7530f428ee5645f55297f1ccdd3dafee92dfb48078a39887678f181d50',
         '2d032de12e47109773a5eb9ea7afe1234fb27be968eaf1d1772179bef2b6f5c3',
         'd3b15071e62bcedcc32bb065d877a08605cbeef0baad76a4913a476328d99f0a',
         'bbaf89f4e5d07b48be3c40c0f3fdedfdae4a34dacf37af2b4497f1bad3bfc1e2',
@@ -49,6 +50,7 @@ PRE_GAME = {
         '764c3ee303f572f7d22e3bf0de54cf31733a1fcbcc82fc6226460681af106293',
     },
     'QalaQapisi/QalaStage.h': {
+        'd5ad6c0f4f28bdbeb9df67f8ac548d11b461f47898210758f181e20a2052ca4c',
         '07630d77f565a73138bab049f6bb6d894b77560c02f936154265e0893ccd09fe',
         '4beeb5993217732adf6d89a69957ba93102f72c1c2eee0402044c705af077278',
         'db847ad408ecc397a60f99b9c29ceff73bff53cebe5bd325f4c44d5443473558',

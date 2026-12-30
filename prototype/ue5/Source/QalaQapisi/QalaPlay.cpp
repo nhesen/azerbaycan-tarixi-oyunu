@@ -290,10 +290,12 @@ struct FQalaSession
             PositionCamera();return;
         }
         if(Screen==EQalaView::Duel){
-            FreeLook=FMath::Abs(Pan)>.0005?1.1:FMath::Max(0.,FreeLook-DT);
-            if(Fight.mounted && !FreeLook && Fight.weapon!=2){
-                const double Diff=Fight.player.yaw-Yaw;
-                Yaw+=std::atan2(std::sin(Diff),std::cos(Diff))*FMath::Min(1.,5.*DT);
+            if(FMath::Abs(Pan)>.0005)FreeLook=1.1;
+            else {
+                const double FollowTime=FMath::Max(0.,DT-FreeLook);
+                FreeLook=FMath::Max(0.,FreeLook-DT);
+                if(Fight.mounted && FollowTime>0 && Fight.weapon!=2)
+                    Yaw=Qala::Motion::followYaw(Yaw,Fight.player.yaw,FollowTime);
             }
             Yaw+=Pan;
             Pitch=FMath::Clamp(Pitch+Tilt,-.87,.86);

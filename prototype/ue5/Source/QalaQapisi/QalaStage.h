@@ -80,6 +80,12 @@ struct Motion {
         return u*u*(3.-2.*u);
     }
     double seatWeight() const {return riding?progress():1.-progress();}
+    static double followYaw(double yaw,double target,double dt) {
+        // Preserve the 60 Hz response for any display refresh rate.
+        const double angle=target-yaw;
+        const double gain=1.-std::pow(11./12.,60.*dt);
+        return yaw+std::atan2(std::sin(angle),std::cos(angle))*gain;
+    }
     struct Chase {double reach,shoulder,fov;};
     Chase chase() const {
         const double w=zoom*zoom*(3.-2.*zoom);

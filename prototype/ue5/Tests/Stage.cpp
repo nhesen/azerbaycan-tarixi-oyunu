@@ -47,6 +47,13 @@ int main(){
     s.act(d,rider,horse,enemy,pos);
     need(d.mounted && std::abs(pos.y+2.27)<.001 && s.change==0,"title scene");
     need(std::abs(d.enemy.x-6.853)<.002,"title guard");
+    // Follow a stationary heading for 200 ms after releasing free look.
+    for(int fps:{30,60,120,240}){
+        double yaw=0;
+        for(int i=0;i<fps/5;++i)yaw=Motion::followYaw(yaw,1.,1./fps);
+        need(std::abs(yaw-(1.-std::pow(11./12.,12)))<1e-10,"mounted camera follows at equal rates");
+    }
+    need(Motion::followYaw(3.13,-3.13,1./60.)>3.13,"follow across yaw wrap by shortest arc");
     // Switching weapon used to cut 278 cm and 19.5 degrees in one tick.
     {
         Duel mounted=d;
