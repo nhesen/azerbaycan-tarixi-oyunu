@@ -94,7 +94,7 @@ def build(folder):
 
 def standalone(target):
     html=(out/'Baki.html').read_text(encoding='utf8')
-    for name in ('Data.js','Relief.js','Trees.js','Landmarks.js','City3D.js'):
+    for name in ('Data.js','Relief.js','Trees.js','Landmarks.js','Passages.js','City3D.js'):
         code=(out/name).read_text(encoding='utf8')
         if '</script' in code.lower():raise ValueError('Unexpected script closing tag: '+name)
         html=html.replace(f'<script src="{name}"></script>', '<script>'+code+'</script>')

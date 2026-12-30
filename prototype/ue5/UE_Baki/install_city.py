@@ -2,9 +2,9 @@
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 import argparse, json, os, shutil, sys, tempfile, time, urllib.request
-from adapter import base, check_data, lock, mirror_files, MOD, validate
+from adapter import base, check_content, check_data, lock, mirror_files, MOD, validate
 from connected import compose_files, connect, ground, templates
-from preflight import engine_inputs, project_inputs
+from preflight import engine_inputs, project_inputs, runtime_inputs
 from readiness import inspect_city
 import packs
 
@@ -98,7 +98,9 @@ def prepare(root,engine,cache,output,installer,code=developer_source,*,low_disk=
 
 def check(runtime):
     if (runtime/'Qala.source').read_text('ascii')!=lock['commit']:raise ValueError('Şəhər mənbəyi fərqlidir')
+    runtime_inputs(runtime)
     content=runtime/'Content'
+    check_content(content)
     print(ground(content),'Ground')
     report=inspect_city(content)
     print(json.dumps(report,indent=2,ensure_ascii=False))

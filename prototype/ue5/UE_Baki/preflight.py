@@ -3,8 +3,6 @@ import hashlib
 import json
 import re
 
-from connected import templates, valid_package
-
 
 def _file(path, magic=None):
     if path.is_symlink() or not path.is_file():
@@ -67,20 +65,47 @@ def _textures(folder):
 def project_inputs(project):
     for name in ('Tools/Prepare.py', 'Tools/Scenes.py', 'Atlas/Baki.html', 'Atlas/Data.js',
                  'Atlas/Landmarks.js', 'Atlas/Relief.js', 'Atlas/Trees.js', 'Atlas/City3D.js',
+                 'Source/QalaQapisi.Target.cs', 'Source/QalaQapisi/QalaQapisi.cpp',
+                 'Source/QalaQapisi/QalaDuel.h', 'Source/QalaQapisi/QalaMesh.h',
+                 'Source/QalaQapisi/QalaPlay.h', 'Source/QalaQapisi/QalaStage.h',
+                 'Source/QalaQapisi/QalaVisual.h',
                  'Source/QalaQapisi/QalaPlay.cpp', 'Source/QalaQapisiEditor.Target.cs',
                  'Source/QalaQapisi/QalaQapisi.Build.cs', 'Config/DefaultGame.ini',
                  'Baslat.cmd', 'Baslat.command', 'Baslat-Brauzer.cmd'):
         _file(project / name)
+    # Older installed atlases predate this optional layer. Only require it
+    # where the installed page actually loads it.
+    if b'src="Passages.js"' in (project / 'Atlas/Baki.html').read_bytes():
+        _file(project / 'Atlas/Passages.js')
     cfg = json.loads(_file(project / 'QalaQapisi.uproject').read_text(encoding='utf-8-sig'))
     if not isinstance(cfg, dict) or cfg.get('EngineAssociation') != '5.8':
         raise ValueError('QalaQapisi.uproject — UE 5.8')
+    modules = cfg.get('Modules')
+    if not isinstance(modules, list) or sum(isinstance(m, dict) and m.get('Name') == 'QalaQapisi'
+                                            for m in modules) != 1:
+        raise ValueError('QalaQapisi.uproject — QalaQapisi')
     for actor in ('enemy', 'horse', 'rider'):
         for suffix, magic in (('.qgm', b'QGM1'), ('.anim', b'QAN1')):
             _file(project / 'Content/Scene' / (actor + suffix), magic)
     return _worlds(project / 'Tools/Worlds'), _textures(project / 'Tools/SourceArt')
 
 
+def runtime_inputs(project):
+    project_inputs(project)
+    cfg = json.loads((project / 'QalaQapisi.uproject').read_text(encoding='utf-8-sig'))
+    if sum(isinstance(m, dict) and m.get('Name') == 'BakuDrive' for m in cfg['Modules']) != 1:
+        raise ValueError('QalaQapisi.uproject — BakuDrive')
+    for name in ('Config/DefaultEngine.ini', 'Source/BakuDrive/BakuDrive.cpp',
+                 'Source/BakuDrive/BakuDrive.Build.cs'):
+        _file(project / name)
+    for name in ('QalaQapisi.Target.cs', 'QalaQapisiEditor.Target.cs'):
+        target = project / 'Source' / name
+        if not re.search(r'ExtraModuleNames\.AddRange\([^;]*"BakuDrive"', target.read_text('utf8')):
+            raise ValueError(f'{target} — BakuDrive')
+
+
 def engine_inputs(engine):
+    from connected import templates, valid_package
     # Always inspect the engine's own templates. Do not let a coincidental
     # local directory named MissingTemplates hide a missing dependency.
     layout = templates(engine, None)

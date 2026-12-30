@@ -41,3 +41,13 @@ HTML-i kompüterə endir və yerli fayl kimi Chromium-da aç. WebGL 2 tələb ol
 Beş girişdə F ilə yuxarıdan baxıb piyada rejiminə dönəndə baxış artıq yan küçəyə sıçramır. M ilə plana keçib yeri dəyişmədən 3D-ni açanda gəzinti eyni mövqedən davam edir. Planı hərəkət etdirsən, yeni mərkəz açılır. WebGL bərpası, şəhərdən menyuya keçid, döyüş, pauza və davam keçdi.
 
 Son şəxsi oyun faylı **Qala_Qapisi_Baki_Piyada.html** (63 108 267 bayt, SHA-256 `ef60925ed9da441bfc8d33bdc1299914825e7dc9723ffce8ae100f16363af9b3`), ayrıca xəritə **Baki_3D_Piyada.html**, görüntülər **Baki_Piyada_Chromium.jpg**. Godot mühərriki və döyüş paketi əvvəlki ixracla bayt-bayt eynidir. UE şəhərinin real açılışı hələ yoxlanmayıb.
+
+## Binaaltı keçidlər və quraşdırma
+
+`984cb3e3` nüsxəsində Tolstoy küçəsinin OSM 319502485 yolunun ortasında piyada hərəkəti bağlı idi. Beş OSM çıxarışındakı 58 binaaltı yoldan 50-si düz xətt və giriş şərtlərinə uyğun gəldi. İki ucu eyni binaya bağlanan, hər iki tərəfində divar qalan 37 keçid açıldı. Qalan 21 yol barədə oyun daxilində keçid zəmanəti yoxdur. Mənbə və ölçü məhdudiyyətləri [ODbL qeydindədir](Atlas/ODbL.md).
+
+**Qala_Qapisi_Baki_Kecid.html** (63 113 799 bayt, SHA-256 `363c53768a881e3ce5e4f4f1913bad8430e2cdfd3c7e3337c0a56b18b1e7aa8a`), **Baki_3D_Kecid.html**, **Baki_Kecid_Chromium.jpg** şəxsi Kitabxanadadır. Oyun açıldıqda M bas, “tağlı keçid” axtar, Tolstoy küçəsini seç, “Bakını 3D gəz” və F bas. Shift və W ilə keç. S ilə geri dön. F10 menyunu, Enter döyüşü açır.
+
+Chromium-da son birləşdirilmiş faylda 37 keçidin orta xətti, iki tərəfdə divarlar və qadağan olunmuş yol yoxlandı. Tolstoy küçəsində 23,49 m gedib giriş kamerasından 0,47 m məsafəyə qayıtdıq. F10, menyu və döyüş keçdi. Şəhər faylı arxivdən çıxarılaraq ayrıca HTML ilə, mühərrik və döyüş paketi ilk Godot ixracı ilə tutuşduruldu. Son fasad düzəlişindən əvvəl StreetEntry (1 315 küçə), City3D (5 məkan), WebGame --stress (K, U, qayıdış, döyüş, pauza) da keçdi. Bu, WebGL xəritəsi və ayrı Godot döyüşüdür.
+
+UE quraşdırıcısının əvvəl buraxdığı natamam C++ girişləri, animasiya, modul və konfiqurasiya üçün mənfi sınaqlar əlavə olundu. Qüsurlu müvəqqəti nüsxə Runtime kimi saxlanmır. Preflight 7/7 keçdi. Yerli 20 səhnə hissəsi və 55 tekstura yoxlandı. Birlikdə yığma sınağında xarici modul, şəhər və UE şablonları sünidir. Bu dəyişikliklə 171 xarici mənbəli sınaq təkrarlanmayıb. Yerli UE 5.8, şəhər paketi və disk yeri çatmır. Canlı UE girişi, nəqliyyat və tam 1:1 qəbul hələ açıqdır.

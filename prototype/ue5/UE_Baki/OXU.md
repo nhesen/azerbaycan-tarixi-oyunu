@@ -8,6 +8,8 @@
 
 Y və S quraşdırması bu girişləri avtomatik yoxlayır. Kod və konfiqurasiya birləşmədikdə böyük paketlərin endirilməsi başlamır. Keşdə çatışmayan hissədən sonrakı fayl zədələnibsə, ondan əvvəlki hissələr yenidən endirilmir. Zədələnən faylın yolunu oxu, həmin faylı kənara köçür və quraşdırmanı yenidən başlat. Qalan keş saxlanılır.
 
+Hazır qovluğu ayrıca yoxlamaq üçün `python -B UE_Baki/install_city.py --check` işlət. Yoxlama həm Qala, həm də Bakı modulunu, hər iki yığma hədəfini, səhnə fayllarını, şəhər qovluqlarını və nəqliyyat məlumatlarını oxuyur. Yeni quraşdırmada müvəqqəti nüsxənin zəruri faylları Runtime adı verilməzdən əvvəl yoxlanır. Əvvəldən hazır Runtime birbaşa açıldıqda bu əlavə əmri əl ilə işlətmək olur. Bu yoxlamalar kompilyasiyanı və UE səhnəsində gəzintini təsdiqləmir.
+
 ## Windows-da ilk açılış
 
 1. [UE 5.8 və Visual Studio C++ mühitini](../BASLAT.md) hazırla. Unreal quraşdırmasında Templates və Python 3 olmalıdır. Proyekti qısa, yazıla bilən yerli NTFS yolunda saxla. Mühərrikdən əlavə S rejimi üçün təxminən 35 GB, Y üçün 53 GB boş yer ayır. Hər iki halda böyük şablonlar və şeyder keşi üçün əlavə yer lazım ola bilər.

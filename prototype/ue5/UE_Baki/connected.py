@@ -2,6 +2,7 @@
 from pathlib import Path
 import json, os, re, shutil
 from readiness import inspect_city
+from preflight import runtime_inputs
 from adapter import base, once, mirror_files, MOD, lock, validate, check_content
 
 def replace_ini(source, edits):
@@ -157,6 +158,8 @@ def connect(source, target, project,engine=None, *, private_stage=False):
             for suffix in ('.anim','.qgm'):
                 p=project/'Content/Scene'/(name+suffix)
                 shutil.copyfile(p,scene/p.name)
+        # Check the files actually copied, before publishing the Runtime directory.
+        runtime_inputs(staged)
         if ground(staged/'Content')!=count:raise ValueError('Staging mismatch')
         (staged/'Qala-check.json').write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding='utf-8')
         (staged/'Qala.source').write_text(lock['commit'],encoding='ascii')

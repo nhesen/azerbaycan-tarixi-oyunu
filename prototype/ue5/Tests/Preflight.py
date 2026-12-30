@@ -95,6 +95,7 @@ class BeforeDownload(unittest.TestCase):
             ('Content/Scene/rider.qgm', b'QAN1wrong format'),
             ('Content/Scene/enemy.anim', b''),
             ('Atlas/City3D.js', None),
+            ('Atlas/Passages.js', None),
         ]:
             with self.subTest(name=name):
                 path = self.project / name
@@ -106,6 +107,18 @@ class BeforeDownload(unittest.TestCase):
                 with self.assertRaises((OSError, ValueError)):
                     self.attempt()
                 self.source.assert_not_called()
+                path.write_bytes(old)
+
+    def test_missing_qala_build_inputs(self):
+        for name in ('Source/QalaQapisi.Target.cs', 'Source/QalaQapisi/QalaPlay.h',
+                     'Source/QalaQapisi/QalaQapisi.cpp', 'Source/QalaQapisi/QalaStage.h'):
+            path = self.project / name
+            old = path.read_bytes()
+            path.unlink()
+            try:
+                with self.subTest(name=name), self.assertRaises(FileNotFoundError):
+                    city.project_inputs(self.project)
+            finally:
                 path.write_bytes(old)
 
     def test_missing_template_cannot_be_masked(self):
@@ -129,6 +142,7 @@ class BeforeDownload(unittest.TestCase):
             'Config/DefaultEngine.ini': (b'[/Script/EngineSettings.GameMapsSettings]\n'
                 b'GameDefaultMap=Test\nEditorStartupMap=Test\nGlobalDefaultGameMode=Test\n'),
             'Config/DefaultGame.ini': b'[/Script/UnrealEd.ProjectPackagingSettings]\n',
+            city.MOD + 'BakuDrive.Build.cs': b'// synthetic module rules',
             city.MOD + 'BakuDrive.cpp': b'IMPLEMENT_PRIMARY_GAME_MODULE( FDefaultGameModuleImpl, BakuDrive, "BakuDrive" );'
         }
         for name in ('BakuLight.cpp', 'BakuNight.cpp', 'BakuMetro.cpp'):
@@ -152,10 +166,42 @@ class BeforeDownload(unittest.TestCase):
             self.assertEqual(city.prepare(self.root, self.engine, self.root / 'cache',
                 target, fixture, code=self.source, low_disk=True), 1)
         self.source.assert_called_once()
+        # The direct, local composer must not publish an incomplete Runtime,
+        # even if the verified inputs change during a long installation.
+        broken = self.root / 'Incomplete'
+        with tempfile.TemporaryDirectory(dir=self.root) as dev:
+            fixture(None, Path(dev), low_disk=True)
+            (self.project / 'Source/QalaQapisi/QalaVisual.h').unlink()
+            with patch.object(shutil, 'disk_usage', return_value=free), patch.object(
+                    connected, 'validate', return_value=({}, overlay)), self.assertRaisesRegex(
+                        FileNotFoundError, 'QalaVisual.h'):
+                connected.connect(Path(dev) / 'unreal', broken, self.project, self.engine)
+            self.assertFalse(broken.exists())
+            self.assertFalse(list(self.root.glob('Combined-*')))
         self.assertEqual((target / 'Qala.source').read_text(), city.lock['commit'])
         self.assertEqual(city.project_inputs(target), (3, 3))
         self.assertIn('BakuDrive', (target / 'Source/QalaQapisiEditor.Target.cs').read_text())
         city.check(target)
+        for name in ('Source/BakuDrive/BakuDrive.cpp', 'Content/Scene/horse.anim',
+                     'Source/QalaQapisi/QalaVisual.h', 'Config/DefaultEngine.ini'):
+            path = target / name
+            old = path.read_bytes()
+            path.unlink()
+            try:
+                with self.subTest(runtime=name), self.assertRaises(FileNotFoundError):
+                    city.check(target)
+            finally:
+                path.write_bytes(old)
+        editor = target / 'Source/QalaQapisiEditor.Target.cs'
+        editor.write_bytes((self.project / 'Source/QalaQapisiEditor.Target.cs').read_bytes())
+        with self.assertRaisesRegex(ValueError, 'Target.cs'):
+            city.check(target)
+        game = target / 'QalaQapisi.uproject'
+        cfg = json.loads(game.read_bytes())
+        cfg['Modules'].pop()
+        game.write_text(json.dumps(cfg))
+        with self.assertRaisesRegex(ValueError, 'BakuDrive'):
+            city.check(target)
 
     def test_merge_failure_precedes_pack_request(self):
         with patch.object(city, 'validate', return_value=({}, {})), patch.object(

@@ -130,7 +130,7 @@ function blocked(x,y){
  if(!Number.isFinite(x)||!Number.isFinite(y)||x < -7200||x>19800||y < -11700||y>5000||bakuLandmarkBlocked(x,y)||treeAt(x,y))return true
  let sea=false,island=false
  for(const f of around(x,y,.35)){
-    if(f.t>=8&&contains(f.p,x,y,.33))return true
+    if(f.t>=8&&(f.gate?f.gate.sides.some(p=>contains(p,x,y,.33)):contains(f.p,x,y,.33)))return true
     if(f.t==0&&contains(f.p,x,y,0))sea=true
     if(f.t==1&&contains(f.p,x,y,0))island=true
  }
@@ -153,6 +153,7 @@ function verge(x,y){
        const i=u+m*dx*dir,j=v+m*dy*dir
        if(blocked(i,j))break
      }
+     if(m>5&&gateEntries.includes(chosen)&&dir===1)return [u,v,0,atan2(dx,-dy)]
      if(m>5&&m>reach){
        best=[u,v,offset,atan2(dx*dir,-dy*dir)]
        reach=m
@@ -455,6 +456,77 @@ function roads(bins,x,y,local=false){
 }
 const stone=[0xcab597,0xd7b995,0xd9c8ae,0xc3b7a1,0xc6ac8c,0xc7bcad,0xd9c6a4,0xc8b8a3]
 const tops=[0x8d7970,0x947362,0x9c8d80,0x999692,0xaba39b,0x966854,0xae8a79,0x997768]
+// The arch follows each pair of actual wall segments, including slight bends.
+// Arch profile and ashlar colours are illustrative. Walls use the collision polygons.
+function arcade(f,base,top,col,point){
+ const {sides,openings}=f.gate
+ const vertex=(q,z,c)=>point(q[0],q[1],z,c,0,0,3)
+ const panel=(a,b,c,d,k)=>{
+   for(const [q,z] of [a,b,c,b,d,c])vertex(q,z,k)
+ }
+ let header=base
+ for(const g of openings){
+   g.floor=max(land(g.x,g.y),land(g.a,g.b),...g.cuts.flat().map(q=>land(...q)))
+   header=max(header,g.floor+3.85)
+ }
+ header=min(header,top-.22)
+ for(const p of sides)for(let i=0,j=p.length-2;i<p.length;j=i,i+=2){
+   const a=[p[j],p[j+1]],b=[p[i],p[i+1]]
+   const lo=min(header-.2,land(...a)+.46),hi=min(header-.2,land(...b)+.46)
+   panel([a,base],[b,base],[a,lo],[b,hi],0x99846b)
+   panel([a,lo],[b,hi],[a,header],[b,header],col)
+ }
+ for(const {x,y,a,b,cuts,u,v,floor:z} of openings){
+   const spring=min(header-1.38,z+2.4)
+   const sections=17
+   function arc(end,i,offset=0){
+     const angle=PI*(i/sections-.5),s=sin(angle),t=abs(s)
+     const q=cuts[end][s<0?0:1],d=end?offset:-offset
+     return [ [mix(end?a:x,q[0],t)+u*d,mix(end?b:y,q[1],t)+v*d],spring+cos(angle)*1.06 ]
+   }
+   for(let i=0;i<sections;i++){
+     // Continuous barrel vault with a projecting ring of wedge stones on each front.
+     panel(arc(0,i),arc(0,i+1),arc(1,i),arc(1,i+1),0x998773)
+     for(const end of [0,1]){
+       const A=arc(end,i),B=arc(end,i+1),C=arc(end,i,.12),D=arc(end,i+1,.12)
+       const key=i===8,stone=key?0xf0d7ac:i%2?0xc8b08e:0xdbc5a1
+       const high=([q,h],k)=>{
+         const lift=key ? .32 : .23,angle=PI*(k/sections-.5),w=lift*sin(angle)
+         return [[q[0]-w*v,q[1]+w*u],h+lift*cos(angle)]
+       }
+       panel(A,B,[A[0],header],[B[0],header],col)
+       panel(A,B,C,D,0x826d57)
+       panel(C,D,high(C,i),high(D,i+1),stone)
+       panel(high(A,i),high(B,i+1),high(C,i),high(D,i+1),stone)
+       if(key){
+         panel(A,C,high(A,i),high(C,i),stone)
+         panel(B,D,high(B,i+1),high(D,i+1),stone)
+       }
+     }
+   }
+   for(const end of [0,1])for(const i of [0,sections]){
+     const [q]=arc(end,i,.12),[r]=arc(end,i)
+     const side=i?1:-1
+     const outer=([m,n])=>[m-side*v*.24,n+side*u*.24]
+     panel([q,base],[outer(q),base],[q,spring],[outer(q),spring],0xd9c09b)
+     panel([q,base],[r,base],[q,spring],[r,spring],0x9f896d)
+     panel([outer(q),base],[outer(r),base],[outer(q),spring],[outer(r),spring],0xb39d7d)
+     // A stepped impost above head height, clear of the walkable width.
+     for(const [low,hi,w,tint] of [[-.21,-.12,.035,0xb69d7e],[-.12,0,.075,0xe0caa5]]){
+       const front=([m,n],k)=>[m+w*((end?u:-u)-k*v),n+w*((end?v:-v)+k*u)]
+       const corners=[r,front(q,-side),front(outer(q),side),outer(r)]
+       for(let j=1;j<4;j++){
+         const l=corners[j-1],h=corners[j]
+         panel([l,spring+low],[h,spring+low],[l,spring+hi],[h,spring+hi],tint)
+       }
+       for(const z0 of [spring+low,spring+hi]){
+         panel([corners[0],z0],[corners[1],z0],[corners[3],z0],[corners[2],z0],tint)
+       }
+     }
+   }
+ }
+ return header
+}
 function generate(x,y){
  const bins=Array.from({length:10},()=>[])
  for(const f of around(x,y,range+40))bins[f.t].push(f)
@@ -510,10 +582,12 @@ function generate(x,y){
    const salt=abs((floor(f.a*4)*4271^floor(f.b*4)*1069)>>>0)
    const h=max(2.4,f.height||6),top=max(zMax+1,(zMin+zMax)*.5+h)
    const col=h>40?(salt%2?0xb7b6b0:0x9daaa8):stone[salt%8], cap=tops[(salt>>7)&7]
-   const end=Math.round(h/3.25)||1
+   const start=f.gate?arcade(f,zMin-1,top,col,point):zMin-1
+   // Row zero draws street doors. Upper floors over a passage start at row one.
+   const end=f.gate?1+max(1,Math.round((top-start)/3.25)):Math.round(h/3.25)||1
    for(let i=0,j=l-2;i<l;j=i,i+=2){
-     const m=p[j],n=p[j+1],u=p[i],v=p[i+1],start=zMin-1.0
-     const width=max(1,Math.round(hypot(u-m,v-n)/3.15)),bt=end-(top-start)/3.25
+     const m=p[j],n=p[j+1],u=p[i],v=p[i+1]
+     const width=max(1,Math.round(hypot(u-m,v-n)/3.15)),bt=f.gate?1:end-(top-start)/3.25
      const style=1+(salt%1024)/8192
      point(m,n,start,col,0,bt,style);point(u,v,start,col,width,bt,style);point(m,n,top,col,0,end,style)
      point(m,n,top,col,0,end,style);point(u,v,start,col,width,bt,style);point(u,v,top,col,width,end,style)
@@ -533,7 +607,8 @@ function generate(x,y){
        }
        for(const side of [-1,1]){
          band(side,top-.24,top+.035,0xddc9ab)
-         if(end>1&&top-(end-1)*3.25>zMax+2.5)band(side*.69,top-(end-1)*3.25-.1,top-(end-1)*3.25+.07,0xdcc6a4)
+         if(f.gate)band(side*.85,start-.19,start+.025,0xd6bea0)
+         if(!f.gate&&end>1&&top-(end-1)*3.25>zMax+2.5)band(side*.69,top-(end-1)*3.25-.1,top-(end-1)*3.25+.07,0xdcc6a4)
        }
      }
    }
@@ -546,6 +621,11 @@ function generate(x,y){
  trunks.clear()
  const tree=(a,b)=>{
    const id=floor(a/3)*10000+floor(b/3)
+   for(const g of gateways){
+     if(abs(a-g.x)>36||abs(b-g.y)>36)continue
+     const [m,n]=near(a,b,g.x,g.y,g.a,g.b)
+     if(hypot(m-a,n-b)<g.half+.5)return
+   }
    if(trunks.has(id)||walk&&hypot(a-focus[0],b-focus[1])<.65)return
    trunks.set(id,[a,b])
    const z=land(a,b),h=4+random()*5,r=.24*h,shade=[0x51663b,0x596c36,0x70804c,0x526c52][floor(random()*4)]

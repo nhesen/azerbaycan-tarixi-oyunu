@@ -25,12 +25,13 @@ Yerli UE 5.8 mühitində Baslat.cmd --smoke və ya bash Baslat.command --smoke s
 
 | Əmr | Nəticə | Sərhəd |
 |---|---:|---|
-| python3 -B Tests/Preflight.py | 6/6 | Yerli blok, tekstura və şablon xətaları, köçürmədən öncə dayanma, süni şəhər və mənbə ilə birləşmə |
+| python3 -B Tests/Preflight.py | 7/7 | Yerli blok, tekstura və şablon xətaları, köçürmədən öncə dayanma, süni şəhər və mənbə ilə birləşmə |
 | python3 -B Tests/Packs.py | 18/18 | Süni hissələr, ötürmənin bərpası, arxiv və SHA-256 xətaları |
 | python3 -B Tests/Readiness.py | 33/33 | Süni küçə qrafı, beş girişin radiusu, metro, avtobus və əlavə məlumatlar |
 | python3 -B Tests/Installed.py /yol/baku-drive | 10/10 (əvvəlki nüsxə) | 171 mənbə, süni səhnə və UE şablonları ilə yerli hazırlıq |
 | python3 -B Tests/CityRun.py --test | 325/325 | Beş girişin süni jurnalları, yanlış mövqe, hadisə sırası, qayıdış və nəqliyyat |
 | python3 -B Tests/AtlasBrowser.py | keçdi | Chromium-da 5 məkan, axtarış, ölçü, sürüşdürmə, böyütmə, telefon ölçüsü və oflayn rejim |
+| python3 -B Tests/Gateways.py | keçdi | 37 keçidin oxu və yan divarları, bağlı yol, eyni binada üç keçid, Tolstoy küçəsində gediş və dönüş |
 | python3 -B Tests/StreetEntry.py | keçdi | 1 315 adlı küçədə giriş, 3 küçədə ağaclarla 3D gediş |
 | python3 -B Tests/City3D.py | keçdi | WebGL 2, 5 giriş, piyada, sahil, divarlar, su, baxış hündürlüyü, İstiqlaliyyət, plana qayıdış və WebGL olmayanda xəritə |
 
@@ -71,3 +72,5 @@ python3 -B Tests/WebGame.py "$WORK/Qala_Qapisi_Baki_Seher.html" --stress --shots
 - City3D beş məkanda F ilə iki keçiddən sonra yerin və baxışın eyniliyini, M ilə planı açıb qayıtmağı, planı sürüşdürəndə əvvəlki yerin bərpa edilməməsini və qrafik kontekst itəndən sonra piyada görünüşünün bərpasını yoxlayır.
 
 Məkanlar üçün açıq istinadlar — [Qız qalası](https://en.wikipedia.org/wiki/Maiden_Tower_%28Baku%29), [Şirvanşahlar sarayı](https://en.wikipedia.org/wiki/Palace_of_the_Shirvanshahs), [Fəvvarələr meydanı](https://en.wikipedia.org/wiki/Fountains_Square%2C_Baku), [Filarmoniya](https://www.wikidata.org/wiki/Q58823), [stadion](https://mapcarta.com/W357033239), [İstiqlaliyyət](https://en.wikipedia.org/wiki/Istiglaliyyat_Street) və [İçərişəhər](https://whc.unesco.org/document/164043). İstinadlar yalnız sınaq üçündür. Xəritədəki bəzi məlumatlarla eyni ilkin mənbədən gələ bilərlər.
+
+- `python3 -B Tests/Gateways.py --game /yol/Qala_Qapisi_Baki_Kecid.html --shots /yol/kadrlar` birləşdirilmiş faylda F10 ilə geri dönüşü və Enter ilə döyüşə girişi də yoxlayır. Sınaq zamanı Chromium şəbəkədən istifadə etmir. Keçidlərin koordinatları OSM xəritəsindəndir. Tağın formasını və ölçülərini yerində ölçməmişik.

@@ -8,7 +8,7 @@ from playwright.sync_api import expect, sync_playwright
 
 PATH = Path(os.environ.get('QALA_ATLAS',Path(__file__).resolve().parents[1] / 'Atlas/Baki.html')).resolve()
 URL = PATH.as_uri()
-FILES = {URL,*(PATH.with_name(n).as_uri() for n in ('Data.js','Relief.js','Trees.js','City3D.js','Landmarks.js'))} if PATH.name=='Baki.html' else {URL}
+FILES = {URL,*(PATH.with_name(n).as_uri() for n in ('Data.js','Relief.js','Trees.js','Passages.js','City3D.js','Landmarks.js'))} if PATH.name=='Baki.html' else {URL}
 
 
 def run(browser):

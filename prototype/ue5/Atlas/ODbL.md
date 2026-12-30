@@ -10,6 +10,8 @@ Plan müasir Bakını göstərir. Metr miqyasında küçə və bina konturları,
 
 Trees.js daxilindəki ağac nöqtələri və sıraları eyni OSM çıxarışlarının ODbL məlumatlarıdır. Parklarda əlavə ağaclar proqramla yerləşdirilir. Atlas/Landmarks.js daxilində işlədilmiş konturların identifikatorları verilir.
 
+Passages.js eyni beş OSM çıxarışından ODbL 1.0 əsasında götürülüb. Hər sətirdə yolun OSM nömrəsi, giriş və çıxışın metr koordinatları, növ və ad var. Yalnız iki nöqtəli, yer səviyyəsindəki `tunnel=building_passage` yolları nəzərə alınır. Özəl və piyadaya qapalı yollar buraxılır. Xəritə hər iki nöqtəni eyni binanın konturunda tapmalı və keçidin hər iki tərəfində bütöv divar saxlamalıdır. Tağ profili, material və ölçülər bədii seçimdir. Bu xəritə küçədə keçid hüququna zəmanət vermir.
+
 Relief.js üçün mənbə [NASA Shuttle Radar Topography Mission, SRTM GL1, 2013, OpenTopography](https://doi.org/10.5069/G9445JDF) açıq yüksəklik məlumatıdır. İki 30 m rastr hamarlanıb, mərkəzə nəzərən 25 m addımla yenidən nümunələnib. 0,1 m yuvarlaqlaşdırma ölçmə dəqiqliyi göstərmir. Hər sətrin ilk qiyməti və sonrakı fərqlər int16 LE formatındadır. Dənizin səthi körfəz daxilində bir nümunəyə görə düzləşdirilir. Yaxınlıqdakı təməllər hamarlanır.
 
 Baku Drive by orzazade, https://github.com/orzazade/baku-drive
@@ -23,6 +25,7 @@ Layihənin UE qovluğundan Python 3 ilə aşağıdakı əmri işlət. Giriş qov
 ```sh
 python3 -B Tools/Relief.py /yol/baku-drive/mapdata/source
 python3 -B Tools/Trees.py /yol/baku-drive/mapdata/source
+python3 -B Tools/Passages.py /yol/baku-drive/mapdata/source
 python3 -B Tools/Atlas.py /yol/baku-drive/mapdata/source /yol/Baki_Xeritesi.html
 ```
 
