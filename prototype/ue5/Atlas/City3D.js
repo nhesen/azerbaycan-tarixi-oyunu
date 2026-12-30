@@ -1152,6 +1152,11 @@ function release(){
  triangles=count=0;position=[];trunks.clear()
  walk=false
 }
+// Leave the shared credits dialog usable from both views.
+function showCity(active){
+ pane.hidden=!active
+ for(const el of document.querySelectorAll('#map,.panel,#tools,#status,#measureNote,#credit'))el.inert=active
+}
 function fallback(error){
  // Async road uploads and district changes run outside enter()'s try block.
  // Release their partial resources as well, keeping 2D navigation responsive.
@@ -1160,7 +1165,7 @@ function fallback(error){
    // A failed district upload may still have the previous tile origin.
    savedView.centre=focus.slice(0,2)
  }
- else{on=false;pane.hidden=true;pane.dataset.ready='idle';release()}
+ else{on=false;showCity(false);pane.dataset.ready='idle';release()}
  $('viewError').textContent='3D görünüş açıla bilmədi. Plan işləyir. WebGL 2 dəstəyini və boş yaddaşı yoxla.'
  console.error(error)
 }
@@ -1168,10 +1173,13 @@ function leave(){
  if(!on)return
  // Retain only camera coordinates, never the GPU objects or generated mesh.
  savedView={chosen,x:focus[0],y:focus[1],walk,yaw,pitch,distance,rise,lastWalk,centre:origin.slice(0,2)}
- on=false;serial++;pane.hidden=true;pane.dataset.ready='idle';resetInput()
+ on=false;serial++;showCity(false);pane.dataset.ready='idle';resetInput()
  clearTimeout(sprayTimer);cancelAnimationFrame(frameId);frameId=0;release()
  if(focus.length){X=focus[0];Y=focus[1]}
- resize();renderList();$('show3d').focus()
+ resize();renderList()
+ const open=$('show3d')
+ const target=$('inside').hidden?$('fold'):open.disabled||unavailable?map:open
+ target.focus()
 }
 async function enter(){
  if(on||loading||unavailable||!streets)return
@@ -1183,7 +1191,7 @@ async function enter(){
    if(!gl||!scene)init()
    if(gl.isContextLost())return
    $('viewError').textContent=''
-   on=true;pane.hidden=false;prev=performance.now()
+   on=true;showCity(true);prev=performance.now()
    pane.dataset.ready='loading'
    const resume=savedView
    savedView=null
@@ -1202,7 +1210,7 @@ async function enter(){
 }
 $('show3d').onclick=enter;$('leave3d').onclick=leave;$('foot').onclick=walking
 function go(i){
- try{chosen=sites[i];locate(chosen);cv.focus()}catch(e){fallback(e)}
+ try{chosen=sites[i];$('q').value='';locate(chosen);cv.focus()}catch(e){fallback(e)}
 }
 for(const [i,p] of sites.entries()){
  const b=document.createElement('button');b.textContent=String(i+1);b.title=p[0];b.setAttribute('aria-label',p[0]);b.onclick=()=>go(i)
