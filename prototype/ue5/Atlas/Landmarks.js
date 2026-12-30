@@ -428,28 +428,37 @@ function bakuLandmarks(tri,visible=()=>true) {
     // ground-level support inside the existing pedestrian exclusion circle.
     const chord=141*cos(PI/n)
     for(let i=0;i<n;i++){
-      const angle=a+tau*(i+.5)/n
+      const angle=tau*(i+.5)/n
       const at=(r,u,z)=>local(r*cos(angle)-u*sin(angle),r*sin(angle)+u*cos(angle),z)
       const slab=(r,u,w,d,z,h,col)=>{
         const [X,Y]=at(r,u,z)
         box(X,Y,d,w,z,h,col,col,a+angle)
       }
       const gate=i%4===0
-      const face=(u,v,z,h,m)=>{
+      const face=(u,v,z,h,m,glazed=true)=>{
         const r=chord+.045
-        quad(at(r,u,z),at(r,v,z),at(r,v,h),at(r,u,h),m)
+        const A=at(r,u,z),B=at(r,v,z),C=at(r,v,h),D=at(r,u,h)
+        tri(A,B,C,m,false,glazed,[[0,0],[1,0],[1,1]])
+        tri(A,C,D,m,false,glazed,[[0,0],[1,1],[0,1]])
       }
       for(let j=-4;j<4;j++){
         const u=j*1.6
-        face(u+.06,u+1.54,.12,3.05,gate?0x274553:0x415d6a)
-        face(u+.06,u+1.54,3.23,5.9,j%2?0x698b98:0x597987)
-        if(gate)face(u+.06,u+1.54,1.22,1.37,0xeac178)
+        const left=u+.06,right=u+1.54
+        if(gate){
+          // The safety stripe replaces glass rather than sharing its depth.
+          face(left,right,.12,1.22,0x274553)
+          face(left,right,1.22,1.37,0xeac178,false)
+          face(left,right,1.37,3.05,0x274553)
+        }else face(left,right,.12,3.05,0x415d6a)
+        face(left,right,3.23,5.9,j%2?0x698b98:0x597987)
       }
       for(const side of [-1,1])slab(chord,side*6.57,.54,.54,0,7.98,0xcbd4d3)
       slab(chord+.1,0,13,.28,3.04,.21,0xb1bfc2)
       if(gate){
         slab(chord+1.57,0,13.75,3.6,4.08,.42,0x354954)
-        slab(chord+3.39,0,13.75,.1,4.16,.24,0xe1ac5e)
+        quad(at(chord-.23,-6.875,4.08),at(chord-.23,6.875,4.08),
+             at(chord+3.37,6.875,4.08),at(chord+3.37,-6.875,4.08),0x354954)
+        slab(chord+3.42,0,13.75,.1,4.10,.38,0xffc65c)
         for(const side of [-1,1]){
           const u=side*6.62
           quad(at(chord,u,6.25),at(chord,u,6.45),at(chord+3.2,u,4.52),at(chord+3.2,u,4.44),0xf1efe5)

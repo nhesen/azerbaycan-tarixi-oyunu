@@ -10,7 +10,7 @@ const cv=$('cityView'), pane=$('city3d'), zone=$('district'), info=$('cityMsg')
 let elevation,gl,scene,sky,shadow,vao,vbo,depth,lightTarget,surface,localRoads,roadCentre,count=0
 let on=false,loading=false,unavailable=false,walk=false,origin,frameId,keys=new Set(),finger,prev,serial=0
 const shifts=new Set()
-let savedView=null,lastWalk=null,focus=[0,0],rise=0,yaw=0,pitch=0,distance=0,position=[],triangles=0,seed=1
+let destination=null,savedView=null,lastWalk=null,focus=[0,0],rise=0,yaw=0,pitch=0,distance=0,position=[],triangles=0,seed=1
 const embedded=window.parent!==window
 const range=1080, shadowSize=embedded?1024:2048
 async function unpack(){
@@ -26,7 +26,8 @@ async function unpack(){
  }
  elevation=arr
  shoreline()
- levels=new Float32Array(pitchX*1320).fill(NaN)
+ levels=new Float32Array(256*256)
+ levelKeys=new Uint32Array(256*256)
 }
 function rawHeight(x,y){
  const r=relief,u=clamp((x-r.x)/r.step,0,r.w-1.001),v=clamp((y-r.y)/r.step,0,r.h-1.001)
@@ -84,14 +85,19 @@ function shoreline(){
 }
 // Anchor the mesh to world coordinates. Camera height and foundations are
 // evaluated on the very same two triangles, even when the window slides.
-const pitchX=2100
-let levels
+// The visible terrain spans 145 cells per axis. Wrap its cache, not the
+// terrain itself. Keep the complete node key to reject distant aliases.
+let levels,levelKeys
 function nodeHeight(i,j){
- const idx=(j+870)*pitchX+i+560
- if(!Number.isNaN(levels[idx]))return levels[idx]
+ const idx=((j&255)<<8)|(i&255)
+ // Clamped node ranges below fit in two 12-bit fields. Zero means empty.
+ const key=((j+1024)<<12)|(i+1024)
+ if(levelKeys[idx]===key)return levels[idx]
  const u=i-bay.left,v=j-bay.top
  const wet=u>=0&&v>=0&&u<bay.width&&v<bay.height&&bay.mask[v*bay.width+u]
- return levels[idx]=wet?seaLevel:foundation(i*step,j*step)
+ levels[idx]=wet?seaLevel:foundation(i*step,j*step)
+ levelKeys[idx]=key
+ return levels[idx]
 }
 function land(x,y){
  const m=clamp(x/step,-556,1500),n=clamp(y/step,-867,440)
@@ -149,20 +155,34 @@ function blocked(x,y){
 }
 // For a named street the index stores an actual sampled centre and tangent.
 // Aim along the street from the mapped verge, never from a nearby cross street.
-const widths=[1.8,3.2,5,8,13]
+// Excluding tagged ways alone still allows a crossing service road to
+// spawn the player on the asphalt. Check the approach, not free walking.
+function entryBlocked(x,y){
+ if(blocked(x,y))return true
+ if(x<15000||y>-9000)return false
+ for(const {airfield,p} of around(x,y,31)){
+   if(!airfield)continue
+   const margin=(airfield===true?taxiwayWidth:airfield)/2+.33
+   for(let i=2;i<p.length;i+=2){
+     const [u,v]=near(x,y,p[i-2],p[i-1],p[i],p[i+1])
+     if(sq(x-u)+sq(y-v)<=margin*margin)return true
+   }
+ }
+ return false
+}
 function verge(x,y){
  if(chosen.length!==5||x!==chosen[1]||y!==chosen[2])return
- const a=chosen[3],offset=chosen[4]===3?0:widths[chosen[4]-3]*.5+.5
+ const a=chosen[3],offset=chosen[4]===3?0:roadWidths[chosen[4]-3]*.5+.5
  const dx=cos(a),dy=sin(a)
  let best,reach=0
  for(const side of offset?[-1,1]:[0]){
    const u=x-side*offset*dy,v=y+side*offset*dx
-   if(blocked(u,v))continue
+   if(entryBlocked(u,v))continue
    for(const dir of [1,-1]){
      let m=.125
      for(;m<=24;m+=.125){
        const i=u+m*dx*dir,j=v+m*dy*dir
-       if(blocked(i,j))break
+       if(entryBlocked(i,j))break
      }
      if(m>5&&gateEntries.includes(chosen)&&dir===1)return [u,v,0,atan2(dx,-dy)]
      if(m>5&&m>reach){
@@ -173,6 +193,11 @@ function verge(x,y){
  }
  return best
 }
+function clearApproach(x,y,angle){
+ const dx=sin(angle),dy=-cos(angle)
+ for(let m=.125;m<=5;m+=.125)if(entryBlocked(x+dx*m,y+dy*m))return false
+ return true
+}
 function street(x,y,view,aim=[x,y]){
  const edge=!view&&verge(x,y)
  if(edge)return edge
@@ -182,6 +207,7 @@ function street(x,y,view,aim=[x,y]){
    if(f.t<3||f.t>6||f.airfield)continue
    const p=f.p
    for(let i=2;i<p.length;i+=2){
+     if(p[i]===p[i-2]&&p[i+1]===p[i-1])continue
      const [a,b]=near(view?view[0]:x,view?view[1]:y,p[i-2],p[i-1],p[i],p[i+1])
      const d=hypot(x-a,y-b)
      const score=view?hypot(view[0]-a,view[1]-b):d
@@ -191,19 +217,14 @@ function street(x,y,view,aim=[x,y]){
  points.sort((a,b)=>a[2]-b[2])
  // Check forward clearance before using a landmark entrance. Avoid facing a wall.
  const clear=p=>{
-    if(blocked(p[0],p[1]))return false
+    if(entryBlocked(p[0],p[1]))return false
     const theta=view?atan2(aim[0]-p[0],p[1]-aim[1]):p[3]
     // A segment can end at a wall or continue around a tight corner.
     // Keep the original approach to a landmark. Otherwise try both headings.
-    const dx=sin(theta),dy=-cos(theta)
-    for(const sign of view?[1]:[1,-1]){
-      let m=.125
-      for(;m<=5;m+=.125)
-        if(blocked(p[0]+dx*m*sign,p[1]+dy*m*sign))break
-      if(m>5){
-        if(sign<0)p[3]=atan2(-dx,dy)
-        return true
-      }
+    if(clearApproach(p[0],p[1],theta))return true
+    if(!view&&clearApproach(p[0],p[1],theta+PI)){
+      p[3]=theta+PI
+      return true
     }
     return false
  }
@@ -327,7 +348,9 @@ void main(){
       m=mix(water,atmosphere(d),pow(1.-abs(d.z),5.)*.63);
       spec=pow(max(0.,dot(reflect(d,N),sun)),12.)*smoothstep(.6,1.25,waves)*.6;
     } else {
-      paving=smoothstep(.042,.101,ink.r-ink.b);
+      // Grass also has a red-blue difference, but green dominates there.
+      // Stone and sidewalks have a warmer red midtone than yellow road paint.
+      paving=smoothstep(.042,.101,ink.r-ink.b)*smoothstep(-.006,.003,ink.r-ink.g-.5*(ink.g-ink.b));
       vec2 court=coord-vec2(-785.,415.28);
       if(abs(court.x)<8. && abs(court.y)<9.6 && r<66.){
         // Flagstones around the courtyard pool. Keep the planting strip to the west.
@@ -422,8 +445,18 @@ void main(){
     m=mix(m,atmosphere(reflect(d,N)),.13+.29*rim*rim);
     m*=1.-.41*seam*(1.-smoothstep(.12,.48,w));
     spec=.18*pow(max(0.,dot(reflect(d,N),sun)),18.);
+ } else if(kind<2.875){
+    // Reflect the sky and darken the edges where the glass meets the frame.
+    vec3 ray=reflect(d,N);
+    float rim=1.-clamp(abs(dot(d,N)),0.,1.);
+    float skyMix=smoothstep(-.06,.16,ray.z);
+    m=mix(m,atmosphere(ray),.08+.26*skyMix+.32*rim*rim);
+    vec2 edge=min(attr.xy,1.-attr.xy);
+    float aa=max(.001,max(fwidth(attr.x),fwidth(attr.y)));
+    m*=1.-.28*(1.-smoothstep(0.,.045+aa,min(edge.x,edge.y)))*(1.-smoothstep(.05,.35,aa));
+    spec=.38*pow(max(0.,dot(ray,sun)),42.);
  } else if(kind<2.95){
-    // Stadium bowl, track and glazing have no masonry joints.
+    // Stadium bowl and track have no masonry joints.
     m*=.98+.02*noise(coord*.65);
  } else if(kind<3.05){
     // Dressed limestone. Anchor courses to local height across tile rebuilds.
@@ -625,9 +658,9 @@ function roads(bins,x,y,local=false){
    }
    ctx.restore()
  }
- for(let i=3;i<=7;i++)layer(i,'#d4c9b5',widths[i-3]+2)
- if(local)for(let i=4;i<=7;i++)layer(i,'#958a76',widths[i-3]+.38)
- for(let i=3;i<=7;i++)layer(i,i===3?'#baab93':'#787571',widths[i-3])
+ for(let i=3;i<=7;i++)layer(i,'#d4c9b5',roadWidths[i-3]+2)
+ if(local)for(let i=4;i<=7;i++)layer(i,'#958a76',roadWidths[i-3]+.38)
+ for(let i=3;i<=7;i++)layer(i,i===3?'#baab93':'#787571',roadWidths[i-3])
  ctx.setLineDash([3.8,4.2]);layer(6,'#c1b89f',.21);layer(7,'#ddd2b7',.24)
  paintRunways(ctx,bins[6])
  if(bins[0].some(pool))squarePaving(ctx)
@@ -870,15 +903,16 @@ function generate(x,y){
  for(const f of bins[0])if(pool(f))fountain(f,point)
  for(const [,a,b] of metroSigns)if(max(abs(x-a),abs(y-b))<=range)metroPost(a,b,point)
  const pinHeight=marker.map(p=>land(...p))
- bakuLandmarks((a,b,c,col,membrane)=>{
+ bakuLandmarks((a,b,c,col,membrane,glazed,uv)=>{
    if(abs(a[0]-x)>range+15||abs(a[1]-y)>range+15)return
    const region=a[0]>0?2:a[0]<-860&&a[1]>550?3:a[0]<-610?1:0
-   const material=region===0?3.25:region===3?3.1:region===2?(membrane?2.75:2.9):
+   const material=region===0?3.25:region===3?3.1:region===2?(membrane?2.75:glazed?2.85:2.9):
      col===0x518f88?5:(col>>8&255)>(col>>16&255)?4:3
    for(let q of [a,b,c]){
      const foot=pinHeight[region]
      const z=q[2]<.01&&region!==2?min(foot,land(q[0],q[1])-.8):foot+q[2]
-     point(q[0],q[1],z,col,material===4?q[2]/7:q[2],membrane&&q===c?1:0,material)
+     if(glazed)point(q[0],q[1],z,col,...uv[q===a?0:q===b?1:2],material)
+     else point(q[0],q[1],z,col,material===4?q[2]/7:q[2],membrane&&q===c?1:0,material)
    }
  },(i,radius)=>{
    const [a,b]=marker[i]
@@ -1062,6 +1096,30 @@ function sprayActive(){
  const dx=-465-focus[0],dy=-112-focus[1]
  return hypot(dx,dy)<78 && dx*sin(yaw)-dy*cos(yaw)>-61
 }
+// The arrow gives a bearing, not a route. Project the selected OSM point
+// with the same camera basis as the vertex shader, including portrait FOV.
+const bearings=['irəlidə','sağ öndə','sağda','sağ arxada','arxada','sol arxada','solda','sol öndə']
+function guide(eye,flat,s,c,lens,aspect){
+   const dx=destination[1]-focus[0],dy=destination[2]-focus[1],d=hypot(dx,dy)
+   const angle=atan2(dx,-dy)-yaw
+   const bar=$('bearing'),arrow=bar.firstElementChild
+   arrow.hidden=d<.5
+   arrow.style.transform='rotate('+angle+'rad)'
+   const label=d<.5?'Nöqtədəsən':(d<10?d.toFixed(1).replace('.',','):Math.round(d))+' m · '+bearings[(Math.round(angle*4/PI)%8+8)%8]
+   if(bar.lastElementChild.textContent!==label)bar.lastElementChild.textContent=label
+   const pin=$('targetPin')
+   pin.hidden=true
+   if(d<.5||d>400)return
+   const dz=land(destination[1],destination[2])+1.5-eye[2]
+   const forward=dx*flat[0]+dy*flat[1],depth=forward*c+dz*s
+   if(depth<=.18)return
+   const x=(dx*cos(yaw)+dy*sin(yaw))*lens*aspect/depth
+   const y=(dz*c-forward*s)*lens/depth
+   if(abs(x)>.93||abs(y)>.9)return
+   pin.style.left=(1+x)*50+'%'
+   pin.style.top=(1-y)*50+'%'
+   pin.hidden=false
+}
 function paint(){
  streetDetail(...focus)
  const ratio=min(1.65,devicePixelRatio,(embedded?1440:1650)/innerWidth,(embedded?950:1250)/innerHeight)
@@ -1089,6 +1147,7 @@ function paint(){
  gl.uniform2f(scene.u.originXY,origin[0],origin[1]);gl.uniform1i(scene.u.ground,0);gl.uniform1i(scene.u.depthMap,1)
  gl.drawArrays(gl.TRIANGLES,0,count)
  $('elev').textContent=(40.37-focus[1]/111041.75618990547).toFixed(5)+'° N   '+(49.8425+focus[0]/84931.2522986807).toFixed(5)+'° E'
+ if(walk&&destination)guide(eye,flat,s,c,lens,b/a)
  $('needle').style.transform='rotate('+(-yaw)+'rad)'
  pane.dataset.ready='yes'
 }
@@ -1122,6 +1181,15 @@ function status(){
  resetInput()
  $('foot').textContent=walk?'Yuxarıdan bax':'Piyada gəz'
  $('cityHint').textContent=walk?'WASD · Hərəkət      Shift · Qaç      Siçan · Baxış':'WASD · Hərəkət      Siçan · Döndər      Təkər · Miqyas'
+ const pin=$('targetPin')
+ pin.hidden=true
+ if(destination){
+   const bus=transit.get(destination).stop
+   pin.classList.toggle('bus',bus)
+   pin.textContent=bus?'A':'M'
+ }
+ $('bearing').hidden=!(walk&&destination)
+ $('cityTitle').hidden=!$('bearing').hidden
  pane.dataset.mode=walk?'walk':'orbit'
  info.textContent=''
 }
@@ -1150,12 +1218,19 @@ function walking(){
    if(!p){info.textContent='400 m məsafədə uyğun yol tapılmadı. Başqa nöqtə seç.';return}
    const dx=aim[0]-p[0],dy=aim[1]-p[1]
    yaw=view?atan2(dx,-dy):p[3]
+   // Keep the safe street heading if turning to a stop would face a wall.
+   if(destination&&!view){
+     const east=destination[1]-p[0],south=destination[2]-p[1]
+     const heading=atan2(east,-south)
+     if(hypot(east,south)>=.5&&clearApproach(p[0],p[1],heading))yaw=heading
+   }
    pitch=view?clamp(atan2(land(...aim)+view[2]-land(p[0],p[1])-1.72,hypot(dx,dy)),i===2?-.15:.02,.38):.04
    focus=p.slice(0,2);walk=true
  }
  status();request()
 }
 function locate(p){
+ destination=transit.has(p)?p:null
  lastWalk=null
  const i=sites.indexOf(p)
  walk=false;focus=[p[1],p[2]];zone.textContent=p[0]
@@ -1188,7 +1263,7 @@ function release(){
 // Leave the shared credits dialog usable from both views.
 function showCity(active){
  pane.hidden=!active
- for(const el of document.querySelectorAll('#map,.panel,#tools,#status,#measureNote,#credit'))el.inert=active
+ for(const el of document.querySelectorAll('#map,.panel,#tools,#status,#searchNote,#measureNote,#credit'))el.inert=active
 }
 function fallback(error){
  // Async road uploads and district changes run outside enter()'s try block.
@@ -1205,7 +1280,8 @@ function fallback(error){
 function leave(){
  if(!on)return
  // Retain only camera coordinates, never the GPU objects or generated mesh.
- savedView={chosen,x:focus[0],y:focus[1],walk,yaw,pitch,distance,rise,lastWalk,centre:origin.slice(0,2)}
+ footMarker=walk?[focus[0],focus[1],yaw]:null
+ savedView={chosen,destination,x:focus[0],y:focus[1],walk,yaw,pitch,distance,rise,lastWalk,centre:origin.slice(0,2)}
  on=false;serial++;showCity(false);pane.dataset.ready='idle';resetInput()
  clearTimeout(sprayTimer);cancelAnimationFrame(frameId);frameId=0;release()
  if(focus.length){X=focus[0];Y=focus[1]}
@@ -1229,6 +1305,7 @@ async function enter(){
    const resume=savedView
    savedView=null
    if(resume&&resume.chosen===chosen&&resume.x===X&&resume.y===Y){
+     destination=resume.destination
      focus=[X,Y];walk=resume.walk;yaw=resume.yaw;pitch=resume.pitch
      distance=resume.distance;rise=resume.rise;lastWalk=resume.lastWalk
      generate(...resume.centre)
