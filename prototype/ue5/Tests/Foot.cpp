@@ -1,5 +1,6 @@
 // Execute the very same search inserted by adapter.py, with controlled substitutes
 // for engine queries. Nothing here loads Unreal, meshes or a city package.
+#include <algorithm>
 #include <cassert>
 #include <cmath>
 #include <functional>
@@ -82,8 +83,11 @@ int main(){
     check(find() && out.at.X==200 && out.at.Z==96);
     h.host={};
     h.Lanes={{{100,0,0}}};
-    h.host.world.wall=[](FVector a,FVector b){return a.X<250 && b.X>250;};
-    check(find() && out.facing.x==-1);
+    // A wall can be inside a sweep or exactly at a shared endpoint.
+    for (const double wall : {249.0, 250.0, 251.0}) {
+        h.host.world.wall=[wall](FVector a,FVector b){return a.X<wall && b.X>=wall;};
+        check(find() && out.facing.x==-1);
+    }
     h.host.world.wall=[](FVector,FVector){return true;};
     check(!find());
     h.host={};
@@ -164,5 +168,29 @@ int main(){
     check(h.QalaFootNear({},out,&walking) && out.at.X==550);
     h.Lanes.push_back({{0,300,0},{1,0,0},100});
     check(h.QalaFootNear({},out,&walking) && out.at.Y==400);
+    // The helper checks a 28 x 86 capsule at each sample, the walker needs
+    // 30 x 90. A shallow crest fits under a 204 cm soffit only for the former:
+    // 96 + 20 + 86 = 202, while the real top reaches 206 cm.
+    h.host={};
+    h.Lanes={{{0,0,0}}};
+    h.host.ground=[](FVector& p){
+        if(std::abs(p.X)==50)p.Z+=20;
+        return true;
+    };
+    h.host.world.wall=[](FVector a,FVector b){
+        return b.X>0 && std::max(a.Z,b.Z)+90>204;
+    };
+    check(find() && out.facing.x==-1);
+    h.host.world.wall=[](FVector a,FVector b){return std::max(a.Z,b.Z)+90>204;};
+    check(!find()); // Both approaches are too low above the crest.
+    h.host.world.wall=[](FVector a,FVector b){return std::max(a.Z,b.Z)+90>210;};
+    check(find() && out.facing.x==1); // Enough room for the walker.
+    h.host={};
+    int sweeps=0;
+    h.host.world.wall=[&](FVector a,FVector b){
+        ++sweeps;
+        return std::abs(b.X-a.X)>25;
+    };
+    check(find() && sweeps==8);
     std::cout<<count<<" synthetic pedestrian search checks passed. No engine run.\n";
 }

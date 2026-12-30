@@ -81,16 +81,15 @@ bool UBakuHelp::QalaFootNear(const FVector& Origin, FTransform& Result, const AA
                     }
                     if (!Clear) break;
                     Heights[Probe] = Next.Z;
-                    // Keep a continuous capsule sweep across each whole metre.
-                    if (Probe % 4 == 0)
+                    // Follow the sampled ground with the actual walker capsule.
+                    // RoomBeside uses a smaller body and a metre-long chord
+                    // can pass below the walker's head on a crest.
+                    if (GetWorld()->SweepTestByChannel(SweepStart, Next, FQuat::Identity, ECC_Pawn, BodyShape, Query))
                     {
-                        if (GetWorld()->SweepTestByChannel(SweepStart, Next, FQuat::Identity, ECC_Pawn, BodyShape, Query))
-                        {
-                            Clear = false;
-                            break;
-                        }
-                        SweepStart = Next;
+                        Clear = false;
+                        break;
                     }
+                    SweepStart = Next;
                 }
                 if (Clear)
                 {

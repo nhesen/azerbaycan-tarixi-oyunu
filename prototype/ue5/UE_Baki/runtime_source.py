@@ -11,6 +11,7 @@ STAMP = 'Qala-code.json'
 # Known pre-stamp generators. Preserve offline migration across footing changes.
 OLD_HELP = '0046714e87eba1017d36e623ee416b7829243e6d9d005857d9e3451e651c48df'
 OLD_QUARTER_HELP = '23d9ed135d945cb9182a80836c3982b07468609c1d059d8fee1964e6639d0af8'
+OLD_METRE_SWEEP_HELP = '1b32eb147aca88b7fdde1ae33aff74c09f04b148d0a5430564bc874161387732'
 OLD_MAP = '8109741377e3ce02f2696ef730773466b77d4f74b248dd8533fcbd19b164a56d'
 OLD_PEOPLE = '44feeddb8b0725aca844cf8a36b9a3cc0b1f06759783546219d5cf6ece1838f8'
 OLD_TRAFFIC = 'd79e309b70292028dcbe0ba8ca7394472b1a705ddec9206d8989fbbdba40a5b5'
@@ -117,7 +118,7 @@ def refresh(runtime, source=None):
         # No record of local edits. Migrate only the known pre-stamp build.
         baseline = wanted.copy()
         helper = previous.get('BakuDrive/BakuHelp.cpp')
-        if helper in (OLD_HELP, OLD_QUARTER_HELP):
+        if helper in (OLD_HELP, OLD_QUARTER_HELP, OLD_METRE_SWEEP_HELP):
             baseline['BakuDrive/BakuHelp.cpp'] = helper
         if previous.get('BakuDrive/BakuTraffic.cpp') == OLD_TRAFFIC:
             baseline['BakuDrive/BakuTraffic.cpp'] = OLD_TRAFFIC
