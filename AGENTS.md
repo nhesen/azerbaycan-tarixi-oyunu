@@ -7,14 +7,15 @@ Yeni tapşırıq, rol, düzəliş və ya mərhələ üçün yeni qol açmayın. 
 - Yazmazdan əvvəl hədəf qolun son SHA-sını oxuyun. Yalnız sınaqdan keçirilən faylları göndərin. GitHub tətbiqində `expected_sha` və `force=false` istifadə edin. Baş dəyişibsə, yeni nüsxə ilə tutuşdurub uyğun sınaqları təkrarlayın. Nəticəni GitHub-dan geri oxuyun.
 - `m0-*` və `prototype/m0/` qorunur. Qolları silməyin və adlarını dəyişməyin. Qol görünmürsə, onu avtomatik yaratmayın. Əvvəl mövcud qolları və işin son təhvilini yoxlayın.
 
-## Commitləri birləşdirmək
+## Müstəqil dəyişiklikləri göndərmək
 
-- Hər qrupun koordinatoru hər icrada və hər 60 dəqiqədə ən çox bir toplu commit göndərir. Müstəqil QA da bu həddə əməl edir. Yazıdan əvvəl qrupun son commit vaxtını yoxlayın. Köməkçi agentlər dəyişikliklərini koordinatora təhvil verir, ayrıca push etmir.
-- Eyni işə aid kodu, düzəlişləri, sınaqları və zəruri sənədləri birlikdə yoxlayın. Yarımçıq işi növbəti icraya saxlayın. Təkcə status, hesabat və ya vaxt keçdiyi üçün commit yaratmayın.
+- Hər müstəqil düzəlişi və ya funksiyanı sınaqdan keçən kimi ayrıca commit ilə `m1-integration` qoluna göndərin. Həm qruplar, həm də müstəqil QA eyni icrada və eyni saatda bir neçə commit göndərə bilər. Commitlər arasında gözləmək lazım deyil.
+- Eyni düzəlişin kodunu, sınaqlarını və lazım olan sənədləri bir commitdə saxlayın. Yarımçıq işi göndərməyin. Sırf say, status və ya hesabat üçün commit yaratmayın.
+- Qrupun dəyişikliklərini koordinator göndərir. Köməkçilər işi hazır olduqca koordinatora təhvil verir. Hər göndərişdən əvvəl qolun son SHA-sını yenidən yoxlayın və göndərilən commiti GitHub-dan geri oxuyun.
 
 ## Hazır hissəni `main` qoluna keçirmək
 
-- Yalnız QA/RELEASE koordinatoru `main` qolunu yeniləyir. Son keçiddən bəri üç məzmunlu toplu commit yığılanda və ya bütöv funksional hissə tamamlananda birgə nüsxəni yoxlayın. Sırf say üçün işi bölməyin.
+- Yalnız QA/RELEASE koordinatoru `main` qolunu yeniləyir. Son keçiddən bəri üç məzmunlu commit yığılanda və ya bütöv funksional hissə tamamlananda birgə nüsxəni yoxlayın. Sırf say üçün işi bölməyin.
 - Fərqləri nəzərdən keçirin, aidiyyəti sınaqları birgə nüsxədə təkrarlayın. Yalnız tamamlanmış, sınaqlardan keçmiş və açıq bloklayıcı xətası olmayan `m1-integration` SHA-sını seçin. Mənbə kodunun keçidi M2-nin qəbulunu və ya oyunun yayımını təsdiqləmir. İcra edilməyən sınaqları nəticədə göstərin.
 - Hər iki qolu yenidən oxuyun. `main` seçilmiş SHA-nın əcdadıdırsa, `main` üçün yalnız fast-forward tətbiq edin. `expected_sha` mövcud `main` başı, `sha` sınaqdan keçən konkret SHA, `force=false` olsun. Nəticəni geri oxuyun. Sonradan gələn yoxlanmamış dəyişiklikləri daxil etməyin.
 - Fərq yoxdursa, sınaq keçmirsə, tarixçələr ayrılıbsa və ya qoruma mane olursa, `main` qolunu dəyişməyin. Birbaşa orada fayl redaktə etməyin, əlavə merge commiti yaratmayın, tarixçəni yenidən yazmayın.

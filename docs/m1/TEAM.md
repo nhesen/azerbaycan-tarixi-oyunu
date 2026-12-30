@@ -6,7 +6,7 @@
 
 [Daimi GitHub qaydası](../../AGENTS.md) bütün mərhələlərə aiddir. Yeni işlər üçün ortaq qol `m1-integration`-dır. Yeni mərhələ, rol və ya düzəliş üçün qol açılmır. Aşağıdakı rol qolları ilk təhvillərin mənbələridir.
 
-Başlanğıc `m0-night@bd514e793b15d78234f1decb8568af940cd80fac`. `m0-*` və `prototype/m0/` toxunulmazdır. Qrupun işini bir commit-də toplayın. `main` qolunu yalnız QA/RELEASE koordinatoru [ortaq qaydaya](../../AGENTS.md) uyğun yoxlanmış hissə ilə yeniləyir. M0-ın testləri M1 üçün keçid sübutu sayılmır.
+Başlanğıc `m0-night@bd514e793b15d78234f1decb8568af940cd80fac`. `m0-*` və `prototype/m0/` toxunulmazdır. Hər müstəqil dəyişikliyi sınaqları ilə birlikdə hazır olan kimi ayrıca commit ilə göndərin. `main` qolunu yalnız QA/RELEASE koordinatoru [ortaq qaydaya](../../AGENTS.md) uyğun yoxlanmış hissə ilə yeniləyir. M0-ın testləri M1 üçün keçid sübutu sayılmır.
 
 | İlk təhvilin mənbə qolu | Sahə | Təhvil |
 | --- | --- | --- |
