@@ -474,8 +474,8 @@ function bakuLandmarks(tri,visible=()=>true) {
       const t=tau*i/n+phase
       return local(w*cos(t),d*sin(t),typeof z==='function'?z(t):z)
     })
-    // The stadium's cylindrical perimeter wraps an elliptical bowl. A half-panel
-    // stagger and dark seams pick out five courses of inflated membrane panels.
+    // Keep the street-level glazing and its pedestrian boundary independent
+    // of the flared upper shell.
     const bottom=oval(141,141,0)
     let prev=oval(141,141,8)
     strip(bottom,prev,i=>i%4?0x64757d:0x263b43)
@@ -520,12 +520,18 @@ function bakuLandmarks(tri,visible=()=>true) {
         }
       }
     }
-    let last
-    for(let k=0;k<5;++k) {
-      const phase=(k+1)*PI/n
-      const r=143+1.6*k
-      const z=t=>18.4+k*10.55+(1+k*.45)*cos(2*t+.67*k)
-      const next=oval(r,r,z,phase)
+    // Baku Drive 6a50df41, buildings/olympic-stadium/shape.py, metres.
+    // The Atlas mesh groups pairs of membrane rows into five coarse bands.
+    const ring=(r,z,phase=0)=>oval(r,r,z,phase)
+    const skin=z=>145.47+(150.6-145.47)*(z-13.95)/(51.5-13.95)
+    const foot=ring(145.47,13.95)
+    strip(prev,foot,i=>i%4?0x405462:0x758991)
+    prev=foot
+    for(let k=1;k<=5;++k){
+      const phase=k*PI/n
+      const z=13.95+(51.5-13.95)*k/5
+      const h=k===5?z:z-.38
+      const next=ring(skin(h),h,phase)
       for(let i=0;i<n;++i){
         const j=(i+1)%n,b=prev[i],c=prev[j],d=next[j],e=next[i]
         const p=centre(centre(b,c),centre(d,e)),q=a+phase+tau*(i+.25)/n
@@ -533,16 +539,25 @@ function bakuLandmarks(tri,visible=()=>true) {
         tri(b,c,p,0xb1c6ce,true);tri(c,d,p,0xc8d8dc,true)
         tri(d,e,p,0xe0e8e7,true);tri(e,b,p,0xd1dee0,true)
       }
-      const seam=oval(r+.02,r+.02,t=>z(t)+.62,phase)
-      strip(next,seam,0x596c76)
-      prev=seam;last=z
+      prev=next
+      if(k<5){
+        prev=ring(skin(z),z,phase)
+        strip(next,prev,0x596c76)
+      }
     }
-    const lip=oval(86,100,61,5*PI/n)
-    strip(prev,lip,i=>i%4===0?0xc2d1d5:0xdee7e6)
-    strip(lip,oval(86,100,58,5*PI/n),0x788b96)
+    // Circular opening over the oval bowl. Keep all rib ends on one azimuth.
+    const phase=5*PI/n
+    const outer=ring(143.4,51.75,phase),inner=ring(102.6,60.2,phase)
+    const lip=ring(98.5,60.4,phase)
+    strip(prev,outer,0xb8c7ce)
+    strip(outer,inner,i=>i%2?0xd9e2e5:0xe3eaeb)
+    strip(inner,lip,0xf4f5ef)
+    strip(lip,ring(98.5,57.4,phase),0x788b96)
     // Bowl, an athletics track, infield grass and pitch.
-    let rim=oval(130,130,t=>last(t)-3,5*PI/n)
+    let rim=ring(130,49,phase)
     strip(prev,rim,0x99a9ae)
+    // Reindex the same circle to meet the unrotated rows within half a bay.
+    rim=ring(130,49,PI/n)
     for(const [w,d,z,m] of [[130,130,46,0x67727b],[108,118,28,0x87afbd],
       [100,112,28,0xb5c0c3],[100,112,24,0x324956],[80,100,10,0x508c9f],
       [77,97,10,0x93a7af],[62,89,1,0x6097ae],[62,89,.15,0x60767d]]){
