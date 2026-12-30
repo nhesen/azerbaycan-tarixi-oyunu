@@ -10,8 +10,8 @@ SCRIPTS = ('Data.js', 'Passages.js', 'Relief.js', 'Trees.js', 'Landmarks.js', 'C
 FILES = ('Baki.html', 'ODbL.md', *SCRIPTS)
 
 
-def changes(runtime):
-    local = runtime.parent.parent / 'Atlas'
+def changes(runtime, *, project=None):
+    local = (project or runtime.parent.parent) / 'Atlas'
     installed = runtime / 'Atlas'
     return [name for name in FILES if not (installed / name).is_file()
             or not (local / name).is_file()
@@ -36,10 +36,10 @@ def _read(folder, fresh):
     return files
 
 
-def refresh_atlas(runtime):
+def refresh_atlas(runtime, *, project=None):
     if linked(runtime) or _file(runtime / 'Qala.source').read_text('ascii') != lock['commit']:
         raise ValueError('Runtime mənbəyi fərqlidir')
-    source = runtime.parent.parent / 'Atlas'
+    source = (project or runtime.parent.parent) / 'Atlas'
     folder = runtime / 'Atlas'
     files = _read(source, True)
     previous = _read(folder, False)

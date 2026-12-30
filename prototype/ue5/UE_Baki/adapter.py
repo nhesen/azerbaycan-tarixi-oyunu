@@ -106,6 +106,9 @@ def edit(key,s):
 ''')
     elif key=='BakuDrivePawn.cpp':
         s=once(s,'#include "BakuDrivePawn.h"','#include "BakuDrivePawn.h"\n#include "Engine/World.h"')
+        # The optional narrative requires People->Player() in UBakuStory::Call.
+        # Avoid a quest that can never progress on a base developer install.
+        s=once(s,'if (UBakuStory::Wanted())', 'if (UBakuStory::Wanted() && (People->Player() || FParse::Param(FCommandLine::Get(), TEXT("BakuStoryTest"))))')
         constructor='ABakuDrivePawn::ABakuDrivePawn('
         s=once(s,constructor,"""static bool QalaAnchor(int32 Number, FVector& Target)
 {
@@ -268,4 +271,4 @@ if __name__=='__main__':
     root=parser.parse_args().source
     if (root/'unreal/BakuDrive.uproject').is_file():root=root/'unreal'
     before,after=validate(root)
-    print('Checked',len(before),'sources and the 6 adapter edits. Use connected.py for the combined project.')
+    print('Checked',len(before),'sources and',len(changes),'adapter edits. Use connected.py for the combined project.')

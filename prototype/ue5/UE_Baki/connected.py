@@ -75,6 +75,14 @@ def compose_files(overlay, project):
                 raw=once(raw.decode(),'ExtraModuleNames.Add("QalaQapisi");',
                     'ExtraModuleNames.AddRange(new string[] { "QalaQapisi", "BakuDrive" });').encode()
             out[key]=raw
+    # K opens the map through the operating system, so it must remain on
+    # disk beside the packaged game instead of being trapped inside a pak.
+    build = 'Source/QalaQapisi/QalaQapisi.Build.cs'
+    anchor = '        bUseUnity = false;'
+    names = ('Baki.html', 'Data.js', 'Relief.js', 'Trees.js', 'Landmarks.js', 'City3D.js', 'Passages.js', 'ODbL.md')
+    loose = ''.join(f'\n        RuntimeDependencies.Add("$(ProjectDir)/Atlas/{name}", StagedFileType.NonUFS);'
+                    for name in names if (project/'Atlas'/name).is_file())
+    out[build] = once(out[build].decode(), anchor, anchor + loose).encode()
     maps='/Script/EngineSettings.GameMapsSettings'
     engine=replace_ini(out['Config/DefaultEngine.ini'].decode('utf-8-sig'),{
         (maps,'GameDefaultMap'):'/Engine/Maps/Entry',
@@ -98,6 +106,29 @@ def compose_files(overlay, project):
         CITY_MODE_COOK + qgame[end:].encode())
     for file in ('Baslat.cmd','Baslat.command','BASLAT.md','Baslat-Brauzer.cmd','Brauzer.md','OXU.txt','README.md'):
         out[file]=(project/file).read_bytes()
+    # The standalone source release and the installed project share these
+    # notes. Do not send users to the unmerged project's launch command.
+    out['OXU.txt'] = ('QALA QAPISI  /  UE 5.8  /  BAKI\n\n'
+        'İlk açılış üçün mənbə arxivindəki Baki-Tam.cmd faylından istifadə et.\n'
+        'Yığma başa çatdıqdan sonra Runtime içində Baslat.cmd işləyir.\n\n'
+        + 'ƏSAS MENYU\n' + out['OXU.txt'].decode().partition('ƏSAS MENYU\n')[2]
+          .replace('Əvvəl Baki-Qos.cmd ilə yerli layihəni hazırla.', 'İlk quraşdırma üçün Baki-Tam.cmd işlət.')
+        ).encode()
+    out['BASLAT.md'] = ('# Qala qapısı · UE 5.8\n\nİlk quraşdırma üçün mənbə arxivindəki '
+        '**Baki-Tam.cmd** faylını işə sal. Qalan əmrlər artıq hazırlanmış Runtime layihəsinə aiddir.\n\n'
+        + '## Windows 64 bit' + out['BASLAT.md'].decode().partition('## Windows 64 bit')[2]
+          .replace('Oyun 1280 × 720 pəncərədə açılır.', 'Oyun saxlanmış ekran parametrlərindən istifadə edir.')
+        ).encode()
+    out['README.md'] = ('# Qala Qapısı · Bakı · UE 5.8\n\n'
+        'İlk quraşdırma üçün mənbə arxivində **Baki-Tam.cmd** aç. [Düymələr](OXU.txt) · '
+        '[Quraşdırmadan sonrakı yığma](BASLAT.md)\n\n'
+        'QalaQapisi və BakuDrive bu layihədə birlikdə yığılır. Şəhərin böyük faylları ilk '
+        'quraşdırmada əlavə edilir. Əsas oyun menyusunda 1–5 məkanı seçir, U Bakı səviyyəsini açır. '
+        'F10 ilə geri qayıt. Döyüş qala həyətindədir. Real UE yığması və gəzinti ayrıca sınaq tələb edir.\n\n'
+        'Baku Drive by orzazade, https://github.com/orzazade/baku-drive\n\n'
+        'Mənbə və istifadə qeydləri Notices qovluğundadır.\n').encode()
+    # Preserve the player's own window size and the upstream project's first-run defaults.
+    out['Baslat.cmd'] = out['Baslat.cmd'].replace(b' -windowed -ResX=1280 -ResY=720', b'')
     out['.gitignore']=b'*\n'
     stamp(out,project)
     return out
@@ -140,8 +171,14 @@ def connect(source, target, project,engine=None, *, private_stage=False):
     target=target.resolve()
     if source==target or source in target.parents or target in source.parents:raise ValueError('Use separate locations')
     if target.exists():raise FileExistsError('Output already exists. Keep or rename it first: '+str(target))
-    _,overlay=validate(source)
-    files=compose_files(overlay,project)
+    import native_project
+    if native_project.is_native(project):
+        if not private_stage:
+            validate(source)
+        files = native_project.read(project)
+    else:
+        _,overlay=validate(source)
+        files=compose_files(overlay,project)
     content=source/'Content'
     supplied=templates(engine,content)
     check_content(content,supplied)

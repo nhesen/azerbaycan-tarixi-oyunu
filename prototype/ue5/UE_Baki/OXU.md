@@ -2,6 +2,28 @@
 
 **U** şəhəri eyni Unreal prosesində açır. **F10** əsas menyuya qaytarır. Bakı piyada gəzinti üçündür. Döyüş qala həyətində qalır. Xəritəsiz əsas layihə **Enter**, **B** və **V** seçimlərini saxlayır.
 
+## Windows-da birləşdirilmiş layihə
+
+Windows üçün mənbə arxivindəki **Baki-Tam.cmd** ilə başla. GitHub-dan işləyirsənsə eyni başlatma faylı `prototype/ue5/UE_Baki` içindədir. Əvvəlcə **UE 5.8**, onun şablonları, Python plaqini, Visual Studio C++ oyun alətləri və Windows SDK lazımdır. Mühərrikin yolunu `QALA_UE_ROOT`, seçdiyin yerli yaddaş qovluğunu `QALA_STORAGE` ilə göstərmək olar. Proqram admin səlahiyyəti tələb etmir.
+
+Arxivdə QalaQapisi və BakuDrive mənbələri bir layihədədir. `UE_Baki/Native.json` kodu və konfiqurasiyanı yoxlamaq üçündür. İlk quraşdırmada şəhər və model paketləri ayrıca endirilir. Kod ikinci dəfə endirilmir. Arxivdəki layihənin giriş fayllarını saxla. Quraşdırıldıqdan sonra **Runtime/QalaQapisi.uproject** üzərində işlə. Yerli dəyişikliklər varsa avtomatik yoxlama dayana bilər. Onda mövcud Runtime qovluğunu saxla və işlədiyin layihəni öz redaktorundan aç.
+
+Hazır Baku Drive tərtibatçı qovluğun varsa `QALA_BAKU_SOURCE` ilə onu göstərə bilərsən. Məsələn, arxivi çıxartdığın qovluqda PowerShell aç.
+
+```powershell
+$env:QALA_BAKU_SOURCE = 'D:\baku-drive'
+$env:QALA_STORAGE = 'E:\QalaCity'
+.\Baki-Tam.cmd
+```
+
+Bu üsulda mənbə qovluğuna yazılmır. Kod 171 fayl üzrə yoxlanır və Content yeni qovluğa kopyalanır. Əlavə Epic paketlərindən hazırlanmış People və Walking faylları varsa onlar da köçürülür. Bunlar açıq şəhər arxivlərinə daxil deyil. Küçə sakinləri və əlavə yeriş animasiyaları üçün [müəllifin qeydinə](https://github.com/orzazade/baku-drive/tree/6a50df41aa42acbf262da17757cb0d3e80486e2b#what-is-not-in-here) bax. Tələb olunan obraz yüklənməyibsə ona bağlı əlavə süjet başlamır. Piyada gəzinti, avtobus, metro və motosiklet kodu saxlanır.
+
+Quraşdırma bitəndə Enter redaktoru, O oyun pəncərəsini açır. Redaktorda boş Entry səviyyəsi görünə bilər. Menyu Play zamanı yaranır. Oyun pəncərəsinin ölçüsü istifadəçi və şəhər parametrlərindən götürülür. K düyməsinin xəritə faylları Windows üçün yığmaya ayrıca daxil edilir. Bu, U düyməsi ilə açılan Unreal şəhərindən ayrıdır.
+
+### Mənbəni yenidən hazırlamaq
+
+Bu addım yalnız GitHub iş nüsxəsində arxiv yaratmaq üçündür. `prototype/ue5` içindən `python -B UE_Baki/native_project.py "D:\baku-drive" "E:\Qala_UE58"` işlət. Çıxış qovluğu yeni, mənbə qovluqlarından kənarda olmalıdır. Skript şəhəri, mühərriki və Epic nümunələrini arxivə köçürmür. İki modulun C++ kodunu, hədəfləri, sazlamaları və Qala səhnələrini hazırlayır. Sınaqlar üçün `python -B Tests/NativeProject.py "D:\baku-drive"` və `python -B Tests/SeparateDisk.py "D:\baku-drive"` işlət. Sınaq zamanı şəhər və mühərrik fayllarının əvəzinə kiçik test faylları istifadə olunur.
+
 ## Endirməsiz yoxlama
 
 `prototype/ue5` qovluğunda `python -B UE_Baki/install_city.py --preflight` əmri yerli səhnə hissələrinin SHA-256 dəyərlərini, material siyahısını, tekstura və aktyor fayllarının başlıqlarını, xəritə və yığma girişlərinin mövcudluğunu yoxlayır. `--engine "D:\Epic Games\UE_5.8"` əlavə etsən, mühərrik versiyası, şablon qovluqları və nümunə oyun rejiminin paket başlığı da yoxlanır. Bu əmr şəbəkəyə çıxmır və Runtime yaratmır. Mühərriki işə salmaq, materialları idxal etmək və kodu kompilyasiya etmək ayrıca mərhələlərdir.
@@ -21,6 +43,32 @@ Hazır qovluğu ayrıca yoxlamaq üçün `python -B UE_Baki/install_city.py --ch
 Yoxlama həmçinin `Config/DefaultEngine.ini` faylındakı GameMapsSettings bölməsini oxuyur. GameDefaultMap və EditorStartupMap üçün `/Engine/Maps/Entry`, GlobalDefaultGameMode üçün `/Script/QalaQapisi.QalaGameMode` gözlənilir. Bu üç parametrdən biri təkrarlanıbsa və ya yoxdursa, əvvəlcə həmin faylı ayrıca saxla və səhvi düzəlt. Başqa bölmədəki eyniadlı parametr nəzərə alınmır.
 
 Avtobus üçün 3 və daha yüksək sinifli yolda üfüqi xəttin uzunluğu 8 metrdən çox olmalıdır. Bu, mühərrikdə ilk namizəd mövqe üçün minimum şərtdir. Metro girişinin qapı nömrəsi öz stansiyasının qapı siyahısına uyğun gəlməlidir. Cədvəldə ən azı bir açıq küçə girişinə bağlı yeraltı stansiya olmalıdır. Bunlar fayl yoxlamalarıdır. Avtobusun həqiqətən görünməsi, girişin küçədən əlçatanlığı və metro ilə gediş ayrıca mühərrikdə yoxlanmalıdır.
+
+## Şəhəri başqa yerli diskə quraşdırmaq
+
+Layihə öz yerində qalır. `--storage` seçəndə paket keşi, müvəqqəti fayllar, birləşdirilmiş `Runtime` və yeniləmə nüsxələri seçdiyin qovluqda saxlanır. Mühərrik və onun ayrıca saxladığı keş öz yerində qalır. **S və Y eyni şəhəri quraşdırır.** S rejimi yalnız yeni endirilən arxiv hissələrini açdıqca silir. Modellər, teksturalar və qrafika parametrləri eyni qalır.
+
+PowerShell-də `prototype/ue5` qovluğunu aç. Qısa yerli NTFS yolu seç. Qovluq layihədən və UE-dən kənarda olmalıdır. Şəbəkə yolu, simvolik keçid və ya junction istifadə etmə. Aşağıdakı nümunədə E və D yollarını öz kompüterinə uyğunlaşdır.
+
+```powershell
+$yer = 'E:\Qala'
+$ue = 'D:\Epic Games\UE_5.8'
+python -B UE_Baki/install_city.py --plan --storage "$yer" --low-disk --engine "$ue"
+```
+
+`--plan` heç nə endirmədən və qovluq yaratmadan boş yeri, tələb olunan həcmi və çatışmayan miqdarı göstərir. `--engine` olmadan ilkin hesabı görmək olar. Boş keşlə S üçün ən azı 34,46 GB, Y üçün 52,06 GB hesablanır. Böyük şablonlar və şeyder keşi əlavə yer tuta bilər. Plan yalnız məlumat verir. Quraşdırma zamanı yer çatmasa, ilk endirmədən əvvəl proses dayanır.
+
+Yer kifayətdirsə, aşağıdakı əmrləri ardıcıllıqla işə sal. İlk əmr təxminən 19,6 GB şəhər və model məlumatı endirir. Hər növbəti addım yalnız əvvəlki uğurla bitəndə işləyir.
+
+```powershell
+python -B UE_Baki/install_city.py --download --storage "$yer" --low-disk --engine "$ue"
+if ($LASTEXITCODE -eq 0) {
+    python -B UE_Baki/install_city.py --check --storage "$yer"
+    if ($LASTEXITCODE -eq 0) { & "$yer\Runtime\Baslat.cmd" --engine "$ue" }
+}
+```
+
+Sonrakı açılışlarda yalnız `--check` və `Baslat.cmd` addımlarını təkrarla. Bu disk üçün `--refresh-source`, `--refresh-atlas`, `--refresh-packaging` və `Tests/CityRun.py` əmrlərinə də `--storage "$yer"` əlavə et. Əvvəlki quraşdırma avtomatik köçürülmür. `Baki-Qos.cmd` və `--storage` verilməyən əmrlər əvvəlki kimi layihənin `UE_Baki` qovluğunu istifadə edir.
 
 ## Şəhər üçün oyun paketinin hazırlanması
 

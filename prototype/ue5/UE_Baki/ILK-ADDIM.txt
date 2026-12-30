@@ -1,0 +1,56 @@
+QALA QAPISI  /  BAKI                                UNREAL ENGINE 5.8 · WIN64
+
+Baki-Tam.cmd ilə başla
+
+1. Arxivi qısa, yazıla bilən yerli NTFS yoluna tam çıxart. Məsələn, D:\Qala.
+   UE 5.8, Templates, Python, Visual Studio C++ oyun alətləri, MSVC x64
+   və Windows SDK quraşdırılmış olmalıdır.
+
+2. Baki-Tam.cmd aç. Standart qovluq üçün Enter bas. Başqa disk seçmək
+   üçün, məsələn, E:\QalaCity yaz. Qovluğu layihədən və mühərrikdən
+   kənarda seç. Sonrakı açılışda da eyni yolu göstər.
+
+3. İlk quraşdırmada Baku Drive tərtibatçısının 11 arxiv hissəsi
+   (19,59 GB) yoxlanır və açılır. Y arxivləri saxlayır, S isə yeni
+   arxivləri açdıqca silir. Hər ikisində şəhər və qrafika eynidir.
+   Boş keşlə Y üçün təxminən 53 GB, S üçün 35 GB yer ayır. Mühərrik,
+   böyük şablonlar və şeyder keşi üçün ayrıca yer lazım ola bilər.
+
+4. Yoxlamadan sonra Enter Unreal Editor-u, O oyun pəncərəsini açır.
+   İlk yığmada C++ modulları və materiallar hazırlanır. Sonradan
+   işləyəcəyin layihə seçdiyin yoldakı Runtime\QalaQapisi.uproject
+   faylıdır. Standart yolda bu fayl UE_Baki\Runtime içindədir.
+
+5. Oyun menyusunda 1–5 ilə məkan seç, U ilə şəhərə keç. WASD ilə
+   hərəkət et. F10 ilə menyuya qayıt. Enter qala döyüşünü açır.
+
+Arxivdə birləşdirilmiş C++ mənbəyi və Qala səhnələri var. UE mühərriki,
+şəhərin 19,59 GB-lıq paketləri, hazır EXE və ya əvvəlcədən yığılmış
+şeyderlər daxil deyil. Yükləmə və yığma sənin kompüterində aparılır.
+Şəhər faylları olmadan ilkin .uproject faylını birbaşa açma.
+
+UE tapılmazsa PowerShell-də öz mühərrik yolunu göstər.
+$env:QALA_UE_ROOT = 'D:\Epic Games\UE_5.8'
+.\Baki-Tam.cmd
+
+Hazır yerli Baku Drive layihən varsa
+Baku Drive mənbəyi və orijinal tərtibatçı Content qovluğu birlikdədirsə,
+PowerShell-də aşağıdakı əmrlərlə internetdən endirmədən quraşdıra bilərsən.
+$env:QALA_BAKU_SOURCE = 'D:\baku-drive'
+.\Baki-Tam.cmd
+
+City Sample Crowds və Game Animation Sample bu arxivə daxil deyil.
+Standart şəhər paketlərində küçə sakinləri və geniş gəzinti animasiyaları
+olmaya bilər. Əvvəlcədən həmin əlavələrlə hazırlanmış yerli layihənin
+People və Walking qovluqları yerli quraşdırma zamanı saxlanır.
+
+Sınaq və sazlama
+UE_Baki\OXU.md quraşdırma, mənbələr və sınaqları izah edir. Jurnallar
+Runtime\Saved\Logs qovluğundadır. Mühərrikdə beş girişin sınağı üçün
+oyunu bağla, arxivi çıxartdığın qovluqda PowerShell aç və işlət.
+python -B Tests/CityRun.py --engine "D:\Epic Games\UE_5.8" --storage "E:\QalaCity"
+Standart qovluq seçmisənsə, --storage və onun yolunu sil.
+
+Baku Drive by orzazade, https://github.com/orzazade/baku-drive
+Mənbə və dəyişikliklər üçün UE_Baki\LICENSE, CREDITS.md, EPIC.md və
+Notices qovluğuna bax. Xəritə ODbL, müəllif modelləri CC BY 4.0.

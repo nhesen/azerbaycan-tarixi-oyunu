@@ -1,12 +1,13 @@
 """Assemble the optional ODbL city in a private UE project. No installers, no admin rights."""
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
-import argparse, json, os, shutil, sys, tempfile, time, urllib.request
+import argparse, json, os, shutil, stat, sys, tempfile, time, urllib.request
 from adapter import base, check_content, check_data, lock, mirror_files, MOD, validate
 from connected import CITY_MODE_COOK, compose_files, connect, ground, templates
 from preflight import engine_inputs, project_inputs, runtime_inputs
 from readiness import inspect_city
 import packs
+import native_project
 from runtime_source import check_source, digest, linked, refresh
 from runtime_atlas import changes, refresh_atlas
 
@@ -67,18 +68,67 @@ def preflight_source(project, source):
     if (source/'unreal/BakuDrive.uproject').is_file():
         source=source/'unreal'
     original,overlay=validate(source)
-    compose_files(overlay,project)
+    if native_project.is_native(project):
+        native_project.read(project)
+    else:
+        compose_files(overlay,project)
     return len(original)
 
-def prepare(root,engine,cache,output,installer,code=developer_source,*,low_disk=False):
-    if output.exists(): raise FileExistsError('Runtime artıq var. Əvvəl mövcud nüsxəni ayrıca saxla.')
-    if cache.is_symlink() or getattr(cache,'is_junction',lambda:False)(): raise ValueError('Cache link')
-    layout=engine_inputs(engine)
-    folders=[*layout.values(),*(root.parent/name for name in ('Tools','Atlas','Notices','Content/Scene','Source'))]
+def _redirected(path):
+    # pathlib.is_junction was introduced in 3.12. Some UE Python builds
+    # are older. Do not walk through a Windows reparse point on those either.
+    if os.name != 'nt':
+        return linked(path)
+    try:
+        return bool(path.lstat().st_file_attributes & stat.FILE_ATTRIBUTE_REPARSE_POINT)
+    except FileNotFoundError:
+        return False
+
+
+def storage_root(storage, engine=None):
+    """Keep cache, private staging and Runtime together, apart from the inputs."""
+    root = base if storage is None else storage
+    if storage is not None:
+        if (not root.is_absolute() or not root.name or root.drive.startswith('\\\\')
+                or '..' in root.parts):
+            raise ValueError('--storage üçün tam yerli qovluq yolu göstər.')
+        for parent in (*reversed(root.parents), root):
+            if _redirected(parent):
+                raise ValueError('Link: ' + str(parent))
+        root = root.resolve()
+        for source in (base.parent, engine):
+            if source is not None:
+                path = source.resolve()
+                if root == path or root in path.parents or path in root.parents:
+                    raise ValueError('--storage üçün layihə və mühərrikdən ayrı qovluq seç.')
+    for path in (root, root/'.cache-city', root/'Runtime'):
+        if _redirected(path) or (path.exists() and not path.is_dir()):
+            raise ValueError('Yerli qovluq tələb olunur: ' + str(path))
+    return root
+
+
+def space_plan(root, cache, project, engine, *, low_disk=False):
+    """Read-only estimate. An absent storage folder consumes its parent's volume."""
+    layout=engine_inputs(engine) if engine is not None else {}
+    folders=[*layout.values(),*(project/name for name in ('Tools','Atlas','Notices','Content/Scene','Source'))]
     copied=sum(p.stat().st_size for folder in folders for p in folder.rglob('*') if p.is_file())
     required=required_bytes(cache,low_disk=low_disk,copied_bytes=copied)
-    if shutil.disk_usage(root).free<required:
+    volume = root
+    while not volume.exists() and volume != volume.parent:
+        volume = volume.parent
+    if not volume.is_dir():
+        raise NotADirectoryError(str(volume))
+    return required, shutil.disk_usage(volume).free
+
+
+def prepare(root,engine,cache,output,installer,code=developer_source,*,low_disk=False,project=None):
+    project = project or root.parent
+    if output.exists() or linked(output): raise FileExistsError('Runtime artıq var. Əvvəl mövcud nüsxəni ayrıca saxla.')
+    if linked(cache) or linked(root): raise ValueError('Cache link')
+    required, free = space_plan(root, cache, project, engine, low_disk=low_disk)
+    if free<required:
         raise OSError('Diskdə ən azı %d bayt boş yer lazımdır (%.2f GB).'%(required,required/1e9))
+    root.mkdir(parents=True,exist_ok=True)
     cache.mkdir(exist_ok=True)
     with tempfile.TemporaryDirectory(prefix='CityTemp-',dir=root) as tmp:
         dev=Path(tmp)/'developer'
@@ -91,19 +141,22 @@ def prepare(root,engine,cache,output,installer,code=developer_source,*,low_disk=
             os.link(probe,Path(tmp)/'probe-link')
         except OSError as exc:
             raise OSError('Hard link dəstəyi tələb olunur. Yerli NTFS diskindən istifadə et.') from exc
-        project_inputs(root.parent)
+        project_inputs(project)
         print('1/3  Mənbə kodu yoxlanır',flush=True)
-        code(cache,ue)
-        # Detect incompatible local targets, plugins and configuration before
-        # downloading either pack. connect() repeats this against the staged inputs.
-        preflight_source(root.parent,ue)
+        # An exported PC project already includes both modules. Validate it
+        # before any network request, and again during final assembly.
+        if native_project.is_native(project):
+            native_project.read(project)
+        else:
+            code(cache,ue)
+            preflight_source(project,ue)
         print('2/3  Yerli şəhər və model paketləri yoxlanır',flush=True)
         if low_disk:
             installer(cache,dev,low_disk=True)
         else:
             installer(cache,dev)
         print('3/3  Qala və Bakı birləşdirilir',flush=True)
-        return connect(dev,output,root.parent,engine,private_stage=True)
+        return connect(ue,output,project,engine,private_stage=True)
 
 def city_mode_cooked(path):
     """Follow the generated array entry through section changes, clear and remove."""
@@ -156,13 +209,13 @@ def refresh_packaging(runtime):
         return backup
 
 
-def check(runtime, source=None):
+def check(runtime, source=None, *, project=None):
     if (runtime/'Qala.source').read_text('ascii')!=lock['commit']:raise ValueError('Şəhər mənbəyi fərqlidir')
     runtime_inputs(runtime)
-    check_source(runtime, source)
+    check_source(runtime, source, project=project)
     if not city_mode_cooked(runtime/'Config/DefaultGame.ini'):
         print('! BP_VehicleAdvGameMode üçün paketləmə qaydası çatışmır. UE_Baki/OXU.md faylına bax.')
-    changed = changes(runtime)
+    changed = changes(runtime, project=project)
     if changed:
         print('! K xəritəsi fərqlidir. --refresh-atlas seçiminə bax.', ', '.join(changed))
     content=runtime/'Content'
@@ -172,9 +225,11 @@ def check(runtime, source=None):
     print(json.dumps(report,indent=2,ensure_ascii=False))
     if report['errors']:raise ValueError('Şəhər resursları natamamdır')
 
-if __name__=='__main__':
+def main(argv=None):
     args=argparse.ArgumentParser()
     args.add_argument('--engine',type=Path)
+    args.add_argument('--storage',type=Path,help='absolute local folder for cache, staging and Runtime outside the project')
+    args.add_argument('--plan',action='store_true',help='estimate local free space requirements without writing or downloading')
     args.add_argument('--check',action='store_true')
     args.add_argument('--refresh-packaging',action='store_true',help='add the city Blueprint cook rule to a known legacy installation')
     args.add_argument('--refresh-atlas',action='store_true',help='replace only the K map, keeping its previous folder')
@@ -183,17 +238,23 @@ if __name__=='__main__':
     args.add_argument('--preflight',action='store_true',help='offline project and optional template checks')
     args.add_argument('--download',action='store_true',help='download the pinned developer packs, about 19.6 GB')
     args.add_argument('--low-disk',action='store_true',help='verify then consume one temporary part at a time. New downloads are not retained for restart.')
-    o=args.parse_args()
-    if sum((o.download,o.check,o.preflight,o.refresh_source,o.refresh_atlas,o.refresh_packaging)) != 1:args.error('Select one action')
+    o=args.parse_args(argv)
+    if sum((o.plan,o.download,o.check,o.preflight,o.refresh_source,o.refresh_atlas,o.refresh_packaging)) != 1:args.error('Select one action')
     if o.source and not (o.check or o.refresh_source or o.preflight):
         args.error("Use --source with --preflight, --check or --refresh-source")
-    if o.low_disk and (not o.download or o.check):args.error('--low-disk requires --download')
+    if o.low_disk and not (o.download or o.plan):args.error('--low-disk requires --download or --plan')
+    if o.storage and o.preflight:args.error('Use --storage with --plan, --download, --check or a refresh action')
     if hasattr(sys.stdout,'reconfigure'):sys.stdout.reconfigure(errors='replace')
     try:
-        runtime=base/'Runtime'
+        root=base if o.preflight else storage_root(o.storage,o.engine)
+        runtime=root/'Runtime'
+        cache=root/'.cache-city'
         if o.preflight:
             blocks,textures=project_inputs(base.parent)
             print('Yerli girişlər:',blocks,'səhnə hissəsi,',textures,'tekstura')
+            if native_project.is_native(base.parent):
+                native_project.read(base.parent)
+                print('QalaQapisi və BakuDrive modulları, C++ faylları və konfiqurasiya yoxlandı.')
             if o.source:
                 count=preflight_source(base.parent,o.source)
                 print('Baku Drive:', count, 'mənbə faylı yoxlandı. QalaQapisi və BakuDrive modulları yaddaşda birləşdirildi.')
@@ -202,24 +263,42 @@ if __name__=='__main__':
                 print('UE şablonları:',len(engine_inputs(o.engine)))
             else:
                 print('UE şablonları yoxlanmadı. --engine ilə mühərrik yolunu ver.')
-        elif o.check:check(runtime,o.source)
+        elif o.plan:
+            print('Qovluq:',root)
+            if runtime.exists():
+                print('Runtime artıq var. --check ilə yoxla.')
+                return
+            required, free = space_plan(root, cache, base.parent, o.engine, low_disk=o.low_disk)
+            print('Rejim:', 'S (--low-disk)' if o.low_disk else 'Y')
+            print(f'Boş yer {free/1e9:.2f} GB. Tələb olunur {required/1e9:.2f} GB ({required} bayt).')
+            if not o.engine:
+                print('İlkin hesabdır. Yerli UE şablonlarını nəzərə almaq üçün --engine yolunu göstər.')
+            if free < required:
+                print(f'Əlavə {(required-free)/1e9:.3f} GB ({required-free} bayt) lazımdır.')
+                if not o.low_disk:print('Qənaətli rejimi --plan --low-disk ilə yoxla.')
+            else:
+                print('İlkin hesablamaya görə yer çatır. Yığma və şeyder keşi əlavə yer tuta bilər.')
+        elif o.check:check(runtime,o.source,project=base.parent)
         elif o.refresh_packaging:
             backup=refresh_packaging(runtime)
             if backup:print('Əvvəlki DefaultGame.ini saxlanıldı:',backup)
             else:print('Şəhər üçün paketləmə qaydası aktivdir.')
         elif o.refresh_atlas:
-            backup=refresh_atlas(runtime)
+            backup=refresh_atlas(runtime,project=base.parent)
             if backup:print('Əvvəlki K xəritəsi saxlanıldı:',backup)
             else:print('K xəritəsi aktualdır.')
         elif o.refresh_source:
-            backup=refresh(runtime,o.source)
+            backup=refresh(runtime,o.source,project=base.parent)
             if backup:print('Əvvəlki kod saxlanıldı:',backup)
             else:print('Kod aktualdır.')
         elif o.download and o.engine:
-            n=prepare(base,o.engine,base/'.cache-city',runtime,packs.install,low_disk=o.low_disk)
+            n=prepare(root,o.engine,cache,runtime,packs.install,low_disk=o.low_disk,project=base.parent)
             print('Ground:',n)
-            print('UE_Baki/Runtime/Baslat.cmd')
+            print(runtime/'Baslat.cmd')
         else:args.error('Choose --check or --download --engine PATH')
     except (OSError,ValueError,RuntimeError) as error:
         print('Qala:',str(error))
         sys.exit(1)
+
+if __name__=='__main__':
+    main()

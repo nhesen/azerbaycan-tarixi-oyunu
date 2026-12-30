@@ -9,6 +9,8 @@ from preflight import source_inputs
 
 STAMP = 'Qala-code.json'
 # Known pre-stamp generators. Preserve offline migration across footing changes.
+OLD_BUILD = 'fab534083933db73b300a08c5cb9cb2195609ab1ffbc112173254795b0b46730'
+OLD_STORY_PAWN = '52741aa84921fb4d50825fd273cecdf5645314d26d5497a1c4161e818916af00'
 OLD_CAR_SOUND = 'b2409b144caec915a194a4ab59e2b28364fd8db6efd39a70c2efc4b1ba5b6ac8'
 OLD_PAWN = '1538251bf64cb56b49829d8a61a321c02cfc2de1c10eb31a5a53638dabfcf31c'
 OLD_PLAY = '41c0fa7e8f854c9636344ee78b60eea2d892073cf3b3a1488387d37b02015658'
@@ -75,14 +77,19 @@ def recorded(folder):
     return data
 
 
-def expected(runtime, source=None):
+def expected(runtime, source=None, *, project=None):
     from connected import CITY_MODE_COOK, compose_files
-    if source is None:
-        source = runtime.parent / '.cache-city' / lock['commit']
-    if (source / 'unreal/BakuDrive.uproject').is_file():
-        source = source / 'unreal'
-    _, overlay = validate(source)
-    files = compose_files(overlay, runtime.parent.parent)
+    import native_project
+    project = project or runtime.parent.parent
+    if native_project.is_native(project):
+        files = native_project.read(project)
+    else:
+        if source is None:
+            source = runtime.parent / '.cache-city' / lock['commit']
+        if (source / 'unreal/BakuDrive.uproject').is_file():
+            source = source / 'unreal'
+        _, overlay = validate(source)
+        files = compose_files(overlay, project)
     for key, value in files.items():
         if key.startswith('Config/') or key == 'QalaQapisi.uproject':
             installed = digest((runtime / key).read_bytes())
@@ -96,23 +103,23 @@ def expected(runtime, source=None):
     return {k[7:]: v for k, v in files.items() if k.startswith('Source/')}
 
 
-def check_source(runtime, source=None):
+def check_source(runtime, source=None, *, project=None):
     folder = runtime / 'Source'
     record = recorded(folder)
     if record is None:
         # Legacy installations can still be checked without changing them.
-        files = expected(runtime, source)
+        files = expected(runtime, source, project=project)
         record = json.loads(files[STAMP])
     compare(snapshot(folder), record['files'])
-    compare(inputs(runtime.parent.parent), record['inputs'])
+    compare(inputs(project or runtime.parent.parent), record['inputs'])
 
 
-def refresh(runtime, source=None):
+def refresh(runtime, source=None, *, project=None):
     """Explicit action only. Keep the previous tree outside UE's compilation paths."""
     if linked(runtime) or (runtime / 'Qala.source').read_text('ascii') != lock['commit']:
         raise ValueError('Runtime mənbəyi fərqlidir')
-    source_inputs(runtime.parent.parent)
-    files = expected(runtime, source)
+    source_inputs(project or runtime.parent.parent)
+    files = expected(runtime, source, project=project)
     wanted = json.loads(files[STAMP])['files']
     folder = runtime / 'Source'
     previous = snapshot(folder)
@@ -122,8 +129,11 @@ def refresh(runtime, source=None):
         baseline = wanted.copy()
         if previous.get('BakuDrive/BakuCarSound.cpp') == OLD_CAR_SOUND:
             baseline['BakuDrive/BakuCarSound.cpp'] = OLD_CAR_SOUND
-        if previous.get('BakuDrive/BakuDrivePawn.cpp') == OLD_PAWN:
-            baseline['BakuDrive/BakuDrivePawn.cpp'] = OLD_PAWN
+        if previous.get('QalaQapisi/QalaQapisi.Build.cs') == OLD_BUILD:
+            baseline['QalaQapisi/QalaQapisi.Build.cs'] = OLD_BUILD
+        pawn = 'BakuDrive/BakuDrivePawn.cpp'
+        if previous.get(pawn) in (OLD_PAWN, OLD_STORY_PAWN):
+            baseline[pawn] = previous[pawn]
         if previous.get('QalaQapisi/QalaPlay.cpp') == OLD_PLAY:
             baseline['QalaQapisi/QalaPlay.cpp'] = OLD_PLAY
         helper = previous.get('BakuDrive/BakuHelp.cpp')
@@ -138,7 +148,7 @@ def refresh(runtime, source=None):
         compare(previous, baseline)
     else:
         compare(previous, record['files'])
-        if previous == wanted and record['inputs'] == inputs(runtime.parent.parent):
+        if previous == wanted and record['inputs'] == inputs(project or runtime.parent.parent):
             return None
     with tempfile.TemporaryDirectory(prefix='Combined-', dir=runtime.parent) as tmp:
         staged = Path(tmp) / 'Source'

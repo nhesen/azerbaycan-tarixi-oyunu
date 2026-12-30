@@ -15,7 +15,7 @@ import tempfile
 
 project = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(project/'UE_Baki'))
-from install_city import check
+from install_city import check, storage_root
 from connected import ground
 
 # Independent reference in metres, east and south of the origin in Atlas/Baki.html.
@@ -216,14 +216,14 @@ def test():
     print(f'{count} synthetic travel log cases passed. No engine run.')
 
 
-def run(engine, selected=None):
-    runtime = project/'UE_Baki/Runtime'
+def run(engine, selected=None, *, storage=None):
+    runtime = storage_root(storage, engine) / 'Runtime'
     if not (runtime/'Qala.source').is_file():
-        raise FileNotFoundError('Missing local city. Prepare it first via Baki-Qos.cmd')
-    check(runtime)
+        raise FileNotFoundError('Missing local city: ' + str(runtime))
+    check(runtime, project=project)
     pieces = ground(runtime/'Content')
     if not (runtime/'Content/Qala/M_Qala.uasset').is_file():
-        raise FileNotFoundError('Build first via Baki-Qos.cmd')
+        raise FileNotFoundError('Build first via ' + str(runtime / 'Baslat.cmd'))
     editor = engine/'Engine/Binaries/Win64/UnrealEditor.exe'
     if not editor.is_file():
         raise FileNotFoundError(editor)
@@ -257,12 +257,13 @@ if __name__ == '__main__':
     choose = p.add_mutually_exclusive_group()
     choose.add_argument('--test', action='store_true', help='only synthetic log tests, no UE')
     choose.add_argument('--site', type=int, choices=tuple(SITES), help='check only one entry in Unreal')
+    p.add_argument('--storage', type=Path, help='same external folder as install_city.py --storage')
     p.add_argument('--engine', type=Path, default=Path(os.getenv('QALA_UE_ROOT', r'C:\Program Files\Epic Games\UE_5.8')))
     args = p.parse_args()
     if args.test:
         test()
     else:
         try:
-            run(args.engine.resolve(), args.site)
+            run(args.engine.resolve(), args.site, storage=args.storage)
         except (OSError, ValueError, RuntimeError) as failure:
             p.exit(1, f'City check failed: {failure}\n')
