@@ -138,6 +138,7 @@ def validate_log(log, code, site, pieces, *, require_time=False, content=None):
     previous_time = first_time = requested = returning = None
     service_times, counts = {}, {}
     crowd = []
+    highest_station = -1
     boundaries = set()
     event_times = {}
     for index, line in enumerate(log.splitlines()):
@@ -243,6 +244,14 @@ def validate_log(log, code, site, pieces, *, require_time=False, content=None):
                     raise ValueError('Unexpected crowd evidence: ' + row)
                 crowd.append((row, timestamp(line)))
                 continue
+            # ABakuMetroPlace reports the zero-based index in All->Stations.
+            # The summary may arrive separately from streaming diagnostics.
+            if message.startswith('Metro: station ') and message.endswith(' is there'):
+                station = re.fullmatch(r'Metro: station ([0-9]+) is there', message)
+                if not station:
+                    raise ValueError('Invalid metro station index: ' + row)
+                highest_station = max(highest_station, int(station[1]))
+                continue
             if METRO_FAILURE.match(message) or message.startswith('Traffic: traffic.bin is damaged'):
                 raise ValueError('City service failed: ' + row)
             for name, pattern in SERVICES.items():
@@ -267,6 +276,8 @@ def validate_log(log, code, site, pieces, *, require_time=False, content=None):
     missing = SERVICES.keys() - services.keys()
     if missing:
         raise ValueError('Missing evidence: ' + ', '.join(sorted(missing)))
+    if highest_station >= counts['metro'][0]:
+        raise ValueError('Metro station index exceeds the loaded station list')
     # Metro initialization is asynchronous. The other two precede possession.
     if not (events['QALA_CITY_REQUEST'] < services['ground'] < events['QALA_SITE_READY'] <
             services['traffic'] < events['QALA_CITY_FOOT_READY'] and
@@ -389,6 +400,13 @@ def test():
         expect(log + '\nLogBakuDrive: Error: The city has no sun, no sky or no eye: 2 of 3', site)
         expect(log + '\nLogBakuDrive: Log: Metro: 23 kinds of pieces come', site, True)
         expect(log + '\nLogBakuDrive: Log: Metro: station 3 is there', site, True)
+        station = 'LogBakuDrive: Log: Metro: station 0 is there'
+        expect(log.replace(rows[6], station + '\n' + start + '[  6]' + rows[6]), site, True)
+        expect(log + '\nLogBakuDrive: Log: Metro: a square is there', site, True)
+        for index in ('-1', '4', '999', 'x'):
+            invalid = station.replace('station 0', 'station ' + index)
+            expect(log + '\n' + invalid, site)
+            expect(log.replace(rows[6], invalid + '\n' + start + '[  6]' + rows[6]), site)
         for bad in ('Display: Metro: 0 station, 0 train', 'Warning: Metro: 0 train',
                     'Log: Traffic: 0 lane, 0 turns, 2 kinds of cars, 0 on the road',
                     'Warning: Traffic: 2 kinds of cars, 0 on the road',
