@@ -254,7 +254,12 @@ def game_blocks(raw):
 def build(source, atlas, target):
     raw=source.read_bytes()
     city=atlas.read_bytes()
-    if (re.search(rb'<script\b[^>]*\ssrc\s*=', city, re.I) or b'const baku3D=' not in city
+    # The standalone exporter inlines six local scripts. A missing layer
+    # otherwise fails only after the player opens the embedded map.
+    layers = (b'const data=', b'const bakuPassages=', b'const relief=', b'const bakuTrees=',
+              b'function bakuLandmarks(', b'const baku3D=')
+    if (re.search(rb'<script\b[^>]*\ssrc\s*=', city, re.I)
+            or any(city.count(layer) != 1 for layer in layers)
             or b'id="show3d"' not in city or b'id="cityView"' not in city):
         raise ValueError('Use a self-contained 3D atlas')
     start,end=game_blocks(raw)

@@ -38,7 +38,9 @@ class JoinTest(unittest.TestCase):
             b'old</script><script>window.qalaAtlas=async()=>{};'
             b'const config={fileSizes:' + self.sizes + b'};new Engine(config).startGame({})</script></body></html>')
         self.atlas.write_bytes(b'<div id="show3d"></div><canvas id="cityView"></canvas>'
-                               b'<script>const baku3D={}</script>')
+                               b'<script>const data="test"</script><script>const bakuPassages=[]</script>'
+                               b'<script>const relief={}</script><script>const bakuTrees=[]</script>'
+                               b'<script>function bakuLandmarks(){}</script><script>const baku3D={}</script>')
 
     def join(self):
         build(self.src, self.atlas, self.out)
@@ -149,6 +151,17 @@ class JoinTest(unittest.TestCase):
             with self.assertRaises(ValueError):
                 self.join()
             self.assertFalse(self.out.exists())
+
+    def test_required_city_layers(self):
+        original = self.atlas.read_bytes()
+        for script in original.split(b'<script>')[1:]:
+            block = b'<script>' + script
+            for copies in (0, 2):
+                with self.subTest(block=block, copies=copies):
+                    self.atlas.write_bytes(original.replace(block, block * copies))
+                    with self.assertRaisesRegex(ValueError, 'atlas'):
+                        self.join()
+                    self.assertFalse(self.out.exists())
 
     def test_reject_duplicate_layer(self):
         self.src.write_bytes(self.src.read_bytes() + self.city + b'</script>')
