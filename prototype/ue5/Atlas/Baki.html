@@ -92,7 +92,8 @@ dialog{padding:26px;max-width:min(450px,90vw);line-height:1.65;color:inherit}dia
 <dialog id="more"><small>QALA QAPISI　/　MÜASİR BAKI</small><h1>Şəhər planı</h1>
 <p>Xəritəni dart, təkərlə miqyası dəyiş. Xətkeşi seç və iki nöqtəyə kliklə. Klaviatura ilə ölçmək üçün xətkeşi Enter ilə aç. Ox düymələri ilə xəritəni hərəkət etdir və hər nöqtəni nişangahın altında Enter ilə seç. Esc ölçməni bitirir.</p>
 <p>Unreal layihəsində şəhəri qoşduqdan sonra menyuda 1–5 ilə eyni məkanı seç və U bas. Oyun yaxınlıqda təhlükəsiz yol axtarır. Plan müasir coğrafiyanı göstərir. Binaların hündürlüyü qismən təxminidir.</p>
-<p>3D görünüşündə 1–5 ilə məkan seç, siçanı sürüşdürərək ətrafa bax, WASD ilə hərəkət et. F ilə küçəyə en, M ilə xəritəyə dön. Məkanlar müasir coğrafiya üzrə metr miqyasındadır. Relyef NASA SRTM GL1 məlumatlarından hamarlanıb. Binaların fasadları, damları və bitki örtüyü şərtidir. Bu görünüş Unreal səhnəsindən ayrıdır.</p>
+<p>3D görünüşündə 1–5 ilə məkan seç, siçanı sürüşdürərək ətrafa bax, WASD ilə hərəkət et. F ilə küçəyə en, M ilə xəritəyə dön. Məkanlar müasir coğrafiya üzrə metr miqyasındadır. Relyef NASA SRTM GL1 məlumatlarından hamarlanıb. Binaların fasadları, damları və bitki örtüyü şərtidir. Bu görünüş Unreal səhnəsindən ayrıdır. Oflayn xəritədə avtobus və metro ilə səfər yoxdur.</p>
+<p>Stansiyanın adını və “metro” sözünü axtar. M işarələri Baku Drive-da yeri dəqiqləşdirilmiş 13 nişanı göstərir. Bunlar bütün metro girişlərini əhatə etmir.</p>
 <p>Binaaltı yolları görmək üçün “tağlı keçid” axtar, küçəni seç, 3D-ni aç və F bas. Kəsik xətlər xəritədəki keçidləri göstərir. Tağların forması, eni və hündürlüyü təxminidir.</p>
 <p id="details"></p><p>© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>, Overture Maps Foundation, Microsoft. Hündürlüklər <a href="https://doi.org/10.5281/zenodo.11391077">Che və başqaları, 2024</a> (CC BY 4.0). <a href="https://github.com/orzazade/baku-drive/tree/6a50df41aa42acbf262da17757cb0d3e80486e2b/mapdata">Baku Drive by orzazade</a>. Dəyişdirilmiş koordinat bazası <a href="https://opendatacommons.org/licenses/odbl/1-0/">ODbL 1.0</a> ilə bu fayla daxildir. <a href="https://github.com/nhesen/azerbaycan-tarixi-oyunu/tree/m1-integration/prototype/ue5/Tools">Çevirmə kodu</a>.</p>
 <button id="close">Bağla</button></dialog>
@@ -111,6 +112,23 @@ dialog{padding:26px;max-width:min(450px,90vw);line-height:1.65;color:inherit}dia
 <script>
 const $=s=>document.getElementById(s),map=$('map'),ctx=map.getContext('2d'),byName=s=>s.toLocaleLowerCase('az').replace(/[ıi]/g,'i').replace(/ə/g,'e').replace(/ş/g,'s').replace(/ç/g,'c').replace(/ğ/g,'g').replace(/ü/g,'u').replace(/ö/g,'o')
 const sites=[['Qız qalası',49.837229,40.366144],['Şirvanşahlar sarayı',49.833459,40.366175],['Fəvvarələr meydanı',49.836674,40.370798],['Filarmoniya',49.831325,40.364291],['Olimpiya stadionu',49.919509,40.430029]].map(([n,a,b])=>[n,(a-49.8425)*84931.2522986807,(40.37-b)*111041.75618990547])
+// Baku Drive 6a50df41 mapdata/metro-signs.json, ODbL 1.0.
+// Adjusted sign posts only. Convert north-positive source metres once.
+const metroSigns=[
+ ['Qara Qarayev metro nişanı',7708.9,5268.5],
+ ['Neftçilər metro nişanı 1',8578.9,4497.2],
+ ['Neftçilər metro nişanı 2',8515.6,4475.2],
+ ['Xalqlar Dostluğu metro nişanı',9264.3,3150.4],
+ ['Əhmədli metro nişanı 1',9487.3,1779.9],
+ ['Əhmədli metro nişanı 2',9487.0,1599.8],
+ ['Həzi Aslanov metro nişanı',9422.2,416.4],
+ ['Cəfər Cabbarlı metro nişanı 1',763.4,1088.3],
+ ['Cəfər Cabbarlı metro nişanı 2',577.0,1059.9],
+ ['İnşaatçılar metro nişanı 1',-3417.3,2381.0],
+ ['İnşaatçılar metro nişanı 2',-3390.1,2108.1],
+ ['20 Yanvar metro nişanı',-3048.3,3818.3],
+ ['Azadlıq prospekti metro nişanı',33.7,6215.7]
+].map(([label,east,north])=>[label,east,-north])
 const compactLayout=matchMedia('(max-width:730px),(max-height:560px)')
 let X,Y,z,w,h,ax,ay,tilt=true,queued=false,chosen=sites[0],ruler=false,measure=[],streets,shapes=[],grid=new Map(),hover,stamp=0,press,drag=0
 const tile=350, key=(x,y)=>y*200+x
@@ -210,9 +228,9 @@ function resize(){
 function fold(){$('inside').hidden=!$('inside').hidden;$('fold').textContent=$('inside').hidden?'+':'−';resize()}
 function select(point){chosen=point;X=point[1];Y=point[2];z=Math.max(.48,Math.min(w/1490,h/940)*.92);if(compactLayout.matches&&!$('inside').hidden)fold();draw();renderList()}
 function renderList(){
- let q=byName($('q').value.trim()),found=q?[...sites,...(q.includes("kecid")?gateEntries:[]),...streets].filter(s=>byName(s[0]).includes(q)).slice(0,6):sites
+ let q=byName($('q').value.trim()),found=q?[...sites,...(q.includes("kecid")?gateEntries:[]),...metroSigns,...streets].filter(s=>byName(s[0]).includes(q)).slice(0,6):sites
  $('title').textContent=!q?'ŞƏHƏRƏ GİRİŞ NÖQTƏLƏRİ':found.length?'AXTARIŞ NƏTİCƏLƏRİ':'NƏTİCƏ TAPILMADI'
- $('spots').replaceChildren(...found.map(s=>{let b=document.createElement('button'),n=document.createElement('b');n.textContent=sites.includes(s)?sites.indexOf(s)+1:'↗';b.className='row'+(chosen===s?' active':'');b.append(n,document.createTextNode(s[0]));b.onclick=()=>select(s);return b}))
+ $('spots').replaceChildren(...found.map(s=>{let b=document.createElement('button'),n=document.createElement('b');n.textContent=sites.includes(s)?sites.indexOf(s)+1:metroSigns.includes(s)?'M':'↗';b.className='row'+(chosen===s?' active':'');b.append(n,document.createTextNode(s[0]));b.onclick=()=>select(s);return b}))
 }
 function zoom(k,px=ax,py=ay){let nz=Math.max(.052,Math.min(6,z*k));X+=(px-ax)*(1/z-1/nz);Y+=(py-ay)*(1/z-1/nz);z=nz;draw()}
 function draw(){if(!queued){queued=true;requestAnimationFrame(frame)}}
@@ -281,7 +299,19 @@ function frame(){
    ctx.beginPath();ctx.arc(x,y,main?7:4,0,7);ctx.fillStyle=main?'#ac3b1c':'#275455';ctx.fill();ctx.lineWidth=2.5;ctx.strokeStyle='#fff';ctx.stroke()
  }
  pin(chosen,true);for(let s of sites)if(s!==chosen)pin(s,false)
+ // Reserve every post before laying out street names, even for paired signs.
  if(z>.4){
+   ctx.save()
+   ctx.font='bold 12px system-ui';ctx.textAlign='center';ctx.textBaseline='middle'
+   for(const sign of metroSigns){
+     const [x,y]=screen(sign.slice(1))
+     if(x < -12||x>w+12||y < -12||y>h+12)continue
+     used.push([x-11,x+11,y])
+     ctx.beginPath();ctx.arc(x,y,10,0,2*Math.PI)
+     ctx.fillStyle='#b51d39';ctx.fill();ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.stroke()
+     ctx.fillStyle='#fff';ctx.fillText('M',x,y)
+   }
+   ctx.restore()
    ctx.font='500 11px system-ui';ctx.textAlign='center';ctx.lineWidth=3;ctx.lineJoin='round'
    for(const [name,x,y,angle,kind] of streets){
      if(kind<5&&z<1.3||kind<6&&z<.6||name===chosen[0])continue

@@ -22,6 +22,8 @@ Baku Drive by orzazade, https://github.com/orzazade/baku-drive
 
 [Mənbə məlumatları və əhatə](https://github.com/orzazade/baku-drive/tree/6a50df41aa42acbf262da17757cb0d3e80486e2b/mapdata) · [Kreditlər](../UE_Baki/CREDITS.md). Beş OSM çıxarışı və beş əlavə bina faylı istifadə olunub. Buraya şəhərin mərkəzi, qərb, şərq, cənub-qərb hissələri və aeroport istiqamətində zolaq daxildir. Konturların sayı unikal ünvan sayını bildirmir. Yol hissələrinə cığırlar və hava limanı zolaqları da daxildir. [Abşeron 1:1 müəllifinin texniki izahı](https://tedroid.com/meqale/baki-simulyasiyasi-brauzerde) metr əsaslı ölçü, açıq məlumat və koordinat fərqlərinin saxlanması üçün istinad olub. Həmin oyunun kodu və modelləri götürülməyib.
 
+Planda 9 stansiyanın 13 metro nişanı [metro-signs.json](https://github.com/orzazade/baku-drive/blob/6a50df41aa42acbf262da17757cb0d3e80486e2b/mapdata/metro-signs.json) faylındakı `moves[].to` üzrə göstərilir. © OpenStreetMap contributors, Baku Drive by orzazade, ODbL 1.0. Baki.html daxilində `metroSigns` mənbənin şərq və şimal metrlərini alır, ikinci oxu cənuba çevirir. Nömrələr eyni stansiyanın nişanlarını siyahı sırasına görə ayırır. Rəsmi çıxış nömrələri deyil. “Neftçilər metro” axtarışı hər iki nişanı tapır.
+
 ## Yenidən yaratmaq
 
 Layihənin UE qovluğundan Python 3 ilə aşağıdakı əmri işlət. Giriş qovluğunda [on faylın siyahısı və Git identifikatorları](../Tools/atlas_inputs.json) ilə eyni məlumat olmalıdır. Relyefi yaratmaq üçün eyni mənbənin srtm-30m-n40e049.tif və srtm-30m-n40e050.tif faylları, numpy, scipy və Pillow lazımdır. Hazır verilənlərdən istifadə edərkən təkcə `python3 -B Tools/Atlas.py --local Baki_Xeritesi.html` kifayətdir.
