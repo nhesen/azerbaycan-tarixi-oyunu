@@ -36,7 +36,9 @@ ERRORS = ('Fatal error:', 'Assertion failed:', 'TravelFailure', 'QALA_SITE_FALLB
           'QALA_CITY_FOOT_FAILED', 'The city has no ground', 'Traffic: no lanes or no cars')
 PREFIX = re.compile(r'^(?:\[[^\]]*\]\s*)*(LogTemp|LogBakuDrive):\s*(?:(?:Display|Log):\s*)?(.*)$')
 UE_TIME = re.compile(r'^\[(\d{4}\.\d{2}\.\d{2}-\d{2}\.\d{2}\.\d{2}:\d{3})\]')
-POSITION = re.compile(r'X=(-?\d+\.\d+) Y=(-?\d+\.\d+) Z=(-?\d+\.\d+)')
+# QalaPlay emits %.2f coordinates and a %.3f heading. The movement
+# tolerance below assumes these exact units and rounding.
+POSITION = re.compile(r'X=(-?[0-9]+\.[0-9]{2}) Y=(-?[0-9]+\.[0-9]{2}) Z=(-?[0-9]+\.[0-9]{2})')
 # Parse a complete summary even when its counts indicate failure. Filtering
 # out zero counts in the regex hid contradictory records after a valid one.
 SERVICES = {
@@ -63,7 +65,7 @@ FAILURE = re.compile(
 
 def timestamp(line):
     stamp = UE_TIME.match(line.lstrip())
-    if stamp and not re.match(r'\s*(?:\[ *[0-9]+\]\s*)?(?:LogTemp|LogBakuDrive|LogInit):', stamp.string[stamp.end():]):
+    if stamp and not re.match(r'\s*(?:\[ *[0-9]{1,3}\]\s*)?(?:LogTemp|LogBakuDrive|LogInit):', stamp.string[stamp.end():]):
         raise ValueError('Invalid frame or multiple timestamps')
     return datetime.strptime(stamp[1], '%Y.%m.%d-%H.%M.%S:%f') if stamp else None
 
@@ -213,7 +215,7 @@ def validate_log(log, code, site, pieces, *, require_time=False, content=None):
             # QalaPlay returns after injecting U, W and F10. Opening the duel
             # and mounting also needs another tick. RETURN_OK, in contrast,
             # is emitted directly after MOUNTED. Frame counters can wrap.
-            field = re.match(r'^\[[^\]]+\]\s*\[ *([0-9]+)\]', line.lstrip()) if current_time else None
+            field = re.match(r'^\[[^\]]+\]\s*\[ *([0-9]{1,3})\]', line.lstrip()) if current_time else None
             frame = int(field[1]) if field else None
             if (token in ('QALA_CITY_REQUEST', 'QALA_CITY_WALKED', 'QALA_CITY_F10', 'QALA_DUEL_MOUNTED')
                     and current_time is not None and current_time == previous_time
@@ -229,7 +231,7 @@ def validate_log(log, code, site, pieces, *, require_time=False, content=None):
                 rest, _, coords = rest.partition(' ')
                 if token == 'QALA_CITY_ON_GROUND':
                     coords, _, angle = coords.partition(' YAW=')
-                    if not re.fullmatch(r'-?\d+\.\d+', angle) or not math.isfinite(float(angle)):
+                    if not re.fullmatch(r'-?[0-9]+\.[0-9]{3}', angle) or not math.isfinite(float(angle)):
                         raise ValueError('Missing initial camera heading')
                     heading = math.radians(float(angle))
                 pos = POSITION.fullmatch(coords)
@@ -483,6 +485,14 @@ def test():
             expect(log.replace(rows[walked], bad), site)
         north = f'LogTemp: Display: QALA_CITY_WALKED {site} X={x:.2f} Y={y-1.25:.2f} Z=11.20'
         expect(log.replace(rows[walked], north).replace('YAW=0.000', 'YAW=-90.000'), site, True)
+        for i in (standing, walked):
+            for height in ('11.2', '11.2005'):
+                expect(log.replace(rows[i], rows[i].replace('Z=11.20', 'Z=' + height)), site, live=True)
+        for yaw in ('0.00', '0.000012'):
+            expect(log.replace('YAW=0.000', 'YAW=' + yaw), site, live=True)
+        for i in (ground_row, people, walked, back):
+            for frame in ('[1000]', '[00003]'):
+                expect(log.replace(f'[{i:3d}]', frame), site, live=True)
         expect(log.replace('YAW=0.000', 'YAW=nan'), site)
         expect(log.replace('YAW=0.000', 'YAW=180.000'), site)
         earlier = rows.copy()
