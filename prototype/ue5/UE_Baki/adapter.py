@@ -1,7 +1,7 @@
 """Build an isolated Qala Qapısı native city target against a local UE developer checkout.
 No network, no change to the supplied tree, no bundled game content.
 """
-import argparse, hashlib, json
+import argparse, hashlib, json, re
 from pathlib import Path
 base=Path(__file__).resolve().parent
 lock=json.loads((base/'upstream.json').read_text(encoding='utf8'))
@@ -209,6 +209,19 @@ def edit(key,s):
     else: raise KeyError(key)
     return s
 
+def vehicle_policy():
+    """Catch incomplete local headers before stamping or replacing a working build."""
+    raw = (base / 'QalaPolicy.h').read_bytes()
+    code = re.sub(rb'//[^\n]*|/\*.*?\*/', b'', raw, flags=re.S)
+    required = (b'RemoveParking', b'CanScheduleBus', b'EnoughSpace')
+    if (not re.search(rb'\bnamespace\s+QalaCity\s*\{', code)
+            or code.count(b'{') != code.count(b'}') or not code.rstrip().endswith(b'}')
+            or any(not re.search(rb'\bconstexpr\s+bool\s+' + name + rb'\s*\([^()]*\)\s*\{', code)
+                   for name in required)):
+        raise ValueError('Incomplete vehicle policy: QalaPolicy.h')
+    return raw
+
+
 def transform(before):
     after=before.copy()
     for name in sorted(changes):
@@ -216,7 +229,7 @@ def transform(before):
         after[k]=edit(name,before[k].decode('utf8')).encode('utf8')
     if {k for k in before if before[k]!=after[k]} != {MOD+n for n in changes}:
         raise ValueError('unexpected source delta')
-    after[MOD+'QalaPolicy.h']=(base/'QalaPolicy.h').read_bytes()
+    after[MOD+'QalaPolicy.h']=vehicle_policy()
     return after
 
 def validate(ue):

@@ -442,6 +442,35 @@ class Install(unittest.TestCase):
         with redirect_stdout(io.StringIO()):
             city.check(self.output)
 
+    def test_broken_vehicle_policy_never_replaces_runtime(self):
+        self.stage_project()
+        self.prepare()
+        self.http.reset_mock()
+        self.install.reset_mock()
+        before = hashes(self.output)
+        for name in ('QalaFoot.inl', 'QalaPolicy.h'):
+            shutil.copyfile(PROJECT / 'UE_Baki' / name, self.root / name)
+        policy = self.root / 'QalaPolicy.h'
+        valid = policy.read_bytes()
+        with patch('adapter.base', self.root):
+            for label, broken in [('empty', b''), ('truncated', valid.rstrip()[:-1]),
+                                  ('namespace', valid.replace(b'QalaCity', b'Wrong')),
+                                  ('missing', valid.replace(b'EnoughSpace', b'Wrong')),
+                                  ('comment', valid.replace(b'constexpr bool RemoveParking',
+                                                            b'// constexpr bool RemoveParking'))]:
+                policy.write_bytes(broken)
+                with self.subTest(label=label):
+                    with self.assertRaisesRegex(ValueError, 'QalaPolicy.h'):
+                        city.preflight_source(self.project, REFERENCE)
+                    with self.assertRaisesRegex(ValueError, 'QalaPolicy.h'):
+                        city.refresh(self.output)
+                    self.assertEqual(hashes(self.output), before)
+            policy.write_bytes(valid.replace(b'\r\n', b'\n').replace(b'\n', b'\r\n'))
+            self.assertIsNone(city.refresh(self.output))
+        self.assertFalse(list(self.root.glob('Qala-build-*')))
+        self.http.assert_not_called()
+        self.install.assert_not_called()
+
     def test_incomplete_project_cannot_replace_working_runtime(self):
         self.stage_project()
         self.prepare()
