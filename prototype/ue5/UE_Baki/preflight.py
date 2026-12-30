@@ -90,6 +90,29 @@ def project_inputs(project):
     return _worlds(project / 'Tools/Worlds'), _textures(project / 'Tools/SourceArt')
 
 
+def _startup_maps(path):
+    """Read just the scalar startup settings, preserving repeated UE array entries."""
+    expected = {
+        'GameDefaultMap': '/Engine/Maps/Entry',
+        'EditorStartupMap': '/Engine/Maps/Entry',
+        'GlobalDefaultGameMode': '/Script/QalaQapisi.QalaGameMode',
+    }
+    fields = {key.casefold(): [] for key in expected}
+    active = False
+    for line in path.read_text(encoding='utf-8-sig').splitlines():
+        line = line.strip()
+        if line.startswith('['):
+            active = line.casefold() == '[/script/enginesettings.gamemapssettings]'
+        elif active and '=' in line:
+            key, value = line.split('=', 1)
+            key = key.strip().casefold()
+            if key in fields:
+                fields[key].append(value.strip())
+    for key, value in expected.items():
+        if fields[key.casefold()] != [value]:
+            raise ValueError(f'{path} — {key}={value} bir dəfə göstərilməlidir')
+
+
 def runtime_inputs(project):
     project_inputs(project)
     cfg = json.loads((project / 'QalaQapisi.uproject').read_text(encoding='utf-8-sig'))
@@ -98,6 +121,7 @@ def runtime_inputs(project):
     for name in ('Config/DefaultEngine.ini', 'Source/BakuDrive/BakuDrive.cpp',
                  'Source/BakuDrive/BakuDrive.Build.cs'):
         _file(project / name)
+    _startup_maps(project / 'Config/DefaultEngine.ini')
     for name in ('QalaQapisi.Target.cs', 'QalaQapisiEditor.Target.cs'):
         target = project / 'Source' / name
         if not re.search(r'ExtraModuleNames\.AddRange\([^;]*"BakuDrive"', target.read_text('utf8')):

@@ -377,9 +377,11 @@ function bakuLandmarks(tri) {
   // Philharmonic. The main auditorium faces west; the two belvederes stand
   // above the flanking wings. Architecture above the OSM plan is an interpretation.
   function philharmonic() {
+    // Original interpretation of the ochre rotunda, garden gallery and paired towers.
+    // Dimensions above the mapped plan, including the ornament, are illustrative.
     const a=.474,C=cos(a),S=sin(a)
-    const amber=0xe6bd7d,cream=0xffe6b0,trim=0xb88553,slate=0x698687
-    const pane=0x364e52,pale=0xf6d697
+    const amber=0xedb85b,cream=0xfff2d9,trim=0xc79553,pale=0xffdd98
+    const slate=0x76684f,pane=0x263f47,wood=0x583323,gold=0xe6b565
     const at=(u,v,z=0)=>[-928+C*u-S*v,650+S*u+C*v,z]
     function block(u,v,w,d,z,h,m,roof=m) {
       const [x,y]=at(u,v)
@@ -392,82 +394,144 @@ function bakuLandmarks(tri) {
       block(u,v,w+.67,d+.67,h,.46,trim)
       block(u,v,w+1.19,d+1.19,h+.46,.47,cream,slate)
     }
-    function arch(u,v,angle,z,w,h){
-      const [x,y]=at(u,v)
-      lancet(x,y,z,w,h,a+angle,pale)
-      lancet(x+.08*sin(a+angle),y-.08*cos(a+angle),z,w*.77,h*.91,a+angle,pane)
+    // Tangent plane with q pointing out. Keep the sill, jambs and fanlight
+    // in front of the wall even where a bay straddles two drum segments.
+    function bay([x,y],q,z,w,h,detail=true){
+      const e=cos(q),f=sin(q),r=w*.5,spring=z+h-r
+      const p=(s,t,d=0)=>[x-s*f+d*e,y+s*e+d*f,t]
+      function panel(l,b,u,t,d,m){quad(p(l,b,d),p(u,b,d),p(u,t,d),p(l,t,d),m)}
+      panel(-r,z,r,spring,0,pane)
+      const n=detail?12:6
+      const arc=(j,size,d)=>p(size*cos(j*PI/n),spring+size*sin(j*PI/n),d)
+      for(let j=0;j<n;j++){
+        tri(p(0,spring),arc(j,r,0),arc(j+1,r,0),pane)
+        quad(arc(j,r,.04),arc(j,r+.17,.04),arc(j+1,r+.17,.04),arc(j+1,r,.04),cream)
+        if(detail&&j>0&&j%3===0)
+          tri(p(0,spring,.025),arc(j-.13,r,.025),arc(j+.13,r,.025),gold)
+      }
+      for(const s of [-1,1]){
+        panel(s*r,z,s*(r+.17),spring,.04,cream)
+        panel(s*r*.33-.045,z,s*r*.33+.045,spring,.03,wood)
+        if(detail){
+          panel(s*r,z,s*(r-.11),spring,.03,wood)
+          panel(s*r,z,s*(r-.11),z+.42,.04,trim)
+        }
+      }
+      panel(-r,spring-.1,r,spring,.03,wood)
+      panel(-r,z+(spring-z)*.54,r,z+(spring-z)*.54+.08,.04,wood)
+      if(detail){
+        panel(-r,z,r,z+.31,.03,wood)
+        panel(-.14,z+h-.09,.14,z+h+.23,.08,cream)
+        box(x,y,w+.58,.32,z-.16,.16,cream,cream,q+PI/2)
+      }
     }
-    // Long hall, rear wing, and garden gallery leading to a circular pavilion.
+    // Rear hall and side wings.
     hall(13.8,4.25,54.7,56.46,11.85)
     hall(7,6.15,34.4,27.1,16.7)
     for(const side of [-1,1])for(let i=0;i<5;++i)
-      arch(2+i*4.8,6.15+side*13.61,side>0?PI:0,13.21,2.15,3.02)
-    for(let i=0;i<6;++i)arch(24.28,-5.15+4.54*i,PI/2,13.21,2.15,3.02)
-    hall(-25.62,-22.07,24.6,9.8,6.34)
-    for(let i=0;i<6;++i){
-      const u=-35.64+4.04*i
-      arch(u,-17.11,PI,1.46,3.39,4.88)
-      arch(u,-27.05,0,1.46,3.39,4.88)
-    }
-    const [x,y]=at(-39,-19.56)
-    profile(x,y,16,a,[[0,5.55],[1.41,5.55,trim],[1.52,5.8,cream],
-      [6.21,5.8,amber],[6.57,6.04,trim],[7.16,6.05,cream],[9.65,0,slate]])
-    for(let i=0;i<12;++i){
-      const q=a+tau*i/12
-      const [m,n]=point(x,y,0,5.84,q)
-      lancet(m,n,1.72,1.47,3.82,q+PI/2,pane)
-    }
+      bay(at(2+i*4.8,6.15+side*13.61),a+side*PI/2,13.21,2.15,3.02,false)
+    for(let i=0;i<6;++i)bay(at(24.28,-5.15+4.54*i),a,13.21,2.15,3.02,false)
     for(let i=0;i<11;++i){
       const u=-10.5+i*4.86
       for(const s of [-1,1]){
+        if(i===0&&s===1)continue // south tower projects beyond the hall
         const v=4.25+s*28.3
-        arch(u,v,s>0?PI:0,6.19,3.24,5.2)
-        arch(u,v,s>0?PI:0,1.62,2.68,3.66)
+        bay(at(u,v),a+s*PI/2,6.19,3.24,5.2,false)
+        bay(at(u,v),a+s*PI/2,1.62,2.68,3.58,false)
         block(u+2.23,v,.57,.53,1.45,10.44,cream)
       }
-      arch(41.22,-20.65+4.96*i,PI/2,2.03,3.28,8.26)
+      bay(at(41.22,-20.65+4.96*i),a,2.03,3.28,8.26,false)
+    }
+    hall(-25.62,-22.07,24.6,9.8,6.34)
+    for(let i=0;i<6;++i){
+      const u=-35.64+4.04*i
+      if(i>0&&i<5)bay(at(u,-17.11),a+PI/2,1.46,3.18,3.76)
+      bay(at(u,-27.05),a-PI/2,1.46,3.18,3.76,false)
+    }
+    const [x,y]=at(-39,-19.56)
+    profile(x,y,24,a,[[0,5.55],[1.41,5.55,trim],[1.52,5.8,cream],
+      [6.21,5.8,amber],[6.57,6.04,trim],[7.16,6.05,cream],[7.32,6.22,bronze],
+      [8.88,2.27,slate],[9.2,.54,bronze],[10.26,0,gold]])
+    for(let i=0;i<12;++i){
+      const q=a+tau*i/12
+      bay(point(x,y,0,5.84,q),q,1.72,1.62,3.8)
+      const [m,n]=point(x,y,0,5.73,q+PI/12)
+      box(m,n,.45,.46,1.52,4.69,cream,cream,q+PI/12)
     }
     const [cx,cy]=at(-14.03,6.12)
-    profile(cx,cy,32,a,[[0,15.12],[1.53,15.12,trim],[1.86,15.35,cream],
-      [5.53,14.7,amber],[5.91,15.61,trim],[6.37,15.61,cream],[6.37,13.1,stone],
-      [14.65,13.1,amber],[14.65,15.54,shade],[15.24,15.54,trim],[15.81,15.9,cream],
-      [16.35,14.45,amber],[16.35,0,slate]])
+    profile(cx,cy,36,a,[[0,15.12],[1.53,15.12,trim],[1.86,15.35,cream],
+      [1.86,15.20,cream],[5.53,15.20,amber],[5.91,15.61,trim],[6.37,15.61,cream],
+      [6.37,13.1,stone],[14.65,13.1,amber],[14.65,15.54,shade],[15.24,15.54,trim],
+      [15.81,15.9,cream],[16.35,14.45,amber],[16.35,0,slate]])
     for(let i=-4;i<=4;++i){
       const v=a+PI+i*PI/9
       const [X,Y]=point(cx,cy,0,14.42,v)
-      profile(X,Y,8,v,[[6.37,.67],[6.93,.67,cream],[7.18,.46,pale],[13.76,.42,cream],
-        [14.14,.65,pale],[14.65,.8,cream]])
-      const [U,V]=point(cx,cy,0,13.18,v+PI/18)
-      lancet(U,V,6.66,2.62,7.53,v+PI/18+PI/2,pane)
-      const [u,w]=point(cx,cy,0,15.16,v)
-      lancet(u,w,1.53,2.62,3.71,v+PI/2,glass)
+      profile(X,Y,12,v,[[6.37,.67],[6.93,.67,cream],[7.18,.46,pale],[7.32,.55,cream],
+        [7.47,.46,cream],[13.65,.42,cream],[13.78,.53,pale],[14.14,.65,cream],[14.65,.8,cream]])
+      // The last two axes run directly into the side towers.
+      if(Math.abs(i)<4)bay(point(cx,cy,0,15.26,v),v,2.06,2.47,3.13)
+      if(i===4)break
+      const q=v+PI/18
+      bay(point(cx,cy,0,13.18,q),q,6.66,2.96,7.04)
+      const [u,w]=point(cx,cy,0,14.76,q)
+      box(u,w,.33,5.25,7.37,.19,cream,cream,q)
+      for(let j=-4;j<=4;j++){
+        const [m,n]=point(u,w,0,j*.5,q+PI/2)
+        profile(m,n,5,q,[[6.37,.15],[6.63,.1,cream],[6.95,.16,cream],[7.37,.09,cream]])
+      }
+      for(let k=-2;k<=2;k++){
+        const t=q+k*PI/90
+        const [m,n]=point(cx,cy,0,15.55,t)
+        box(m,n,.38,.5,15.04,.29,cream,cream,t)
+      }
     }
-    // Patinated metal cupola, gilded lantern and paired belvederes.
+    // Shallow metal roof with raised curved seams.
     const [dx,dy]=at(-7.3,6.12)
-    profile(dx,dy,24,a,[[16.35,11.63],[18.91,11.63,pale],[19.32,12.14,trim],
-      [19.79,12.14,cream],[23.46,10.72,0x59787d],[26.6,7.68,0x769499],
-      [28.46,3.22,0x89a6a4],[28.85,1.08,0xabc1b4],[30.35,1.08,bronze],[31.78,0,0xf4cb77]])
+    const dome=[[19.79,12.14],[21.96,10.8,0x90744c],[23.8,7.68,0xb19161],
+      [24.92,3.22,0xb69a64],[25.15,1.08,0xd6b87d]]
+    profile(dx,dy,36,a,[[16.35,11.63],[18.91,11.63,pale],[19.32,12.14,trim],
+      [19.79,12.14,cream],...dome.slice(1),[26.35,1.08,bronze],[26.68,1.33,cream],[28.15,0,gold]])
     for(let i=0;i<18;++i){
       const q=a+tau*i/18
-      const [X,Y]=point(dx,dy,0,11.71,q)
-      lancet(X,Y,16.77,1.27,1.9,q+PI/2,pane)
+      bay(point(dx,dy,0,11.71,q),q,17.72,1.08,.97,false)
+      const rib=([z,r],s)=>point(dx,dy,z+.06,r+.04,q+s*.086/r)
+      for(let j=1;j<dome.length;j++){
+        const b=dome[j-1],c=dome[j]
+        quad(rib(b,-1),rib(b,1),rib(c,1),rib(c,-1),gold)
+      }
     }
     for(const v of [-15,27.12]){
       const u=-13.5
       const [X,Y]=at(u,v)
       hall(u,v,10.43,11.16,16.82)
       for(const z of [2,6.6,11.86])for(const offset of [-2.36,2.36])
-        arch(u-5.32,v+offset,-PI/2,z,2.97,z<4?3.28:4.61)
-      for(const z of [6.6,11.86])for(const offset of [-2.04,2.04])
-        arch(u+offset,v+(v>0?5.65:-5.65),v>0?PI:0,z,2.94,4.61)
-      profile(X,Y,8,a+PI/8,[[17.75,4.91],[18.53,4.91,trim],[18.77,5.17,cream],
-        [18.77,4.27,pale],[23.68,4.27,amber],[24.33,5.19,cream],[24.88,5.19,trim],
-        [25.13,4.8,cream],[28.03,3.22,slate],[29.76,.66,0x92afa9],[31.75,0,bronze]])
-      for(let i=0;i<8;++i){
-        const q=a+i*PI/4
-        const [m,n]=point(X,Y,0,3.99,q)
-        lancet(m,n,18.94,2.11,4.43,q+PI/2,pane)
+        bay(at(u-5.32,v+offset),a+PI,z,2.71,z<4?3.17:4.36)
+      for(const offset of [-4.63,0,4.63])block(u-5.23,v+offset,.48,.63,1.42,15.4,cream)
+      block(u-5.31,v,.5,11.23,11.29,.27,cream)
+      // The hall cornice hides the side walls up to 12.78 m.
+      for(const offset of [-2.04,2.04])
+        bay(at(u+offset,v+(v>0?5.65:-5.65)),a+(v>0?PI/2:-PI/2),13.06,2.64,3.18)
+      block(u,v,6.65,6.65,17.75,3.71,amber)
+      block(u,v,7.14,7.14,21.46,.43,cream)
+      // Open belvedere: corner piers and four semicircular cut-outs.
+      for(let i=0;i<4;i++){
+        const q=a+i*PI/2
+        const [m,n]=point(X,Y,0,3.34,q)
+        bay([m,n],q,18.23,1.79,2.56,false)
+        const [px,py]=point(X,Y,0,3.92,q+PI/4)
+        box(px,py,1.16,1.16,21.89,4.45,cream,cream,a)
+        const p=(s,h)=>[m-s*sin(q),n+s*cos(q),h]
+        for(let j=0;j<14;j++){
+          const t=j*PI/14,b=t+PI/14
+          const arc=(v,r)=>p(r*cos(v),23.78+r*sin(v))
+          quad(arc(t,2.22),arc(b,2.22),p(2.22*cos(b),26.34),p(2.22*cos(t),26.34),cream)
+          quad(arc(t,2.06),arc(b,2.06),arc(b,2.22),arc(t,2.22),pale)
+        }
       }
+      block(u,v,7.27,7.27,26.34,.44,trim)
+      block(u,v,7.7,7.7,26.78,.39,cream)
+      profile(X,Y,4,a+PI/4,[[27.17,5.5],[28.56,3.64,slate],[29.28,1.54,bronze],[29.28,0,slate]])
+      profile(X,Y,10,a,[[29.28,.73],[30.18,.34,bronze],[30.74,.49,gold],[32.2,0,gold]])
     }
   }
   maiden()

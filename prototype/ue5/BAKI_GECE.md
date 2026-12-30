@@ -97,3 +97,17 @@ CityPlaces 7 yer və 7 mənfi nümunə, City3D 5 giriş və kontekst bərpası, 
 - Qala_Qapisi_Baki_QizQalasi.html — SHA-256 `2695f91fd9e4fea74cead413b231cadba47121a7b842771bf8c678727944e5e5`
 - Baki_3D_QizQalasi.html — SHA-256 `bea7b9796795737a38d4096ae47ac94bdf5256deb15a9b6647101c51f0652883`
 - Baki_QizQalasi_Chromium.jpg — birləşdirilmiş oyunda 1440 × 944 ölçülü piyada görünüşü.
+
+## Filarmoniya və hazır Runtime · 7b899c3e üzərində
+
+- Filarmoniyada 4 → F üçün küçədən hər iki qülləni göstərən baxış seçildi. Dairəvi fasad, sütunlar, tağlar, şüşə, məhəccər, günbəz və iki açıq qüllə yenidən modelləşdirildi. [Ünvan](https://philharmonichall.az/contact), [məkan nöqtəsi](https://www.wikidata.org/wiki/Q58823) və [fasad görünüşü](https://commons.wikimedia.org/wiki/File:Azerbaijan_State_Philharmonic_Hall_2016.jpg) istinad üçündür. Tekstura və hazır model götürülməyib. Hündürlüklər və bəzəklər təxminidir.
+- Köhnə modeldə 2,48 m hündürlükdə yeddi şüanın hamısı şüşəni divarın 0,77–8,02 sm arxasında tapırdı. Yeni modeldə hər yeddi mərkəz divardan 6 sm irəlidədir. Yan qüllələrə girən iki əlavə pəncərə çıxarıldı. Chromium-da Philharmonic keçdi, qarşıda ilk maneə 33,5 m məsafədədir. CityPlaces 7 yer və 7 güzgü nümunəsini, City3D 5 hava və 5 piyada baxışını, toqquşma və kontekst bərpasını yoxladı.
+- WebGame `--stress --districts` oflayn keçdi. K, U, F10, hər iki Godot məhəlləsi, menyu, döyüş, pauza və davam sınaqdan keçdi. HTML-də xəritə ayrıca faylla, index.wasm və index.pck ilkin Godot ixracı ilə bayt səviyyəsində eynidir.
+- Əvvəlki `--check` səhv başlanğıc xəritəsi və rejimi ilə bağlı 5 mənfi nümunəni buraxırdı. İndi beşi də rədd edilir. Hazır Runtime-da köhnə K xəritəsi ayrıca aşkarlanır. Sınaq qovluğunda 7b899c3e xəritəsini `--refresh-atlas` ilə yenilədik. Keşsiz əvvəlki Atlas saxlandı, yenisi layihəyə uyğun gəldi, Content eyni qaldı. İstifadə qaydası UE_Baki/OXU.md faylındadır.
+- Installed 18/18, Preflight 7/7, Connected 37/37. Yerli girişlərdə 20 səhnə hissəsi və 55 tekstura yoxlanıb. Şəhər paketləri və UE şablonları sınaq maketləridir. UE 5.8, real şəhər paketi və kifayət qədər disk yoxdur. UE-də yığma, piyada gedişi, avtobus/metro və tam 1:1 qəbul açıqdır.
+
+Şəxsi Kitabxanada saxlanan fayllar
+
+- Qala_Qapisi_Baki_Filarmoniya.html — SHA-256 `a37c0c1e6cb24a5c79fd727c714460a4d0719ea7d104e290195c2d6eb1e71bad`
+- Baki_3D_Filarmoniya.html — SHA-256 `25000357c4207f8febde7f589af27c54d8e59c5aefbffd9e4fa5ab18be5e819f`
+- Baki_Filarmoniya_Chromium.jpg — oyundan 1440 × 944 piyada kadrı.

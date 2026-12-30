@@ -80,3 +80,5 @@ Məkanlar üçün açıq istinadlar — [Qız qalası](https://en.wikipedia.org/
 - `python3 -B Tests/Gateways.py --game /yol/Qala_Qapisi_Baki_Kecid.html --shots /yol/kadrlar` birləşdirilmiş faylda F10 ilə geri dönüşü və Enter ilə döyüşə girişi də yoxlayır. Sınaq zamanı Chromium şəbəkədən istifadə etmir. Keçidlərin koordinatları OSM xəritəsindəndir. Tağın formasını və ölçülərini yerində ölçməmişik.
 
 - `python3 -B Tests/Tower.py /yol/Qala_Qapisi_Baki_QizQalasi.html --shot /yol/Qala.jpg` birləşdirilmiş HTML-də 1 və F ilə Qız qalasını açır. OSM 299418016 planı, sürüşdürülmüş mənfi nümunə, kamera, giriş pillələrinin ön və yan sərhədləri yoxlanır.
+
+- `python3 -B Tests/Philharmonic.py /yol/Qala_Qapisi_Baki_Filarmoniya.html --shot /yol/Filarmoniya.jpg` Chromium-da 4 və F ilə piyada görünüşünü açır. Yeddi şüa həndəsənin özündən şüşə ilə divar arasındakı məsafəni ölçür. Hər iki qüllənin kadra düşməsi, alt təpələrin toqquşma sərhədində qalması və W ilə hərəkət ayrıca yoxlanır.

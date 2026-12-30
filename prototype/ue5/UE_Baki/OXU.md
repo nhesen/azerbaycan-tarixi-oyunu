@@ -10,6 +10,19 @@ Y və S quraşdırması bu girişləri avtomatik yoxlayır. Kod və konfiqurasiy
 
 Hazır qovluğu ayrıca yoxlamaq üçün `python -B UE_Baki/install_city.py --check` işlət. Yoxlama həm Qala, həm də Bakı modulunu, hər iki yığma hədəfini, səhnə fayllarını, şəhər qovluqlarını və nəqliyyat məlumatlarını oxuyur. Yeni quraşdırmada müvəqqəti nüsxənin zəruri faylları Runtime adı verilməzdən əvvəl yoxlanır. Baki-Qos.cmd hazır Runtime tapdıqda onu işə salmazdan əvvəl yoxlayır. Runtime daxilində Baslat.cmd birbaşa açıldıqda bu yoxlama işləmir. Bu yoxlamalar kompilyasiyanı və UE səhnəsində gəzintini təsdiqləmir.
 
+Yoxlama həmçinin `Config/DefaultEngine.ini` faylındakı GameMapsSettings bölməsini oxuyur. GameDefaultMap və EditorStartupMap üçün `/Engine/Maps/Entry`, GlobalDefaultGameMode üçün `/Script/QalaQapisi.QalaGameMode` gözlənilir. Bu üç parametrdən biri təkrarlanıbsa və ya yoxdursa, əvvəlcə həmin faylı ayrıca saxla və səhvi düzəlt. Başqa bölmədəki eyniadlı parametr nəzərə alınmır.
+
+## K ilə açılan oflayn xəritəni yeniləmək
+
+K hazırlanan Runtime içindəki Atlas qovluğunu açır. `--check` fərqli xəritə fayllarını xəbərdarlıq kimi göstərir. Fərq yerli redaktə də ola bilər. Yeni layihə xəritəsini seçirsənsə, oyunu və xəritəni bağla, `prototype/ue5` qovluğunda bu əmrləri işlət.
+
+```powershell
+python -B UE_Baki/install_city.py --refresh-atlas
+python -B UE_Baki/install_city.py --check
+```
+
+Əvvəlki xəritə bütün yerli redaktələri ilə `UE_Baki/Qala-map-…/Atlas` altında qalır. Əlavə fayl və ya qovluq aşkarlananda dəyişmə dayanır. Xəritə eynidirsə yeni nüsxə yaranmır. Bu əməliyyat şəbəkəyə çıxmır, UE mənbələrini və U ilə açılan şəhərin Content paketlərini dəyişmir.
+
 ## Şəhəri endirmədən C++ kodunu yeniləmək
 
 UE redaktorunu və oyunu bağla. Layihənin `prototype/ue5` qovluğunda bu əmrləri ardıcıllıqla işlət.

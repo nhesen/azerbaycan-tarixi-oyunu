@@ -234,6 +234,90 @@ class Install(unittest.TestCase):
         from Preflight import stage_inputs
         stage_inputs(self.project)
 
+    def test_offline_map_update(self):
+        self.stage_project()
+        self.prepare()
+        self.http.reset_mock()
+        self.install.reset_mock()
+        shutil.rmtree(self.pinned)
+        original = hashes(self.output)
+        folder = self.output / 'Atlas'
+        for name in ('City3D.js', 'Landmarks.js'):
+            (folder / name).write_bytes(b'// previous edition')
+        old = hashes(folder)
+        text = io.StringIO()
+        with redirect_stdout(text):
+            city.check(self.output)
+        self.assertIn('--refresh-atlas', text.getvalue())
+        self.assertEqual(hashes(folder), old)
+        backup = city.refresh_atlas(self.output)
+        self.assertEqual(hashes(backup), old)
+        self.assertEqual(hashes(self.output), original)
+        self.assertIsNone(city.refresh_atlas(self.output))
+        self.assertEqual(len(list(self.root.glob('Qala-map-*'))), 1)
+        self.http.assert_not_called()
+        self.install.assert_not_called()
+
+    def test_map_update_guards(self):
+        self.stage_project()
+        self.prepare()
+        folder = self.output / 'Atlas'
+        local = self.project / 'Atlas'
+        (folder / 'Landmarks.js').write_bytes(b'// local edition')
+        before = hashes(self.output)
+        html = (local / 'Baki.html').read_bytes()
+        (local / 'Baki.html').write_bytes(html.replace(b'Passages.js', b'unknown.js'))
+        with self.assertRaisesRegex(ValueError, 'Passages.js'):
+            city.refresh_atlas(self.output)
+        (local / 'Baki.html').write_bytes(html)
+        extra = folder / 'UserFile'
+        extra.write_bytes(b'untouched')
+        with self.assertRaisesRegex(ValueError, 'UserFile'):
+            city.refresh_atlas(self.output)
+        self.assertEqual(extra.read_bytes(), b'untouched')
+        extra.unlink()
+        rename = Path.rename
+
+        def deny_stage(path, dest):
+            if path.parent.name.startswith('Atlas-stage-'):
+                raise PermissionError('locked')
+            return rename(path, dest)
+
+        with patch.object(Path, 'rename', deny_stage), self.assertRaises(PermissionError):
+            city.refresh_atlas(self.output)
+        self.assertEqual(hashes(self.output), before)
+        self.assertFalse(list(self.root.glob('Atlas-stage-*')))
+
+    def test_startup_config(self):
+        self.stage_project()
+        self.prepare()
+        path = self.output / 'Config/DefaultEngine.ini'
+        saved = path.read_text(encoding='utf-8')
+        section = '[/Script/EngineSettings.GameMapsSettings]'
+        entry = 'GameDefaultMap=/Engine/Maps/Entry'
+        mode = 'GlobalDefaultGameMode=/Script/QalaQapisi.QalaGameMode'
+        self.assertIn(entry, saved)
+        self.assertIn(mode, saved)
+        self.http.reset_mock()
+        shutil.rmtree(self.pinned)
+        for key, broken in [
+                ('GameDefaultMap', saved.replace(entry, 'GameDefaultMap=/Game/City/Baku.Baku')),
+                ('EditorStartupMap', saved.replace('EditorStartupMap=', ';EditorStartupMap=')),
+                ('GlobalDefaultGameMode', saved.replace(mode, 'GlobalDefaultGameMode=None')),
+                ('GameDefaultMap', saved + '\n' + section + '\ngamedefaultmap = /Game/City/Baku.Baku\n'),
+                ('GameDefaultMap', saved.replace(entry, '') + '\n[Elsewhere]\n' + entry + '\n')]:
+            with self.subTest(key=key), redirect_stdout(io.StringIO()):
+                path.write_text(broken, encoding='utf8')
+                with self.assertRaisesRegex(ValueError, key):
+                    city.check(self.output)
+                self.assertEqual(path.read_text(encoding='utf8'), broken)
+        # Unrelated settings and UE array syntax must remain valid.
+        valid = saved + '\n[Elsewhere]\n' + entry + '\n+Paths=X\n+Paths=Y\n'
+        path.write_bytes(valid.replace('\n', '\r\n').encode('utf-8-sig'))
+        with redirect_stdout(io.StringIO()):
+            city.check(self.output)
+        self.http.assert_not_called()
+
     def test_source_refresh_offline(self):
         self.stage_project()
         self.prepare()

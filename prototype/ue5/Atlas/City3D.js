@@ -5,7 +5,7 @@ const {sin,cos,hypot,max,min,abs,floor,PI,atan2}=Math
 const clamp=(v,a,b)=>max(a,min(b,v)), sq=x=>x*x, mix=(a,b,t)=>a+(b-a)*t
 const marker=[[-448,428,17],[-783,422,47],[6542.34,-6660.5,155],[-928,650,51]]
 const west=[-509.875,-88.5]
-const streetView=[[-418,459,15.7],[-789,461,7],[-518,-79,1.52],[-986,685,9],[6660,-6500,23]]
+const streetView=[[-418,459,15.7],[-789,461,7],[-518,-79,1.52],[-982,619,13.8],[6660,-6500,23]]
 const cv=$('cityView'), pane=$('city3d'), zone=$('district'), info=$('cityMsg')
 let elevation,gl,scene,sky,shadow,vao,vbo,depth,lightTarget,surface,localRoads,roadCentre,count=0
 let on=false,loading=false,unavailable=false,walk=false,origin,frameId,keys=new Set(),finger,prev,serial=0
@@ -392,11 +392,21 @@ void main(){
     }
  } else if(kind<2.5){
     m*=.88+.135*noise(coord*.18)+.06*noise(coord*2.4);
- } else if(kind<3.125){
+ } else if(kind<3.05){
     vec2 b=vec2((abs(N.x)>.7?coord.y:coord.x)*1.37,world.z*3.1);
     b.x+=mod(floor(b.y),2.)*.5;
     m*=1.+(hash(floor(b))-.5)*.118*details;
     m*=1.-.085*details*(1.-smoothstep(.005,.07,min(fract(b.x),fract(b.y))));
+ } else if(kind<3.125){
+    // Philharmonic stucco and glazing. Keep the reflection in world space.
+    if(m.r<.33 && m.b>m.r){
+       vec3 ray=reflect(d,N);
+       m=mix(m,atmosphere(ray),.12+.32*pow(1.-abs(dot(d,N)),3.));
+       spec=.5*pow(max(dot(ray,sun),0.),44.);
+    } else {
+       vec2 uv=vec2(dot(coord,vec2(.91,.57)),world.z);
+       m*=1.+details*(.065*(noise(uv*3.)-.5)+.034*(noise(uv*19.)-.5));
+    }
  } else if(kind<3.5){
     // Tower masonry stays attached to the landmark when the tile origin changes.
     // Cylindrical courses on the shaft, planar ones along the projecting spur.
@@ -748,7 +758,7 @@ function generate(x,y){
    for(let q of [a,b,c]){
      const foot=pinHeight[region]
      const z=q[2]<.01&&region!==2?min(foot,land(q[0],q[1])-.8):foot+q[2]
-     point(q[0],q[1],z,col,q[2],0,region===0?3.25:3)
+     point(q[0],q[1],z,col,q[2],0,region===0?3.25:region===3?3.1:3)
    }
  })
  for(let type of [8,9])for(const f of bins[type]){
@@ -993,7 +1003,7 @@ function walking(){
  } else {
    const i=sites.findIndex(q=>hypot(q[1]-focus[0],q[2]-focus[1])<2)
    const view=streetView[i]
-   const aim=i===2?west:focus
+   const aim=i===2?west:i===3?[-943,649]:focus
    let p=street(...aim,view)
    if(!p){info.textContent='400 m məsafədə uyğun yol tapılmadı. Başqa nöqtə seç.';return}
    const dx=aim[0]-p[0],dy=aim[1]-p[1]

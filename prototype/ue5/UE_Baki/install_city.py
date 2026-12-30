@@ -8,6 +8,7 @@ from preflight import engine_inputs, project_inputs, runtime_inputs
 from readiness import inspect_city
 import packs
 from runtime_source import check_source, refresh
+from runtime_atlas import changes, refresh_atlas
 
 GIB=1024**3
 
@@ -101,6 +102,9 @@ def check(runtime, source=None):
     if (runtime/'Qala.source').read_text('ascii')!=lock['commit']:raise ValueError('Şəhər mənbəyi fərqlidir')
     runtime_inputs(runtime)
     check_source(runtime, source)
+    changed = changes(runtime)
+    if changed:
+        print('! K xəritəsi fərqlidir. --refresh-atlas seçiminə bax.', ', '.join(changed))
     content=runtime/'Content'
     check_content(content)
     print(ground(content),'Ground')
@@ -112,13 +116,14 @@ if __name__=='__main__':
     args=argparse.ArgumentParser()
     args.add_argument('--engine',type=Path)
     args.add_argument('--check',action='store_true')
+    args.add_argument('--refresh-atlas',action='store_true',help='replace only the K map, keeping its previous folder')
     args.add_argument('--refresh-source',action='store_true',help='offline C++ refresh with backup')
     args.add_argument('--source',type=Path,help='local pinned developer source instead of cache')
     args.add_argument('--preflight',action='store_true',help='offline project and optional template checks')
     args.add_argument('--download',action='store_true',help='download the pinned developer packs, about 19.6 GB')
     args.add_argument('--low-disk',action='store_true',help='verify then consume one temporary part at a time. New downloads are not retained for restart.')
     o=args.parse_args()
-    if sum((o.download,o.check,o.preflight,o.refresh_source)) != 1:args.error('Select one action')
+    if sum((o.download,o.check,o.preflight,o.refresh_source,o.refresh_atlas)) != 1:args.error('Select one action')
     if o.source and not (o.check or o.refresh_source):args.error("Use --source with --check or --refresh-source")
     if o.low_disk and (not o.download or o.check):args.error('--low-disk requires --download')
     if hasattr(sys.stdout,'reconfigure'):sys.stdout.reconfigure(errors='replace')
@@ -132,6 +137,10 @@ if __name__=='__main__':
             else:
                 print('UE şablonları yoxlanmadı. --engine ilə mühərrik yolunu ver.')
         elif o.check:check(runtime,o.source)
+        elif o.refresh_atlas:
+            backup=refresh_atlas(runtime)
+            if backup:print('Əvvəlki K xəritəsi saxlanıldı:',backup)
+            else:print('K xəritəsi aktualdır.')
         elif o.refresh_source:
             backup=refresh(runtime,o.source)
             if backup:print('Əvvəlki kod saxlanıldı:',backup)

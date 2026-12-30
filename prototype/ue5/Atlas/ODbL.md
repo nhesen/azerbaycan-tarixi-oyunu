@@ -1,6 +1,6 @@
 # Bakı xəritəsi
 
-Baki.html, Data.js, Relief.js, Trees.js, Landmarks.js və City3D.js fayllarını bir qovluqda saxla. Chrome və ya Edge-də Baki.html aç. Xəritə oflayn işləyir. 3D üçün WebGL 2 lazımdır.
+Baki.html, Data.js, Passages.js, Relief.js, Trees.js, Landmarks.js və City3D.js fayllarını bir qovluqda saxla. Chrome və ya Edge-də Baki.html aç. Xəritə oflayn işləyir. 3D üçün WebGL 2 lazımdır.
 
 Küçə adını axtar, Enter bas və **Bakını 3D gəz** seç. Kiçik ekranda əvvəlcə **+** ilə paneli aç. 1–5 ilə məkan seç, F ilə yerə en, WASD ilə hərəkət et. Siçanı sürüşdürərək ətrafa bax. M və ya Esc ilə plana qayıt.
 
