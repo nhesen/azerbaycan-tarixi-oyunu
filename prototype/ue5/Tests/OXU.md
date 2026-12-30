@@ -7,26 +7,28 @@ Linux mühitində C++20 ilə müstəqil sınaqlar keçib. Xam nəticə [buradad�
 | Duel.cpp | 38/38 | Silah, müdafiə, at, maneə, meydan, ölüm və sıfırlama. Əlavə 40 000 simulyasiya addımı |
 | Mesh.cpp | 182/182 | Altı model, 31 hərəkət, xarab fayllar, ölçü, UV, rəng, oynaq çevirmələri və oturuş |
 | Stage.cpp | 31/31 | Gəzinti sərhədləri, tağ, qablar, ağac, giriş kadrı, sıfırlama, ata minmə və enmə, ox |
-| Tests/Foot.cpp | 35/35 | Süni səthlərdə piyada yeri, çıxış istiqaməti, bağlı yollar və R ilə ilişmədən çıxış |
+| Tests/Foot.cpp | 38/38 | Süni səthlərdə piyada yeri, çıxış istiqaməti, bağlı yollar və R ilə ilişmədən çıxış |
 | UE_Baki/test_policy.cpp | 10/10 | Şəhər üçün filtr qaydaları, müstəqil C++ sınağı |
 
 İlk üç dəsti layihənin kökündə bash Tests/run.sh ilə təkrarlamaq olar. Vaxt ölçüsü yalnız lokal CPU çevirməsinə aiddir. Şəkil sürəti barədə nəticə vermir. UE_Baki/verify.py yerli mənbə ilə 171 faylı yoxladı, 164-ü eyni qaldı, 7 fayla piyada və nəqliyyat dəyişiklikləri tətbiq edildi. Bu mərhələ şəhəri açmır.
 
 Başlatma və material qurma addımları sınaq üçün əvəzlənmiş proqramlarla yoxlanıb. Windows batch skripti statik oxunub. Unreal C++ modulu, UHT, Editor, materialların real idxalı, oyun məntiqinin mühərrik daxilində işə düşməsi və Windows/Mac görüntüsü bu mühitdə yoxlanmayıb.
 
-Yerli UE 5.8 mühitində Baslat.cmd --smoke və ya bash Baslat.command --smoke sınağı əvvəl materialları hazırlayır, sonra görüntü çıxışı olmadan səhnələri işə salır. Yalnız QALA_SMOKE_PASS və uğurlu proses çıxışı keçid sayılır. Sonra qrafikanı adi açılışda yoxla. QEYD · Bu sınaq tam Bakı xəritəsini açmır.
+Yerli UE 5.8 mühitində Baslat.cmd --smoke və ya bash Baslat.command --smoke sınağı lazım olduqda materialları hazırlayır, sonra görüntü çıxışı olmadan səhnələri işə salır. Yalnız QALA_SMOKE_PASS və uğurlu proses çıxışı keçid sayılır. Sonra qrafikanı adi açılışda yoxla. QEYD · Bu sınaq tam Bakı xəritəsini açmır.
 
 ## Fayllar və keçid
 
 - python3 -B Tests/Archive.py üç səhnənin eyni məzmunla bərpasını, təkrar işi, çatışmayan və korlanmış hissələrin rəddini, yerli dəyişikliyin qorunmasını yoxlayır.
-- python3 -B Tests/Connected.py /yol/baku-drive əmri 44 yoxlamadan keçib. Tərtibatçı kodu və xəritə əvəzinə müvəqqəti sınaq faylları ilə işləyir. İki modul, bir əsas giriş, ilkin səviyyə, yerli UE şablonları, mənbənin qorunması, çatışmayan fayllar və yerli brauzer rejimində fokus şərti yoxlanır. Əlavə modulun qeydiyyatı adapter dəyişikliklərindən sonra tətbiq edilir.
+- python3 -B Tests/Connected.py /yol/baku-drive əmri 50 yoxlamadan keçib. Sabitlənmiş tərtibatçı kodu ilə işləyir. Şəhər məzmunu və mühərrik şablonları kiçik sınaq faylları ilə əvəzlənir. İki modul, bir əsas giriş, ilkin səviyyə, yerli UE şablonları, mənbənin qorunması, çatışmayan fayllar və yerli brauzer rejimində fokus şərti yoxlanır. Əlavə modulun qeydiyyatı adapter dəyişikliklərindən sonra tətbiq edilir.
 - Real Pixel Streaming sessiyası, U və F10 keçidləri mühərrikdə sınaq gözləyir.
+
+Arxivin son hissəsi çatışmadıqda bərpa olunmuş ilk səhnələr də oyun qovluğunda qalmamalıdır. Mövcud səhnənin ölçüsü və SHA-256 dəyəri indekslə eyni olmalıdır.
 
 ## Şəhər və xəritə sınaqları
 
 | Əmr | Nəticə | Sərhəd |
 |---|---:|---|
-| python3 -B Tests/Preflight.py | 7/7 | Yerli blok, tekstura və şablon xətaları, köçürmədən öncə dayanma, süni şəhər və mənbə ilə birləşmə |
+| python3 -B Tests/Preflight.py | 9/9 | Yerli blok, tekstura və şablon xətaları, köçürmədən öncə dayanma, süni şəhər və mənbə ilə birləşmə |
 | python3 -B Tests/Packs.py | 18/18 | Süni hissələr, ötürmənin bərpası, arxiv və SHA-256 xətaları |
 | python3 -B Tests/Readiness.py | 50/50 | Süni küçə qrafı, beş girişin radiusu, metro, avtobus və əlavə məlumatlar |
 | python3 -B Tests/Installed.py /yol/baku-drive | 28/28 | 171 mənbə, süni səhnə və UE şablonları ilə yerli hazırlıq |
@@ -34,7 +36,8 @@ Yerli UE 5.8 mühitində Baslat.cmd --smoke və ya bash Baslat.command --smoke s
 | python3 -B Tests/NativeProject.py /yol/baku-drive | 7/7 | İki modullu mənbə layihəsi, təzə quraşdırma və yerli yeniləmə |
 | python3 -B Tests/SeparateDisk.py /yol/baku-drive | 5/5 | Ayrıca diskdə süni quraşdırma, yoxlama və yeniləmə |
 | python3 -B Tests/CityStartup.py | 7/7 | Boş jurnalla sıfır çıxış kodu, yaddaş qovluğu, hazırlıq qeydi, əsas material və son instansiya |
-| python3 -B Tests/CityRun.py --test | 510/510 | Beş girişin süni jurnalları, W ilə irəliləyiş, yanlış mövqe, hadisə sırası, vaxt ardıcıllığı, gecəyarısı keçidi, mühərrik xətaları, qayıdış və nəqliyyat |
+| python3 -B Tests/CityEvidence.py | 11/11 | Süni jurnal, qarışıq sessiya, W hədləri, avtobus, metro, tekstura və səhnə bütövlüyü, bir girişin uğursuzluğu |
+| python3 -B Tests/CityRun.py --test | 525/525 | Beş girişin süni jurnalları, W ilə irəliləyiş, yanlış mövqe, hadisə sırası, vaxt ardıcıllığı, gecəyarısı keçidi, mühərrik xətaları, qayıdış və nəqliyyat |
 | python3 -B Tests/AtlasKeyboard.py | keçdi | 1280×760 və 390×844 ekranlarda siçansız ölçmə, fokus, təkrar Enter və Esc |
 | python3 -B Tests/AtlasBrowser.py | keçdi | Chromium-da 5 məkan, axtarış, ölçü, sürüşdürmə, böyütmə, telefon ölçüsü və oflayn rejim |
 | python3 -B Tests/Gateways.py | keçdi | 37 keçidin oxu və yan divarları, bağlı yol, eyni binada üç keçid, Tolstoy küçəsində gediş və dönüş |
@@ -45,12 +48,16 @@ Yerli UE 5.8 mühitində Baslat.cmd --smoke və ya bash Baslat.command --smoke s
 
 ### Şəhərə giriş və qayıdış
 
-- **UE 5.8** menyusunda 1–5 ilə giriş seç, U ilə şəhərə keç. Piyada rejimi avtomatik başlayır. W ilə irəlilə, F10 ilə menyuya qayıt və Enter ilə döyüşə başla. Döyüşdə F ata minib-düşmək üçündür.
-- **Oflayn HTML** menyusunda K planı, U isə 3D xəritəni açır. 1–5 ilə məkan seç, F ilə piyada rejiminə keç. F10 və ya «Oyuna keç» səni menyuya qaytarır. Shift+F10 xəritəni bağlamamalıdır.
+- **UE 5.8** menyusunda K ayrıca brauzer xəritəsini açır. 1–5 ilə giriş seç, U ilə şəhərə keç. Piyada rejimi avtomatik başlayır. W ilə irəlilə, F10 ilə menyuya qayıt və Enter ilə döyüşə başla. Döyüşdə F ata minib-düşmək üçündür.
+- **Oflayn HTML** ilk açılışda 3D şəhəri göstərir. Oyun menyusunda K planı, U isə 3D xəritəni açır. 1–5 ilə məkan seç, F ilə piyada rejiminə keç. F10 və ya «Oyun menyusu» səni menyuya qaytarır. Döyüş üçün Enter bas. Shift+F10 xəritəni bağlamamalıdır.
 
-Windows-da layihəni yığdıqdan sonra oyunu bağla. İlkin layihə qovluğunda `python -B Tests/CityRun.py` işlət. Ayrıca disk üçün proqram `QALA_STORAGE` dəyərindən istifadə edir. `--storage "E:\QalaCity"` yazsan, həmin yol üstün tutulur. Proqram `Runtime` qovluğunu özü əlavə edir. Hazırlıq qeydi, əsas material və ya instansiya başlığı qüsurludursa, həmin `Runtime` qovluğunda `Baslat.cmd --prepare` işlət.
+Windows-da layihəni yığdıqdan sonra oyunu bağla. İlkin layihə qovluğunda `python -B Tests/CityRun.py` işlət. Ayrıca disk üçün proqram `QALA_STORAGE` dəyərindən istifadə edir. `--storage "E:\QalaCity"` yazsan, həmin yol üstün tutulur. Proqram `Runtime` qovluğunu özü əlavə edir. Mənbəni yenilədikdən sonra əvvəlcə həmin diskdəki `Runtime` qovluğunda `Baslat.cmd` ilə yenidən yığ. Hazırlıq qeydi, material, tekstura və ya səhnə çatışmırsa, həmin qovluqda `.\Baslat.cmd --prepare` işlət. Hazırlıq əmri yalnız `lane.qgm`, `quarter.qgm` və `yard.qgm` səhnələrini arxivdən bərpa edir. Dəyişdirdiyin səhnəni əmrdən əvvəl `Runtime` xaricinə köçür. At, atlı və rəqib faylları çatışmırsa, onları ilkin layihədən bərpa et. Açılan oyunu bağla və əvvəlki CityRun əmrini təkrarla.
 
-Hər girişə ayrıca jurnal və ən çox 600 saniyə ayrılır. UE jurnalında tarix və vaxt açıq olmalıdır. Yer səthi, nəqliyyat və metro qeydləri U sorğusu ilə F10 arasına düşməlidir. Arada yeni sessiya başlayarsa və ya jurnalda Error yaxud Fatal qeydi varsa, sınaq keçmir. Qayıdış ilk döyüş addımı ilə təsdiqlənir. `--site 4` yalnız dördüncü girişi yoxlayır. `--test` mühərriki açmır.
+Hər girişə ayrıca jurnal və ən çox 600 saniyə ayrılır. UE jurnalında tarix və vaxt açıq olmalıdır. Yer səthi, nəqliyyat və metro qeydləri U sorğusu ilə F10 arasına düşməlidir. Arada yeni sessiya başlayarsa və ya jurnalda Error yaxud Fatal qeydi varsa, sınaq keçmir. F10 menyuya qaytarır. Avtomatik sınaq Enter ilə dueli başladır və F ilə ata minir. Eyni giriş nömrəsi üçün `QALA_CITY_F10 N`, `QALA_DUEL_MOUNTED N`, `QALA_CITY_RETURN_OK N` bu ardıcıllıqla gəlməlidir. Köhnə yığımın tək qayıdış qeydi kifayət etmir. Tam keçid üçün eyni icrada çıxış kodu 0 və ayrıca `QALA_CITY_SMOKE_PASS 5/5` sətri tələb olunur. `QALA_SITE_PASS 5` yalnız beşinci girişin nəticəsidir. `--site 4` yalnız dördüncü girişi yoxlayır. `--test` mühərriki açmır.
+
+`People` qeydi küçədəki piyadaları təsvir edir. `on the pavements` olduqda model sayı yerli siyahı və fayllarla, yol sayı `walks.bin` ilə tutuşdurulur. `QALA_PEOPLE_INITIAL` 0–200 aralığında olmalıdır. Sıfır görünən piyada olduğunu təsdiqləmir. Əlavə piyada paketi olmadan `nobody there` mümkündür. Oyunçunun piyada hərəkəti ayrıca yoxlanır.
+
+Standart sınaqda zolaq və döngə sayları `traffic.bin` başlığı ilə, stansiya və cədvəldəki qatar sayları isə `metro.json` ilə tutuşdurulur. Başlanğıc nəqliyyat qeydində bir model növü və 1–3 nəqliyyat vasitəsi gözlənilir. Bunlar küçədə müşahidəni əvəz etmir. Sınaq səsi söndürür. Adi açılışda səsi və hərəkəti də yoxla.
 
 CityRun əvvəlcə başlanğıc mövqeyi və baxış bucağını, sonra W ilə gedişin son mövqeyini tələb edir. Geri, yana və həddən artıq uzağa hərəkət uğursuz sayılır. CityRun eyni sınaqda uğurlu sətrin əvvəlində və ya ardınca gələn ziddiyyətli məlumatı da rədd edir. Nümunələrə sıfır qatar, ikinci nəqliyyat növü, boş yol, oxunmayan metro məlumatı və çatışmayan metro hissəsi daxildir. Sadəcə metro hissələrinin sayının bildirilməsi səhv sayılmır. Kod yalnız CityBus modelini seçir. Avtobusun və qatarın hərəkətini, sərnişin kimi minməyi və küçələrdə minik avtomobillərinin olmadığını canlı oyunda ayrıca yoxla.
 
@@ -68,7 +75,7 @@ Blender qovluğundakı sınaq proqramı həqiqi QGM1, QAN1 və material fayllar�
 
 `python3 -B Tests/Readiness.py` üçün əlavə mənfi nümunələr qısa stansiya və tunel massivlərini, qüsurlu girişləri, natamam və qeyri-ədədi nümunələri, kəsr qatar sayını, məntiqi istiqaməti, geriyə gedən məsafələri və təkrarlanan xətt adını əhatə edir. Yoxlama sintetikdir. Həqiqi paketdə bütün sahələrin etibarlılığına zəmanət vermir.
 
-HTML üçün 7/7 birləşdirmə sınağı faylın üzərinə yazılmasını, səhv ixracı, natamam xəritəni, çatışmayan və təkrarlanan PCK və WASM bloklarını, sıxılmış məlumatın bütövlüyünü əhatə edir. Tam brauzer sınağına ayrıca şəxsi Godot 4.8 ixracı lazımdır. `Qala_Qapisi_3D_Web.html` faylının SHA-256 dəyəri `400e208d4ee69b0a84617a213dadf744a8a391bce3e35523219d94693584fdee` olmalıdır. Giriş və çıxışları repo xaricində saxla. Aşağıda `WORK` həmin ixracın olduğu qovluqdur. Çıxış adları boş olmalıdır.
+HTML üçün 12/12 birləşdirmə sınağı faylın üzərinə yazılmasını, səhv ixracı, natamam xəritəni, çatışmayan və təkrarlanan PCK və WASM bloklarını, gzip bütövlüyünü, açılmış ölçüləri, PCK kataloqunda `project.binary` faylının mövcudluğunu, fayl yoxlama cəmlərini, WASM bölmələrinin sərhədlərini və elan edilən funksiyalarla kod gövdələrinin sayının uyğunluğunu əhatə edir. Bölmə ölçülərinin uyğunluğu mühərrikin işləyəcəyinə zəmanət vermir. Tam brauzer sınağına ayrıca şəxsi Godot 4.8 ixracı lazımdır. `Qala_Qapisi_3D_Web.html` faylının SHA-256 dəyəri `400e208d4ee69b0a84617a213dadf744a8a391bce3e35523219d94693584fdee` olmalıdır. Giriş və çıxışları repo xaricində saxla. Aşağıda `WORK` həmin ixracın olduğu qovluqdur. Çıxış adları boş olmalıdır.
 
 ```sh
 python3 -B Tests/JoinWeb.py

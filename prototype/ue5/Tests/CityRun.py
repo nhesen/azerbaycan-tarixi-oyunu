@@ -4,6 +4,7 @@ Run without arguments to test all five entrances. --site N isolates a failure.
 --test uses only synthetic data and does not start the engine.
 """
 import argparse
+import hashlib
 from datetime import datetime
 import json
 import math
@@ -16,9 +17,10 @@ import tempfile
 
 project = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(project/'UE_Baki'))
-from install_city import check, storage_root
+import install_city
+from install_city import storage_root
 from connected import ground
-from readiness import _package
+from readiness import TRAFFIC, _header, _json, _package
 
 TIMEOUT = 600
 
@@ -27,7 +29,8 @@ SITES = {1: (-447.67, 428.18), 2: (-767.86, 424.73), 3: (-494.81, -88.61),
          4: (-949.11, 633.94), 5: (6540.47, -6665.73)}
 STEPS = ('QALA_CITY_SELECTED', 'QALA_CITY_REQUEST', 'QALA_SITE_READY',
          'QALA_CITY_FOOT_READY', 'QALA_CITY_ON_GROUND', 'QALA_CITY_WALKED', 'QALA_CITY_F10',
-         'QALA_CITY_RETURN_OK')
+         'QALA_DUEL_MOUNTED', 'QALA_CITY_RETURN_OK')
+TRAVEL = ('QALA_SITE_', 'QALA_CITY_', 'QALA_DUEL_MOUNTED')
 ERRORS = ('Fatal error:', 'Assertion failed:', 'TravelFailure', 'QALA_SITE_FALLBACK',
           'QALA_CITY_MISSING', 'QALA_LOAD_FAILED', 'QALA_CITY_FAILED',
           'QALA_CITY_FOOT_FAILED', 'The city has no ground', 'Traffic: no lanes or no cars')
@@ -39,20 +42,80 @@ POSITION = re.compile(r'X=(-?\d+\.\d+) Y=(-?\d+\.\d+) Z=(-?\d+\.\d+)')
 SERVICES = {
     'ground': re.compile(r'Ground: (\d+) pieces'),
     'metro': re.compile(r'Metro: (\d+) stations, (\d+) trains'),
-    'traffic': re.compile(r'Traffic: (\d+) lanes, \d+ turns, (\d+) kinds of cars, (\d+) on the road'),
+    'traffic': re.compile(r'Traffic: (\d+) lanes, (\d+) turns, (\d+) kinds of cars, (\d+) on the road'),
 }
 METRO_FAILURE = re.compile(
     r"^(?:(?:Error|Warning):\s*)?Metro: (?:its list can't be read|not in this game|no piece )")
-SESSION = re.compile(r'^(?:\[[^\]]*\]\s*)*(?:Log file (?:open|closed)\b|LogInit:\s+Command Line:)')
+# A second, broken summary must not be ignored after a valid record.
+# Other UE diagnostics such as "Metro: 23 kinds of pieces come" are normal.
+SUMMARY = re.compile(r'^(?:Ground:|Traffic:.*\blanes\b|Metro:.*\b(?:stations|trains)\b)')
+SESSION = re.compile(r'^(?:\[[^\]]*\]\s*)*(Log file (?:open|closed)\b|LogInit:\s+Command Line:)')
 FAILURE = re.compile(r'^(?:\[[^\]]*\]\s*)*\w+:\s*(?:Fatal:|Error:)')
 
 
 def timestamp(line):
     stamp = UE_TIME.match(line.lstrip())
+    if stamp and not re.match(r'\s*(?:\[ *[0-9]+\]\s*)?(?:LogTemp|LogBakuDrive):', stamp.string[stamp.end():]):
+        raise ValueError('Invalid frame or multiple timestamps')
     return datetime.strptime(stamp[1], '%Y.%m.%d-%H.%M.%S:%f') if stamp else None
 
 
-def validate_log(log, code, site, pieces, *, require_time=False):
+def check_services(content, counts):
+    # check(runtime) already validated the complete BTRF layout and metro schema.
+    # Match the counters printed by the adapted UBakuTraffic and UBakuMetro.
+    raw = _header(content/'City/Data/traffic.bin', TRAFFIC.size)
+    if len(raw) != TRAFFIC.size:
+        raise ValueError('Incomplete traffic header')
+    magic, version, paths, _, _, _, lanes, _, _ = TRAFFIC.unpack(raw)
+    if (magic, version) != (b'BTRF', 2) or counts['traffic'][:2] != (lanes, paths-lanes):
+        raise ValueError('Lane or turn count differs from traffic.bin')
+    rail = _json(content/'Metro/Data/metro.json')
+    trains = sum(int(service['trains']) for service in rail['services'])
+    if counts['metro'] != (len(rail['stations']), trains):
+        raise ValueError('Station or scheduled train count differs from metro.json')
+
+
+PEOPLE = re.compile(r'People: (\d+) figures, (\d+) walks, (\d+) crossings to go over, (on the pavements|nobody there)')
+INITIAL = re.compile(r'QALA_PEOPLE_INITIAL (\d+)')
+
+
+def check_crowd(records, content, start, end):
+    # The player is a separate pawn. Optional crowd assets can be absent,
+    # and a valid initial fill need not find a pedestrian near this site.
+    if not records and content is None:
+        return
+    if not records or not (summary := PEOPLE.fullmatch(records[0][0])):
+        raise ValueError('Missing or invalid People summary')
+    for row, when in records:
+        if (when is None) != (start is None) or (when and not start <= when <= end):
+            raise ValueError('Invalid pedestrian timestamp: ' + row)
+        start = when
+    figures, walks, crossings = map(int, summary.groups()[:3])
+    # UBakuPeople::Read skips missing meshes and adds at most one pair of
+    # crossing ends per walk. A loadable package can still fail to spawn.
+    if crossings > walks or (walks and not figures):
+        raise ValueError('Impossible pedestrian path counts')
+    if content is not None and figures:
+        people = _json(content/'City/Data/people.json').get('people')
+        models = {p.stem.casefold() for p in (content/'People').glob('*.uasset') if p.is_file()}
+        if not isinstance(people, list) or figures > sum(
+                isinstance(person, dict) and isinstance(person.get('name'), str)
+                and person['name'].casefold() in models for person in people):
+            raise ValueError('More figures than installed pedestrian models')
+    if summary[4] == 'nobody there':
+        if len(records) != 1:
+            raise ValueError('Unexpected disabled crowd count')
+        return
+    initial = INITIAL.fullmatch(records[1][0]) if len(records) == 2 else None
+    if not initial or int(initial[1]) > 200 or min(figures, walks) < 1:
+        raise ValueError('Invalid QALA_PEOPLE_INITIAL or pedestrian data')
+    if content is not None:
+        header = _header(content/'City/Data/walks.bin', 8)
+        if len(header) != 8 or int.from_bytes(header[:4], 'little') != walks:
+            raise ValueError('Pedestrian path count differs from walks.bin')
+
+
+def validate_log(log, code, site, pieces, *, require_time=False, content=None):
     if code != 0:
         raise ValueError('Unreal exit ' + str(code))
     if site not in SITES or pieces < 1:
@@ -64,26 +127,42 @@ def validate_log(log, code, site, pieces, *, require_time=False):
     events, services = {}, {}
     location = heading = None
     previous_time = first_time = requested = returning = None
-    service_times = {}
+    service_times, counts = {}, {}
+    crowd = []
+    boundaries = set()
+    event_times = {}
     for index, line in enumerate(log.splitlines()):
         if FAILURE.match(line.strip()):
             raise ValueError('Engine error: ' + line)
-        if 0 < len(events) < len(STEPS) and SESSION.match(line.strip()):
-            raise ValueError('Travel crossed engine sessions')
+        boundary = SESSION.match(line.strip())
+        if boundary:
+            marker = ' '.join(boundary[1].split())
+            if (marker in boundaries or
+                    (marker == 'Log file closed' and len(events) != len(STEPS)) or
+                    (marker != 'Log file closed' and events)):
+                raise ValueError('Travel crossed engine sessions')
+            if marker == 'LogInit: Command Line:':
+                # Some builds omit the command line. Reject contradictory
+                # launch arguments when they are actually reported.
+                args = re.findall(r'(?i)(?<!\S)-QalaSmokeSite(?:=([^\s]*))?(?=\s|$)', line)
+                if args and args != [str(site)]:
+                    raise ValueError('Wrong or duplicate -QalaSmokeSite')
+            boundaries.add(marker)
         match = PREFIX.fullmatch(line.strip())
         if not match:
             continue
         category, row = match.groups()
-        if row.startswith(('Warning: QALA_SITE_', 'Warning: QALA_CITY_')):
+        warning = re.match(r'(?:Warning|Verbose|VeryVerbose):\s*(.*)', row)
+        if warning and warning[1].startswith(TRAVEL):
             raise ValueError('Unexpected travel warning: ' + row)
-        if row.startswith(('QALA_SITE_', 'QALA_CITY_')):
+        if row.startswith(TRAVEL):
             token, _, rest = row.partition(' ')
             if len(events) >= len(STEPS) or token != STEPS[len(events)]:
                 raise ValueError('Unexpected travel event: ' + row)
             city_event = token in ('QALA_SITE_READY', 'QALA_CITY_FOOT_READY')
             if category != ('LogBakuDrive' if city_event else 'LogTemp'):
                 raise ValueError('Wrong event source: ' + row)
-            # These eight events run on the game thread. Check clock order if
+            # These nine events run on the game thread. Check clock order if
             # UE date prefixes are present, without timing asynchronous services
             # or equating wall time with the simulated walk duration.
             current_time = timestamp(line)
@@ -123,27 +202,42 @@ def validate_log(log, code, site, pieces, *, require_time=False):
                     dx, dy, dz = (a-b for a, b in zip(xyz, location))
                     ahead = dx*math.cos(heading) + dy*math.sin(heading)
                     across = dy*math.cos(heading) - dx*math.sin(heading)
-                    if not (1 <= ahead <= 3 and abs(across) <= .65 and abs(dz) <= 1):
+                    # QalaPlay.cpp logs two positions rounded to 1 cm and yaw
+                    # to .001 degrees. Project the worst-case rounding onto W.
+                    tolerance = .01*(abs(math.cos(heading))+abs(math.sin(heading))) + 3.1*math.radians(.0005)
+                    if not (1.03-tolerance <= ahead <= 2.98+tolerance
+                            and abs(across) <= .63+tolerance and abs(dz) <= .99+1e-9):
                         raise ValueError('No plausible forward step after W')
             if rest != str(site):
                 raise ValueError('Wrong entrance: ' + row)
             events[token] = index
+            event_times[token] = current_time
         elif category == 'LogBakuDrive':
-            if METRO_FAILURE.match(row):
-                raise ValueError('Metro failed: ' + row)
+            message = warning[1] if warning else row
+            if message.startswith('QALA_PEOPLE_INITIAL') or (message.startswith('People:') and 'figures' in message):
+                if warning or 'traffic' not in services or 'QALA_CITY_FOOT_READY' in events:
+                    raise ValueError('Unexpected crowd evidence: ' + row)
+                crowd.append((row, timestamp(line)))
+                continue
+            if METRO_FAILURE.match(message) or message.startswith('Traffic: traffic.bin is damaged'):
+                raise ValueError('City service failed: ' + row)
             for name, pattern in SERVICES.items():
                 found = pattern.fullmatch(row)
                 if not found:
                     continue
                 values = tuple(map(int, found.groups()))
-                if (name in services or min(values) == 0
+                if (name in services or values[0] == 0
                         or (name == 'ground' and values[0] != pieces)
-                        or (name == 'traffic' and values[1] != 1)):
+                        or (name == 'metro' and values[1] == 0)
+                        or (name == 'traffic' and (values[2] != 1 or not 1 <= values[3] <= 3))):
                     raise ValueError('Duplicate or invalid city service: ' + row)
-                # Bound asynchronous records by the request and F10, not
-                # by the immediately preceding game-thread event.
+                counts[name] = values
                 service_times[name] = timestamp(line)
                 services[name] = index
+                break
+            else:
+                if SUMMARY.match(message):
+                    raise ValueError('Unexpected city summary: ' + row)
     if len(events) != len(STEPS):
         raise ValueError('Missing event: ' + STEPS[len(events)])
     missing = SERVICES.keys() - services.keys()
@@ -154,9 +248,18 @@ def validate_log(log, code, site, pieces, *, require_time=False):
             services['traffic'] < events['QALA_CITY_FOOT_READY'] and
             events['QALA_CITY_REQUEST'] < services['metro'] < events['QALA_CITY_F10']):
         raise ValueError('Service evidence belongs to the wrong stage')
+    windows = {
+        'ground': (requested, event_times['QALA_SITE_READY']),
+        'traffic': (event_times['QALA_SITE_READY'], event_times['QALA_CITY_FOOT_READY']),
+        'metro': (requested, returning),
+    }
     for name, when in service_times.items():
-        if (when is None) != (requested is None) or (when and not requested <= when <= returning):
+        start, end = windows[name]
+        if (when is None) != (start is None) or (when and not start <= when <= end):
             raise ValueError('Inconsistent service timestamp: ' + name)
+    check_crowd(crowd, content, service_times['traffic'], event_times['QALA_CITY_FOOT_READY'])
+    if content is not None:
+        check_services(content, counts)
     return location
 
 
@@ -186,6 +289,7 @@ def test():
                 f'LogTemp: Display: QALA_CITY_ON_GROUND {site} X={x:.2f} Y={y:.2f} Z=11.20 YAW=0.000',
                 f'LogTemp: Display: QALA_CITY_WALKED {site} X={x+1.15:.2f} Y={y:.2f} Z=11.20',
                 f'LogTemp: Display: QALA_CITY_F10 {site}',
+                f'LogTemp: Display: QALA_DUEL_MOUNTED {site}',
                 f'LogTemp: Display: QALA_CITY_RETURN_OK {site}']
         log = '\r\n'.join('[2026.12.30-01.00.00:000][  8]' + row for row in rows)
         expect(log, site, True, live=True)
@@ -253,11 +357,55 @@ def test():
         expect(log.replace('Z=11.20', 'Z=nan'), site)
         expect(log.replace('LogTemp:', 'WrongGame:'), site)
         expect(log.replace('QALA_CITY_F10', 'QALA_CITY_F10_EXTRA'), site)
-        for a, b in ((2, 1), (3, 4), (3, 5), (6, 10), (7, 8), (8, 9), (9, 10)):
+        for a, b in ((2, 1), (3, 4), (3, 5), (6, 10), (7, 8), (8, 9), (9, 10), (10, 11)):
             swapped = rows.copy()
             swapped[a], swapped[b] = rows[b], rows[a]
             expect('\n'.join(swapped), site)
     print(f'{count} synthetic travel log cases passed. No engine run.')
+
+
+def check_generated(runtime):
+    # Prepare.texture isolates each source by channel and content, including
+    # fallbacks. The material stamp alone survives deletion of these packages.
+    art = runtime/'Tools/SourceArt'
+    rows = json.loads((art/'materials.json').read_text(encoding='utf-8-sig'))
+    defaults = {'base': 'white.png', 'normal': 'flat.png', 'orm': 'orm.png'}
+    needed = set(defaults.items())
+    for row in rows:
+        needed.update((slot, row[slot] or default) for slot, default in defaults.items())
+    for slot, name in sorted(needed):
+        source = art/name
+        key = hashlib.sha256(source.read_bytes()).hexdigest()[:16]
+        path = runtime/'Content/Qala/Textures'/f'{slot}_{key}'/(source.stem+'.uasset')
+        if not path.is_file():
+            raise FileNotFoundError(path)
+        try:
+            _package(path)
+        except ValueError as exc:
+            raise ValueError(f'{path}: {exc}') from exc
+
+    # UE loads the restored scenes. A valid archive is insufficient here.
+    records = _json(runtime/'Tools/Worlds/index.json')
+    for name in ('lane', 'quarter', 'yard'):
+        scene = runtime/'Content/Scene'/(name+'.qgm')
+        if scene.is_symlink() or not scene.is_file():
+            raise FileNotFoundError(scene)
+        digest = hashlib.sha256()
+        with scene.open('rb') as stream:
+            for block in iter(lambda: stream.read(1024*1024), b''):
+                digest.update(block)
+        if scene.stat().st_size != records[name]['bytes'] or digest.hexdigest() != records[name]['sha256']:
+            raise ValueError(f'{scene} — səhnə fərqlidir. Əvvəlcə öz dəyişikliklərini ayrıca saxla')
+
+
+def check(runtime, *, project):
+    # The upstream check also validates the schema and filenames of both indexes.
+    install_city.check(runtime, project=project)
+    try:
+        check_generated(runtime)
+    except (ValueError, FileNotFoundError) as exc:
+        error = FileNotFoundError if isinstance(exc, FileNotFoundError) else ValueError
+        raise error(f"{exc}. Səhnə və teksturaları hazırla — {runtime / 'Baslat.cmd'} --prepare") from exc
 
 
 def check_materials(runtime):
@@ -303,7 +451,7 @@ def run(engine, selected=None, *, storage=None):
                 '-BakuBike', '-BakuNoRest', '-nosound', '-windowed', '-ResX=1280', '-ResY=720',
                 '-nosplash', '-nop4', '-NoCrashDialog', '-abslog=' + str(name)], timeout=TIMEOUT)
             pos = validate_log(name.read_text('utf-8-sig', errors='replace'),
-                               proc.returncode, site, pieces, require_time=True)
+                               proc.returncode, site, pieces, require_time=True, content=runtime/'Content')
         except (ValueError, subprocess.TimeoutExpired, OSError) as error:
             failures.append(f'Site {site}: {error}')
             print(failures[-1], flush=True)

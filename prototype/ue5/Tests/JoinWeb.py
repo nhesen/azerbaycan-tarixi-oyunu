@@ -1,13 +1,16 @@
 """Run without a browser. No actual game, downloaded files or engine required."""
 import base64
 import gzip
+import hashlib
+import json
+import struct
 import sys
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'Tools'))
-from JoinWeb import build
+from JoinWeb import build, check_pack, check_wasm
 
 
 def block(name, encoded):
@@ -20,13 +23,20 @@ class JoinTest(unittest.TestCase):
         tmp = TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         self.src, self.atlas, self.out = (Path(tmp.name) / f'{i}.html' for i in range(3))
-        self.pack = block('index.pck', base64.b64encode(gzip.compress(b'GDPCtest')))
-        self.wasm = block('index.wasm', base64.b64encode(gzip.compress(b'\0asm\x01\0\0\0')))
+        data = b'test'
+        header = struct.pack('<4s5IQQ',b'GDPC',4,4,8,0,2,112,116)
+        directory = struct.pack('<II16sQQ16sI',1,16,b'project.binary',0,len(data),
+                                hashlib.md5(data,usedforsecurity=False).digest(),0)
+        self.pck = header.ljust(112, bytes(1)) + data + directory
+        self.module = bytes.fromhex('0061736d01000000 010401600000 03020100 0a040102000b')
+        self.sizes = json.dumps({'index.pck':len(self.pck),'index.wasm':len(self.module)}).encode()
+        self.pack = block('index.pck', base64.b64encode(gzip.compress(self.pck)))
+        self.wasm = block('index.wasm', base64.b64encode(gzip.compress(self.module)))
         self.city = b'<script id="city" type="application/octet-stream">'
         self.src.write_bytes(b'<style></style><div hidden id="map"></div><button id="info"></button>' +
             self.pack + b'\n' + self.wasm + b'\n' + self.city +
             b'old</script><script>window.qalaAtlas=async()=>{};'
-            b'const config={};new Engine(config).startGame({})</script></body></html>')
+            b'const config={fileSizes:' + self.sizes + b'};new Engine(config).startGame({})</script></body></html>')
         self.atlas.write_bytes(b'<div id="show3d"></div><canvas id="cityView"></canvas>'
                                b'<script>const baku3D={}</script>')
 
@@ -75,6 +85,57 @@ class JoinTest(unittest.TestCase):
                         self.join()
                     self.assertFalse(self.out.exists())
 
+    def test_recompressed_partial_exports(self):
+        original = self.src.read_bytes()
+        for name, current, raw in [('index.pck',self.pack,self.pck),('index.wasm',self.wasm,self.module)]:
+            for content in (raw[:-1],raw+b'!',raw[:8]):
+                with self.subTest(name=name, size=len(content)):
+                    encoded = block(name,base64.b64encode(gzip.compress(content)))
+                    self.src.write_bytes(original.replace(current,encoded))
+                    with self.assertRaisesRegex(ValueError,name):
+                        self.join()
+                    self.assertFalse(self.out.exists())
+
+    def test_changed_file_sizes(self):
+        original = self.src.read_bytes()
+        for sizes in (b'{}',b'{"index.pck":1}',self.sizes[:-1]+b', "index.wasm":24}'):
+            with self.subTest(sizes=sizes):
+                self.src.write_bytes(original.replace(self.sizes,sizes))
+                with self.assertRaises(ValueError):
+                    self.join()
+                self.assertFalse(self.out.exists())
+
+    def test_same_size_corruption(self):
+        original = self.src.read_bytes()
+        for name,current,raw,offset in [
+                ('index.pck',self.pack,self.pck,32),   # directory position
+                ('index.pck',self.pack,self.pck,112),  # packed bytes
+                ('index.pck',self.pack,self.pck,140),  # file offset
+                ('index.wasm',self.wasm,self.module,9)]:  # section extends beyond end
+            with self.subTest(name=name,offset=offset):
+                content = bytearray(raw)
+                content[offset] ^= 127
+                encoded = block(name,base64.b64encode(gzip.compress(content)))
+                self.src.write_bytes(original.replace(current,encoded))
+                with self.assertRaisesRegex(ValueError,name):
+                    self.join()
+                self.assertFalse(self.out.exists())
+
+    def test_pack_index(self):
+        entry = self.pck[120:]
+        duplicate = self.pck[:116]+struct.pack('<I',2)+entry+entry
+        for bad in (self.pck.replace(b'project.binary',bytes(14)),
+                    self.pck.replace(b'project.binary',b'project.missed'),duplicate):
+            with self.subTest(size=len(bad)), self.assertRaisesRegex(ValueError,'index.pck'):
+                check_pack(bad)
+
+    def test_wasm_counts(self):
+        for offset in (-4,-8):
+            damaged = bytearray(self.module)
+            damaged[offset] = 0
+            with self.subTest(offset=offset), self.assertRaisesRegex(ValueError,'index.wasm'):
+                check_wasm(damaged)
+
     def test_never_replace(self):
         self.out.write_bytes(b'keep')
         with self.assertRaises(FileExistsError):
@@ -82,10 +143,12 @@ class JoinTest(unittest.TestCase):
         self.assertEqual(self.out.read_bytes(), b'keep')
 
     def test_reject_partial_atlas(self):
-        self.atlas.write_bytes(self.atlas.read_bytes() + b'<script src="Data.js"></script>')
-        with self.assertRaises(ValueError):
-            self.join()
-        self.assertFalse(self.out.exists())
+        original = self.atlas.read_bytes()
+        for tag in (b'<script src="Data.js">', b'<SCRIPT async SRC = "Data.js">'):
+            self.atlas.write_bytes(original + tag + b'</script>')
+            with self.assertRaises(ValueError):
+                self.join()
+            self.assertFalse(self.out.exists())
 
     def test_reject_duplicate_layer(self):
         self.src.write_bytes(self.src.read_bytes() + self.city + b'</script>')

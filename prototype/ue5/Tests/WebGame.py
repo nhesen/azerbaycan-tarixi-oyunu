@@ -78,6 +78,9 @@ def run(browser, path, stress, shots, districts=False):
             print('3D walk, no Godot startup', flush=True)
         else:
             assert not old.evaluate('baku3D.state().on')
+            if not old.locator('#q').is_visible():
+                old.locator('#fold').click()
+            old.locator('#q').fill('İstiqlaliyyət')
         # Shift+F10 belongs to the browser context menu. Neither the
         # document nor the focused atlas should consume modified shortcuts.
         for context in (page, old):
@@ -99,6 +102,27 @@ def run(browser, path, stress, shots, districts=False):
     city(True, 0)
     shot('menu')
     if stress:
+        page.locator('#info').click()
+        page.wait_for_selector('#notice[open]')
+        for key in ('k','u'):
+            page.keyboard.press(key)
+            assert page.evaluate("$('notice').open && !leaving")
+        page.keyboard.press('Escape')
+        page.wait_for_selector('#notice', state='hidden')
+        # Modified combinations must not invoke the menu or leak into Godot.
+        # Dispatch in-page so the browser itself does not open a new tab.
+        assert page.evaluate("""()=>{
+            let leaked=0
+            const record=()=>leaked++
+            window.addEventListener('keydown',record)
+            for(const code of ['KeyK','KeyU']){
+              for(const flag of ['ctrlKey','metaKey','altKey','shiftKey','repeat']){
+                window.dispatchEvent(new KeyboardEvent('keydown',{code,[flag]:true,cancelable:true}))
+              }
+            }
+            window.removeEventListener('keydown',record)
+            return !leaving && !leaked && document.body.dataset.mode==='INTRO'
+        }""")
         for count, key in enumerate(('k', 'u'), 1):
             page.keyboard.press(key)
             page.wait_for_url('**?qala=' + ('3d' if key == 'u' else 'plan'),

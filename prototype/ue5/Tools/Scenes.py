@@ -27,34 +27,56 @@ def pack(folder):
             blocks.append(digest(target))
         records[key]={'blocks':blocks,'bytes':src.stat().st_size,'sha256':digest(src)}
     (ARCH/'index.json').write_text(json.dumps(records,indent=2)+'\n',encoding='ascii')
+
+def unpack(key, info, path):
+    obj=zlib.decompressobj()
+    with path.open('xb') as f:
+        for i,h in enumerate(info['blocks']):
+            part=ARCH/(key+'.%03d'%i)
+            data=part.read_bytes()
+            if hashlib.sha256(data).hexdigest()!=h:raise ValueError('Incomplete scene block '+str(part))
+            raw=obj.decompress(data,info['bytes']-f.tell()+1)
+            f.write(raw)
+            if f.tell()>info['bytes'] or obj.unused_data or obj.unconsumed_tail:raise ValueError('Corrupt scene '+key)
+        if not obj.eof or f.tell()!=info['bytes']:raise ValueError('Truncated scene '+key)
+    if digest(path)!=info['sha256']:raise ValueError('Digest mismatch '+key)
+
+
 def restore():
     records=json.loads((ARCH/'index.json').read_text(encoding='ascii'))
-    if set(records)!=set(NAMES): raise ValueError("Unexpected scene list")
+    if set(records)!=set(NAMES):raise ValueError("Unexpected scene list")
     DEST.mkdir(parents=True,exist_ok=True)
+    # A late missing block must not leave a partial set of newly installed scenes.
+    pending=[]
     for key in NAMES:
         info=records[key]
         dest=DEST/(key+'.qgm')
+        if type(info['bytes']) is not int or not 0<info['bytes']<=180000000:
+            raise ValueError('Invalid scene size '+key)
+        if dest.is_symlink():raise ValueError('Scene is a link: '+str(dest))
         if dest.exists():
-            if digest(dest)==info['sha256']:continue
+            if dest.stat().st_size==info['bytes'] and digest(dest)==info['sha256']:continue
             raise ValueError('Scene differs. Preserve your changes and move the old file before retrying: '+str(dest))
-        if not 0<info['bytes']<=180000000:raise ValueError('Invalid scene size')
-        obj=zlib.decompressobj()
-        with tempfile.NamedTemporaryFile(dir=DEST,delete=False,suffix='.tmp') as tmp:
-            path=Path(tmp.name)
-        try:
-            with path.open('wb') as f:
-                for i,h in enumerate(info['blocks']):
-                    part=ARCH/(key+'.%03d'%i)
-                    data=part.read_bytes()
-                    if hashlib.sha256(data).hexdigest()!=h:raise ValueError('Incomplete scene block '+str(part))
-                    raw=obj.decompress(data,info['bytes']-f.tell()+1)
-                    f.write(raw)
-                    if f.tell()>info['bytes'] or obj.unused_data or obj.unconsumed_tail:raise ValueError('Corrupt scene '+key)
-                if not obj.eof or f.tell()!=info['bytes']:raise ValueError('Truncated scene '+key)
-            if digest(path)!=info['sha256']:raise ValueError('Digest mismatch '+key)
-            if dest.exists():raise FileExistsError(dest)
-            os.replace(path,dest)
-        finally:
-            if path.exists():path.unlink()
-        print('Verified '+dest.name)
+        pending.append((key,dest))
+    if not pending:return
+    with tempfile.TemporaryDirectory(dir=DEST,prefix='QalaScenes-') as staging:
+        for key,dest in pending:
+            unpack(key,records[key],Path(staging)/dest.name)
+        for key,dest in pending:
+            path=Path(staging)/dest.name
+            # Never replace a file created by another launcher while we unpacked.
+            try:
+                if os.name=='nt':
+                    os.rename(path,dest)
+                else:
+                    os.link(path,dest)
+            except FileExistsError:
+                # A concurrent restore is harmless only for identical bytes.
+                info=records[key]
+                if (dest.is_symlink() or not dest.is_file() or dest.stat().st_size!=info['bytes']
+                        or digest(dest)!=info['sha256']):
+                    raise ValueError('Scene changed during restore: '+str(dest))
+            print('Verified '+dest.name)
+
+
 if __name__=='__main__': restore()

@@ -8,6 +8,10 @@ import base64
 import binascii
 import gzip
 import io
+import json
+import re
+import struct
+import hashlib
 from pathlib import Path
 import zlib
 
@@ -27,7 +31,7 @@ STYLE = """
 
 MENU = """<button hidden id="visit" aria-keyshortcuts="U">Bakını 3D gəz<kbd>U</kbd></button>
  <div hidden id="map" role="dialog" aria-modal="true" aria-label="Bakı xəritəsi">
- <header><button id="back">Oyuna keç · F10 →</button><span role="status" id="status"></span></header></div>"""
+ <header><button id="back">Oyun menyusu · F10 →</button><span role="status" id="status"></span></header></div>"""
 
 BRIDGE = """
 // Start only one renderer per document. Replace the local document on each
@@ -52,10 +56,12 @@ $('info').onclick=()=>$('notice').showModal()
 $('close').onclick=()=>$('notice').close()
 $('notice').onclose=()=>$('canvas').focus()
 window.addEventListener('keydown',e=>{
- if(!inGame||e.metaKey||e.ctrlKey||e.altKey)return
+ if(!inGame)return
  if($('notice').open){e.stopImmediatePropagation();return}
  if(document.body.dataset.mode==='INTRO' && (e.code==='KeyU'||e.code==='KeyK')){
-    e.preventDefault();e.stopImmediatePropagation()
+    e.stopImmediatePropagation()
+    if(e.metaKey||e.ctrlKey||e.altKey||e.shiftKey)return
+    e.preventDefault()
     if(!e.repeat)window.qalaAtlas(e.code==='KeyU')
  }
 },true)
@@ -64,7 +70,7 @@ async function showCity(){
  document.body.dataset.mode='CITY'
  $('map').hidden=false
  $('back').onclick=()=>{
-   $('status').textContent='Oyun açılır…'
+   $('status').textContent='Menyu açılır…'
    navigate('oyun')
  }
  function shortcut(e){
@@ -111,9 +117,107 @@ def replace(text, start, stop, new):
     return text[:text.index(start)]+new+text[text.index(stop):]
 
 
+def export_sizes(raw):
+    # Scope the lookup to the export config. Engine glue also mentions fileSizes.
+    marker = b'const config={'
+    if raw.count(marker) != 1:
+        raise ValueError('Missing or duplicate Godot config')
+    config = raw[raw.rindex(marker):].split(b'</script>',1)[0]
+    fields = re.findall(rb'\bfileSizes\s*:\s*(\{[^{}]*\})', config)
+    if len(fields) != 1:
+        raise ValueError('Expected a single Godot fileSizes object')
+    pairs = json.loads(fields[0], object_pairs_hook=list)
+    sizes = dict(pairs)
+    if (len(pairs) != 2 or set(sizes) != {'index.pck', 'index.wasm'} or
+            any(type(n) is not int or n <= 0 for n in sizes.values())):
+        raise ValueError('Invalid Godot fileSizes')
+    return sizes
+
+
+def check_pack(data):
+    # The unencrypted Godot 4.8 export stores a directory after the file data.
+    if len(data) < 104:
+        raise ValueError('Short index.pck header')
+    signature, version, major, minor, _, flags, base, directory = struct.unpack_from('<4s5IQQ',data)
+    if ((signature, version, major, minor, flags) != (b'GDPC',4,4,8,2)
+            or not 104 <= base <= directory <= len(data)-4):
+        raise ValueError('Invalid index.pck directory')
+    count, = struct.unpack_from('<I', data, directory)
+    cursor = directory + 4
+    view = memoryview(data)
+    if not count:
+        raise ValueError('Empty index.pck directory')
+    names = set()
+    for _ in range(count):
+        if cursor+4 > len(data):
+            raise ValueError('Short index.pck directory')
+        length, = struct.unpack_from('<I',data,cursor)
+        cursor += 4 + length
+        if not length or cursor+36 > len(data):
+            raise ValueError('Short index.pck entry')
+        name = data[cursor-length:cursor].rstrip(b'\0')
+        if not name or b'\0' in name or name in names:
+            raise ValueError('Invalid or duplicate index.pck entry name')
+        names.add(name)
+        offset,size,checksum,options = struct.unpack_from('<QQ16sI',data,cursor)
+        cursor += 36
+        start = base+offset
+        if options or start+size > directory:
+            raise ValueError('Invalid index.pck file range')
+        if hashlib.md5(view[start:start+size], usedforsecurity=False).digest() != checksum:
+            raise ValueError('Damaged file in index.pck')
+    if b'project.binary' not in names:
+        raise ValueError('Missing project.binary in index.pck')
+    if cursor != len(data):
+        raise ValueError('Trailing data in index.pck')
+
+
+def wasm_u32(data, cursor, end):
+    value = 0
+    for shift in range(0, 35, 7):
+        if cursor >= end:
+            raise ValueError('Short index.wasm integer')
+        byte = data[cursor]
+        cursor += 1
+        if shift == 28 and byte > 15:
+            raise ValueError('Invalid index.wasm integer')
+        value |= (byte & 127) << shift
+        if not byte & 128:
+            return value, cursor
+    raise ValueError('Invalid index.wasm integer')
+
+
+def check_wasm(data):
+    # Validate framing and match defined functions to bodies, without execution.
+    cursor, counts = 8, {}
+    while cursor < len(data):
+        kind = data[cursor]
+        length, cursor = wasm_u32(data, cursor+1, len(data))
+        end = cursor + length
+        if end > len(data) or kind > 13:
+            raise ValueError('Invalid index.wasm section')
+        if kind in (3, 10):
+            if kind in counts:
+                raise ValueError('Duplicate index.wasm function or code section')
+            count, cursor = wasm_u32(data, cursor, end)
+            counts[kind] = count
+            for _ in range(count):
+                number, cursor = wasm_u32(data, cursor, end)
+                if kind == 10:
+                    cursor += number
+                    if number < 2 or cursor > end or data[cursor-1] != 0x0b:
+                        raise ValueError('Invalid index.wasm function body')
+            if cursor != end:
+                raise ValueError('Trailing index.wasm section data')
+        cursor = end
+    if not counts.get(3) or counts[3] != counts.get(10):
+        raise ValueError('Missing or mismatched index.wasm functions')
+
+
 def game_blocks(raw):
     """Validate both original M2 archives before copying their encoded bytes."""
     signatures = {'index.pck': b'GDPC', 'index.wasm': b'\x00asm\x01\x00\x00\x00'}
+    sizes = export_sizes(raw)
     offsets = []
     for name in (*signatures, 'city'):
         marker = f'<script id="{name}" type="application/octet-stream">'.encode()
@@ -133,11 +237,15 @@ def game_blocks(raw):
         try:
             archive = base64.b64decode(memoryview(raw)[start:end], validate=True)
             with gzip.GzipFile(fileobj=io.BytesIO(archive), mode='rb') as stream:
-                if stream.read(len(signature)) != signature:
-                    raise ValueError(f'Invalid {name} header')
-                # Read through the gzip trailer to check the CRC and length.
-                while stream.read(1024 * 1024):
-                    pass
+                # Reading one extra byte forces trailer verification at the expected end.
+                data = stream.read(sizes[name]+1)
+                if len(data) != sizes[name] or not data.startswith(signature):
+                    raise ValueError(f'Invalid {name} header or uncompressed size')
+                if name == 'index.pck':
+                    check_pack(data)
+                else:
+                    check_wasm(data)
+                del data
         except (binascii.Error, gzip.BadGzipFile, EOFError, zlib.error) as exc:
             raise ValueError(f'Corrupt {name} archive') from exc
     return offsets[0][0], offsets[-1][1]
@@ -146,7 +254,7 @@ def game_blocks(raw):
 def build(source, atlas, target):
     raw=source.read_bytes()
     city=atlas.read_bytes()
-    if (b'<script src=' in city or b'const baku3D=' not in city
+    if (re.search(rb'<script\b[^>]*\ssrc\s*=', city, re.I) or b'const baku3D=' not in city
             or b'id="show3d"' not in city or b'id="cityView"' not in city):
         raise ValueError('Use a self-contained 3D atlas')
     start,end=game_blocks(raw)
