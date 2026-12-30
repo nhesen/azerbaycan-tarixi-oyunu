@@ -128,8 +128,8 @@ const trunks=new Map()
 function treeAt(x,y){
  for(let i=floor((x-.45)/3);i<=floor((x+.45)/3);i++)
    for(let j=floor((y-.45)/3);j<=floor((y+.45)/3);j++){
-     const p=trunks.get(i*10000+j)
-     if(p&&sq(p[0]-x)+sq(p[1]-y)<.45**2)return true
+     const cell=trunks.get(i*10000+j)
+     if(cell)for(const p of cell)if(sq(p[0]-x)+sq(p[1]-y)<.45**2)return true
    }
  return false
 }
@@ -901,15 +901,17 @@ function generate(x,y){
  const random=()=>((seed=Math.imul(seed,1664525)+1013904223)>>>0)/4294967296
  let trees=0,sprays=0
  trunks.clear()
- const tree=(a,b)=>{
+ const tree=(a,b,explicit=false)=>{
    const id=floor(a/3)*10000+floor(b/3)
    for(const g of gateways){
      if(abs(a-g.x)>36||abs(b-g.y)>36)continue
      const [m,n]=near(a,b,g.x,g.y,g.a,g.b)
      if(hypot(m-a,n-b)<g.half+.5)return
    }
-   if(trunks.has(id)||walk&&hypot(a-focus[0],b-focus[1])<.65)return
-   trunks.set(id,[a,b])
+   // A grid cell limits generated foliage, not distinct OSM point features.
+   const cell=trunks.get(id)
+   if((cell&&!explicit)||walk&&hypot(a-focus[0],b-focus[1])<.65)return
+   if(cell)cell.push([a,b]);else trunks.set(id,[[a,b]])
    const z=land(a,b),h=4+random()*5,r=.24*h,shade=[0x51663b,0x596c36,0x70804c,0x526c52][floor(random()*4)]
    const leaf=(i,f,j,color)=>{
      const angle=i+((id>>>4)%28)*.14
@@ -976,12 +978,12 @@ function generate(x,y){
    }
  }
  // OSM tree points and rows first. Replenish mapped parks nearest the camera.
- const mapped=(a,b)=>{
+ const mapped=(a,b,explicit=false)=>{
    if(abs(a-x)>range||abs(b-y)>range||blocked(a,b))return
    seed=(Math.round(a*21)^Math.round(b*53))>>>0
-   tree(a,b)
+   tree(a,b,explicit)
  }
- for(const [a,b] of bakuTrees[0])mapped(a/4,b/4)
+ for(const [a,b] of bakuTrees[0])mapped(a/4,b/4,true)
  for(const line of bakuTrees[1])for(let j=1;j<line.length;j++){
    const [a,b]=line[j-1],[c,d]=line[j]
    const n=max(1,Math.round(hypot(a-c,b-d)/30))
