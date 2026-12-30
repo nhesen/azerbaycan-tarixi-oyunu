@@ -259,11 +259,14 @@ def _metro(path):
                 or not _vector(piece[1]) or not _number(piece[2])):
             raise ValueError('metro hissəsinin mövqeyi yanlışdır — own')
     entrances = _metro_gates(data)
-    for entrance in data.get('ways_in', []):
-        index = entrance['station']
+    # BakuMap and MetroRide index Stations directly for each street hint.
+    # A station can have several approaches and they need not be at a gate.
+    ways = _metro_points(data, 'ways_in', 'at')
+    for i, entrance in enumerate(ways):
+        index = entrance.get('station')
         if (type(index) is not int or not 0 <= index < len(data['stations'])
-                or not _vector(entrance['at'])):
-            raise ValueError('metro girişi yanlışdır — ways_in')
+                or not isinstance(entrance.get('kind'), str)):
+            raise ValueError(f'metro girişi yanlışdır — ways_in[{i}]')
     served = set()
     lines = {line['name']: line for line in data['lines']}
     if len(lines) != len(data['lines']):
@@ -316,6 +319,7 @@ def _metro(path):
             served.add(i)
     if not entrances.intersection(served):
         raise ValueError('açıq metro girişlərinin heç birində qatar dayanmır')
+    return bool(ways)
 
 
 class _InvalidLayerData(ValueError):
@@ -392,7 +396,7 @@ def inspect_city(content: Path) -> dict:
 
     def check(key, test, optional=False):
         try:
-            test(content / key)
+            return test(content / key)
         except _InvalidLayerData as exc:
             result['errors'].append(f'{key} — {exc}')
         except (OSError, ValueError, TypeError, KeyError, IndexError, OverflowError, RecursionError) as exc:
@@ -400,7 +404,11 @@ def inspect_city(content: Path) -> dict:
 
     check('City/Data/city.json', _streets)
     check('City/Data/traffic.bin', _traffic)
-    check('Metro/Data/metro.json', _metro)
+    # The original reader supports older maps without ways_in. Gates can
+    # still operate, but both nearby entrance hints and map markers disappear.
+    if check('Metro/Data/metro.json', _metro) is False:
+        result['warnings'].append('Metro/Data/metro.json — ways_in boşdur və ya yoxdur. '
+                                  'Kiçik xəritədə metro girişləri və küçədə istiqamət göstərişləri görünməyəcək.')
     for name in ('HeadCar', 'MiddleCar'):
         check('Metro/' + name + '.uasset', _package)
     check('City/Data/walks.bin', _walks, True)

@@ -47,6 +47,7 @@ def make_fixture(content):
         'stations': [{'at': [0, 0, 0], 'inside': {'doors': [
             {'name': 'street', 'x': 1, 'y': 2, 'z': 3, 'turn': 180, 'width': 2}]}}],
         'gates': [{'station': 0, 'door': 0, 'at': [1, 2, 3], 'shut': False}],
+        'ways_in': [{'station': 0, 'at': [5, 6, 3], 'kind': 'stairs'}],
         'lines': [{'name': 'X', 'there': rail, 'back': rail}],
         'parts': train, 'train': {'cars': train},
         'services': [{'name': 'X', 'loop': 80, 'every': 80, 'first': 0, 'turn': 40, 'trains': 1,
@@ -395,6 +396,40 @@ class Check(unittest.TestCase):
         data['gates'][0]['station'] = 1
         self.metro.write_text(json.dumps(data))
         self.issue('metro.json')
+
+    def test_legacy_metro_without_street_markers(self):
+        data = json.loads(self.metro.read_bytes())
+        data.pop('ways_in')
+        for changes in ({}, {'ways_in': []}):
+            with self.subTest(changes=changes):
+                self.metro.write_text(json.dumps(dict(data, **changes)))
+                self.issue('ways_in', 'warnings')
+        # Missing marker data must never mask a broken gate.
+        data['gates'][0]['door'] = -1
+        self.metro.write_text(json.dumps(data))
+        self.issue('qapı indeksi')
+
+    def test_metro_approaches_are_independent_of_gates(self):
+        data = json.loads(self.metro.read_bytes())
+        data['stations'].append({'open': True, 'at': [4, 5, 0], 'inside': {'doors': []}})
+        data['ways_in'].extend([
+            {'station': 0, 'at': [10, 30, 2], 'kind': 'doors'},
+            {'station': 1, 'at': [4, 7, 0], 'kind': 'steps'},
+            # The engine treats any other string as a flight of stairs.
+            {'station': 1, 'at': [6, 5, 0], 'kind': 'ramp'},
+        ])
+        self.metro.write_text(json.dumps(data))
+        self.assertEqual(inspect_city(self.content), {'errors': [], 'warnings': []})
+
+    def test_metro_malformed_approaches(self):
+        data = json.loads(self.metro.read_bytes())
+        row = data['ways_in'][0]
+        for bad in ({}, '', None, [None], [dict(row, station=True)], [dict(row, station=1)],
+                    [dict(row, kind=16)], [dict(row, at=[1, 2])], [dict(row, at=[1, 2, float('nan')])]):
+            with self.subTest(bad=bad):
+                data['ways_in'] = bad
+                self.metro.write_text(json.dumps(data))
+                self.issue('ways_in')
 
     def test_metro_unserved_gate(self):
         data = json.loads(self.metro.read_bytes())
