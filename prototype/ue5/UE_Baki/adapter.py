@@ -297,9 +297,11 @@ def check_content(content, supplied=None):
         if (key.endswith('.umap') and not (p.is_file() and p.stat().st_size)) or (not key.endswith('.umap') and (not p.is_dir() or not any(p.iterdir()))):
             raise FileNotFoundError(str(p))
     # The original developer project has no film score. Don't package music or films.
+    excluded = {'music', 'film', 'films', 'soundtrack', 'soundtracks', 'movies'}
     for p in content.rglob('*'):
         if p.is_symlink(): raise ValueError('Content link not supported: '+str(p))
-        if p.suffix.lower() in {'.mp3','.m4a','.mid','.mp4','.mov','.mkv'} or any(x.lower() in {'music','films','soundtracks'} for x in p.parts[len(content.parts):]):
+        if p.suffix.lower() in {'.mp3','.m4a','.mid','.mp4','.mov','.mkv'} or any(
+                x.casefold() in excluded for x in p.relative_to(content).parts):
             raise ValueError('Use the developer Content directory without films/music: '+str(p))
 
 if __name__=='__main__':

@@ -50,6 +50,17 @@ with tempfile.TemporaryDirectory() as tmp:
     (content/'Other.mp3').touch()
     ok(rejects(join),'non-developer media rejected')
     (content/'Other.mp3').unlink()
+    for name in ('Film', 'MOVIES', 'SoundTrack', 'Music', 'Films', 'Soundtracks'):
+        media=city/name/'Clip.uasset'
+        marker(media)
+        ok(rejects(lambda:c.check_content(content)), 'excluded local media: '+name)
+        media.unlink()
+        media.parent.rmdir()
+    effect=content/'Sounds'/'Bus.wav'
+    effect.parent.mkdir(exist_ok=True)
+    effect.write_bytes(b'layout test')
+    c.check_content(content)
+    effect.unlink()
     (content/'Scene').mkdir()
     ok(rejects(join),'content collision')
     (content/'Scene').rmdir()
