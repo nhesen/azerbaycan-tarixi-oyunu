@@ -1116,7 +1116,7 @@ function sprayActive(){
 // with the same camera basis as the vertex shader, including portrait FOV.
 const bearings=['irəlidə','sağ öndə','sağda','sağ arxada','arxada','sol arxada','solda','sol öndə']
 // The projected anchor is the bottom centre of a 32 px badge with a 5 px tip.
-const panels=['viewBar','viewPin','controls','stick','cityMapLink'].map(id=>$(id))
+const panels=['viewBar','viewPin','controls','stick','cityMapLink','cityMsg'].map(id=>$(id))
 let panelBounds
 const panelObserver=new ResizeObserver(()=>{
  panelBounds=null
@@ -1228,7 +1228,7 @@ function status(){
  $('bearing').hidden=!(walk&&destination)
  $('cityTitle').hidden=!$('bearing').hidden
  pane.dataset.mode=walk?'walk':'orbit'
- info.textContent=''
+ info.textContent=entryNote(destination)
 }
 function walking(){
  if(walk){
