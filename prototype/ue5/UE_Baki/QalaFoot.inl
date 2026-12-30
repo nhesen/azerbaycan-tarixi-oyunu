@@ -17,15 +17,20 @@ bool UBakuHelp::QalaFootNear(const FVector& Origin, FTransform& Result, const AA
     for (int32 Index = 0; Index < Lanes.Num(); ++Index)
     {
         const auto& Segment = Lanes[Index];
-        const double Range = FVector::Dist(Origin, Segment.At);
         const double Norm = Segment.Way.X * Segment.Way.X + Segment.Way.Y * Segment.Way.Y;
-        if (!(Range < Radius && Norm > .999 && Norm < 1.001)) continue;
+        if (!(Norm > .999 && Norm < 1.001)) continue;
+        // A road can enter the search disk from either direction. Cull
+        // by its XY bounds, never by the distance to its first vertex.
+        const auto& D = Segment.QalaDelta;
+        const double X = Segment.At.X-Origin.X, Y = Segment.At.Y-Origin.Y;
+        if ((X >= Radius && X+D.X >= Radius) || (X <= -Radius && X+D.X <= -Radius) ||
+            (Y >= Radius && Y+D.Y >= Radius) || (Y <= -Radius && Y+D.Y <= -Radius)) continue;
         // The map pins have no elevation. Prefer the nearest street in XY
         // on entry. R must still account for stacked roads at different Z.
         const auto AddPoint = [&](const FVector& Point) {
-            const double Spatial = FVector::Dist(Origin, Point);
-            if (!(Spatial < Radius)) return;
             const double Flat = FVector::Dist2D(Origin, Point);
+            const double Range = Pedestrian ? FVector::Dist(Origin, Point) : Flat;
+            if (!(Range < Radius && std::abs(Point.Z-Origin.Z) < Radius)) return;
             if (Pedestrian && Flat < Skip)
             {
                 if (!(Segment.Aside >= 1.0)) return;
@@ -36,12 +41,11 @@ bool UBakuHelp::QalaFootNear(const FVector& Origin, FTransform& Result, const AA
                 };
                 if (!Reachable(Point + Lateral) && !Reachable(Point + Lateral * -1.0)) return;
             }
-            Options.push_back({Pedestrian ? Spatial : Flat, Index, Point});
+            Options.push_back({Range, Index, Point});
         };
         AddPoint(Segment.At);
         // Project onto the finite street in the source east/south frame.
         // Interpolate the road's own Z, including ramps and overpasses.
-        const auto& D = Segment.QalaDelta;
         const double Length2 = D.X * D.X + D.Y * D.Y;
         if (Length2 > 0.0)
         {

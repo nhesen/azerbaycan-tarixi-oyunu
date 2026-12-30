@@ -33,6 +33,8 @@ OLD_PEOPLE = '44feeddb8b0725aca844cf8a36b9a3cc0b1f06759783546219d5cf6ece1838f8'
 OLD_TRAFFIC = 'd79e309b70292028dcbe0ba8ca7394472b1a705ddec9206d8989fbbdba40a5b5'
 # Exact previous local game headers by path. Keep edited copies protected.
 PRE_GAME = {
+    # Previous street candidates used a spherical radius around each pin.
+    'BakuDrive/BakuHelp.cpp': {'90c2f14d5c64359ceadbbbaa6295391ddee24ed55fd72c97d701b7550ca65173'},
     'QalaQapisi/QalaMesh.h': {
         '125a344616a2680a68faf25a5e7ce2a6840ad6ae4ea4823eac6ed2af0405de40',
         '9b6e1a2d7bb53cb9a1ef2820f5af9640bea30d386132df052b453bc84a4350da',

@@ -262,5 +262,19 @@ int main(){
     h.host={};
     h.Lanes={{{300,0,1600}},{{450,0,0}}};
     check(find() && out.at.X==300 && out.at.Z==1696);
+    // The closest point can be in range even when the start is outside.
+    h.Lanes={{{40100,0,0},{-1,0,0},0,{-400,0,0}}};
+    check(find() && out.at.X==39700);
+    h.Lanes={{{39900,0,3000},{1,0,0},0,{400,0,0}}};
+    check(find() && out.at.X==39900 && out.at.Z==3096);
+    h.Lanes={{{-40100,700,100},{1,0,0},0,{80200,0,400}}};
+    check(find() && out.at.X==0 && out.at.Y==700 && out.at.Z==396);
+    h.Lanes={{{40100,0,0},{-1,0,0},0,{-100,0,0}}};
+    check(!find()); // The radius is strict.
+    h.Lanes={{{-40100,0,45000},{1,0,0},0,{80200,0,-2000}}};
+    check(!find()); // A projection cannot hide a bogus lane height.
+    h.host.world.expected=&walking;
+    h.Lanes={{{4400,0,2100},{1,0,0},0,{400,0,0}}};
+    check(!h.QalaFootNear({},out,&walking)); // Rescue uses ground-relative 3D distance.
     std::cout<<count<<" synthetic pedestrian search checks passed. No engine run.\n";
 }

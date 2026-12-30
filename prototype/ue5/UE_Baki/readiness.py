@@ -50,7 +50,8 @@ SITES = ((-447.67, 428.18), (-767.86, 424.73), (-494.81, -88.61),
 
 
 def _streets(path):
-    # UBakuHelp reads each point, but only segment starts can spawn a walker.
+    # Match QalaFootNear's endpoint and finite-segment projection in metres.
+    # Baku Drive stores north, while the Unreal Y axis points south.
     # The radius only establishes candidates. UE still has to trace the surface.
     streets = _json(path)['streets']
     if not isinstance(streets, list) or not streets:
@@ -72,9 +73,17 @@ def _streets(path):
             # centimetre-space direction normalization. It cannot yield a lane.
             if pending and prev and math.hypot(prev[0]-point[0], prev[1]-point[1]) >= 1e-6:
                 x, north, z = prev[:3]
+                dx, dn, dz = point[0]-x, point[1]-north, point[2]-z
+                length2 = dx*dx + dn*dn
                 for j in tuple(pending):
                     a, b = SITES[j]
-                    if math.hypot(x-a, north+b, z) < 400:
+                    ex, en = x-a, north+b
+                    if math.hypot(ex, en) < 400 and abs(z) < 400:
+                        pending.remove(j)
+                        continue
+                    t = min(1.0, max(0.0, -(ex*dx + en*dn) / length2))
+                    if (t*t*length2 >= 0.0001 and abs(z+t*dz) < 400
+                            and math.hypot(ex+t*dx, en+t*dn) < 400):
                         pending.remove(j)
             prev = point
     if pending:

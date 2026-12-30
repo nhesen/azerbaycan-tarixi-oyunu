@@ -118,12 +118,26 @@ class Check(unittest.TestCase):
         self.city.write_text(json.dumps(data))
         self.issue('city.json')
 
-    def test_segment_start_only(self):
-        # A final endpoint next to the stadium does not add a lane there.
+    def test_road_enters_stadium_radius(self):
         data = json.loads(self.city.read_bytes())
-        data['streets'][-1]['line'][0][0] += 450
-        self.city.write_text(json.dumps(data))
-        self.issue('city.json')
+        x, y = 6540.47, 6665.73
+        for a,b in [([x+401,y,0],[x+397,y,0]), ([x+399,y,30],[x+405,y,30]),
+                    ([x-445,y,0],[x+440,y,12]), ([x,y+405,0],[x,y+390,16]),
+                    ([6990,6666,0],[6555,6666,0])]:
+            with self.subTest(a=a,b=b):
+                data['streets'][-1]['line']=[a,b]
+                self.city.write_text(json.dumps(data))
+                self.assertEqual(inspect_city(self.content)['errors'], [])
+
+    def test_road_does_not_reach_stadium(self):
+        data = json.loads(self.city.read_bytes())
+        x, y = 6540.47, 6665.73
+        for a,b in [([x+401,y,0],[x+400,y,0]), ([x+451,y,0],[x+430,y,0]),
+                    ([x-401,y,450],[x+401,y,430])]:
+            with self.subTest(a=a,b=b):
+                data['streets'][-1]['line']=[a,b]
+                self.city.write_text(json.dumps(data))
+                self.issue('city.json')
 
     def test_inverted_north(self):
         data = json.loads(self.city.read_bytes())
