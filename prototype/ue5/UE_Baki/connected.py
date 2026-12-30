@@ -162,6 +162,23 @@ def ground(content,vehicle=None):
         match=re.fullmatch(r'Ground_(0|[1-9][0-9]*)\.umap',p.name)
         if match:parts[int(match[1])]=p
     if not parts or sorted(parts)!=list(range(len(parts))): raise ValueError('Expected Ground_0.umap and contiguous city levels')
+    # BakuGround stops at the first missing file. In developer builds,
+    # tools/unreal_city.py writes [placed, bad, far] after saving each map.
+    # Accept builds distributed without the notes, but catch a missing tail
+    # when a successful generation record proves the level existed.
+    for note in (content/'City').glob('Ground_*.json'):
+        match=re.fullmatch(r'Ground_(0|[1-9][0-9]*)\.json',note.name)
+        if not match or int(match[1]) in parts or note.is_symlink() or not note.is_file():
+            continue
+        if note.stat().st_size > 256: continue  # successful notes have two counts and an empty list
+        try:
+            record=json.loads(note.read_bytes())
+        except ValueError:
+            continue
+        if (isinstance(record,list) and len(record)==3 and record[1]==[]
+                and type(record[0]) is int and record[0]>=0
+                and type(record[2]) is int and record[2] in (0,1)):
+            raise ValueError(f'{note.name} — {note.with_suffix(".umap").name} çatışmır')
     for path in list(parts.values())+[content/'City/Baku.umap',(vehicle or content/'VehicleTemplate')/'Blueprints/BP_VehicleAdvGameMode.uasset']:
         valid_package(path)
     return len(parts)

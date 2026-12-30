@@ -47,6 +47,20 @@ with tempfile.TemporaryDirectory() as tmp:
     ok(rejects(join),'LFS pointer')
     marker(city/'Ground_0.umap')
     ok(c.ground(content)==3,'contiguous')
+    # The numbered generator note is written only after its level has been
+    # saved. A truncated tail otherwise still looks contiguous to BakuGround.
+    note=city/'Ground_2.json'
+    note.write_text(json.dumps([378, [], 1]), encoding='utf8')
+    ok(c.ground(content)==3,'optional note matches a present level')
+    (city/'Ground_2.umap').unlink()
+    ok(rejects(lambda:c.ground(content)),'missing final level with generator note')
+    with patch.object(shutil,'disk_usage',return_value=shutil.disk_usage(tmp)._replace(free=50*1024**3)):
+        ok(rejects(join) and not target.exists(),'broken tail cannot publish a Runtime')
+    for raw in ('{}','[1, 2, 3]', '[true, [], 0]', '[4, [], 1'):
+        note.write_text(raw, encoding='utf8')
+        ok(c.ground(content)==2,'unrelated metadata does not define a level')
+    note.unlink()
+    marker(city/'Ground_2.umap')
     (content/'Other.mp3').touch()
     ok(rejects(join),'non-developer media rejected')
     (content/'Other.mp3').unlink()
