@@ -44,6 +44,7 @@ PRE_GAME = {
     'BakuDrive/BakuHelp.cpp': {
         '90c2f14d5c64359ceadbbbaa6295391ddee24ed55fd72c97d701b7550ca65173',
         'e7d78df882f8019e909ef03c4e4598c5c5e93938e860dea6814b2a6b01ddec9d',
+        'a9e103439f6b4863146ae294646c2a73040948f1e9e3ae58fc03d995c1a47c62',
     },
     'QalaQapisi/QalaMesh.h': {
         '125a344616a2680a68faf25a5e7ce2a6840ad6ae4ea4823eac6ed2af0405de40',

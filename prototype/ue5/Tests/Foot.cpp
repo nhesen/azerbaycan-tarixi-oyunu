@@ -134,6 +134,29 @@ int main(){
         h.Lanes={{at+FVector{200,0,0}},{at+FVector{0,300,0}}};
         h.host.world.occupied=[&](FVector p){return p.X>at.X;};
         check(h.QalaFootNear(at,out,nullptr) && out.at.Y==at.Y+300);
+        // Looking towards the pin, W is clear at the nearest street but
+        // the first S, A or D step hits a wall. The next lane is 1 m farther.
+        Scene saved = h.host.world;
+        for(const FVector blocked : {FVector{0,25,0},FVector{-25,0,0},FVector{25,0,0}}){
+            h.host.world={};
+            const FVector first=at+FVector{0,700,0}, second=at+FVector{800,0,0};
+            h.Lanes={{first},{second}};
+            h.host.world.wall=[=](FVector,FVector b){
+                return FVector::Dist2D(b,first+blocked)<.01;
+            };
+            check(h.QalaFootNear(at,out,nullptr) && out.at.X==second.X &&
+                  out.at.Y==second.Y && out.facing.x==-1);
+            // Never trade a safe forward route for one outside the local search.
+            h.Lanes[1].At=at+FVector{901,0,0};
+            check(h.QalaFootNear(at,out,nullptr) && out.at.Y==first.Y && out.facing.y==-1);
+            h.Lanes[1].At=second;
+            h.host.world.wall=[](FVector,FVector){return false;};
+            h.host.ground=[=](FVector& v){return FVector::Dist2D(v, first+blocked)>.01;};
+            check(h.QalaFootNear(at,out,nullptr) && out.at.X==second.X);
+            h.host.ground=[](FVector&){return true;};
+            check(h.QalaFootNear(at,out,nullptr) && out.at.Y==first.Y);
+        }
+        h.host.world=saved;
         // One-way streets contribute only one position per start. The
         // first clear one may lie just beyond 256 blocked centre points.
         h.Lanes.clear();
@@ -186,6 +209,20 @@ int main(){
     check(h.QalaFootNear({},out,&walking) && out.at.X==550);
     h.Lanes.push_back({{0,300,0},{1,0,0},100});
     check(h.QalaFootNear({},out,&walking) && out.at.Y==400);
+    // A narrow street remains usable. Avoid scanning the entire district
+    // for an optional side exit. R still takes the first safe lane directly.
+    h.host={};
+    h.Lanes.clear();
+    int candidates=0;
+    for(int i=0;i<50;++i) h.Lanes.push_back({{0,700.+i,0}});
+    h.host.world.occupied=[&](FVector){++candidates;return false;};
+    h.host.world.wall=[](FVector a,FVector b){return b.Y>a.Y;};
+    check(find() && out.at.Y==700 && out.facing.y==-1 && candidates==9);
+    candidates=0;
+    h.host.world.expected=&walking;
+    check(h.QalaFootNear({},out,&walking) && out.at.Y==700 && out.facing.x==1 && candidates==1);
+    h.host={};
+    h.host.world.expected=&walking;
     // Each centre is at least 3 m away, but the 1 m offset is
     // perpendicular. Neither sidewalk clears the 4 m rescue minimum.
     h.Lanes.clear();

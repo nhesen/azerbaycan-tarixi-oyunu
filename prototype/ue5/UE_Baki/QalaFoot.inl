@@ -67,23 +67,54 @@ bool UBakuHelp::QalaFootNear(const FVector& Origin, FTransform& Result, const AA
     FCollisionQueryParams Query(NAME_None, false, Host);
     if (Pedestrian) Query.AddIgnoredActor(Pedestrian);
     const auto BodyShape = FCollisionShape::MakeCapsule(30.0f, 90.0f);
+    bool HaveExit = false;
+    double ScoreLimit = Radius, OffsetLimit = Radius;
+    std::size_t AttemptLimit = MaxPositions;
     for (std::size_t I = 0; I < Count; ++I)
     {
+        if (HaveExit && Options[I].Score > ScoreLimit) break;
         const auto& Segment = Lanes[Options[I].Index];
         const FVector Across(-Segment.Way.Y, Segment.Way.X, 0.0);
         const double Width = Segment.Aside;
         for (const double Side : {0.0, 1.0, -1.0})
         {
             if (Side != 0.0 && Width < 1.0) continue;
-            if (Attempts >= MaxPositions) return false;
+            if (Attempts >= AttemptLimit) return HaveExit;
             ++Attempts;
             const FVector Base = Options[I].Point + Across * (Side * Width) + FVector(0,0,45);
             const FTransform Frame(Segment.Way.ToOrientationQuat(), Base);
             FVector Start;
             if (!Host->RoomBeside(Frame, FVector::ZeroVector, Start, Pedestrian, true)) continue;
             const double Offset = FVector::Dist2D(Origin, Start);
-            if (!(Offset >= Skip && Offset < Radius) ||
+            if (!(Offset >= Skip && Offset < Radius && Offset <= OffsetLimit) ||
                 GetWorld()->OverlapBlockingTestByChannel(Start, FQuat::Identity, ECC_Pawn, BodyShape, Query)) continue;
+
+            // Keep the first safe 2 m exit for narrow streets. At a city
+            // entrance, prefer a nearby spot where the first 25 cm step
+            // backwards and to either side also has ground and clearance.
+            const auto PreferOpen = [&](const FVector& Heading) {
+                const FTransform Pose(Heading.ToOrientationQuat(), Start);
+                if (!HaveExit)
+                {
+                    Result = Pose;
+                    HaveExit = true;
+                    if (Pedestrian || (I+1 == Count && Width < 1.0)) return true;
+                    ScoreLimit = Options[I].Score + 200.0;
+                    OffsetLimit = Offset + 200.0;
+                    AttemptLimit = std::min(MaxPositions, Attempts + 8);
+                }
+                const FTransform View(Heading.ToOrientationQuat(), Base);
+                for (const FVector& Step : {FVector(-25,0,0), FVector(0,-25,0), FVector(0,25,0)})
+                {
+                    FVector Next;
+                    if (!Host->RoomBeside(View, Step, Next, nullptr, true) ||
+                        !(std::abs(Next.Z-Start.Z) <= 45.0) ||
+                        GetWorld()->SweepTestByChannel(Start, Next, FQuat::Identity, ECC_Pawn, BodyShape, Query))
+                        return false;
+                }
+                Result = Pose;
+                return true;
+            };
 
             // Arrive looking at the chosen landmark, not at an arbitrary
             // one-way heading. The same 2 m pavement check is mandatory.
@@ -94,8 +125,8 @@ bool UBakuHelp::QalaFootNear(const FVector& Origin, FTransform& Result, const AA
                 const FTransform View(Aim.ToOrientationQuat(), Base);
                 if (QalaFootAhead(View, FVector::ZeroVector, Start, nullptr, 1.0))
                 {
-                    Result = FTransform(Aim.ToOrientationQuat(), Start);
-                    return true;
+                    if (PreferOpen(Aim)) return true;
+                    continue;
                 }
             }
 
@@ -106,13 +137,13 @@ bool UBakuHelp::QalaFootNear(const FVector& Origin, FTransform& Result, const AA
             {
                 if (QalaFootAhead(Frame, FVector::ZeroVector, Start, Pedestrian, Direction))
                 {
-                    Result = FTransform((Segment.Way*Direction).ToOrientationQuat(), Start);
-                    return true;
+                    if (PreferOpen(Segment.Way*Direction)) return true;
+                    break;
                 }
             }
         }
     }
-    return false;
+    return HaveExit;
 }
 
 // Frame and Offset match the RoomBeside call that produced Start. Test only
