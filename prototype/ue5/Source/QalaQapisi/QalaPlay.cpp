@@ -151,13 +151,11 @@ struct FQalaSession
     }
     void UpdateActors(bool Reskin)
     {
-        if(Reskin){
-            Motion.act(Fight,Rider.Data,Horse.Data,Guard.Data,Hero);
+        if(Motion.present(Fight,Rider.Data,Horse.Data,Guard.Data,Hero,Reskin)){
             Rider.Display(Fight.weapon==2,Fight.mounted);
             Guard.Display();
             Horse.Display();
         }
-        if(Motion.change<=0) Hero=Fight.player;
         Rider.Place(Hero);Horse.Place(Fight.horse);Guard.Place(Fight.enemy);
     }
     void PositionCamera()
@@ -178,10 +176,9 @@ struct FQalaSession
         const bool Bow=Fight.weapon==2;
         View->GetCameraComponent()->SetFieldOfView(Bow?73.f:92.5f);
         const FRotator Facing(FMath::RadiansToDegrees(Pitch),FMath::RadiansToDegrees(Yaw),0);
-        FVector Focus=QalaVisual::Position(Fight.player);
-        Focus.Z+=Fight.mounted?252.:155.;
+        const FVector Focus=QalaVisual::Position(Motion.eye(Fight));
         const FVector Right=FRotationMatrix(Facing).GetUnitAxis(EAxis::Y);
-        FVector Arm=-Facing.Vector()*(Bow?250.:Fight.mounted?528.:410.)+Right*(Bow?39.:53.);
+        const FVector Arm=QalaVisual::ChaseArm(Facing,Right,Bow,Motion.seatWeight());
         // Swept from the eyes to the chase camera so it cannot peek through towers.
         double U=1.;
         for(int32 I=1;I<=64;++I){

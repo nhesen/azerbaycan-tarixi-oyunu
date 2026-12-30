@@ -55,6 +55,32 @@ struct Motion {
     }
     static float phase(double v) {return float(v-std::floor(v));}
     static float frac(double v) {return float(std::clamp(v,0.,1.));}
+    double progress() const {
+        const double u=1.-change/.40;
+        return u*u*(3.-2.*u);
+    }
+    double seatWeight() const {return riding?progress():1.-progress();}
+    Body eye(const Duel& d) const {
+        Body focus=d.player;
+        if(change>0){
+            focus.x=from.x+(focus.x-from.x)*progress();
+            focus.y=from.y+(focus.y-from.y)*progress();
+        }
+        focus.z+=1.55+.97*seatWeight();
+        return focus;
+    }
+    // The mount clip needs an elevated origin. Never move a cached mount
+    // mesh back to the player origin before switching to the saddle pose.
+    bool displayedChange=false, displayedMounted=false;
+    bool present(const Duel& d,Mesh& rider,Mesh& horse,Mesh& enemy,Body& where,bool due) {
+        const bool update=due || displayedChange!=(change>0) || displayedMounted!=d.mounted;
+        if(update){
+            act(d,rider,horse,enemy,where);
+            displayedChange=change>0;
+            displayedMounted=d.mounted;
+        }else if(change<=0)where=d.player;
+        return update;
+    }
     void act(const Duel& d,Mesh& rider,Mesh& horse,Mesh& enemy,Body& where) const {
         const double v=std::abs(d.horse.speed);
         const bool leap=air>0 && riding;
@@ -66,7 +92,7 @@ struct Motion {
         if(!d.hp) {clip="fall";t=frac(fallen/1.133);saddle=nullptr;}
         else if(change>0) {
             const double u=1.-change/.40;
-            const double a=u*u*(3.-2.*u);
+            const double a=progress();
             const double h=riding?u:1.-u;
             where.x=from.x+(where.x-from.x)*a;
             where.y=from.y+(where.y-from.y)*a;

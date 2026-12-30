@@ -47,6 +47,29 @@ int main(){
     s.act(d,rider,horse,enemy,pos);
     need(d.mounted && std::abs(pos.y+2.27)<.001 && s.change==0,"title scene");
     need(std::abs(d.enemy.x-6.853)<.002,"title guard");
+    // At 60 Hz the simulation can end a mount between 30 Hz mesh updates.
+    for(int parity:{0,1}){
+        d.reset();s=Motion{};
+        for(int i=0;i<=30;++i){
+            if(i){
+                const Body last=d.player;
+                Input controls;controls.mount=i==1;
+                d.tick(controls);s.advance(d,last,1./60.);
+            }
+            s.present(d,rider,horse,enemy,pos,i==0 || i%2==parity);
+            if(i==12){
+                const Body focus=s.eye(d);
+                need(std::abs(focus.z-2.035)<.001 && std::abs(focus.y+1.37)<.001,
+                     "chase camera halfway between foot and saddle");
+            }
+            if(i>=22){
+                double sole=1000;
+                for(const auto& part:rider.sections)if(!part.tag)
+                    for(const auto& v:part.vertices)sole=std::min(sole,v.z+pos.z*100.);
+                need(sole>75 && sole<95,"mounted boots stay beside stirrups between skin updates");
+            }
+        }
+    }
     d.reset();s=Motion{};
     need(!d.mounted && !d.elapsed && d.owner==0 && d.enemy.x==9.,"fresh start after title");
     auto step=[&](){const Body old=d.player;d.tick(in);s.advance(d,old,1./60.);s.act(d,rider,horse,enemy,pos);};
