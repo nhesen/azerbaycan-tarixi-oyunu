@@ -2,7 +2,7 @@
 import argparse
 from math import dist
 import os
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import Error, sync_playwright
 from AtlasBrowser import FILES, URL
 
 # Independent OSM way bounds in QBM metres (quarter-metre precision).
@@ -22,14 +22,22 @@ MESH = """boxes=>{
  const gl=$('cityView').getContext('webgl2'), pg=gl.getParameter(gl.CURRENT_PROGRAM)
  const [ox,oy]=gl.getUniform(pg,gl.getUniformLocation(pg,'originXY'))
  const stats=boxes.map(()=>({lo:Infinity,hi:-Infinity,top:-Infinity,water:0,jets:0}))
- const block=new Float32Array(9*8192),size=gl.getBufferParameter(gl.ARRAY_BUFFER,gl.BUFFER_SIZE)/4
+ // A packed colour occupies one word. Query the active layout so old
+ // nine-float offsets cannot silently sample coordinates as materials.
+ const stride=gl.getVertexAttrib(2,gl.VERTEX_ATTRIB_ARRAY_STRIDE)/4
+ const tag=gl.getVertexAttribOffset(2,gl.VERTEX_ATTRIB_ARRAY_POINTER)/4+2
+ if(stride!==7||tag!==6)throw Error('Unexpected atlas vertex layout')
+ let palace=0
+ const block=new Float32Array(stride*8192),size=gl.getBufferParameter(gl.ARRAY_BUFFER,gl.BUFFER_SIZE)/4
  for(let i=0;i<size;i+=block.length){
    const n=Math.min(size-i,block.length)
    gl.getBufferSubData(gl.ARRAY_BUFFER,i*4,block,0,n)
-   for(let j=0;j<n;j+=9){
-     const kind=block[j+8]
+   for(let j=0;j<n;j+=stride){
+     const kind=block[j+tag]
      if(kind<5)continue
      const x=block[j]+ox,y=block[j+1]+oy,z=block[j+2]
+     // The same city tile contains the octagonal palace courtyard pool.
+     if(kind===5&&Math.hypot(x+785,y-415.28)<1.92){palace++;continue}
      const s=stats[boxes.findIndex(([a,b,c,d])=>a<x&&x<c&&b<y&&y<d)]
      if(!s)throw Error('Water outside mapped basins')
      if(kind===5){
@@ -37,6 +45,7 @@ MESH = """boxes=>{
      }else if(kind===6){s.jets++;s.top=Math.max(s.top,z)}
    }
  }
+ if(palace!==24)throw Error('Unexpected courtyard pool mesh')
  return stats
 }"""
 
@@ -68,6 +77,12 @@ def run(browser, shot):
     for way, row in zip(BOUNDS, p.evaluate(MESH, bounds)):
         assert row['water'] >= 6 and row['jets'] > 0, (way, row)
         assert row['hi']-row['lo'] < .01 and row['top'] > row['hi']+.9, (way, row)
+    try:
+        p.evaluate(MESH, bounds[1:])
+    except Error as error:
+        assert 'Water outside mapped basins' in str(error), error
+    else:
+        raise AssertionError('Missing western basin was accepted')
     assert p.evaluate("""baku3D.blocked(-515.45,-87.75) &&
         !baku3D.blocked(-515.9,-87.75) && baku3D.blocked(-444.5,-92.75) &&
         !baku3D.blocked(-462,-118)""")

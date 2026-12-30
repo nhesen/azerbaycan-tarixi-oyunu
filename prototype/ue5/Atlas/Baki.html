@@ -4,9 +4,9 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'self' 'unsafe-inline'; connect-src 'none'">
 <title>Qala qapısı · Bakı xəritəsi</title>
 <style>
-*{box-sizing:border-box}body{margin:0;color:#1b3435;background:#e8e3d4;font:14px system-ui,Arial,sans-serif}canvas{display:block;position:fixed;inset:0;touch-action:none;cursor:grab}canvas:active{cursor:grabbing}
+*{box-sizing:border-box}body{margin:0;color:#1b3435;background:#e8e3d4;font:14px system-ui,Arial,sans-serif}canvas{display:block;width:100%;height:100%;position:fixed;inset:0;touch-action:none;cursor:grab}canvas:active{cursor:grabbing}
 button,input{font:inherit;color:inherit}button{border:0;background:none;cursor:pointer}button:hover{background:#e5e5d7}button:focus-visible,input:focus-visible{outline:2px solid #b95531}
-#map:focus-visible{outline:3px solid #203f41;outline-offset:-4px}
+#map:focus-visible,#cityView:focus-visible{outline:3px solid #203f41;outline-offset:-4px}
 #tools button:focus-visible{outline-offset:-4px}
 #measureNote{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .panel,#tools,#status,dialog{position:fixed;background:#fcfaf2;box-shadow:0 4px 25px #1c353425,0 1px 2px #14232724;border:1px solid #3c443624;border-radius:13px}
@@ -62,6 +62,15 @@ dialog{padding:26px;max-width:min(450px,90vw);line-height:1.65;color:inherit}dia
  #district{font-size:20px;max-width:80vw}
  #controls{bottom:26px}#controls button{font-size:12px}
 }
+#stick{display:none}
+@media(any-pointer:coarse){
+ #city3d[data-mode=walk] #stick{display:grid;place-items:center;position:absolute;bottom:110px;left:20px;width:96px;height:96px;touch-action:none;user-select:none;border:2px solid #ffefcc99;border-radius:50%;background:#102828a8;box-shadow:0 2px 8px #14232744}
+ #stick::before{content:'↑';position:absolute;top:0;color:#ffefcc;font-size:17px}
+ #stick span{width:36px;height:36px;border-radius:50%;background:#f3d29e;border:2px solid #fff1d7;box-shadow:0 2px 6px #10282877}
+ #site3d button{width:44px;height:44px}
+ #controls button{min-height:44px}
+ #cityMsg{bottom:108px;left:124px;right:10px}
+}
 </style>
 <canvas id="map" tabindex="0" aria-label="Bakının interaktiv xəritəsi" aria-describedby="pick"></canvas>
 <section class="panel">
@@ -88,10 +97,11 @@ dialog{padding:26px;max-width:min(450px,90vw);line-height:1.65;color:inherit}dia
 <p id="details"></p><p>© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>, Overture Maps Foundation, Microsoft. Hündürlüklər <a href="https://doi.org/10.5281/zenodo.11391077">Che və başqaları, 2024</a> (CC BY 4.0). <a href="https://github.com/orzazade/baku-drive/tree/6a50df41aa42acbf262da17757cb0d3e80486e2b/mapdata">Baku Drive by orzazade</a>. Dəyişdirilmiş koordinat bazası <a href="https://opendatacommons.org/licenses/odbl/1-0/">ODbL 1.0</a> ilə bu fayla daxildir. <a href="https://github.com/nhesen/azerbaycan-tarixi-oyunu/tree/m1-integration/prototype/ue5/Tools">Çevirmə kodu</a>.</p>
 <button id="close">Bağla</button></dialog>
 <section id="city3d" hidden aria-label="Bakının 3D görünüşü">
-<canvas id="cityView" tabindex="0" aria-label="Görünüşü siçanla döndər. WASD ilə gəz."></canvas>
-<div id="viewBar"><div><small>BAKI　/　3D XƏRİTƏ</small><span id="district"></span></div><div id="site3d"></div></div>
+<canvas id="cityView" tabindex="0" aria-label="Baxışı dəyişmək üçün sürüklə. WASD ilə və ya piyada rejimində soldakı dairə ilə gəz."></canvas>
+<div id="viewBar"><div><small>BAKI　/　3D XƏRİTƏ</small><span id="district" role="status" aria-atomic="true"></span></div><div id="site3d"></div></div>
 <div id="viewPin"><span id="needle">↑</span><span id="elev"></span></div>
 <div id="controls"><button id="leave3d" aria-keyshortcuts="M">← Xəritə</button><button id="foot" aria-keyshortcuts="F">Piyada gəz</button><span id="cityHint"></span></div>
+<div id="stick" role="group" aria-label="Yerimək üçün dairəni sürüklə"><span></span></div>
 <div id="cityMsg" role="status"></div>
 <button id="cityMapLink" onclick="document.getElementById('more').showModal()">© OpenStreetMap · Overture · Microsoft · ODbL　/　SRTM</button>
 </section>

@@ -46,7 +46,7 @@ function bakuLandmarkBlocked(x,y) {
   if(x>0){
     const dx=x-6542.34,dy=y+6660.5
     if(Math.abs(dx)>142 || Math.abs(dy)>142) return false
-    return dx*dx+dy*dy<141.4**2 &&
+    return dx*dx+dy*dy<141.6**2 &&
       ((.961*dx-.276*dy)/61.6)**2 + ((.276*dx+.961*dy)/88.6)**2>1
   }
   if(x>-460 && x<-430 && y>418 && y<439){
@@ -93,7 +93,7 @@ function bakuLandmarkBlocked(x,y) {
     (x>=-777.3 && x<=-752.7 && y>=404.7 && y<=427.2) ||
     (x+782.12)**2+(y-396.69)**2<6.93**2
 }
-function bakuLandmarks(tri) {
+function bakuLandmarks(tri,visible=()=>true) {
   const {sin,cos,PI}=Math, tau=2*PI
   const stone=0xc9af8b, edge=0xe3cda8, bronze=0x9a7541, shade=0x90745a, glass=0x443e37
   const quad=(a,b,c,d,m)=>{tri(a,b,c,m);tri(a,c,d,m)}
@@ -424,6 +424,38 @@ function bakuLandmarks(tri) {
     const bottom=oval(141,141,0)
     let prev=oval(141,141,8)
     strip(bottom,prev,i=>i%4?0x64757d:0x263b43)
+    // Closed glazed bays sit on the chord of each panel. Keep every
+    // ground-level support inside the existing pedestrian exclusion circle.
+    const chord=141*cos(PI/n)
+    for(let i=0;i<n;i++){
+      const angle=a+tau*(i+.5)/n
+      const at=(r,u,z)=>local(r*cos(angle)-u*sin(angle),r*sin(angle)+u*cos(angle),z)
+      const slab=(r,u,w,d,z,h,col)=>{
+        const [X,Y]=at(r,u,z)
+        box(X,Y,d,w,z,h,col,col,a+angle)
+      }
+      const gate=i%4===0
+      const face=(u,v,z,h,m)=>{
+        const r=chord+.045
+        quad(at(r,u,z),at(r,v,z),at(r,v,h),at(r,u,h),m)
+      }
+      for(let j=-4;j<4;j++){
+        const u=j*1.6
+        face(u+.06,u+1.54,.12,3.05,gate?0x274553:0x415d6a)
+        face(u+.06,u+1.54,3.23,5.9,j%2?0x698b98:0x597987)
+        if(gate)face(u+.06,u+1.54,1.22,1.37,0xeac178)
+      }
+      for(const side of [-1,1])slab(chord,side*6.57,.54,.54,0,7.98,0xcbd4d3)
+      slab(chord+.1,0,13,.28,3.04,.21,0xb1bfc2)
+      if(gate){
+        slab(chord+1.57,0,13.75,3.6,4.08,.42,0x354954)
+        slab(chord+3.39,0,13.75,.1,4.16,.24,0xe1ac5e)
+        for(const side of [-1,1]){
+          const u=side*6.62
+          quad(at(chord,u,6.25),at(chord,u,6.45),at(chord+3.2,u,4.52),at(chord+3.2,u,4.44),0xf1efe5)
+        }
+      }
+    }
     let last
     for(let k=0;k<5;++k) {
       const phase=(k+1)*PI/n
@@ -434,8 +466,8 @@ function bakuLandmarks(tri) {
         const j=(i+1)%n,b=prev[i],c=prev[j],d=next[j],e=next[i]
         const p=centre(centre(b,c),centre(d,e)),q=a+phase+tau*(i+.25)/n
         p[0]+=1.23*cos(q);p[1]+=1.23*sin(q)
-        tri(b,c,p,0x9bb3bc);tri(c,d,p,0xbfd2d6)
-        tri(d,e,p,0xe0e8e7);tri(e,b,p,0xd1dee0)
+        tri(b,c,p,0xb1c6ce,true);tri(c,d,p,0xc8d8dc,true)
+        tri(d,e,p,0xe0e8e7,true);tri(e,b,p,0xd1dee0,true)
       }
       const seam=oval(r+.02,r+.02,t=>z(t)+.62,phase)
       strip(next,seam,0x596c76)
@@ -460,6 +492,9 @@ function bakuLandmarks(tri) {
       quad(local(u-w/2,v-h/2,z),local(u+w/2,v-h/2,z),
         local(u+w/2,v+h/2,z),local(u-w/2,v+h/2,z),m)
     }
+    // Grass apron around the white playing lines (OSM way 615735310).
+    quad(local(-35.17,-54.50,.175),local(38.68,-54.49,.175),
+         local(38.96,56.78,.175),local(-34.89,56.77,.175),0x487548)
     for(let i=0;i<14;++i)field(2.14,-48.75+7.5*i,68,7.5,.2,i%2?0x649e64:0x72aa6c)
     const chalk=0xe6efde
     for(const s of [-1,1]){
@@ -632,8 +667,9 @@ function bakuLandmarks(tri) {
       profile(X,Y,10,a,[[29.28,.73],[30.18,.34,bronze],[30.74,.49,gold],[32.2,0,gold]])
     }
   }
-  maiden()
-  philharmonic()
-  palace()
-  stadium()
+  // Conservative radii about the City3D markers, in metres.
+  if(visible(0,20))maiden()
+  if(visible(3,60))philharmonic()
+  if(visible(1,60))palace()
+  if(visible(2,155))stadium()
 }

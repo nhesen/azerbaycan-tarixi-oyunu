@@ -4,6 +4,10 @@ Baki.html, Data.js, Passages.js, Relief.js, Trees.js, Landmarks.js və City3D.js
 
 Küçə adını axtar, Enter bas və **Bakını 3D gəz** seç. Kiçik ekranda əvvəlcə **+** ilə paneli aç. 1–5 ilə məkan seç, F ilə yerə en, WASD ilə hərəkət et. Siçanı sürüşdürərək ətrafa bax. M və ya Esc ilə plana qayıt.
 
+Toxunma ekranında **Piyada gəz** seç. Sol altdakı dairəni getmək istədiyin istiqamətə çək. Digər barmağınla görüntünü sürükləyib ətrafa bax. Dayanmaq üçün dairəni burax. **Xəritə** düyməsi plana qaytarır.
+
+**5 → F** Olimpiya stadionunu küçədən göstərir. Ot örtüyünün dörd küncü OSM 615735310 konturundan götürülüb. Şüşəli girişlər, kölgəliklər, fasad panelləri və meydançanın döşəməsi şərtidir. Qapılar bağlıdır.
+
 Plan müasir Bakını göstərir. Metr miqyasında küçə və bina konturları, hamarlanmış yüksəkliklər və şərti memarlıq birlikdə göstərilir. Qız qalası, Şirvanşahlar kompleksi, Filarmoniya və stadionun həndəsəsi bu layihə üçün müstəqil qurulub. Fəvvarələr meydanındakı hovuzlar xəritədəki su konturlarını izləyir. Fasadlar, bəzəklər və bitki örtüyünün bir hissəsi bədii təxmindir. Bu, tam tarixi rekonstruksiya və ya işləyən Unreal şəhərinin görüntüsü deyil.
 
 **© [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), [Overture Maps Foundation](https://overturemaps.org/), Microsoft Global ML Building Footprints.** Dəyişdirilmiş coğrafi baza [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/) ilə Data.js içində təqdim olunur. Hündürlüklərin bir qismi [3D-GloBFP, Che və başqaları, 2024](https://doi.org/10.5281/zenodo.11391077), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Bəziləri mərtəbə sayına və ya tipik hündürlüyə görə təxmin edilib. Mənbədəki hündürlüklər yuvarlaqlaşdırılıb, ekranda kölgə və həcmlər oxunaqlılıq üçün şərti verilib.

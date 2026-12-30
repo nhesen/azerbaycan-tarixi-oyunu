@@ -408,11 +408,17 @@ void main(){
     }
  } else if(kind<2.5){
     m*=.88+.135*noise(coord*.18)+.06*noise(coord*2.4);
+ } else if(kind<2.8){
+    // The third vertex of each facet is the raised centre of a cushion.
+    float w=max(.001,fwidth(attr.y));
+    float seam=1.-smoothstep(.006,.012+w,attr.y);
+    float rim=1.-clamp(abs(dot(d,N)),0.,1.);
+    m=mix(m,atmosphere(reflect(d,N)),.13+.29*rim*rim);
+    m*=1.-.41*seam*(1.-smoothstep(.12,.48,w));
+    spec=.18*pow(max(0.,dot(reflect(d,N),sun)),18.);
  } else if(kind<2.95){
-    vec2 b=vec2((abs(N.x)>.7?coord.y:coord.x)*1.37,world.z*3.1);
-    b.x+=mod(floor(b.y),2.)*.5;
-    m*=1.+(hash(floor(b))-.5)*.118*details;
-    m*=1.-.085*details*(1.-smoothstep(.005,.07,min(fract(b.x),fract(b.y))));
+    // Stadium bowl, track and glazing have no masonry joints.
+    m*=.98+.02*noise(coord*.65);
  } else if(kind<3.05){
     // Dressed limestone. Anchor courses to local height across tile rebuilds.
     if(m.r>.57){
@@ -591,6 +597,28 @@ function roads(bins,x,y,local=false){
    else{ctx.fillStyle=col;ctx.fill('evenodd')}
  }
  layer(0,'#236881');layer(1,'#cebb95');layer(2,'#7e965e')
+ // Concentric bands and radial joints use the same metre coordinates on
+ // both road textures. Draw before the roads so mapped paths stay visible.
+ const [cx,cy]=marker[2]
+ if(max(abs(x-cx),abs(y-cy))<(local?128:range)+194){
+   ctx.save()
+   ctx.translate(cx,cy)
+   ctx.lineCap='butt'
+   const band=(r,w,col)=>{
+     ctx.beginPath();ctx.arc(0,0,r,0,2*PI);ctx.lineWidth=w;ctx.strokeStyle=col;ctx.stroke()
+   }
+   band(166,52,'#d2c7b3')
+   for(const r of [147,159,173,189]){
+     band(r,2.5,'#9c9282');band(r,.8,'#eee3cc')
+   }
+   ctx.rotate(-.279+PI/64)
+   for(let i=0;i<64;i++){
+     ctx.fillStyle=i%4?'#b7ac97':'#867762'
+     ctx.fillRect(141,-.45,49,.9)
+     ctx.rotate(PI/32)
+   }
+   ctx.restore()
+ }
  for(let i=3;i<=7;i++)layer(i,'#d4c9b5',widths[i-3]+2)
  if(local)for(let i=4;i<=7;i++)layer(i,'#958a76',widths[i-3]+.38)
  for(let i=3;i<=7;i++)layer(i,i===3?'#baab93':'#787571',widths[i-3])
@@ -806,16 +834,19 @@ function generate(x,y){
  }
  for(const f of bins[0])if(pool(f))fountain(f,point)
  const pinHeight=marker.map(p=>land(...p))
- bakuLandmarks((a,b,c,col)=>{
+ bakuLandmarks((a,b,c,col,membrane)=>{
    if(abs(a[0]-x)>range+15||abs(a[1]-y)>range+15)return
    const region=a[0]>0?2:a[0]<-860&&a[1]>550?3:a[0]<-610?1:0
-   const material=region===0?3.25:region===3?3.1:region===2?2.9:
+   const material=region===0?3.25:region===3?3.1:region===2?(membrane?2.75:2.9):
      col===0x518f88?5:(col>>8&255)>(col>>16&255)?4:3
    for(let q of [a,b,c]){
      const foot=pinHeight[region]
      const z=q[2]<.01&&region!==2?min(foot,land(q[0],q[1])-.8):foot+q[2]
-     point(q[0],q[1],z,col,material===4?q[2]/7:q[2],0,material)
+     point(q[0],q[1],z,col,material===4?q[2]/7:q[2],membrane&&q===c?1:0,material)
    }
+ },(i,radius)=>{
+   const [a,b]=marker[i]
+   return max(abs(a-x),abs(b-y))<=range+15+radius
  })
  for(let type of [8,9])for(const f of bins[type]){
    const p=f.p
@@ -1029,11 +1060,11 @@ function renderFrame(t){
  if(!on)return
  let dt=clamp((t-prev)/1000,0,.075);prev=t
  const held=(a,b)=>Number(keys.has(a))-Number(keys.has(b))
- if(keys.size){
+ if(keys.size||forward||strafe){
    yaw+=held('ArrowRight','ArrowLeft')*dt*1.32
    pitch=clamp(pitch+held('ArrowUp','ArrowDown')*dt,walk?-1.38:-1.52,walk?1.34:-.22)
    const speed=dt*(walk?keys.has('ShiftLeft')?5:2.6:clamp(.44*distance,18,150))
-   const f=held('KeyW','KeyS'),r=held('KeyD','KeyA'),v=speed/max(1,hypot(f,r))
+   const f=held('KeyW','KeyS')+forward,r=held('KeyD','KeyA')+strafe,v=speed/max(1,hypot(f,r))
    const x=clamp(focus[0]+v*(sin(yaw)*f+cos(yaw)*r),-7199,19799)
    const y=clamp(focus[1]+v*(-cos(yaw)*f+sin(yaw)*r),-11699,4999)
    if(!walk||!blocked(x,focus[1]))focus[0]=x
@@ -1042,12 +1073,13 @@ function renderFrame(t){
  if(max(abs(focus[0]-origin[0]),abs(focus[1]-origin[1]))>260)generate(...focus)
  paint()
  clearTimeout(sprayTimer)
- if(keys.size)request()
+ if(keys.size||forward||strafe)request()
  else if(sprayActive())
    sprayTimer=setTimeout(request,80)
 }
 function request(){if(on&&!frameId)frameId=requestAnimationFrame(frame)}
 function status(){
+ resetInput()
  $('foot').textContent=walk?'Yuxarıdan bax':'Piyada gəz'
  $('cityHint').textContent=walk?'WASD · Hərəkət      Shift · Qaç      Siçan · Baxış':'WASD · Hərəkət      Siçan · Döndər      Təkər · Miqyas'
  pane.dataset.mode=walk?'walk':'orbit'
@@ -1083,7 +1115,11 @@ function walking(){
 function locate(p){
  lastWalk=null
  const i=sites.indexOf(p)
- walk=false;focus=[p[1],p[2]];zone.textContent=p[0]; Array.from($('site3d').children).forEach((b,n)=>b.classList.toggle('chosen',n===i))
+ walk=false;focus=[p[1],p[2]];zone.textContent=p[0]
+ Array.from($('site3d').children).forEach((b,n)=>{
+   b.classList.toggle('chosen',n===i)
+   b.setAttribute('aria-pressed',String(n===i))
+ })
  yaw=[.45,.91,.22,1.29,-.53][i]??0
  pitch=[-.46,-.55,-.5,-.46,-.57][i]??-.64
  distance=[78,165,129,130,545][i]??220
@@ -1122,7 +1158,7 @@ function leave(){
  if(!on)return
  // Retain only camera coordinates, never the GPU objects or generated mesh.
  savedView={chosen,x:focus[0],y:focus[1],walk,yaw,pitch,distance,rise,lastWalk,centre:origin.slice(0,2)}
- on=false;serial++;pane.hidden=true;pane.dataset.ready='idle';keys.clear();finger=null
+ on=false;serial++;pane.hidden=true;pane.dataset.ready='idle';resetInput()
  clearTimeout(sprayTimer);cancelAnimationFrame(frameId);frameId=0;release()
  if(focus.length){X=focus[0];Y=focus[1]}
  resize();renderList();$('show3d').focus()
@@ -1162,14 +1198,47 @@ for(const [i,p] of sites.entries()){
  const b=document.createElement('button');b.textContent=String(i+1);b.title=p[0];b.setAttribute('aria-label',p[0]);b.onclick=()=>go(i)
  $('site3d').append(b)
 }
-cv.onpointerdown=e=>{cv.setPointerCapture(e.pointerId);finger=[e.clientX,e.clientY];cv.focus()}
+// Keep the movement thumb and camera drag independent, including cancellation.
+const stick=$('stick'),thumb=stick.firstElementChild
+let moving=null,forward=0,strafe=0
+function stopStick(){
+ moving=null;forward=strafe=0;thumb.style.transform=''
+}
+function resetInput(){
+ keys.clear();finger=null;stopStick()
+}
+function steer(e){
+ if(e.pointerId!==moving)return
+ const rect=stick.getBoundingClientRect()
+ const x=e.clientX-rect.left-rect.width/2,y=e.clientY-rect.top-rect.height/2
+ const length=hypot(x,y),scale=clamp((length-5)/25,0,1)/max(1,length)
+ if(!keys.size&&!forward&&!strafe)prev=performance.now()
+ strafe=x*scale;forward=-y*scale
+ thumb.style.transform='translate('+strafe*28+'px,'+(-forward*28)+'px)'
+ request()
+}
+stick.onpointerdown=e=>{
+ if(moving!==null||!on||!walk)return
+ moving=e.pointerId;stick.setPointerCapture(moving);steer(e)
+}
+stick.onpointermove=steer
+stick.onlostpointercapture=stick.onpointercancel=stick.onpointerup=e=>{
+ if(e.pointerId===moving)stopStick()
+}
+cv.onpointerdown=e=>{
+ if(finger)return
+ cv.setPointerCapture(e.pointerId);finger={id:e.pointerId,x:e.clientX,y:e.clientY};cv.focus()
+}
 cv.onpointermove=e=>{
- if(!finger)return
- const dx=e.clientX-finger[0],dy=e.clientY-finger[1];finger=[e.clientX,e.clientY]
+ if(e.pointerId!==finger?.id)return
+ const dx=e.clientX-finger.x,dy=e.clientY-finger.y
+ finger.x=e.clientX;finger.y=e.clientY
  yaw+=(walk?1:-1)*dx*.006
  pitch=clamp(pitch-dy*.005,walk?-1.38:-1.52,walk?1.34:-.22);request()
 }
-cv.onlostpointercapture=cv.onpointercancel=cv.onpointerup=()=>finger=null
+cv.onlostpointercapture=cv.onpointercancel=cv.onpointerup=e=>{
+ if(e.pointerId===finger?.id)finger=null
+}
 cv.onwheel=e=>{e.preventDefault();if(!walk){distance=clamp(distance*Math.exp(clamp(e.deltaY,-200,200)*.0025),30,670);request()}}
 window.addEventListener('keydown',e=>{
  if(!on||$('more').open||(embedded&&e.code==='F10'))return
@@ -1188,11 +1257,11 @@ window.addEventListener('keydown',e=>{
  }
 },true)
 window.addEventListener('keyup',e=>keys.delete(e.code))
-window.addEventListener('blur',()=>{keys.clear();finger=null})
-$('more').addEventListener('toggle',()=>{keys.clear();request()})
+window.addEventListener('blur',resetInput)
+$('more').addEventListener('toggle',()=>{resetInput();request()})
 reduced.addEventListener('change',request)
-window.addEventListener('resize',request)
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)request()})
+window.addEventListener('resize',()=>{resetInput();request()})
+document.addEventListener('visibilitychange',()=>{if(document.hidden)resetInput();else request()})
 cv.addEventListener('webglcontextlost',e=>{
  e.preventDefault()
  unavailable=true
