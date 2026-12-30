@@ -25,6 +25,10 @@ def check(source):
         line = source.index(start)
         return source[line:source.index(';', line) + 1]
     passenger_rule = statement(metro, 'return QalaCity::CiviliansEnabled()')
+    ride = overlay[MOD + 'BakuMetroTester.cpp'].decode('utf8')
+    assert 'Check(Opened == 2,' in ride and 'Part == 9 && bRode' in ride
+    crowd_check = statement(ride, 'Check(!Crowd,')
+    assert 'Crowd->MostSeen' not in ride
     road_rule = statement(traffic, 'bOn = QalaCity::BusesEnabled()')
     street_rule = statement(people, 'bOn = QalaCity::CiviliansEnabled()')
     catalog = json.loads((base / 'cars.json').read_text(encoding='utf8'))['pieces']
@@ -64,6 +68,11 @@ struct Registry : std::vector<const Asset*> {
 int main() {
     for (auto world : {EWorldType::Game, EWorldType::PIE, EWorldType::Editor}) {
         assert(!passengers(world));
+    }
+    for (bool spawned : {false, true}) {
+        const bool* Crowd = spawned ? &spawned : nullptr;
+        auto Check = [spawned](bool passed, const char*) { assert(passed == !spawned); };
+        ''' + crowd_check + r'''
     }
     // Even a supplied crowd pack and explicit upstream test flags must not
     // silently restore street traffic or civilians in the Qala project.

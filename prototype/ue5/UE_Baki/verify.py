@@ -11,7 +11,7 @@ before=sources(ue)
 after=transform(before)
 def src(n):return after[MOD+'Baku'+n+'.cpp'].decode()
 assert len(before)==171
-assert sum(before[n]==after[n] for n in before)==161
+assert sum(before[n]==after[n] for n in before)==160
 crowd_files={MOD+'BakuPeople.cpp', MOD+'BakuMetroCrowd.h'}
 assert all(after[n]==b for n,b in before.items() if n not in crowd_files and
            (n.startswith('Config/') or (base/'visual'/Path(n).name).exists()))
@@ -74,6 +74,6 @@ for n in ('Config/DefaultEngine.ini',MOD+'BakuTraffic.cpp',MOD+'BakuLight.cpp'):
     try:check_data(before[n]+b'!',n)
     except ValueError:pass
     else:raise AssertionError('invalid input accepted')
-print('Pinned input and temporary native staging OK. 171 files verified, 161 byte-identical, 10 edited, 1 policy header added.')
+print('Pinned input and temporary native staging OK. 171 files verified, 160 byte-identical, 11 edited, 1 policy header added.')
 print('Vehicle catalogue matched 41/41 names, 40 car names and one CityBus. Static check only.')
 print('No UE compilation, map, gameplay, screenshot or platform performance claims.')

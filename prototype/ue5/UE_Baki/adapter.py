@@ -7,7 +7,7 @@ base=Path(__file__).resolve().parent
 lock=json.loads((base/'upstream.json').read_text(encoding='utf8'))
 MOD='Source/BakuDrive/'
 changes={'BakuCarSound.cpp','BakuDrivePawn.cpp','BakuDrivePawn.h','BakuTraffic.cpp','BakuWalker.cpp','BakuHelp.cpp','BakuHelp.h','BakuRuns.cpp',
-         'BakuPeople.cpp','BakuMetroCrowd.h'}
+         'BakuPeople.cpp','BakuMetroCrowd.h','BakuMetroTester.cpp'}
 
 def blob(b):
     return hashlib.sha1(b'blob '+str(len(b)).encode()+b'\0'+b).hexdigest()
@@ -104,6 +104,10 @@ def edit(key,s):
         s=once(s,loaded,loaded+'\n\tif (!QalaCity::CiviliansEnabled()) { return true; } // Skip the NPC path network.')
         s=once(s,'bOn = bRead &&', 'bOn = QalaCity::CiviliansEnabled() && bRead &&')
         s=once(s,'void UBakuPeople::Fill()\n{','void UBakuPeople::Fill()\n{\n\tif (!bOn) { return; }')
+    elif key=='BakuMetroTester.cpp':
+        # The ride and door checks still apply without a passenger subsystem.
+        s=span(s,'Check(Crowd && Crowd->MostSeen', '\n',
+               'Check(!Crowd, TEXT("passenger subsystem is disabled"));')
     elif key=='BakuMetroCrowd.h':
         # Passengers have a separate world subsystem, independent of the trains.
         s=once(s,'#include "BakuMetroCrowd.generated.h"',
