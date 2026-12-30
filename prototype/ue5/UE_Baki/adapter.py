@@ -269,6 +269,8 @@ def edit(key,s):
 	bool bQalaFootReady = false;
 	float QalaFootWait = 0.0f;
 	float QalaNextFoot = 0.0f;
+	bool bQalaLandingBlocked = false;
+	float QalaNextLane = 1.0f;
 	bool QalaPlaceStreet(int32 QalaSite);
 	bool QalaAdvanceStreet(float Delta);
 	bool QalaTryFoot(float Delta);
@@ -446,9 +448,26 @@ void ABakuDrivePawn::QalaStartStreet()
 	if (!QalaAdvanceStreet(Delta) || !QalaTryFoot(Delta)) { return; }
 	APlayerController* Hand = Cast<APlayerController>(GetController());
 	if (!Hand || Hand->GetPawn() != this) { return; }
-	const float Facing = float(GetActorRotation().Yaw);
-	const FTransform StartFrame(FRotator(0.0, Facing, 0.0), GetActorLocation());
 	const int32 QalaSite = FCString::Atoi(GetWorld()->URL.GetOption(TEXT("QalaSite="), TEXT("0")));
+	FVector Landing = GetActorLocation();
+	float Facing = float(GetActorRotation().Yaw);
+	// Late geometry may block every offset around the initial trace. Rescan
+	// only the requested site, at most once a second within the same deadline.
+	// Keep the hidden host, bike, services and original ready event in place.
+	if (bQalaLandingBlocked && !bQalaFootReady && QalaFootWait >= QalaNextLane && Help)
+	{
+		QalaNextLane = QalaFootWait + 1.0f;
+		FVector Target;
+		FTransform Nearby;
+		if (QalaAnchor(QalaSite, Target) && Help->QalaFootNear(Target, Nearby, nullptr))
+		{
+			Nearby.AddToTranslation(FVector(0,0,-51));
+			Landing = Nearby.GetLocation();
+			Facing = float(Nearby.Rotator().Yaw);
+		}
+	}
+	bQalaLandingBlocked = false;
+	const FTransform StartFrame(FRotator(0.0, Facing, 0.0), Landing);
 	FVector Safe;
 	for (const FVector& Step : { FVector::ZeroVector, FVector(0,-155,0), FVector(0,155,0), FVector(-290,0,0), FVector(290,0,0) })
 	{
@@ -476,7 +495,7 @@ void ABakuDrivePawn::QalaStartStreet()
 		UE_LOG(LogBakuDrive, Log, TEXT("QALA_CITY_FOOT_READY %d"), QalaSite);
 		return;
 	}
-	// A streaming update can invalidate a candidate. QalaTryFoot limits retries.''')
+	bQalaLandingBlocked = !bQalaFootReady;''')
         s=once(s,'W  gas      S  brake, push back      A  D  lean      Space  nose up      Tab  view      Mouse  look      R  back to the road      F  get off',
                r'W  qaz   S  əyləc / geri   A D  əyil   Space  önü qaldır\nTab  görünüş   Siçan  baxış   R  yola qayıt   F  en   F10  menyu')
         # Keep the old pawn until the controller has actually switched.

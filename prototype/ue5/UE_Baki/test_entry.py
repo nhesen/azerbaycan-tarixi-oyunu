@@ -32,6 +32,11 @@ def check(source):
     state = header[header.index('bool bQalaStreetReady'):header.index('bool QalaPlaceStreet(')]
     retry = pawn[pawn.index('bool ABakuDrivePawn::QalaPlaceStreet('):
                  pawn.index('void ABakuDrivePawn::QalaStartStreet()')].replace('ABakuDrivePawn::', '')
+    # Run the real five-position loop up to PutOut. Leave possession to UE.
+    chosen = pawn.split('if (!Hand || Hand->GetPawn() != this) { return; }', 1)[1]
+    chosen = chosen.split('ABakuWalker* Foot = PutOut(Hand, Safe, Facing, Facing);', 1)[0]
+    # Only the fast exit is substituted. Keep all state after a blocked loop.
+    missed = pawn.split('TEXT("QALA_CITY_FOOT_READY %d"), QalaSite);', 1)[1].split('\n\t}', 1)[1].split('\n}', 1)[0]
     # Compile the actual announcement methods and timer, omitting the curtain
     # and the car probes. Supply the offer and stuck state directly below.
     help_h = overlay[MOD + 'BakuHelp.h'].decode()
@@ -84,11 +89,18 @@ namespace FMath {
 }
 struct FVector {
     double X,Y,Z;
+    static const FVector ZeroVector;
     static double Dist(FVector a,FVector b){return std::hypot(a.X-b.X,a.Y-b.Y,a.Z-b.Z);}
     static double Dist2D(FVector a,FVector b){return std::hypot(a.X-b.X,a.Y-b.Y);}
 };
+const FVector FVector::ZeroVector{};
+struct FRotator {double Pitch=0, Yaw=0, Roll=0;};
 struct FTransform {
     FVector point{};
+    FRotator angle{};
+    FTransform() = default;
+    FTransform(FRotator r,FVector p):point(p),angle(r){}
+    FRotator Rotator() const {return angle;}
     void AddToTranslation(FVector offset){point.Z+=offset.Z;}
     FVector GetLocation() const {return point;}
 };
@@ -194,6 +206,7 @@ struct Street : Notice {
     bool QalaFootNear(FVector target,FTransform& out,const void*){
         ++searches;
         out.point={target.X+shift,target.Y,96.0};
+        out.angle.Yaw=shift ? 90.0 : 0.0;
         return loaded;
     }
     bool SetActorTransform(FTransform where,bool,void*,ETeleportType){
@@ -202,6 +215,28 @@ struct Street : Notice {
     }
     FVector GetActorLocation() const{return position;}
     void QalaStartStreet(){assert(bQalaStreetReady);++starts;}
+    bool reached=false, pathOpen=true, solid=false;
+    int tested=0;
+    FRotator GetActorRotation() const{return {};}
+    bool RoomBeside(const FTransform& frame, FVector step, FVector& safe, const AActor*, bool foot){
+        ++tested;
+        if(!foot || std::abs(frame.point.X-position.X)<799.) return false;
+        assert(frame.point.Z==45. && frame.angle.Yaw==90.);
+        safe={frame.point.X+step.X,frame.point.Y+step.Y,96.};
+        return true;
+    }
+    bool OverlapBlockingTestByChannel(FVector,int,int,FCollisionShape,FCollisionQueryParams){
+        return solid;
+    }
+    bool QalaFootAhead(const FTransform&,FVector,FVector,const AActor*,double){return pathOpen;}
+    void land(){
+''' + chosen + r'''
+            assert(Facing==90.f);
+            reached=true;
+            return;
+        }
+''' + missed + r'''
+    }
 ''' + state + retry + r'''
 };
 struct ABakuWalker {
@@ -305,6 +340,32 @@ int main(){
         assert(late.QalaAdvanceStreet(.25f) && late.starts==1 && late.searches==2);
         assert(late.position.Z==45. && FVector::Dist2D(late.position,point)<.001);
         assert(late.QalaAdvanceStreet(14) && late.starts==1 && late.searches==2 && late.ready==1 && !late.errors);
+        // The original five placements became blocked after the first trace.
+        // A new street at the same site is walkable 8 m away, facing 90 degrees from
+        // the previous view. Revalidate the actual capsule and forward path.
+        for(int fault=0;fault<5;++fault){
+            Street alternate;
+            alternate.loaded=true;
+            alternate.URL.number=site;
+            assert(alternate.QalaAdvanceStreet(0));
+            alternate.shift=fault==1 ? 40500. : 800.;
+            alternate.solid=fault==2;
+            alternate.pathOpen=fault!=3;
+            alternate.loaded=fault!=4;
+            for(int i=0;i<48 && !alternate.reached;++i){
+                assert(alternate.QalaTryFoot(.25f));
+                alternate.land();
+                if(i<4) assert(!alternate.reached && alternate.searches==1);
+            }
+            assert(alternate.reached==(fault==0));
+            assert(alternate.starts==1 && alternate.ready==1 && !alternate.errors);
+            assert(FVector::Dist2D(alternate.position,point)<.001);
+            if(!fault) assert(alternate.searches==2 && alternate.tested==21);
+            else {
+                assert(alternate.searches==12 && !alternate.QalaTryFoot(.25f));
+                assert(alternate.errors==1 && !alternate.bQalaFootReady);
+            }
+        }
         // The selected street exists but the last 5 offsets, controller or
         // capsule can still be unavailable. First try immediately, then 4 Hz.
         Street waiting;
@@ -372,6 +433,7 @@ int main(){
                         '-x', 'c++', '-', '-o', str(binary)], input=code, text=True, check=True)
         subprocess.run([str(binary)], cwd=tmp, check=True)
     print('Delayed streets, failed host placement, metro walker reuse and 5 sites passed floor angle, spawn radius and capsule checks with simulated obstacles.')
+    print('5 simulated late obstructions recovered at 8 m. Radius, capsule, forward and no-lane failures stayed blocked.')
     print('Both entry timeouts kept the F10 hint until simulated level exit. Ordinary announcements expired normally.')
 
 

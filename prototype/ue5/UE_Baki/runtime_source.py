@@ -34,7 +34,11 @@ OLD_TRAFFIC = 'd79e309b70292028dcbe0ba8ca7394472b1a705ddec9206d8989fbbdba40a5b5'
 # Exact previous local game headers by path. Keep edited copies protected.
 PRE_GAME = {
     # 6109d749, before terminal city notices outlived the ordinary offer timer.
-    'BakuDrive/BakuDrivePawn.cpp': {'87ecf0df48fb9684e792f5b01d69a854dc022eaa6f83e842444d2cd3db3d84fc'},
+    'BakuDrive/BakuDrivePawn.cpp': {
+        '87ecf0df48fb9684e792f5b01d69a854dc022eaa6f83e842444d2cd3db3d84fc',
+        '8dbb2f9eef9eb0c9e02ac0164c31ca763c50a3c2eee98c81c28f31115f0379df',
+    },
+    'BakuDrive/BakuDrivePawn.h': {'b80ab63de7781189add91ddbde3b673843165560b62a33b2da15363adfb4a0c7'},
     'BakuDrive/BakuHelp.h': {'3f71dd5b9fdcbedc1bc2a3860bc5282b007eaa66e4eeaef9eb63d58c1b886658'},
     # Previous street candidates used a spherical radius around each pin.
     'BakuDrive/BakuHelp.cpp': {
