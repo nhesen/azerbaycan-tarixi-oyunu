@@ -199,12 +199,12 @@ function verge(x,y){
  }
  return best
 }
-function clearApproach(x,y,angle){
+function clearApproach(x,y,angle,length=5){
  const dx=sin(angle),dy=-cos(angle)
- for(let m=.125;m<=5;m+=.125)if(entryBlocked(x+dx*m,y+dy*m))return false
+ for(let m=.125;m<=length;m+=.125)if(entryBlocked(x+dx*m,y+dy*m))return false
  return true
 }
-function street(x,y,view,aim=[x,y]){
+function street(x,y,view,aim=[x,y],metro=false){
  const edge=!view&&verge(x,y)
  if(edge)return edge
  // Nearest passable road centre, including an approach rather than the pitch at the stadium.
@@ -236,6 +236,24 @@ function street(x,y,view,aim=[x,y]){
       return true
     }
     return false
+ }
+ // At a metro entrance prefer a nearby street with a clear line to the
+ // arrival radius. Keep the ordinary safe street if no such approach exists.
+ if(metro){
+   const tried=new Set()
+   for(const p of points){
+     if(p[2]>46)break // distance plus at most 6 m of road penalty
+     const dx=x-p[0],dy=y-p[1],d=hypot(dx,dy)
+     if(d>40||d<.5)continue
+     const key=p[0]+','+p[1]
+     if(tried.has(key))continue
+     tried.add(key)
+     const angle=atan2(dx,-dy)
+     if(!entryBlocked(p[0],p[1])&&clearApproach(p[0],p[1],angle,max(5,d-.5))){
+       p[3]=angle
+       return p
+     }
+   }
  }
  // Never settle for a nominally empty but trapped entrance.
  return points.find(clear)
@@ -1251,7 +1269,9 @@ function walking(){
    })()
    // UE measures from the geographic pin. Only the sightline uses the facade.
    const anchor=sites[i]
-   const p=court?view:street(anchor?anchor[1]:focus[0],anchor?anchor[2]:focus[1],view,aim)
+   const metro=!view&&destination&&!transit.get(destination).stop&&
+     focus[0]===destination[1]&&focus[1]===destination[2]
+   const p=court?view:street(anchor?anchor[1]:focus[0],anchor?anchor[2]:focus[1],view,aim,metro)
    if(!p){info.textContent='400 m məsafədə uyğun yol tapılmadı. Başqa nöqtə seç.';return}
    const dx=aim[0]-p[0],dy=aim[1]-p[1]
    yaw=view?atan2(dx,-dy):p[3]
