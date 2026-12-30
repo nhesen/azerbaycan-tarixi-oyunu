@@ -48,7 +48,10 @@ METRO_FAILURE = re.compile(
     r"^(?:(?:Error|Warning):\s*)?Metro: (?:its list can't be read|not in this game|no piece )")
 # A second, broken summary must not be ignored after a valid record.
 # Other UE diagnostics such as "Metro: 23 kinds of pieces come" are normal.
-SUMMARY = re.compile(r'^(?:Ground:|Traffic:.*\blanes\b|Metro:.*\b(?:stations|trains)\b)')
+# "Metro: station 3 is there" describes a loaded station, not a count.
+SUMMARY = re.compile(
+    r'^(?:Ground:|Traffic:.*\b(?:lanes?|turns?|kinds? of cars?|on the road)\b'
+    r'|Metro:.*\b(?:stations|trains)\b|Metro:.*\d+\s+(?:station|train)\b)')
 SESSION = re.compile(r'^(?:\[[^\]]*\]\s*)*(Log file (?:open|closed)\b|LogInit:\s+Command Line:)')
 FAILURE = re.compile(r'^(?:\[[^\]]*\]\s*)*\w+:\s*(?:Fatal:|Error:)')
 
@@ -330,7 +333,11 @@ def test():
         expect(midnight.replace(before, '[2026.02.30-23.59.59:999][999]'), site)
         expect(log + '\nLogBakuDrive: Error: The city has no sun, no sky or no eye: 2 of 3', site)
         expect(log + '\nLogBakuDrive: Log: Metro: 23 kinds of pieces come', site, True)
-        for bad in ('Display: Ground: 0 pieces', 'Display: Metro: 0 stations, 0 trains',
+        expect(log + '\nLogBakuDrive: Log: Metro: station 3 is there', site, True)
+        for bad in ('Display: Metro: 0 station, 0 train', 'Warning: Metro: 0 train',
+                    'Log: Traffic: 0 lane, 0 turns, 2 kinds of cars, 0 on the road',
+                    'Warning: Traffic: 2 kinds of cars, 0 on the road',
+                    'Display: Ground: 0 pieces', 'Display: Metro: 0 stations, 0 trains',
                     'Traffic: 4 lanes, 2 turns, 2 kinds of cars, 10 on the road',
                     'Traffic: 4 lanes, 0 turns, 1 kinds of cars, 0 on the road',
                     "Error: Metro: its list can't be read", 'Warning: Metro: no piece DoorRight',
