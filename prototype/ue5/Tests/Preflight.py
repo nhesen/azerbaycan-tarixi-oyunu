@@ -80,6 +80,49 @@ class BeforeDownload(unittest.TestCase):
         self.assertFalse((self.root / 'Runtime').exists())
         self.assertFalse(list(self.root.glob('CityTemp-*')))
 
+    def test_material_commandlet_plugins_before_transfer(self):
+        path = self.project / 'QalaQapisi.uproject'
+        original = path.read_bytes()
+        for name in ('PythonScriptPlugin', 'EditorScriptingUtilities'):
+            for case in ('disabled', 'game_only', 'denied', 'duplicate', 'invalid_list', 'missing'):
+                cfg = json.loads(original)
+                plugins = cfg['Plugins']
+                item = next(it for it in plugins if it['Name'] == name)
+                if case == 'disabled':
+                    item['Enabled'] = False
+                elif case == 'game_only':
+                    item['TargetAllowList'] = ['Game']
+                elif case == 'denied':
+                    item['TargetDenyList'] = ['Editor']
+                elif case == 'duplicate':
+                    plugins.append(item.copy())
+                elif case == 'invalid_list':
+                    item['TargetAllowList'] = 'Editor'
+                else:
+                    plugins.remove(item)
+                path.write_text(json.dumps(cfg))
+                with self.subTest(name=name, case=case), self.assertRaisesRegex(ValueError, name):
+                    self.attempt()
+        self.source.assert_not_called()
+        self.packs.assert_not_called()
+        path.write_bytes(original)
+        city.project_inputs(self.project)
+
+    def test_common_launcher_platform(self):
+        import preflight
+        cfg = json.loads((self.project/'QalaQapisi.uproject').read_bytes())
+        python = next(p for p in cfg['Plugins'] if p['Name'] == 'PythonScriptPlugin')
+        python['PlatformAllowList'] = ['Win64']
+        with patch.object(sys, 'platform', 'win32'):
+            preflight._project_dependencies(cfg)
+        with patch.object(sys, 'platform', 'darwin'), self.assertRaisesRegex(ValueError, 'PythonScriptPlugin'):
+            preflight._project_dependencies(cfg)
+        with patch.object(sys, 'platform', 'linux'):
+            preflight._project_dependencies(cfg)
+            cfg['Modules'][0]['PlatformDenyList'] = ['Win64']
+            with self.assertRaisesRegex(ValueError, 'PythonScriptPlugin'):
+                preflight._project_dependencies(cfg)
+
     def test_project(self):
         blocks, textures = city.project_inputs(PROJECT)
         self.assertGreater(blocks, 0)

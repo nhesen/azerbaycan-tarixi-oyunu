@@ -168,6 +168,16 @@ int main(){
     check(h.QalaFootNear({},out,&walking) && out.at.X==550);
     h.Lanes.push_back({{0,300,0},{1,0,0},100});
     check(h.QalaFootNear({},out,&walking) && out.at.Y==400);
+    // Each centre is at least 3 m away, but the 1 m offset is
+    // perpendicular. Neither sidewalk clears the 4 m rescue minimum.
+    h.Lanes.clear();
+    for(int i=0;i<256;++i)h.Lanes.push_back({{300.+i*.25,0,0},{1,0,0},100});
+    h.Lanes.push_back({{550,0,0}});
+    check(h.QalaFootNear({},out,&walking) && out.at.X==550);
+    h.Lanes.push_back({{240,0,0},{1,0,0},320});
+    check(h.QalaFootNear({},out,&walking) && out.at.X==240 && out.at.Y==320);
+    h.Lanes={{{0,-300,0},{1,0,0},100}};
+    check(h.QalaFootNear({},out,&walking) && out.at.Y==-400);
     // The helper checks a 28 x 86 capsule at each sample, the walker needs
     // 30 x 90. A shallow crest fits under a 204 cm soffit only for the former:
     // 96 + 20 + 86 = 202, while the real top reaches 206 cm.

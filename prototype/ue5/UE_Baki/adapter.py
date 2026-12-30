@@ -86,9 +86,12 @@ def edit(key,s):
         s=once(s,'\tVoice.Fill(Bit,','\tif (bRuns)\n\t{\n\t\tVoice.Fill(Bit,')
         s=once(s,'\tWave->QueueAudio(', '\t}\n\telse { Bit.AddZeroed(Ahead - Have); }\n\tWave->QueueAudio(')
     elif key=='BakuWalker.cpp':
-        a='F  get in, any parked car will do'
-        if s.count(a)!=2: raise ValueError('Unexpected walker help')
-        s=s.replace(a,'F  motorcycle or metro')
+        end='F  get in, any parked car will do'
+        keys=r'Space  tullan\nF  motosiklet / metro   R  təhlükəsiz yer   F10  menyu'
+        s=once(s,'W A S D  run      Ctrl  walk      Shift  faster      Space  jump      C  crouch      '+end,
+               'WASD  qaç   Ctrl  yeri   Shift  sürətlən   C  əyil   '+keys)
+        s=once(s,'W A S D  walk      Shift  run      Space  jump      '+end,
+               'WASD  yeri   Shift  qaç   '+keys)
         s=span(s,'\t// To the door of his car.', '\n}', '''	FTransform QalaExit;
 	if (Car->GetHelp()->QalaFootNear(GetActorLocation(), QalaExit, this) &&
 		SetActorLocation(QalaExit.GetLocation(), false, nullptr, ETeleportType::TeleportPhysics))
@@ -102,7 +105,7 @@ def edit(key,s):
 	Car->OntoTheBike();
 	return true;''')
         s=span(s,'\t\tUBakuTraffic::FFound Found;', '\t\tUBakuMetroRide::Offer(this);','''		const FString Tells = Car->GetStory() ? Car->GetStory()->Offers(Here) : FString();
-		Car->GetHelp()->Offer(!Tells.IsEmpty() ? Tells : WantsBike(1.0e9, 1.0e9) ? TEXT("F  ride the motorcycle") : FString());
+		Car->GetHelp()->Offer(!Tells.IsEmpty() ? Tells : WantsBike(1.0e9, 1.0e9) ? TEXT("F  motosikletə min") : FString());
 ''')
     elif key=='BakuDrivePawn.cpp':
         s=once(s,'#include "BakuDrivePawn.h"','#include "BakuDrivePawn.h"\n#include "Engine/World.h"')
@@ -205,6 +208,40 @@ def edit(key,s):
 		return;
 	}
 	// Streaming may not have brought in the pavement yet. Retry next tick.''')
+        s=once(s,'W  gas      S  brake, push back      A  D  lean      Space  nose up      Tab  view      Mouse  look      R  back to the road      F  get off',
+               r'W  qaz   S  əyləc / geri   A D  əyil   Space  önü qaldır\nTab  görünüş   Siçan  baxış   R  yola qayıt   F  en   F10  menyu')
+        # Keep the old pawn until the controller has actually switched.
+        # Door parks the bike before asking for a walker. Restore a ride
+        # if spawning or possessing the new character failed.
+        s=once(s,'AActor* From = Hand->GetPawn();','APawn* From = Hand->GetPawn();')
+        s=once(s,'\tHand->Possess(Who);','''	Hand->Possess(Who);
+	if (Hand->GetPawn() != Who)
+	{
+		Walker.Reset();
+		Who->Destroy();
+		if (!Hand->GetPawn() && IsValid(From)) { Hand->Possess(From); }
+		return nullptr;
+	}''')
+        s=once(s,'\tif (Who) { Help->Tell(Who->Keys()); }','''	if (!Who)
+	{
+		if (Bike.IsValid() && Hand->GetPawn() == Bike.Get()) { Bike->Mount(); }
+		Help->Tell(TEXT("Motosikletdən enmək alınmadı. Yenidən F bas."));
+		return;
+	}
+	Help->Tell(Who->Keys());''')
+        s=span(s,'\tif (!Who) { Driving->LetGo(); }','\tHand->SetViewTargetWithBlend(Bike.Get()', '''	if (!Who) { Driving->LetGo(); }
+	APawn* PreviousPawn = Hand->GetPawn();
+	Hand->bAutoManageActiveCameraTarget = false;
+	Hand->Possess(Bike.Get());
+	if (!Bike.IsValid() || Hand->GetPawn() != Bike.Get())
+	{
+		if (!Hand->GetPawn() && IsValid(PreviousPawn)) { Hand->Possess(PreviousPawn); }
+		Help->Tell(TEXT("Motosikletə minmək alınmadı. Yenidən F bas."));
+		return;
+	}
+	Walker.Reset();
+	Bike->Mount();
+''')
         s=span(s,'void ABakuDrivePawn::Enter(const void* Which)\n{','\n}', 'void ABakuDrivePawn::Enter(const void* Which)\n{\n\t// This host never takes a car.')
     elif key=='BakuHelp.h':
         s=once(s,'\tUBakuHelp();','\tUBakuHelp();\n\tbool QalaFootNear(const FVector& Origin, FTransform& Result, const AActor* Pedestrian) const;')
@@ -213,7 +250,7 @@ def edit(key,s):
         if foot.count('bool UBakuHelp::QalaFootNear(')!=1 or not foot.rstrip().endswith('}'):
             raise ValueError('Incomplete pedestrian search: QalaFoot.inl')
         s+='\n'+foot
-        s=span(s,'\tSay(TEXT("W  gas      S  brake', '\n}', '\tSay(TEXT("W A S D  move      Shift  run      R  safe road      F  motorcycle or metro      T  time"));')
+        s=span(s,'\tSay(TEXT("W  gas      S  brake', '\n}', '\tSay(TEXT("WASD  hərəkət   Shift  qaç   R  təhlükəsiz yer\\nF  motosiklet / metro   T  vaxt   F10  menyu"));')
     elif key=='BakuRuns.cpp':
         s=span(s,'\tGhost->SetStaticMesh(LoadObject<UStaticMesh>', '\n','\tGhost->SetStaticMesh(nullptr);')
     else: raise KeyError(key)

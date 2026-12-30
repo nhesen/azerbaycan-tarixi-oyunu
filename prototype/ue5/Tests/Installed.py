@@ -361,12 +361,24 @@ class Install(unittest.TestCase):
             for name, field, value in [
                 ('QalaQapisi', 'Type', 'Editor'),
                 ('BakuDrive', 'Type', 'Editor'),
+                ('BakuDrive', 'LoadingPhase', 'None'),
+                ('QalaQapisi', 'LoadingPhase', 'None'),
+                ('BakuDrive', 'LoadingPhase', 'INVALID'),
+                ('PythonScriptPlugin', 'PlatformDenyList', ['Win64','Mac']),
+                ('PythonScriptPlugin', 'SupportedTargetPlatforms', ['Android']),
+                ('EditorScriptingUtilities', 'PlatformAllowList', ['Linux']),
+                ('ChaosVehiclesPlugin', 'TargetConfigurationDenyList', ['Development']),
+                ('ProceduralMeshComponent', 'TargetConfigurationAllowList', ['Shipping']),
+                ('PythonScriptPlugin', 'TargetDenyList', [False]),
+                ('PythonScriptPlugin', 'Enabled', False),
+                ('EditorScriptingUtilities', 'TargetDenyList', ['Editor']),
                 ('ProceduralMeshComponent', 'Enabled', False),
+                ('EnhancedInput', 'Enabled', False),
                 ('ChaosVehiclesPlugin', 'Enabled', False),
                 ('ChaosVehiclesPlugin', 'TargetAllowList', ['Editor']),
             ]:
                 cfg = json.loads(original)
-                entries = cfg['Modules'] if field == 'Type' else cfg['Plugins']
+                entries = cfg['Modules'] if field in ('Type', 'LoadingPhase') else cfg['Plugins']
                 entry = next((item for item in entries if item['Name'] == name), None)
                 if entry is None:
                     entry = {'Name': name, 'Enabled': True}

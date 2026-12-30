@@ -41,6 +41,13 @@ def compose_files(overlay, project):
     # must never target the pawn that was moved under the original street.
     crowd = MOD + 'BakuPeople.cpp'
     people = once(out[crowd].decode('utf8'), 'Noise = Car->GetActorLocation();', 'Noise = Here;')
+    # CityRun uses -unattended. Exercise optional local crowds as a player
+    # would, still respecting BakuEmpty and the original data check.
+    request = 'FParse::Param(FCommandLine::Get(), TEXT("BakuPeople"))'
+    smoke = 'FParse::Param(FCommandLine::Get(), TEXT("QalaCitySmoke"))'
+    people = once(people, request, request + ' || ' + smoke)
+    people = once(people, '\tFill();', '\tFill();\n\tif (' + smoke +
+                  ') { UE_LOG(LogBakuDrive, Log, TEXT("QALA_PEOPLE_INITIAL %d"), Count()); }')
     out[crowd] = once(people, 'One.Scolds_ > 0.0f ? Car->GetActorLocation() - One.At',
                        'One.Scolds_ > 0.0f ? Here - One.At').encode('utf8')
     # Keep the original module name used by serialized city classes, redirects and materials.

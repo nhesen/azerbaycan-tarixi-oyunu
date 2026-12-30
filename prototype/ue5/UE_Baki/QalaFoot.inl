@@ -20,11 +20,19 @@ bool UBakuHelp::QalaFootNear(const FVector& Origin, FTransform& Result, const AA
         const double Range = FVector::Dist(Origin, Segment.At);
         const double Norm = Segment.Way.X * Segment.Way.X + Segment.Way.Y * Segment.Way.Y;
         if (!(Range < Radius && Norm > .999 && Norm < 1.001)) continue;
-        // Discard impossible rescues before truncating the sorted candidates.
-        // RoomBeside traces vertically. Its XY is the centre or one of the
-        // two lateral positions, never farther than this triangle bound.
-        if (Pedestrian && FVector::Dist2D(Origin, Segment.At) +
-            std::abs(Segment.Aside) * std::sqrt(Norm) < Skip) continue;
+        // RoomBeside traces vertically. A lateral offset perpendicular
+        // to the rescue direction cannot simply be added to the distance.
+        // Exclude unreachable centres and sides before the 256-lane cap.
+        if (Pedestrian && FVector::Dist2D(Origin, Segment.At) < Skip)
+        {
+            if (!(Segment.Aside >= 1.0)) continue;
+            const FVector Lateral(-Segment.Way.Y * Segment.Aside, Segment.Way.X * Segment.Aside, 0.0);
+            const auto Reachable = [&](const FVector& Point) {
+                const double Offset = FVector::Dist2D(Origin, Point);
+                return Offset >= Skip && Offset < Radius;
+            };
+            if (!Reachable(Segment.At + Lateral) && !Reachable(Segment.At + Lateral * -1.0)) continue;
+        }
         Options.push_back({Range, Index});
     }
     const auto Count = std::min(Options.size(), std::size_t(256));

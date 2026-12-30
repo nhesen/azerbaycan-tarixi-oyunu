@@ -12,12 +12,17 @@ STAMP = 'Qala-code.json'
 OLD_BUILD = 'fab534083933db73b300a08c5cb9cb2195609ab1ffbc112173254795b0b46730'
 OLD_STORY_PAWN = '52741aa84921fb4d50825fd273cecdf5645314d26d5497a1c4161e818916af00'
 OLD_CAR_SOUND = 'b2409b144caec915a194a4ab59e2b28364fd8db6efd39a70c2efc4b1ba5b6ac8'
+PRE_HINT_WALKER = '3b56464202d1f0f66a0043f7751765ba552c75cc0c1bcaa9b7fc3f33bf35e4b2'
+PRE_TRANSFER_PAWN = 'dc23fb1c9abb52a0920862080cf07d6a0e0fe75b41ca5580dd9892a3ae86545c'
 OLD_PAWN = '1538251bf64cb56b49829d8a61a321c02cfc2de1c10eb31a5a53638dabfcf31c'
+PRE_MOUNT_PLAY = 'a69ef33cd4e5ea72ce932bc8e86fdf4dc68d02912a5738289752533af0e716ef'
 OLD_PLAY = '41c0fa7e8f854c9636344ee78b60eea2d892073cf3b3a1488387d37b02015658'
+PRE_RESCUE_HELP = '6918743bf7757b21e34b8bf4b1a825387160eaab8a3938b9561ea28b3b459078'
 OLD_HELP = '0046714e87eba1017d36e623ee416b7829243e6d9d005857d9e3451e651c48df'
 OLD_QUARTER_HELP = '23d9ed135d945cb9182a80836c3982b07468609c1d059d8fee1964e6639d0af8'
 OLD_METRE_SWEEP_HELP = '1b32eb147aca88b7fdde1ae33aff74c09f04b148d0a5430564bc874161387732'
 OLD_MAP = '8109741377e3ce02f2696ef730773466b77d4f74b248dd8533fcbd19b164a56d'
+PRE_SMOKE_PEOPLE = '3359fa2dbbb8cb5e919470a4b355c905802ae53c6e6db4424d06c057e4a9ea16'
 OLD_PEOPLE = '44feeddb8b0725aca844cf8a36b9a3cc0b1f06759783546219d5cf6ece1838f8'
 OLD_TRAFFIC = 'd79e309b70292028dcbe0ba8ca7394472b1a705ddec9206d8989fbbdba40a5b5'
 
@@ -131,20 +136,25 @@ def refresh(runtime, source=None, *, project=None):
             baseline['BakuDrive/BakuCarSound.cpp'] = OLD_CAR_SOUND
         if previous.get('QalaQapisi/QalaQapisi.Build.cs') == OLD_BUILD:
             baseline['QalaQapisi/QalaQapisi.Build.cs'] = OLD_BUILD
+        walker = 'BakuDrive/BakuWalker.cpp'
+        if previous.get(walker) == PRE_HINT_WALKER:
+            baseline[walker] = PRE_HINT_WALKER
         pawn = 'BakuDrive/BakuDrivePawn.cpp'
-        if previous.get(pawn) in (OLD_PAWN, OLD_STORY_PAWN):
+        if previous.get(pawn) in (PRE_TRANSFER_PAWN, OLD_PAWN, OLD_STORY_PAWN):
             baseline[pawn] = previous[pawn]
-        if previous.get('QalaQapisi/QalaPlay.cpp') == OLD_PLAY:
-            baseline['QalaQapisi/QalaPlay.cpp'] = OLD_PLAY
+        play = previous.get('QalaQapisi/QalaPlay.cpp')
+        if play in (OLD_PLAY, PRE_MOUNT_PLAY):
+            baseline['QalaQapisi/QalaPlay.cpp'] = play
         helper = previous.get('BakuDrive/BakuHelp.cpp')
-        if helper in (OLD_HELP, OLD_QUARTER_HELP, OLD_METRE_SWEEP_HELP):
+        if helper in (PRE_RESCUE_HELP, OLD_HELP, OLD_QUARTER_HELP, OLD_METRE_SWEEP_HELP):
             baseline['BakuDrive/BakuHelp.cpp'] = helper
         if previous.get('BakuDrive/BakuTraffic.cpp') == OLD_TRAFFIC:
             baseline['BakuDrive/BakuTraffic.cpp'] = OLD_TRAFFIC
         if previous.get('BakuDrive/BakuMap.cpp') == OLD_MAP:
             baseline['BakuDrive/BakuMap.cpp'] = OLD_MAP
-        if previous.get('BakuDrive/BakuPeople.cpp') == OLD_PEOPLE:
-            baseline['BakuDrive/BakuPeople.cpp'] = OLD_PEOPLE
+        people = previous.get('BakuDrive/BakuPeople.cpp')
+        if people in (OLD_PEOPLE, PRE_SMOKE_PEOPLE):
+            baseline['BakuDrive/BakuPeople.cpp'] = people
         compare(previous, baseline)
     else:
         compare(previous, record['files'])

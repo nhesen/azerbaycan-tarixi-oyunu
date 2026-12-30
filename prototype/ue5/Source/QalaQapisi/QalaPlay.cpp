@@ -65,6 +65,7 @@ struct FQalaSession
     int32 SmokeSite=0;
     int32 ReturnSite=0;
     bool bEnterSent=false;
+    bool bMountSent=false;
     bool bDigitSent=false;
     bool bOpenKeySent=false;
     bool bOpeningCity=false;
@@ -276,7 +277,7 @@ struct FQalaSession
         }
         if(Screen==EQalaView::Pause || Screen==EQalaView::Title){PositionCamera();return;}
         // The local browser takes focus from the Unreal window during Pixel Streaming.
-        if(Screen==EQalaView::Duel && !Streaming && World->GetGameViewport() && World->GetGameViewport()->Viewport &&
+        if(Screen==EQalaView::Duel && !ReturnSite && !Streaming && World->GetGameViewport() && World->GetGameViewport()->Viewport &&
             !World->GetGameViewport()->Viewport->HasFocus()){Pause();return;}
         if(Hit(EKeys::H))ShowInfo=!ShowInfo;
         float DX=0,DY=0;
@@ -306,9 +307,10 @@ struct FQalaSession
             if(Hit(EKeys::One))Intent.weapon=1;
             if(Hit(EKeys::Two))Intent.weapon=2;
             Intent.jump|=Hit(EKeys::SpaceBar);
-            Intent.mount|=Hit(EKeys::F);
+            Intent.mount|=(!ReturnSite || bMountSent) && Hit(EKeys::F);
             Intent.attack|=Down(EKeys::LeftMouseButton)||Hit(EKeys::LeftMouseButton);
-            Intent.block=Down(EKeys::RightMouseButton);
+            // A press can be shorter than the fixed simulation step.
+            Intent.block|=Down(EKeys::RightMouseButton)||Hit(EKeys::RightMouseButton);
             Debt+=DT;
             while(Debt>=1./60. && !Fight.result){
                 const auto Before=Fight.player;
@@ -316,6 +318,7 @@ struct FQalaSession
                 Motion.advance(Fight,Before,1./60.);
                 Intent.jump=Intent.mount=false;
                 Intent.attack=Down(EKeys::LeftMouseButton);
+                Intent.block=Down(EKeys::RightMouseButton);
                 Debt-=1./60.;
             }
             if(Fight.result)Screen=EQalaView::Result;
@@ -326,6 +329,16 @@ struct FQalaSession
         UpdateActors(Animate);
         PositionCamera();
         if(ReturnSite && Screen==EQalaView::Duel && Fight.elapsed>0 && !Fight.result){
+            // A ticking court alone cannot prove the returned controller works.
+            // Require the normal F binding to mount the horse after Enter.
+            if(!bMountSent){
+                QalaSendKey(PC,EKeys::F,IE_Pressed);
+                bMountSent=true;
+                return;
+            }
+            if(!Fight.mounted)return;
+            QalaSendKey(PC,EKeys::F,IE_Released);
+            UE_LOG(LogTemp,Display,TEXT("QALA_DUEL_MOUNTED %d"),ReturnSite);
             UE_LOG(LogTemp,Display,TEXT("QALA_CITY_RETURN_OK %d"),ReturnSite);
             ReturnSite=0;
             FPlatformMisc::RequestExit(false);
@@ -546,6 +559,14 @@ void UQalaReturnSubsystem::Tick(float DeltaTime)
                 }
                 StableGroundSeconds+=FMath::Min(DeltaTime,.1f);
                 if(StableGroundSeconds<.5f || Active->GetTimeSeconds()<12.f)return;
+                // OpenLevel can fall back to the default mode if a blueprint
+                // class is missing even though the package itself exists.
+                const AGameModeBase* Mode=Active->GetAuthGameMode();
+                if(!Mode || Mode->GetClass()->GetPathName()!=
+                   TEXT("/Game/VehicleTemplate/Blueprints/BP_VehicleAdvGameMode.BP_VehicleAdvGameMode_C")){
+                    QalaSmokeFailed(TEXT("unexpected city game mode"));
+                    return;
+                }
                 SmokeWalker=Owner->GetPawn();
                 SmokeStart=Walker->GetActorLocation();
                 const double Heading=Owner->GetControlRotation().Yaw;

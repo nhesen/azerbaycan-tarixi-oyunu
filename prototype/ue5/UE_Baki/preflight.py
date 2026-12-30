@@ -2,6 +2,7 @@
 import hashlib
 import json
 import re
+import sys
 
 
 def _file(path, magic=None):
@@ -86,10 +87,8 @@ def project_inputs(project):
     cfg = json.loads(_file(project / 'QalaQapisi.uproject').read_text(encoding='utf-8-sig'))
     if not isinstance(cfg, dict) or cfg.get('EngineAssociation') != '5.8':
         raise ValueError('QalaQapisi.uproject — UE 5.8')
-    modules = cfg.get('Modules')
-    if not isinstance(modules, list) or sum(isinstance(m, dict) and m.get('Name') == 'QalaQapisi'
-                                            for m in modules) != 1:
-        raise ValueError('QalaQapisi.uproject — QalaQapisi')
+    # Fail before copying packages or fetching the city sources.
+    _project_dependencies(cfg)
     for actor in ('enemy', 'horse', 'rider'):
         for suffix, magic in (('.qgm', b'QGM1'), ('.anim', b'QAN1')):
             _file(project / 'Content/Scene' / (actor + suffix), magic)
@@ -119,26 +118,59 @@ def _startup_maps(path):
             raise ValueError(f'{path} — {key}={value} bir dəfə göstərilməlidir')
 
 
-def game_dependencies(cfg):
-    """Both modules and their required plugins must run in Game and Editor."""
-    for group, names in [('Modules', ('QalaQapisi', 'BakuDrive')),
-                         ('Plugins', ('ProceduralMeshComponent', 'ChaosVehiclesPlugin'))]:
+# Both launchers build Development. On an inspection host without UE,
+# require at least one common desktop platform across the entire project.
+PHASES = {'EarliestPossible', 'PostConfigInit', 'PostSplashScreen', 'PreEarlyLoadingScreen',
+          'PreLoadingScreen', 'PreDefault', 'Default', 'PostDefault', 'PostEngineInit'}
+
+
+def _filter(item, field, options):
+    values = item.get(field, [])
+    if not isinstance(values, list) or not all(isinstance(v, str) and v for v in values):
+        raise ValueError(f"QalaQapisi.uproject — {item['Name']} {field}")
+    if field.endswith('DenyList'):
+        return options.difference(values)
+    return options.intersection(values) if values else options
+
+
+def _project_dependencies(cfg, merged=False):
+    platforms = {'win32': {'Win64'}, 'darwin': {'Mac'}}.get(sys.platform, {'Win64', 'Mac'})
+    modules = ['QalaQapisi']
+    plugins = ['ProceduralMeshComponent', 'PythonScriptPlugin', 'EditorScriptingUtilities']
+    if merged:
+        modules.append('BakuDrive')
+        plugins.append('ChaosVehiclesPlugin')
+    for group, names in [('Modules', modules), ('Plugins', plugins)]:
         entries = cfg.get(group)
-        if not isinstance(entries, list) or not all(isinstance(e, dict) for e in entries):
+        if not isinstance(entries, list) or not all(isinstance(e, dict) and
+                isinstance(e.get('Name'), str) for e in entries):
             raise ValueError('QalaQapisi.uproject — ' + group)
+        # The pinned city relies on the engine default for EnhancedInput.
+        # Respect that default but catch an explicit incompatible override.
+        if group == 'Plugins' and any(e['Name'].casefold() == 'enhancedinput' for e in entries):
+            names.append('EnhancedInput')
         for name in names:
-            matches = [e for e in entries if e.get('Name') == name]
-            if len(matches) != 1:
+            matches = [e for e in entries if e['Name'].casefold() == name.casefold()]
+            if len(matches) != 1 or matches[0]['Name'] != name:
                 raise ValueError('QalaQapisi.uproject — ' + name)
             item = matches[0]
-            allow = item.get('TargetAllowList', [])
-            deny = item.get('TargetDenyList', [])
-            required = {'Game', 'Editor'}
-            if ((group == 'Modules' and item.get('Type') != 'Runtime')
+            targets = {'Editor'} if name in ('PythonScriptPlugin', 'EditorScriptingUtilities') else {'Game', 'Editor'}
+            allowed, configs = targets, {'Development'}
+            for suffix in ('AllowList', 'DenyList'):
+                allowed = _filter(item, 'Target' + suffix, allowed)
+                configs = _filter(item, 'TargetConfiguration' + suffix, configs)
+                platforms = _filter(item, 'Platform' + suffix, platforms)
+            platforms = _filter(item, 'SupportedTargetPlatforms', platforms)
+            phase = item.get('LoadingPhase', 'Default')
+            if ((group == 'Modules' and (item.get('Type') != 'Runtime' or
+                    not isinstance(phase, str) or phase not in PHASES))
                     or (group == 'Plugins' and item.get('Enabled') is not True)
-                    or not isinstance(allow, list) or not isinstance(deny, list)
-                    or any(t in deny or (allow and t not in allow) for t in required)):
-                raise ValueError(f'QalaQapisi.uproject — {name} (Game, Editor)')
+                    or targets != allowed or not configs or not platforms):
+                raise ValueError(f"QalaQapisi.uproject — {name} (Development, {', '.join(sorted(targets))})")
+
+
+def game_dependencies(cfg):
+    _project_dependencies(cfg, merged=True)
 
 
 def runtime_inputs(project):

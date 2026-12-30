@@ -80,8 +80,15 @@ with tempfile.TemporaryDirectory() as tmp:
     crowd = before[c.MOD+'BakuPeople.cpp'].decode('utf8')
     ok('Noise = Here;' in people and 'One.Scolds_ > 0.0f ? Here - One.At' in people,
        'pedestrian reaction tracks the current rider or walker')
+    smoke = 'FParse::Param(FCommandLine::Get(), TEXT("QalaCitySmoke"))'
+    log = '\n\tif (' + smoke + ') { UE_LOG(LogBakuDrive, Log, TEXT("QALA_PEOPLE_INITIAL %d"), Count()); }'
+    ok(people.count(smoke) == 2 and '\tFill();' + log in people,
+       'count optional pedestrians only after initial placement')
+    ok('TEXT("BakuPeople")) || ' + smoke + ');' in people,
+       'city smoke uses the same optional pedestrians as interactive play')
+    normal = people.replace(log, '').replace(' || ' + smoke, '')
     ok('const AActor* Me = Car->Here();' in people and 'const FVector Here = Me->GetActorLocation(), Moves' in people
-       and people == crowd.replace('Car->GetActorLocation()', 'Here'), 'preserve all other crowd behaviour')
+       and normal == crowd.replace('Car->GetActorLocation()', 'Here'), 'preserve all other crowd behaviour')
     # The hidden vehicle is still the component owner. Its XY must not
     # appear as a parked car while walking or riding a motorcycle.
     mini = (target/'Source/BakuDrive/BakuMap.cpp').read_text(encoding='utf8')
@@ -100,6 +107,11 @@ with tempfile.TemporaryDirectory() as tmp:
     ok('QalaSite=' in (target/'Source/BakuDrive/BakuDrivePawn.cpp').read_text() and 'Help->QalaFootNear(QalaTarget' in (target/'Source/BakuDrive/BakuDrivePawn.cpp').read_text(),'walkable entry')
 
     controller=(target/'Source/QalaQapisi/QalaPlay.cpp').read_text()
+    walker = (target/'Source/BakuDrive/BakuWalker.cpp').read_text(encoding='utf8')
+    bike = (target/'Source/BakuDrive/BakuDrivePawn.cpp').read_text(encoding='utf8')
+    ok(walker.count('F10  menyu') == 2 and walker.count('F  motosiklet / metro') == 2,
+       'return hint for both walking modes')
+    ok('F  en' in bike and 'F10  menyu' in bike, 'return hint on motorcycle')
     ok('CreateProc(' not in controller and 'FName(TEXT("/Game/City/Baku"))' in controller and 'FName(TEXT("/Engine/Maps/Entry"))' in controller and 'EKeys::F10' in controller,'same-process return')
     ok('QALA_CITY_RETURN_OK' not in controller.split('void AQalaController::BeginPlay()')[1].split('void AQalaController::PlayerTick')[0],
        'menu alone cannot pass the return smoke test')
@@ -107,6 +119,11 @@ with tempfile.TemporaryDirectory() as tmp:
        and 'QalaSendKey(PC,EKeys::Enter,IE_Released)' in controller
        and controller.index('Fight.tick(Intent)') < controller.index('Fight.elapsed>0') < controller.index('QALA_CITY_RETURN_OK'),
        'returned controller must start a live duel before reporting success')
+    ok(controller.index('Active->GetAuthGameMode()') < controller.index('unexpected city game mode')
+       < controller.index('QALA_CITY_ON_GROUND'), 'require city game mode before walk')
+    ok(controller.index('QalaSendKey(PC,EKeys::F,IE_Pressed)') < controller.index('if(!Fight.mounted)return;')
+       < controller.index('QalaSendKey(PC,EKeys::F,IE_Released)') < controller.index('QALA_DUEL_MOUNTED')
+       < controller.index('QALA_CITY_RETURN_OK'), 'mount after first duel tick and release F')
     ok('PixelStreamingURL=' in controller and '&& !Streaming && World->GetGameViewport()' in controller,'browser focus guard')
     ok(all((target/p).is_file()for p in ['Tools/SourceArt/materials.json','Tools/Worlds/index.json','Tools/Scenes.py','Baslat.cmd','Baslat.command','Baslat-Brauzer.cmd','Tools/QalaLoopback.cjs']),'material and launch inputs')
     for name in ('VehicleTemplate','Characters','Vehicles','Input'):
