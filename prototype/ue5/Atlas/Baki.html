@@ -148,6 +148,10 @@ const transit=new Map(),visibleStops=[]
 async function loadTransit(){
  const bytes=Uint8Array.from(atob(transitData),s=>s.charCodeAt(0))
  const [metro,bus]=await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).json()
+ // Paired surface points with uncertain or shared numbers in stations.json.
+ // Directions describe relative position on the map, not travel direction.
+ const sides=new Map([[3896343824,'şimal'],[3896343827,'cənub'],
+   [5950559506,'qərb'],[5950559505,'şərq'],[5160292902,'şimal'],[5160292901,'cənub']])
  const labels=new Map()
  for(const rows of [metro,bus])for(const [id,x,y,name,number] of rows){
    if(number==='door')continue // Interior turnstile lobby at Ulduz.
@@ -156,10 +160,11 @@ async function loadTransit(){
    const uncertain=(name==='Ulduz'||name==='Cəfər Cabbarlı')&&Number(number)<=2
    const num=stop||uncertain?'':' '+parseInt(number,10)
    const label=type+num+(name?' · '+name:'')+(number?.includes('(in)')?' (yalnız giriş)':'')
+   const side=sides.get(id)
    const index=(labels.get(label)||0)+1
    labels.set(label,index)
    // The suffix distinguishes separate points with identical names, not route numbers.
-   const point=[label+(index>1?' ('+index+')':''),x/4,y/4,id]
+   const point=[label+(side?' · '+side:index>1?' ('+index+')':''),x/4,y/4,id]
    transit.set(point,{stop,key:byName(point[0]+(stop?' dayanacaq':''))})
  }
 }
