@@ -1061,7 +1061,9 @@ function generate(x,y){
  for(const [a,b] of bakuTrees[0])mapped(a/4,b/4,true)
  for(const line of bakuTrees[1])for(let j=1;j<line.length;j++){
    const [a,b]=line[j-1],[c,d]=line[j]
-   const n=max(1,Math.round(hypot(a-c,b-d)/30))
+   // Baku Drive citygen/osm.rs: half-open segments, at most 6 m apart.
+   // Trees.js stores quarter metres. A repeated vertex contributes no tree.
+   const n=Math.ceil(hypot(a-c,b-d)/24)
    for(let i=0;i<n;i++)mapped(mix(a,c,i/n)/4,mix(b,d,i/n)/4)
  }
  const priority=f=>abs((f.a+f.c)/2-x)+abs((f.b+f.d)/2-y)
