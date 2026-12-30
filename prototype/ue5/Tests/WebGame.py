@@ -16,12 +16,15 @@ def run(browser, path, stress, shots, districts=False):
     page.set_default_timeout(75000)
     errors = []
     starts = []
+    releases = []
 
     def requested(req):
         if urlsplit(req.url)[:3] != urlsplit(url)[:3]:
             errors.append('request ' + req.url[:100])
 
     def logged(msg):
+        if msg.text == 'Atlas GPU resources released':
+            releases.append(True)
         if 'Godot Engine v' in msg.text:
             starts.append(msg.text[:40])
         if msg.type == 'error':
@@ -88,11 +91,21 @@ def run(browser, path, stress, shots, districts=False):
                 key => window.dispatchEvent(new KeyboardEvent('keydown',
                     {code:'F10',cancelable:true,[key]:true})))''')
         assert page.evaluate("document.body.dataset.mode==='CITY' && !leaving")
+        previous = len(releases)
+        if is3d:
+            old.evaluate("""() => {
+                document.getElementById('leave3d').addEventListener('click', () => {
+                    const s = baku3D.state()
+                    if (!s.on && !s.triangles && cityView.width === 1 && cityView.height === 1)
+                        console.debug('Atlas GPU resources released')
+                }, {once:true})
+            }""")
         if n:
             page.keyboard.press('F10')
         else:
             page.locator('#back').click()
         page.wait_for_url('**?qala=oyun', wait_until='domcontentloaded')
+        assert len(releases) == previous + int(is3d), 'Atlas did not release its 3D scene before return'
         mode('INTRO')
         page.wait_for_selector('#splash', state='detached')
         assert old.is_detached() and len(page.frames) == 1 and len(starts) == n+1
@@ -109,6 +122,7 @@ def run(browser, path, stress, shots, districts=False):
             assert page.evaluate("$('notice').open && !leaving")
         page.keyboard.press('Escape')
         page.wait_for_selector('#notice', state='hidden')
+        page.wait_for_function("document.activeElement === document.getElementById('canvas')")
         # Modified combinations must not invoke the menu or leak into Godot.
         # Dispatch in-page so the browser itself does not open a new tab.
         assert page.evaluate("""()=>{

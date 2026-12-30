@@ -70,7 +70,12 @@ async function showCity(){
  document.body.dataset.mode='CITY'
  $('map').hidden=false
  $('back').onclick=()=>{
+   if(leaving)return
    $('status').textContent='Menyu açılır…'
+   // Drop the 3D buffers before starting Godot, including when F10 came
+   // from inside the atlas. A plan or a still-loading frame can just close.
+   frame.contentDocument?.querySelector('#city3d[data-ready="yes"] #leave3d')?.click()
+   frame.remove()
    navigate('oyun')
  }
  function shortcut(e){
