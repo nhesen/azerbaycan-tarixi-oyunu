@@ -7,7 +7,7 @@ base=Path(__file__).resolve().parent
 lock=json.loads((base/'upstream.json').read_text(encoding='utf8'))
 MOD='Source/BakuDrive/'
 changes={'BakuCarSound.cpp','BakuDrivePawn.cpp','BakuDrivePawn.h','BakuTraffic.cpp','BakuWalker.cpp','BakuHelp.cpp','BakuHelp.h','BakuRuns.cpp',
-         'BakuPeople.cpp','BakuMetroCrowd.h','BakuMetroTester.cpp'}
+         'BakuPeople.cpp','BakuMetroCrowd.h','BakuMetroTester.cpp','BakuBikeTester.cpp'}
 
 def blob(b):
     return hashlib.sha1(b'blob '+str(len(b)).encode()+b'\0'+b).hexdigest()
@@ -104,6 +104,34 @@ def edit(key,s):
         s=once(s,loaded,loaded+'\n\tif (!QalaCity::CiviliansEnabled()) { return true; } // Skip the NPC path network.')
         s=once(s,'bOn = bRead &&', 'bOn = QalaCity::CiviliansEnabled() && bRead &&')
         s=once(s,'void UBakuPeople::Fill()\n{','void UBakuPeople::Fill()\n{\n\tif (!bOn) { return; }')
+    elif key=='BakuBikeTester.cpp':
+        # Preserve upstream part numbers for direct -BakuBikePart launches.
+        s=span(s,'case 0:\t\t// out of the car', '\t\tif (Clock < 1.0f)', '''case 0:
+		if (Mark == 0)
+		{
+			if (!Car->OnFoot())
+			{
+				if (Clock < 40.0f) { return; }
+				Check(false, TEXT("no city walker to mount the motorcycle")); Finish(); return;
+			}
+			Mark = 1; Clock = 0.0f; return;
+		}
+''')
+        s=span(s,'case 12:\t// into the traffic', '\tcase 15:', '''case 12:
+	case 13:
+	case 14:
+		Check(Car->GetTraffic() && !Car->GetTraffic()->IsOn() && Car->GetTraffic()->All().IsEmpty(),
+			TEXT("no road vehicles during the motorcycle test"));
+		Check(Car->GetPeople() && Car->GetPeople()->Count() == 0, TEXT("no civilian pedestrians"));
+		Part = 14; Next(); return;
+''')
+        s=span(s,'case 26:\t// he drives his car into it', '\tcase 27:', '''case 26:
+		Check(!Car->IsDriven(), TEXT("the hidden vehicle remains dormant"));
+		Next(); return;
+''')
+        # Finish is also called on a missing bike, before the first ride.
+        s=once(s,'Check(It->Slowest < 6.0f,', 'if (It) { Check(It->Slowest < 6.0f,')
+        s=once(s,'It->Slowest));', 'It->Slowest)); } else { Check(false, TEXT("motorcycle unavailable")); }')
     elif key=='BakuMetroTester.cpp':
         # Entry has no metro. Start timing only after U has opened the city.
         s=once(s,'#include "Engine/World.h"', '#include "Engine/World.h"\n#include "UObject/Package.h"')

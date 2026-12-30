@@ -15,6 +15,14 @@ _, overlay = validate(root / 'unreal' if (root / 'unreal').is_dir() else root)
 pawn = overlay[MOD + 'BakuDrivePawn.cpp'].decode()
 
 
+tester = overlay[MOD + 'BakuBikeTester.cpp'].decode()
+assert 'Car->GetOut()' not in tester and 'Car->GetMesh()->SetPhysicsLinearVelocity' not in tester
+assert 'People->Fill()' not in tester and 'if (It) { Check(It->Slowest' in tester
+assert 'Who->GetIn();' in tester and 'F gets off' in tester and 'It->Eyes(true)' in tester
+street = tester[tester.index('case 12:'):tester.index('case 15:')]
+parked = tester[tester.index('case 26:'):tester.index('case 27:')]
+
+
 def body(method, start, stop):
     pos = pawn.index('ABakuDrivePawn::' + method + '(')
     first = pawn.index(start, pos)
@@ -81,7 +89,35 @@ struct Fixture : APawn {
 ''' + body('OffTheBike','\tif (','\tUE_LOG(LogBakuDrive, Log, TEXT("On foot: off the motorcycle').split('Yaw);\n')[-1] + r'''
     }
 };
+struct BikeTest {
+    int Part=0, fault=0, checks=0, failures=0;
+    BikeTest* GetTraffic(){return this;}
+    BikeTest* GetPeople(){return this;}
+    bool IsOn(){return fault==1;}
+    BikeTest& All(){return *this;}
+    bool IsEmpty(){return fault!=2;}
+    int Count(){return fault==3;}
+    bool IsDriven(){return fault==4;}
+    void Check(bool ok, const char*){++checks; failures+=!ok;}
+    void Next(){++Part;}
+    void run(){
+        auto* Car=this;
+        switch(Part){
+''' + street + parked + r'''
+        default: assert(false);
+        }
+    }
+};
 int main(){
+    for(int start=12;start<=26;start++){
+        if(start>14 && start!=26)continue;
+        for(int fault=0;fault<=4;fault++){
+            BikeTest t{start,fault};
+            t.run();
+            assert(t.checks && t.Part==(start==26 ? 27 : 15));
+            assert(bool(t.failures)==(start==26 ? fault==4 : fault>=1 && fault<=3));
+        }
+    }
     for(int fail=1;fail<=2;fail++){
         Fixture f;
         f.control.fail=fail;
