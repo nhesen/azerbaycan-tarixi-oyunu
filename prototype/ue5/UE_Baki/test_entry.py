@@ -29,6 +29,14 @@ def check(source):
         'ABakuWalker* Foot = PutOut(Hand, Safe, Facing, Facing);', 1)[0]
     start = pawn.find('static bool QalaAnchor(')
     helper = pawn[start:pawn.index('ABakuDrivePawn::ABakuDrivePawn')] if start >= 0 else ''
+    state = header[header.index('bool bQalaStreetReady'):header.index('bool QalaPlaceStreet(')]
+    retry = pawn[pawn.index('bool ABakuDrivePawn::QalaPlaceStreet('):
+                 pawn.index('void ABakuDrivePawn::QalaStartStreet()')].replace('ABakuDrivePawn::', '')
+    assert pawn.index('Body->RegisterComponent();') < pawn.index('QalaAdvanceStreet(0.0f);')
+    assert pawn.index('if (!QalaAdvanceStreet(Delta)') < pawn.index('const FTransform StartFrame(')
+    assert pawn.index('void ABakuDrivePawn::QalaStartStreet()') < pawn.index('Traffic->Again();')
+    assert 'bool ABakuDrivePawn::GetOut()\n{\n\tif (!bQalaStreetReady) { return false; }' in pawn
+    assert 'void ABakuDrivePawn::DoResetVehicle()\n{\n\tif (!bQalaStreetReady) { return; }' in pawn
     metro = overlay[MOD + 'BakuMetroTester.cpp'].decode()
     assert 'SpawnActor<ABakuWalker>' not in metro and 'Mine->PutOut' not in metro
     assert metro.index('UWorld::RemovePIEPrefix') < metro.index('Whole += Delta;')
@@ -62,6 +70,7 @@ struct FVector {
 };
 struct FTransform {
     FVector point{};
+    void AddToTranslation(FVector offset){point.Z+=offset.Z;}
     FVector GetLocation() const {return point;}
 };
 struct AActor {};
@@ -108,6 +117,35 @@ struct Pawn {
 };
 enum class ETeleportType { TeleportPhysics };
 #define TEXT(x) x
+#define UE_LOG(category,level,message,site) logStreet(#level,site)
+struct FCString { static int Atoi(int n){return n;} };
+struct Street {
+    struct {int number=0; int GetOption(const char*,const char*)const{return number;}} URL;
+    Street *Help=this;
+    Street *GetWorld(){return this;}
+    int searches=0, starts=0, errors=0, ready=0, hints=0;
+    bool loaded=false, teleport=true;
+    double shift=0;
+    FVector position{0,0,0};
+    void Tell(const char*){++hints;}
+    void logStreet(const char *level,int site){
+        assert(URL.number==site);
+        if(*level=='E') ++errors;
+        else ++ready;
+    }
+    bool QalaFootNear(FVector target,FTransform& out,const void*){
+        ++searches;
+        out.point={target.X+shift,target.Y,96.0};
+        return loaded;
+    }
+    bool SetActorTransform(FTransform where,bool,void*,ETeleportType){
+        if(teleport) position=where.point;
+        return teleport;
+    }
+    FVector GetActorLocation() const{return position;}
+    void QalaStartStreet(){assert(bQalaStreetReady);++starts;}
+''' + state + retry + r'''
+};
 struct ABakuWalker {
     bool movable = true, stopped = false;
     ABakuWalker* GetCharacterMovement(){return this;}
@@ -189,9 +227,35 @@ int main(){
     assert(!rejected(FMath::Cos(FMath::DegreesToRadians(50.0f)), true));
     assert(!rejected(0.65, true));
     const FVector sites[]={''' + cases + r'''};
+    Street direct;
+    assert(direct.QalaAdvanceStreet(0) && direct.starts==1 && !direct.searches);
     int site=0;
     for(auto point:sites){
         ++site;
+        // Simulate a missing floor at BeginPlay, then late availability.
+        Street late;
+        late.URL.number=site;
+        assert(!late.QalaAdvanceStreet(0) && !late.starts && late.searches==1);
+        late.loaded=true;
+        assert(!late.QalaAdvanceStreet(.25f) && !late.starts && late.searches==1);
+        assert(late.QalaAdvanceStreet(.25f) && late.starts==1 && late.searches==2);
+        assert(late.position.Z==45. && FVector::Dist2D(late.position,point)<.001);
+        assert(late.QalaAdvanceStreet(14) && late.starts==1 && late.searches==2 && late.ready==1 && !late.errors);
+        for(int fault=0;fault<3;++fault){
+            Street bad;
+            bad.URL.number=site;
+            bad.loaded=fault!=0;
+            bad.teleport=fault!=1;
+            bad.shift=fault==2 ? 40500. : 0.;
+            assert(!bad.QalaAdvanceStreet(0));
+            for(int n=0;n<48;n++)assert(!bad.QalaAdvanceStreet(.25f));
+            assert(bad.searches==24 && bad.errors==1 && !bad.ready && !bad.starts);
+            bad.loaded=bad.teleport=true;
+            bad.shift=0;
+            assert(!bad.QalaAdvanceStreet(1) && bad.searches==24 && bad.errors==1 && !bad.starts);
+        }
+        Pawn outside{{point.X+50000,point.Y,0}};
+        assert(!outside.accepts(site,outside.origin));
         Pawn pawn{{point.X+39900,point.Y,0}};
         assert(pawn.accepts(site,pawn.origin));
         assert(!pawn.accepts(site,{point.X+40190,point.Y,0}));
@@ -220,7 +284,7 @@ int main(){
         subprocess.run([os.getenv('CXX', 'c++'), '-std=c++20', '-Wall', '-Wextra', '-Werror',
                         '-x', 'c++', '-', '-o', str(binary)], input=code, text=True, check=True)
         subprocess.run([str(binary)], cwd=tmp, check=True)
-    print('Metro walker reuse, timeout, blocked placement and 5 sites passed floor angle, spawn radius and capsule checks with simulated obstacles.')
+    print('Delayed streets, failed host placement, metro walker reuse and 5 sites passed floor angle, spawn radius and capsule checks with simulated obstacles.')
 
 
 if __name__ == '__main__':

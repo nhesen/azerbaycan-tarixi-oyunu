@@ -66,6 +66,11 @@ PRE_GAME = {
         '9f2736337a03a065d1afc0caaad0472ed023ae685f423af35a5d65aadb1ce7a1',
     },
 }
+# Legacy city pawn placed the character even after the selected site failed.
+PRE_STREET_RETRY = {
+    'BakuDrive/BakuDrivePawn.cpp': '8c8d45bd5c285971b09e929a4550eb1d998076c47987ec72015144ea98010ff9',
+    'BakuDrive/BakuDrivePawn.h': 'f2be6bdcbc692ef7f67f296d6207c9f7c740a6514f15fb7024268f728c04433a',
+}
 # Segment projection added the signed road vector to the private lane record.
 PRE_PROJECTION = {
     'BakuDrive/BakuHelp.cpp': '15c6d4655dd80bb1be2b20b497182c4b4c4f34666b0677cd57316aab0ae4e49d',
@@ -208,7 +213,7 @@ def refresh(runtime, source=None, *, project=None):
         for name, versions in PRE_GAME.items():
             if name in wanted and previous.get(name) in versions:
                 baseline[name] = previous[name]
-        for generation in (PRE_EMPTY_STREETS, PRE_APPROACH, PRE_PROJECTION):
+        for generation in (PRE_EMPTY_STREETS, PRE_APPROACH, PRE_PROJECTION, PRE_STREET_RETRY):
             for name, known in generation.items():
                 if name in wanted and previous.get(name) == known:
                     baseline[name] = known

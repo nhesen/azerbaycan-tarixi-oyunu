@@ -262,6 +262,13 @@ def edit(key,s):
         s=once(s,field,'''	bool bQalaPeopleTest = false;
 	bool bQalaTrafficTest = false;
 	float QalaTestSeconds = 0.0f;
+	bool bQalaStreetReady = false;
+	bool bQalaStreetFailed = false;
+	float QalaEntryTime = 0.0f;
+	float QalaNextSearch = 0.0f;
+	bool QalaPlaceStreet(int32 QalaSite);
+	bool QalaAdvanceStreet(float Delta);
+	void QalaStartStreet();
 '''+field)
         s=once(s,'FVector& Place, const AActor* Also = nullptr) const;',
                'FVector& Place, const AActor* Also = nullptr, bool bQalaFoot = false) const;')
@@ -288,10 +295,12 @@ def edit(key,s):
         # Keep both legacy command-line reports, without starting the upstream
         # testers that need moving buses, pedestrians and traffic collisions.
         s=once(s,'#include "Misc/Parse.h"', '#include "Misc/Parse.h"\n#include "Misc/FileHelper.h"\n#include "HAL/PlatformMisc.h"')
+        reports=''
         for kind in ('People', 'Traffic'):
             flag='Baku'+kind+'Test'
             param='FParse::Param(FCommandLine::Get(), TEXT("'+flag+'"))'
-            s=span(s,'if ('+param+')', '\n', 'bQala'+kind+'Test = '+param+';')
+            s=span(s,'if ('+param+')', '\n', '')
+            reports+='\tbQala'+kind+'Test = '+param+';\n'
         constructor='ABakuDrivePawn::ABakuDrivePawn('
         s=once(s,constructor,"""static bool QalaAnchor(int32 Number, FVector& Target)
 {
@@ -303,38 +312,17 @@ def edit(key,s):
 }
 
 """+constructor)
-        # Place the pawn after road and parking initialization, before the
-        # pedestrian population and the bike sample the player's location.
-        anchor='\tNewObject<UBakuTrafficSound>'
-        s=once(s,anchor,"""	// Five fixed geographic anchors in metres relative to Baku's east/south origin.
-	// Use the original lane height and the walker clearance probe, never roof height.
-	if (Help)
-	{
-		const int32 QalaSite = FCString::Atoi(GetWorld()->URL.GetOption(TEXT("QalaSite="), TEXT("0")));
-		FVector QalaTarget;
-		if (QalaAnchor(QalaSite, QalaTarget))
-		{
-			FTransform Nearby;
-			const bool bQalaFound = Help->QalaFootNear(QalaTarget, Nearby, nullptr);
-			if (bQalaFound)
-			{
-				// Foot centre is 96 cm above pavement. The host's origin is 45 cm above it.
-				Nearby.AddToTranslation(FVector(0,0,-51));
-			}
-			if (bQalaFound &&
-				SetActorTransform(Nearby, false, nullptr, ETeleportType::TeleportPhysics) &&
-				FVector::Dist2D(QalaTarget, GetActorLocation()) < 40000.0)
-			{
-				UE_LOG(LogBakuDrive, Log, TEXT("QALA_SITE_READY %d"), QalaSite);
-			}
-			else { UE_LOG(LogBakuDrive, Warning, TEXT("QALA_SITE_FALLBACK %d"), QalaSite); }
-		}
-	}
-	Traffic->Again();
-"""+anchor)
         # Keep the component owner. Deleting this pawn triggers an automatic vehicle respawn.
         s=span(s,'\tGetWorld()->GetTimerManager().SetTimer(FlipCheckTimer,','\n','')
-        s=span(s,'\tGetWorld()->GetTimerManager().SetTimer(SeaCheckTimer,','\n}', '''	// Metro, time, map and air keep ticking while the host vehicle is dormant.
+        s=span(s,'\tGetWorld()->GetTimerManager().SetTimer(SeaCheckTimer,','\n}', '')
+        # Body is read by independent lighting and shading ticks, even while
+        # pavement is still loading. Only start location-dependent components
+        # once, after a successful placement. The invisible host never drives.
+        body='\tBody = NewObject<UBakuBody>(this, TEXT("Body"));\n\tBody->RegisterComponent();\n'
+        s=once(s,body,'')
+        anchor='\tNewObject<UBakuTrafficSound>'
+        s=once(s,anchor,body+reports+'''	QalaAdvanceStreet(0.0f);
+	// Metro, time, map and air keep ticking while the host vehicle is dormant.
 	// World lights, way marks and dynamic debris share the pawn as their owner.
 	// Hide the car's own mesh attachment tree only, excluding runtime world components.
 	TArray<USceneComponent*> QalaParts;
@@ -353,7 +341,60 @@ def edit(key,s):
 	Tyres->SetComponentTickEnabled(false);
 	GetMesh()->SetSimulatePhysics(false);
 	GetMesh()->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-	GetMesh()->SetHiddenInGame(true, false);''')
+	GetMesh()->SetHiddenInGame(true, false);
+}
+
+bool ABakuDrivePawn::QalaPlaceStreet(int32 QalaSite)
+{
+	// Direct upstream map launches without a selected site use the original start.
+	if (QalaSite == 0) { return true; }
+	FVector QalaTarget;
+	FTransform Nearby;
+	if (!QalaAnchor(QalaSite, QalaTarget) || !Help || !Help->QalaFootNear(QalaTarget, Nearby, nullptr))
+	{
+		return false;
+	}
+	// The walker is 96 cm above pavement, the dormant host is 45 cm above it.
+	Nearby.AddToTranslation(FVector(0,0,-51));
+	if (!SetActorTransform(Nearby, false, nullptr, ETeleportType::TeleportPhysics) ||
+		!(FVector::Dist2D(QalaTarget, GetActorLocation()) < 40000.0)) { return false; }
+	UE_LOG(LogBakuDrive, Log, TEXT("QALA_SITE_READY %d"), QalaSite);
+	return true;
+}
+
+bool ABakuDrivePawn::QalaAdvanceStreet(float Delta)
+{
+	if (bQalaStreetReady) { return true; }
+	if (bQalaStreetFailed) { return false; }
+	QalaEntryTime += Delta;
+	const int32 QalaSite = FCString::Atoi(GetWorld()->URL.GetOption(TEXT("QalaSite="), TEXT("0")));
+	if (QalaEntryTime >= 12.0f)
+	{
+		bQalaStreetFailed = true;
+		UE_LOG(LogBakuDrive, Error, TEXT("QALA_SITE_FALLBACK %d blocked: no safe street"), QalaSite);
+		if (Help) { Help->Tell(TEXT("Seçilmiş məkanda təhlükəsiz giriş tapılmadı. F10  menyu")); }
+		return false;
+	}
+	if (QalaEntryTime < QalaNextSearch) { return false; }
+	if (!QalaPlaceStreet(QalaSite))
+	{
+		if (Help) { Help->Tell(TEXT("Küçə yüklənir...   F10  menyu")); }
+		QalaNextSearch = QalaEntryTime + 0.5f;
+		return false;
+	}
+	bQalaStreetReady = true;
+	QalaStartStreet();
+	return true;
+}
+
+void ABakuDrivePawn::QalaStartStreet()
+{
+	Traffic->Again();
+'''+anchor)
+        # The temporary vehicle controller still receives F/R until possession.
+        # Do not let its original input handlers bypass a pending or failed site.
+        s=once(s,'bool ABakuDrivePawn::GetOut()\n{','bool ABakuDrivePawn::GetOut()\n{\n\tif (!bQalaStreetReady) { return false; }')
+        s=once(s,'void ABakuDrivePawn::DoResetVehicle()\n{','void ABakuDrivePawn::DoResetVehicle()\n{\n\tif (!bQalaStreetReady) { return; }')
         s=span(s,'\t// add some angular damping if the vehicle is in midair','\n}', r'''	if (bQalaPeopleTest || bQalaTrafficTest)
 	{
 		QalaTestSeconds += Delta;
@@ -376,6 +417,7 @@ def edit(key,s):
 		}
 	}
 	if (Walker.IsValid() || Rides()) { return; }
+	if (!QalaAdvanceStreet(Delta)) { return; }
 	APlayerController* Hand = Cast<APlayerController>(GetController());
 	if (!Hand || Hand->GetPawn() != this) { return; }
 	const float Facing = float(GetActorRotation().Yaw);
@@ -385,11 +427,9 @@ def edit(key,s):
 	for (const FVector& Step : { FVector::ZeroVector, FVector(0,-155,0), FVector(0,155,0), FVector(-290,0,0), FVector(290,0,0) })
 	{
 		if (!RoomBeside(StartFrame, Step, Safe, nullptr, true)) { continue; }
-		// Do not step outside the selected district. Preserve the original
-		// fallback when no nearby street was available at initialization.
+		// A delayed surface update must never allow a spawn in a different district.
 		FVector Anchor;
-		if (QalaAnchor(QalaSite, Anchor) && FVector::Dist2D(Anchor, GetActorLocation()) < 40000.0 &&
-			!(FVector::Dist2D(Anchor, Safe) < 40000.0)) { continue; }
+		if (QalaAnchor(QalaSite, Anchor) && !(FVector::Dist2D(Anchor, Safe) < 40000.0)) { continue; }
 		// RoomBeside only tests 28 x 86. PutOut uses AlwaysSpawn.
 		FCollisionQueryParams FootQuery(NAME_None, false, this);
 		if (GetWorld()->OverlapBlockingTestByChannel(Safe, FQuat::Identity, ECC_Pawn,
