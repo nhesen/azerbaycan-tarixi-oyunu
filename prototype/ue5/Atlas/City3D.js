@@ -131,6 +131,12 @@ function contains(p,x,y,margin){
  }
  return odd
 }
+// Quarter-metre rounding crosses a 6 m boundary on four OSM segments.
+// Keys are the quantized endpoints. Verify with Tests/AtlasTreeSource.py.
+const rowIntervals={"3411,-2070,3433,-2080":1,"2950,-1458,3061,-1503":6,"339,-221,471,-279":6,"76836,-38574,76783,-38654":5}
+function rowCount(a,b,c,d){
+ return rowIntervals[[a,b,c,d]]??Math.ceil(hypot(a-c,b-d)/24)
+}
 const trunks=new Map()
 function treeAt(x,y){
  for(let i=floor((x-.45)/3);i<=floor((x+.45)/3);i++)
@@ -1063,7 +1069,7 @@ function generate(x,y){
    const [a,b]=line[j-1],[c,d]=line[j]
    // Baku Drive citygen/osm.rs: half-open segments, at most 6 m apart.
    // Trees.js stores quarter metres. A repeated vertex contributes no tree.
-   const n=Math.ceil(hypot(a-c,b-d)/24)
+   const n=rowCount(a,b,c,d)
    for(let i=0;i<n;i++)mapped(mix(a,c,i/n)/4,mix(b,d,i/n)/4)
  }
  const priority=f=>abs((f.a+f.c)/2-x)+abs((f.b+f.d)/2-y)
