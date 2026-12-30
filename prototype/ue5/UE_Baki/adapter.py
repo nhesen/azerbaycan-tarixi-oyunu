@@ -99,6 +99,17 @@ def edit(key,s):
 ''')
     elif key=='BakuDrivePawn.cpp':
         s=once(s,'#include "BakuDrivePawn.h"','#include "BakuDrivePawn.h"\n#include "Engine/World.h"')
+        constructor='ABakuDrivePawn::ABakuDrivePawn('
+        s=once(s,constructor,"""static bool QalaAnchor(int32 Number, FVector& Target)
+{
+    const FVector2D QalaSites[] = { {-447.67,428.18}, {-767.86,424.73}, {-494.81,-88.61}, {-949.11,633.94}, {6540.47,-6665.73} };
+    if (Number < 1 || Number > 5) { return false; }
+    const FVector2D Site = QalaSites[Number - 1];
+    Target = FVector(Site.X * 100.0, Site.Y * 100.0, 0.0);
+    return true;
+}
+
+"""+constructor)
         # Place the pawn after road and parking initialization, before the
         # pedestrian population and the bike sample the player's location.
         anchor='\tNewObject<UBakuTrafficSound>'
@@ -107,11 +118,9 @@ def edit(key,s):
 	if (Help)
 	{
 		const int32 QalaSite = FCString::Atoi(GetWorld()->URL.GetOption(TEXT("QalaSite="), TEXT("0")));
-		const FVector2D QalaSites[] = { {-447.67,428.18}, {-767.86,424.73}, {-494.81,-88.61}, {-949.11,633.94}, {6540.47,-6665.73} };
-		if (QalaSite >= 1 && QalaSite <= 5)
+		FVector QalaTarget;
+		if (QalaAnchor(QalaSite, QalaTarget))
 		{
-			const FVector2D Site = QalaSites[QalaSite - 1];
-			const FVector QalaTarget(Site.X * 100.0, Site.Y * 100.0, 0.0);
 			FTransform Nearby;
 			const bool bQalaFound = Help->QalaFootNear(QalaTarget, Nearby, nullptr);
 			if (bQalaFound)
@@ -157,10 +166,20 @@ def edit(key,s):
 	if (!Hand || Hand->GetPawn() != this) { return; }
 	const float Facing = float(GetActorRotation().Yaw);
 	const FTransform StartFrame(FRotator(0.0, Facing, 0.0), GetActorLocation());
+	const int32 QalaSite = FCString::Atoi(GetWorld()->URL.GetOption(TEXT("QalaSite="), TEXT("0")));
 	FVector Safe;
 	for (const FVector& Step : { FVector::ZeroVector, FVector(0,-155,0), FVector(0,155,0), FVector(-290,0,0), FVector(290,0,0) })
 	{
 		if (!RoomBeside(StartFrame, Step, Safe)) { continue; }
+		// Do not step outside the selected district. Preserve the original
+		// fallback when no nearby street was available at initialization.
+		FVector Anchor;
+		if (QalaAnchor(QalaSite, Anchor) && FVector::Dist2D(Anchor, GetActorLocation()) < 40000.0 &&
+			!(FVector::Dist2D(Anchor, Safe) < 40000.0)) { continue; }
+		// RoomBeside only tests 28 x 86. PutOut uses AlwaysSpawn.
+		FCollisionQueryParams FootQuery(NAME_None, false, this);
+		if (GetWorld()->OverlapBlockingTestByChannel(Safe, FQuat::Identity, ECC_Pawn,
+			FCollisionShape::MakeCapsule(30.0f, 90.0f), FootQuery)) { continue; }
 		ABakuWalker* Foot = PutOut(Hand, Safe, Facing, Facing);
 		if (!Foot || Hand->GetPawn() != Foot)
 		{
@@ -172,7 +191,7 @@ def edit(key,s):
 		Help->Tell(Foot->Keys());
 		// Keep the parked-car queries made by the pedestrian system far below street level.
 		SetActorLocation(GetActorLocation() - FVector(0.0,0.0,10000.0), false, nullptr, ETeleportType::TeleportPhysics);
-		UE_LOG(LogBakuDrive, Log, TEXT("QALA_CITY_FOOT_READY %d"), FCString::Atoi(GetWorld()->URL.GetOption(TEXT("QalaSite="), TEXT("0"))));
+		UE_LOG(LogBakuDrive, Log, TEXT("QALA_CITY_FOOT_READY %d"), QalaSite);
 		return;
 	}
 	// Streaming may not have brought in the pavement yet. Retry next tick.''')
