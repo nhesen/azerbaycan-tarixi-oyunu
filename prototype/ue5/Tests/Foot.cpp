@@ -79,6 +79,15 @@ int main(){
     FTransform out{{},{-1,0,0}};
     auto find=[&](){return h.QalaFootNear({},out,nullptr);};
     check(!find() && out.at.X==-1);
+    // Preserve the old maximum of 256 centres plus both sides.
+    for(double width : {0.,100.}){
+        int attempts=0;
+        h.host.ground=[&](FVector&){++attempts;return false;};
+        h.Lanes.clear();
+        for(int i=0;i<800;++i)h.Lanes.push_back({{10.*i,0,0},{1,0,0},width});
+        check(!find() && attempts==768 && out.at.X==-1);
+    }
+    h.host={};
     h.Lanes={{{100,0,0}},{{200,0,0}}};
     h.host.ground=[](FVector& p){return p.X!=100;};
     check(find() && out.at.X==200 && out.at.Z==96);
@@ -123,6 +132,12 @@ int main(){
         h.Lanes={{at+FVector{200,0,0}},{at+FVector{0,300,0}}};
         h.host.world.occupied=[&](FVector p){return p.X>at.X;};
         check(h.QalaFootNear(at,out,nullptr) && out.at.Y==at.Y+300);
+        // One-way streets contribute only one position per start. The
+        // first clear one may lie just beyond 256 blocked centre points.
+        h.Lanes.clear();
+        for(int i=0;i<256;++i)h.Lanes.push_back({at+FVector{10.*(i+1),0,0}});
+        h.Lanes.push_back({at+FVector{0,2600,0}});
+        check(h.QalaFootNear(at,out,nullptr) && out.at.Y==at.Y+2600);
     }
     h.host={};
     h.Lanes={{{0,0,0}}};

@@ -22,7 +22,7 @@ bool UBakuHelp::QalaFootNear(const FVector& Origin, FTransform& Result, const AA
         if (!(Range < Radius && Norm > .999 && Norm < 1.001)) continue;
         // RoomBeside traces vertically. A lateral offset perpendicular
         // to the rescue direction cannot simply be added to the distance.
-        // Exclude unreachable centres and sides before the 256-lane cap.
+        // Exclude unreachable centres and sides before ranking lanes.
         if (Pedestrian && FVector::Dist2D(Origin, Segment.At) < Skip)
         {
             if (!(Segment.Aside >= 1.0)) continue;
@@ -35,7 +35,11 @@ bool UBakuHelp::QalaFootNear(const FVector& Origin, FTransform& Result, const AA
         }
         Options.push_back({Range, Index});
     }
-    const auto Count = std::min(Options.size(), std::size_t(256));
+    // Spend the same worst-case trace budget as 256 three-position lanes.
+    // One-way streets have no side offsets, leaving room to try more lanes.
+    constexpr std::size_t MaxPositions = 256 * 3;
+    const auto Count = std::min(Options.size(), MaxPositions);
+    std::size_t Attempts = 0;
     std::partial_sort(Options.begin(), Options.begin()+Count, Options.end(),
         [](const FQalaChoice& A, const FQalaChoice& B) {
             return A.Score == B.Score ? A.Index < B.Index : A.Score < B.Score;
@@ -52,6 +56,8 @@ bool UBakuHelp::QalaFootNear(const FVector& Origin, FTransform& Result, const AA
         for (const double Side : {0.0, 1.0, -1.0})
         {
             if (Side != 0.0 && Width < 1.0) continue;
+            if (Attempts >= MaxPositions) return false;
+            ++Attempts;
             const FVector Base = Segment.At + Across * (Side * Width) + FVector(0,0,45);
             const FTransform Frame(Segment.Way.ToOrientationQuat(), Base);
             FVector Start;
