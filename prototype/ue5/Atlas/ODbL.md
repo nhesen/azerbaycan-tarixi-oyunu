@@ -24,6 +24,8 @@ Baku Drive by orzazade, https://github.com/orzazade/baku-drive
 
 Planda 9 stansiyanın 13 metro nişanı [metro-signs.json](https://github.com/orzazade/baku-drive/blob/6a50df41aa42acbf262da17757cb0d3e80486e2b/mapdata/metro-signs.json) faylındakı `moves[].to` üzrə göstərilir. © OpenStreetMap contributors, Baku Drive by orzazade, ODbL 1.0. Baki.html daxilində `metroSigns` mənbənin şərq və şimal metrlərini alır, ikinci oxu cənuba çevirir. Nömrələr eyni stansiyanın nişanlarını siyahı sırasına görə ayırır. Rəsmi çıxış nömrələri deyil. “Neftçilər metro” axtarışı hər iki nişanı tapır. 3D-də F ilə yaxın yola en. Nişanların dördüzlü forması, 3,5 m hündürlüyü və rəngləri şərtidir.
 
+Hava limanında [25 dekabr OSM çıxarışı](https://github.com/orzazade/baku-drive/blob/6a50df41aa42acbf262da17757cb0d3e80486e2b/mapdata/source/osm-more-airport-2026-12-25.json.gz) üzrə 24498049 və 24498125 zolaqlarının eni 60 və 45 m-dir. Boya xətləri şərtidir. QBM1 daxilindəki 169 təyyarə hərəkət yolu və iki zolaq piyada başlanğıcı kimi seçilmir. Baki.html bunları ilk və son nöqtələrin ardıcıl XY qiymətləri ilə tanıyır. Vahid 25 sm-dir. 355493544 xəttinin orta təpəsi kəsimdən kənardadır və Data.js-də yoxdur. © OpenStreetMap contributors, ODbL 1.0.
+
 ## Yenidən yaratmaq
 
 Layihənin UE qovluğundan Python 3 ilə aşağıdakı əmri işlət. Giriş qovluğunda [on faylın siyahısı və Git identifikatorları](../Tools/atlas_inputs.json) ilə eyni məlumat olmalıdır. Relyefi yaratmaq üçün eyni mənbənin srtm-30m-n40e049.tif və srtm-30m-n40e050.tif faylları, numpy, scipy və Pillow lazımdır. Hazır verilənlərdən istifadə edərkən təkcə `python3 -B Tools/Atlas.py --local Baki_Xeritesi.html` kifayətdir.

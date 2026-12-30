@@ -179,7 +179,7 @@ function street(x,y,view,aim=[x,y]){
  // Nearest passable road centre, including an approach rather than the pitch at the stadium.
  const points=[]
  for(const f of around(x,y,400)){
-   if(f.t<3||f.t>6)continue
+   if(f.t<3||f.t>6||f.airfield)continue
    const p=f.p
    for(let i=2;i<p.length;i+=2){
      const [a,b]=near(view?view[0]:x,view?view[1]:y,p[i-2],p[i-1],p[i],p[i+1])
@@ -629,6 +629,7 @@ function roads(bins,x,y,local=false){
  if(local)for(let i=4;i<=7;i++)layer(i,'#958a76',widths[i-3]+.38)
  for(let i=3;i<=7;i++)layer(i,i===3?'#baab93':'#787571',widths[i-3])
  ctx.setLineDash([3.8,4.2]);layer(6,'#c1b89f',.21);layer(7,'#ddd2b7',.24)
+ paintRunways(ctx,bins[6])
  if(bins[0].some(pool))squarePaving(ctx)
  gl.activeTexture(local?gl.TEXTURE2:gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,local?localRoads:surface)
  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,c)
@@ -1051,7 +1052,7 @@ function streetDetail(x,y){
  if(roadCentre&&max(abs(x-roadCentre[0]),abs(y-roadCentre[1]))<64)return
  roadCentre=[Math.round(x),Math.round(y)]
  const bins=Array.from({length:8},()=>[])
- for(const f of around(...roadCentre,140))if(f.t<8)bins[f.t].push(f)
+ for(const f of around(...roadCentre,160))if(f.t<8)bins[f.t].push(f)
  roads(bins,...roadCentre,true)
 }
 let sprayTimer
