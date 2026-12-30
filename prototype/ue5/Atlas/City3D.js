@@ -1102,6 +1102,20 @@ function sprayActive(){
 // The arrow gives a bearing, not a route. Project the selected OSM point
 // with the same camera basis as the vertex shader, including portrait FOV.
 const bearings=['irəlidə','sağ öndə','sağda','sağ arxada','arxada','sol arxada','solda','sol öndə']
+// The projected anchor is the bottom centre of a 32 px badge with a 5 px tip.
+const panels=['viewBar','viewPin','controls','stick','cityMapLink'].map(id=>$(id))
+let panelBounds
+const panelObserver=new ResizeObserver(()=>{
+ panelBounds=null
+ if(on&&walk&&destination)request()
+})
+for(const panel of panels)panelObserver.observe(panel)
+function pinFits(x,y){
+ const u=(1+x)*innerWidth/2,v=(1-y)*innerHeight/2
+ if(u<16||u+16>innerWidth||v<32||v+5>innerHeight)return false
+ if(!panelBounds)panelBounds=panels.map(el=>el.getBoundingClientRect())
+ return !panelBounds.some(r=>r.width&&u+16>r.left&&u-16<r.right&&v+5>r.top&&v-32<r.bottom)
+}
 function guide(eye,flat,s,c,lens,aspect){
    const dx=destination[1]-focus[0],dy=destination[2]-focus[1],d=hypot(dx,dy)
    const angle=atan2(dx,-dy)-yaw
@@ -1118,7 +1132,7 @@ function guide(eye,flat,s,c,lens,aspect){
    if(depth<=.18)return
    const x=(dx*cos(yaw)+dy*sin(yaw))*lens*aspect/depth
    const y=(dz*c-forward*s)*lens/depth
-   if(abs(x)>.93||abs(y)>.9)return
+   if(!pinFits(x,y))return
    pin.style.left=(1+x)*50+'%'
    pin.style.top=(1-y)*50+'%'
    pin.hidden=false
@@ -1181,6 +1195,7 @@ function renderFrame(t){
 }
 function request(){if(on&&!frameId)frameId=requestAnimationFrame(frame)}
 function status(){
+ panelBounds=null
  resetInput()
  $('foot').textContent=walk?'Yuxarıdan bax':'Piyada gəz'
  $('cityHint').textContent=walk?'WASD · Hərəkət      Shift · Qaç      Siçan · Baxış':'WASD · Hərəkət      Siçan · Döndər      Təkər · Miqyas'
@@ -1395,7 +1410,7 @@ window.addEventListener('keyup',e=>{keys.delete(e.code);shifts.delete(e.code)})
 window.addEventListener('blur',resetInput)
 $('more').addEventListener('toggle',()=>{resetInput();request()})
 reduced.addEventListener('change',request)
-window.addEventListener('resize',()=>{resetInput();request()})
+window.addEventListener('resize',()=>{panelBounds=null;resetInput();request()})
 document.addEventListener('visibilitychange',()=>{if(document.hidden)resetInput();else request()})
 cv.addEventListener('webglcontextlost',e=>{
  e.preventDefault()
