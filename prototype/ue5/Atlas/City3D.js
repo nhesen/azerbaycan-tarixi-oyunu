@@ -136,6 +136,8 @@ function treeAt(x,y){
 }
 function blocked(x,y){
  if(!Number.isFinite(x)||!Number.isFinite(y)||x < -7200||x>19800||y < -11700||y>5000||bakuLandmarkBlocked(x,y)||treeAt(x,y))return true
+ for(const sign of metroSigns)
+   if(abs(sign[1]-x)<.4&&sq(sign[1]-x)+sq(sign[2]-y)<.4**2)return true
  let sea=false,island=false
  for(const f of around(x,y,.35)){
     if(f.t>=8&&(f.gate?f.gate.sides.some(p=>contains(p,x,y,.33)):contains(f.p,x,y,.33)))return true
@@ -809,6 +811,34 @@ function fountain({p,a,b,c,d},point){
    }
  }else for(let i=0;i<8;i++)jet(x,y,i*PI/4,.06,r,.4,i%2?1.37:2.05,.041)
 }
+// Original four-sided wayfinding light. Only its plan position is source data.
+function metroPost(x,y,point){
+ const z=land(x,y)
+ function quad(a,b,c,d,col){
+   for(const [u,v,h] of [a,b,c,a,c,d])point(x+u,y+v,z+h,col,0,0,2.25)
+ }
+ function box(r,lo,hi,col){
+   const ring=h=>[[-r,-r,h],[r,-r,h],[r,r,h],[-r,r,h]]
+   const a=ring(lo),b=ring(hi)
+   quad(...a,col);quad(...b,col)
+   for(let i=0;i<4;i++){
+     const j=(i+1)%4
+     quad(a[i],a[j],b[j],b[i],col)
+   }
+ }
+ box(.16,-.2,.24,0x394349)
+ box(.067,.24,2.49,0x49565a)
+ box(.48,2.44,2.51,0x293638)
+ box(.46,2.51,3.43,0xc61d39)
+ box(.48,3.43,3.5,0x293638)
+ for(const [u,v] of [[1,0],[0,1],[-1,0],[0,-1]]){
+   const at=(t,h)=>[u*.465-v*t,v*.465+u*t,2.97+h]
+   for(const k of [-1,1]){
+     quad(at(.31*k,-.3),at(.2*k,-.3),at(.2*k,.3),at(.31*k,.3),0xfffaf2)
+     quad(at(.31*k,.3),at(.18*k,.3),at(0,.025),at(0,-.16),0xfffaf2)
+   }
+ }
+}
 function generate(x,y){
  const bins=Array.from({length:10},()=>[])
  for(const f of around(x,y,range+40))bins[f.t].push(f)
@@ -837,6 +867,7 @@ function generate(x,y){
     ground(a+step,b);ground(a+step,b+step);ground(a,b+step)
  }
  for(const f of bins[0])if(pool(f))fountain(f,point)
+ for(const [,a,b] of metroSigns)if(max(abs(x-a),abs(y-b))<=range)metroPost(a,b,point)
  const pinHeight=marker.map(p=>land(...p))
  bakuLandmarks((a,b,c,col,membrane)=>{
    if(abs(a[0]-x)>range+15||abs(a[1]-y)>range+15)return
@@ -1102,7 +1133,8 @@ function walking(){
    walk=true;yaw=lastWalk.yaw;pitch=lastWalk.pitch
  } else {
    const i=sites.findIndex(q=>hypot(q[1]-focus[0],q[2]-focus[1])<2)
-   const view=streetView[i]
+   const post=metroSigns.find(([,x,y])=>hypot(x-focus[0],y-focus[1])<.5)
+   const view=post?[post[1],post[2],2.97]:streetView[i]
    const aim=i===1?[-778,415.66]:i===2?west:i===3?[-943,649]:focus
    // The palace pin opens on foot in the mapped courtyard, not a service road.
    const court=i===1&&(()=>{
@@ -1113,7 +1145,7 @@ function walking(){
    })()
    // UE measures from the geographic pin. Only the sightline uses the facade.
    const anchor=sites[i]
-   let p=court?view:street(anchor?anchor[1]:focus[0],anchor?anchor[2]:focus[1],view,aim)
+   const p=court?view:street(anchor?anchor[1]:focus[0],anchor?anchor[2]:focus[1],view,aim)
    if(!p){info.textContent='400 m məsafədə uyğun yol tapılmadı. Başqa nöqtə seç.';return}
    const dx=aim[0]-p[0],dy=aim[1]-p[1]
    yaw=view?atan2(dx,-dy):p[3]
@@ -1132,7 +1164,7 @@ function locate(p){
  })
  yaw=[.45,.91,.22,1.29,-.53][i]??0
  pitch=[-.46,-.55,-.5,-.46,-.57][i]??-.64
- distance=[78,165,129,130,545][i]??220
+ distance=[78,165,129,130,545][i]??(metroSigns.includes(p)?42:220)
  rise=[11,8,3,11,15][i]??2
  status()
  if(!origin||hypot(focus[0]-origin[0],focus[1]-origin[1])>125)generate(...focus)

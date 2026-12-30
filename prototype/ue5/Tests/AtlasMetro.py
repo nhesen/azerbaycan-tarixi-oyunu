@@ -21,8 +21,8 @@ def run(browser):
     rows.first.click()
     p.evaluate('new Promise(r=>requestAnimationFrame(()=>r()))')
     assert p.evaluate('''posts=>metroSigns.length===posts.length&&posts.every(([x,n],i)=>{
-      const [,a,b]=metroSigns[i],path=baku3D.street(a,b)
-      return x===a&&-n===b&&!baku3D.blocked(a,b)&&path&&Math.hypot(a-path[0],b-path[1])<25
+      const [,a,b]=metroSigns[i],path=baku3D.street(a,b,[a,b,2.97])
+      return x===a&&-n===b&&baku3D.blocked(a,b)&&!baku3D.blocked(a+.45,b)&&path&&Math.hypot(a-path[0],b-path[1])<25
     })''', POSTS)
     assert p.evaluate('''()=>chosen===metroSigns[1]&&metroSigns.slice(1,3).every(([,x,y])=>{
       const u=Math.round(ax+(x-X)*z),v=Math.round(ay+(y-Y)*z)
