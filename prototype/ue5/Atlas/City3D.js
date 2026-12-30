@@ -1450,8 +1450,20 @@ function renderFrame(t){
    const f=held('KeyW','KeyS')+forward,r=held('KeyD','KeyA')+strafe,v=speed/max(1,hypot(f,r))
    const x=cameraX(focus[0]+v*(sin(yaw)*f+cos(yaw)*r))
    const y=cameraY(focus[1]+v*(-cos(yaw)*f+sin(yaw)*r))
-   if(!walk||!blocked(x,focus[1]))focus[0]=x
-   if(!walk||!blocked(focus[0],y))focus[1]=y
+   if(!walk){focus[0]=x;focus[1]=y}
+   else{
+     // Follow the same straight line checked by clearApproach. An X-only
+     // intermediate position can be inside a wall on a clear diagonal.
+     const steps=max(1,Math.ceil(speed/.125))
+     const dx=(x-focus[0])/steps,dy=(y-focus[1])/steps
+     for(let i=0;i<steps;i++){
+       const u=focus[0]+dx,v=focus[1]+dy
+       if(!blocked(u,v)){focus[0]=u;focus[1]=v;continue}
+       // Slide along solid walls only when the intended step is blocked.
+       if(dx&&!blocked(u,focus[1]))focus[0]=u
+       else if(dy&&!blocked(focus[0],v))focus[1]=v
+     }
+   }
  }
  if(max(abs(focus[0]-origin[0]),abs(focus[1]-origin[1]))>260)generate(...focus)
  paint()

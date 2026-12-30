@@ -1,4 +1,4 @@
-"""Check every named street on the base map and three former dead ends in WebGL."""
+"""Check named streets, former dead ends and an oblique footpath in WebGL."""
 import argparse
 from math import dist
 import os
@@ -23,6 +23,32 @@ SCAN = """()=>{
     }
   } finally {chosen=saved}
   return [streets.length, errors]
+}"""
+
+
+FIRST_STEP = """async ()=>{
+    // Finish the transition to foot mode, then drive one frame at the
+    // 75 ms cap. Real frame times can hide this particular corner.
+    await new Promise(resolve=>requestAnimationFrame(resolve))
+    const cv=$('cityView'), start=baku3D.state()
+    const emit=(type,code)=>cv.dispatchEvent(new KeyboardEvent(type,{code,bubbles:true}))
+    const next=window.requestAnimationFrame
+    let move
+    try {
+        window.requestAnimationFrame=fn=>{move=fn;return 1}
+        emit('keydown','ShiftLeft')
+        emit('keydown','KeyW')
+        window.requestAnimationFrame=next
+        move(performance.now()+100)
+    } finally {
+        window.requestAnimationFrame=next
+        emit('keyup','KeyW')
+        emit('keyup','ShiftLeft')
+    }
+    const end=baku3D.state()
+    const expected=[start.focus[0]+Math.sin(start.yaw)*.375,start.focus[1]-Math.cos(start.yaw)*.375]
+    return {start:start.focus,end:end.focus,expected,free:!baku3D.blocked(...expected),
+            walking:end.walk,error:end.glError}
 }"""
 
 
@@ -67,6 +93,17 @@ def run(browser, shots):
         print(name, round(dist(start['focus'],end['focus']),2), 'm', flush=True)
         p.keyboard.press('m')
         p.wait_for_selector('#city3d', state='hidden')
+    # The mapped stop faces a diagonal road next to a building. An X-only
+    # intermediate point hits the facade despite a clear straight approach.
+    p.evaluate('select([...transit.keys()].find(q=>q[3]===14208914109))')
+    p.click('#show3d')
+    p.wait_for_selector('#city3d[data-ready="yes"]')
+    p.keyboard.press('f')
+    p.wait_for_function('baku3D.state().walk')
+    step = p.evaluate(FIRST_STEP)
+    assert step['walking'] and not step['error'] and step['free'], step
+    assert dist(step['start'], [8636.9684, -409.4089]) < .01, step
+    assert dist(step['end'], step['expected']) < .001, step
     assert not errors, errors
     p.close()
 
