@@ -144,6 +144,11 @@ def edit(key,s):
 		Car->GetHelp()->Offer(!Tells.IsEmpty() ? Tells : WantsBike(1.0e9, 1.0e9) ? TEXT("F  motosikletə min") : FString());
 ''')
     elif key=='BakuDrivePawn.h':
+        field='\tclass UBakuTraffic* Traffic = nullptr;'
+        s=once(s,field,'''	bool bQalaPeopleTest = false;
+	bool bQalaTrafficTest = false;
+	float QalaTestSeconds = 0.0f;
+'''+field)
         s=once(s,'FVector& Place, const AActor* Also = nullptr) const;',
                'FVector& Place, const AActor* Also = nullptr, bool bQalaFoot = false) const;')
     elif key=='BakuDrivePawn.cpp':
@@ -164,10 +169,15 @@ def edit(key,s):
 	}''')
         # Baku Drive's side story casts its own civilians independently of street density.
         s=once(s,'if (UBakuStory::Wanted())', 'if (QalaCity::CiviliansEnabled() && UBakuStory::Wanted() && (People->Player() || FParse::Param(FCommandLine::Get(), TEXT("BakuStoryTest"))))')
-        for flag in ('BakuStoryTest', 'BakuPeopleTest', 'BakuTrafficTest'):
-            enabled='QalaCity::BusesEnabled()' if flag=='BakuTrafficTest' else 'QalaCity::CiviliansEnabled()'
-            test='if (FParse::Param(FCommandLine::Get(), TEXT("'+flag+'")))'
-            s=once(s,test,test.replace('if (', 'if ('+enabled+' && '))
+        story='if (FParse::Param(FCommandLine::Get(), TEXT("BakuStoryTest")))'
+        s=once(s,story,story.replace('if (', 'if (QalaCity::CiviliansEnabled() && '))
+        # Keep both legacy command-line reports, without starting the upstream
+        # testers that need moving buses, pedestrians and traffic collisions.
+        s=once(s,'#include "Misc/Parse.h"', '#include "Misc/Parse.h"\n#include "Misc/FileHelper.h"\n#include "HAL/PlatformMisc.h"')
+        for kind in ('People', 'Traffic'):
+            flag='Baku'+kind+'Test'
+            param='FParse::Param(FCommandLine::Get(), TEXT("'+flag+'"))'
+            s=span(s,'if ('+param+')', '\n', 'bQala'+kind+'Test = '+param+';')
         constructor='ABakuDrivePawn::ABakuDrivePawn('
         s=once(s,constructor,"""static bool QalaAnchor(int32 Number, FVector& Target)
 {
@@ -230,7 +240,28 @@ def edit(key,s):
 	GetMesh()->SetSimulatePhysics(false);
 	GetMesh()->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 	GetMesh()->SetHiddenInGame(true, false);''')
-        s=span(s,'\t// add some angular damping if the vehicle is in midair','\n}', '''	if (Walker.IsValid() || Rides()) { return; }
+        s=span(s,'\t// add some angular damping if the vehicle is in midair','\n}', r'''	if (bQalaPeopleTest || bQalaTrafficTest)
+	{
+		QalaTestSeconds += Delta;
+		if (QalaTestSeconds >= 3.0f && (Walker.IsValid() || QalaTestSeconds >= 40.0f))
+		{
+			const bool bQalaEmpty = Walker.IsValid() && People && People->Count() == 0 &&
+				!GetWorld()->GetSubsystem<UBakuMetroCrowd>() && Traffic && !Traffic->IsOn() && Traffic->All().IsEmpty();
+			FString QalaResult;
+			if (bQalaPeopleTest) { QalaResult += bQalaEmpty ? TEXT("PEOPLE OK\n") : TEXT("PEOPLE BAD 1\n"); }
+			if (bQalaTrafficTest) { QalaResult += bQalaEmpty ? TEXT("TRAFFIC OK\n") : TEXT("TRAFFIC FAILED\n"); }
+			UE_LOG(LogBakuDrive, Display, TEXT("%s"), *QalaResult);
+			FString QalaReport;
+			if (FParse::Value(FCommandLine::Get(), TEXT("BakuReport="), QalaReport))
+			{
+				FFileHelper::SaveStringToFile(QalaResult, *QalaReport);
+			}
+			bQalaPeopleTest = bQalaTrafficTest = false;
+			FPlatformMisc::RequestExit(false);
+			return;
+		}
+	}
+	if (Walker.IsValid() || Rides()) { return; }
 	APlayerController* Hand = Cast<APlayerController>(GetController());
 	if (!Hand || Hand->GetPawn() != this) { return; }
 	const float Facing = float(GetActorRotation().Yaw);

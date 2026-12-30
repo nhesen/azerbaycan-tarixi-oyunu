@@ -13,6 +13,11 @@ def check(source):
     if (source / 'unreal/BakuDrive.uproject').is_file():
         source /= 'unreal'
     _, overlay = validate(source)
+    pawn = overlay[MOD + 'BakuDrivePawn.cpp'].decode('utf8')
+    assert 'NewObject<UBakuPeopleTester>' not in pawn and 'NewObject<UBakuTrafficTester>' not in pawn
+    assert pawn.index('bQalaPeopleTest = FParse::Param') < pawn.index('void ABakuDrivePawn::Tick(')
+    begin = pawn.index('if (bQalaPeopleTest || bQalaTrafficTest)')
+    probe = pawn[begin:pawn.index('if (Walker.IsValid() || Rides())', begin)]
     traffic = overlay[MOD + 'BakuTraffic.cpp'].decode('utf8')
     start = traffic.index('// Qala. Only traffic meshes')
     end = traffic.index('const UBodySetup* Setup = Mass >', start)
@@ -47,6 +52,7 @@ namespace FParse {
 }
 struct FString : std::string {
     using std::string::string;
+    const char* operator*() const { return c_str(); }
     bool StartsWith(const char* prefix) const { return starts_with(prefix); }
 };
 struct Asset {
@@ -65,7 +71,57 @@ struct Crowd { Instances* Copies; };
 struct Registry : std::vector<const Asset*> {
     bool IsValidIndex(int index) const { return index >= 0 && index < int(size()); }
 };
+#define UE_LOG(...) ((void)0)
+struct UBakuMetroCrowd {};
+namespace FParse { bool Value(const char*, const char*, FString&) { return true; } }
+namespace FFileHelper {
+    FString written;
+    void SaveStringToFile(const FString& s, const char*) { written = s; }
+}
+namespace FPlatformMisc { int exits; void RequestExit(bool) { ++exits; } }
+struct Probe {
+    bool bQalaPeopleTest = false, bQalaTrafficTest = false;
+    float Delta = 1.f, QalaTestSeconds = 0.f;
+    bool foot = true, crowd = false, traffic = false;
+    int civilians = 0, vehicles = 0;
+    Probe *Traffic = this, *People = this;
+    Probe& Walker = *this;
+    bool IsValid() { return foot; }
+    Probe* GetWorld() { return this; }
+    template<class T> bool GetSubsystem() { return crowd; }
+    bool IsOn() { return traffic; }
+    int Count() { return civilians; }
+    Probe& All() { return *this; }
+    bool IsEmpty() { return vehicles == 0; }
+    void tick() {
+        ''' + probe + r'''
+    }
+};
 int main() {
+    for (int flags = 0; flags < 4; ++flags) {
+        for (int fault = 0; fault <= 7; ++fault) {
+            Probe p;
+            p.bQalaPeopleTest = flags & 1;
+            p.bQalaTrafficTest = flags & 2;
+            p.crowd = fault == 1;
+            p.civilians = fault == 2;
+            p.traffic = fault == 3;
+            p.vehicles = fault == 4;
+            p.foot = fault != 5;
+            if (fault == 6) p.Traffic = nullptr;
+            if (fault == 7) p.People = nullptr;
+            FPlatformMisc::exits = 0;
+            FFileHelper::written.clear();
+            p.tick();
+            assert(!FPlatformMisc::exits);
+            for (int n = 0; n < 45; ++n) p.tick();
+            assert(FPlatformMisc::exits == int(flags != 0));
+            FString expected;
+            if (flags & 1) expected += fault ? "PEOPLE BAD 1\n" : "PEOPLE OK\n";
+            if (flags & 2) expected += fault ? "TRAFFIC FAILED\n" : "TRAFFIC OK\n";
+            assert(FFileHelper::written == expected);
+        }
+    }
     for (auto world : {EWorldType::Game, EWorldType::PIE, EWorldType::Editor}) {
         assert(!passengers(world));
     }

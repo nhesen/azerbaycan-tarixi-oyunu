@@ -9,6 +9,8 @@ from preflight import source_inputs
 
 STAMP = 'Qala-code.json'
 # Known pre-stamp generators. Preserve offline migration across footing changes.
+PRE_REPORT_PAWN = 'f6c6bfa0c973a4bd3a44f92a63df5f743b58c93f8418fa1576d8aa900f4dc409'
+PRE_REPORT_HEADER = '05db4a6ce5e66c03ab21f3f07b9103419842d7e5c3c9161de1504d7ea20fae6a'
 PRE_SLOPE_PAWN = '428b947472852a6e04c721808a8700663570a0ad8bec8846990805816e985bf0'
 PRE_SLOPE_HEADER = '541c9b67df1a6b3df81fc11be0970b8ba73b84154b50057593704cd239a2c0da'
 PRE_SLOPE_HELP = '56cf03ba57774f47a318c2fe95bc08ca9289456e964a79cb81b17c8f9c144823'
@@ -163,10 +165,10 @@ def refresh(runtime, source=None, *, project=None):
         if previous.get(walker) == PRE_HINT_WALKER:
             baseline[walker] = PRE_HINT_WALKER
         header = 'BakuDrive/BakuDrivePawn.h'
-        if previous.get(header) == PRE_SLOPE_HEADER:
-            baseline[header] = PRE_SLOPE_HEADER
+        if previous.get(header) in (PRE_SLOPE_HEADER, PRE_REPORT_HEADER):
+            baseline[header] = previous[header]
         pawn = 'BakuDrive/BakuDrivePawn.cpp'
-        if previous.get(pawn) in (PRE_SLOPE_PAWN, PRE_TRANSFER_PAWN, OLD_PAWN, OLD_STORY_PAWN):
+        if previous.get(pawn) in (PRE_REPORT_PAWN, PRE_SLOPE_PAWN, PRE_TRANSFER_PAWN, OLD_PAWN, OLD_STORY_PAWN):
             baseline[pawn] = previous[pawn]
         play = previous.get('QalaQapisi/QalaPlay.cpp')
         if play in (OLD_PLAY, PRE_MOUNT_PLAY):
