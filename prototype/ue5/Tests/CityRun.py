@@ -338,6 +338,14 @@ def test():
             raise AssertionError('Expected an entrance selection error before engine startup')
         count += 1
 
+    for args in (['--site', '1', '--site=3'], ['--site=5', '--site', '5'], ['--site']):
+        result = subprocess.run([sys.executable, '-B', __file__, *args],
+                                env=dict(os.environ, PYTHONIOENCODING='utf-8'),
+                                capture_output=True, encoding='utf-8', timeout=15)
+        if result.returncode != 2 or 'bir giriş nömrəsi' not in result.stderr:
+            raise AssertionError('Expected exactly one entrance before engine startup')
+        count += 1
+
     for site, (x, y) in SITES.items():
         rows = [f'LogTemp: Display: QALA_CITY_SELECTED {site}',
                 f'LogTemp: Display: QALA_CITY_REQUEST {site}',
@@ -588,12 +596,18 @@ def arguments(argv=None):
     choose = p.add_mutually_exclusive_group()
     choose.add_argument('--test', action='store_true',
                         help='UE-ni açmadan süni jurnalları və quraşdırma yolu xətalarını yoxla.')
-    choose.add_argument('--site', type=entrance, metavar='N', help='UE-də yalnız seçilmiş girişi yoxla (1–5).')
+    choose.add_argument('--site', type=entrance, metavar='N', action='append', nargs='?',
+                        help='UE-də bir giriş nömrəsi göstər (1–5).')
     p.add_argument('--storage', type=Path, default=os.getenv('QALA_STORAGE') or None, metavar='YOL',
                    help='QALA_STORAGE əvəzinə tam yerli yol göstər. Runtime avtomatik əlavə olunur.')
     p.add_argument('--engine', type=Path, default=Path(os.getenv('QALA_UE_ROOT', r'C:\Program Files\Epic Games\UE_5.8')),
                    metavar='YOL', help='QALA_UE_ROOT əvəzinə UE 5.8-in quraşdırıldığı qovluğu göstər.')
-    return p.parse_args(argv)
+    args = p.parse_args(argv)
+    if args.site is not None:
+        if len(args.site) != 1 or args.site[0] is None:
+            p.error('--site üçün yalnız bir giriş nömrəsi göstər (1–5).')
+        args.site = args.site[0]
+    return args
 
 
 if __name__ == '__main__':
