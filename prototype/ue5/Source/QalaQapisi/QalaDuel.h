@@ -239,6 +239,16 @@ private:
         if (d<.2) return;
         const double stride=(seen?limit(.9+d-2.05,.8,3.1):1.6)*step;
         const Body start=enemy;
+        // The sight line fits a narrower gap than the guard's shoulders.
+        // Steer through the clear part of the arch, using only the last
+        // observed position. Keep the real target for facing and contact.
+        double heading=enemy.yaw;
+        if(!detour && enemy.x*lastSeen.x<0 && std::abs(enemy.x)>=1.39){
+            const double edge=std::copysign(1.39,enemy.x);
+            const double crossing=enemy.y+dy*(edge-enemy.x)/dx;
+            if(std::abs(crossing)>1.20)
+                heading=std::atan2(limit(crossing,-1.12,1.12)-enemy.y,edge-enemy.x);
+        }
         // When a parked horse occupies the approach, move around the nearer flank.
         const double flank=std::sin(enemy.yaw)*(horse.x-enemy.x)-std::cos(enemy.yaw)*(horse.y-enemy.y)>0?1.:-1.;
         // Near the broad side, forward-only attempts oscillate against the capsule.
@@ -246,7 +256,7 @@ private:
         for (double turn:turns) {
             if (!detour && std::abs(turn)>1.4) continue;
             Body next=enemy;
-            next.x+=stride*std::cos(enemy.yaw+turn); next.y+=stride*std::sin(enemy.yaw+turn);
+            next.x+=stride*std::cos(heading+turn); next.y+=stride*std::sin(heading+turn);
             if (freeFor(next,false)) { enemy=next; break; }
         }
         enemy.speed=gap(start,enemy)/step;

@@ -53,6 +53,7 @@ PRE_GAME = {
         '3dcc88f3562b6850221febbd3ece3529d414e0e65a3a82225ad68b44a8a5c5e1',
     },
     'QalaQapisi/QalaDuel.h': {
+        '5d9b9e138a6cd612c2e9c8890c306cd01f9a3f51d1cfec8c71efaca91154e3f6',
         '0a07d963be0ea9167202b3a5cce15c717dd9d581fae18c0211f5d8dfbe9beb27',
         '766727c632d59be8def163e460a9406521381a318dacb07b4f0a12f55d1ad420',
         '00083cecee430585be59c92a6854e97308fe7d1ce02c2e111461f1a413880ee1',

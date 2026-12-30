@@ -82,6 +82,13 @@ int main() {
     check(!d.enemySwing && d.enemy.speed>0,"guard approaches instead of striking through parked horse");
     run(d,{},300);
     check(d.hp<140 && std::abs(d.enemy.x-d.horse.x)>1.17,"guard flanks parked horse to land hit");
+    for(double side:{-1.,1.}){
+        d.reset(); d.player={-1.8,1.7*side}; d.enemy.y=.03*side;
+        d.tick({});
+        check(d.enemy.speed>0,"target initially visible through arch");
+        run(d,{},400);
+        check(d.hp<140 && d.enemy.x<1.39,"guard clears gate jamb to reach visible target");
+    }
     d.reset(); d.player.y=8; d.enemy.y=8; c.attack=true; c.yaw=0; run(d,c,60);
     c.attack=false; run(d,c,40); check(d.enemyHp==94 && !d.arrows[0].life && d.enemy.x==9,"wall intercept and occlusion");
     d.reset(); d.player={9,4}; d.enemy={-8,10}; run(d,{},1799);
