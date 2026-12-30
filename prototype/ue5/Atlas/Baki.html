@@ -216,9 +216,12 @@ function renderList(){
 }
 function zoom(k,px=ax,py=ay){let nz=Math.max(.052,Math.min(6,z*k));X+=(px-ax)*(1/z-1/nz);Y+=(py-ay)*(1/z-1/nz);z=nz;draw()}
 function draw(){if(!queued){queued=true;requestAnimationFrame(frame)}}
+// Keep the camera one metre inside the source clip in Tools/Atlas.py.
+const cameraX=x=>Math.max(-7199,Math.min(19799,x))
+const cameraY=y=>Math.max(-11699,Math.min(4999,y))
 function frame(){
  queued=false;if(!z)return
- X=Math.max(-7500,Math.min(20100,X));Y=Math.max(-11400,Math.min(5400,Y))
+ X=cameraX(X);Y=cameraY(Y)
  ctx.fillStyle='#e7dfcc';ctx.fillRect(0,0,w,h)
  let x0=X-ax/z,x1=x0+w/z,y0=Y-ay/z,y1=y0+h/z+85,bins=Array.from({length:10},()=>[])
  stamp++

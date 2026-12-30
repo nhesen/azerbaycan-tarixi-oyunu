@@ -1065,8 +1065,8 @@ function renderFrame(t){
    pitch=clamp(pitch+held('ArrowUp','ArrowDown')*dt,walk?-1.38:-1.52,walk?1.34:-.22)
    const speed=dt*(walk?keys.has('ShiftLeft')?5:2.6:clamp(.44*distance,18,150))
    const f=held('KeyW','KeyS')+forward,r=held('KeyD','KeyA')+strafe,v=speed/max(1,hypot(f,r))
-   const x=clamp(focus[0]+v*(sin(yaw)*f+cos(yaw)*r),-7199,19799)
-   const y=clamp(focus[1]+v*(-cos(yaw)*f+sin(yaw)*r),-11699,4999)
+   const x=cameraX(focus[0]+v*(sin(yaw)*f+cos(yaw)*r))
+   const y=cameraY(focus[1]+v*(-cos(yaw)*f+sin(yaw)*r))
    if(!walk||!blocked(x,focus[1]))focus[0]=x
    if(!walk||!blocked(focus[0],y))focus[1]=y
  }
@@ -1184,7 +1184,7 @@ async function enter(){
      if(walk&&blocked(...focus))locate(chosen)
      else{status();request()}
    }else if(X===chosen[1]&&Y===chosen[2])locate(chosen)
-   else locate(['Xəritənin mərkəzi',clamp(X,-7199,19799),clamp(Y,-11699,4999)])
+   else locate(['Xəritənin mərkəzi',cameraX(X),cameraY(Y)])
    cv.focus()
  }catch(e){
     fallback(e)
