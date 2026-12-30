@@ -256,6 +256,30 @@ class PackTests(unittest.TestCase):
         self.assertEqual(second.get_header('Range'), 'bytes=3-')
         self.assertEqual(second.full_url, p.API + '12345')
 
+    def test_gateway_failure_resumes_from_release(self):
+        partial = self.cache / 'city.tar.a.part'
+        partial.write_bytes(b'abc')
+        self.opener.open.side_effect = [
+            HTTPError(p.API, 502, 'gateway', {}, None),
+            HTTPError(p.API, 502, 'gateway', {}, None),
+            Response(b'def', 206, **{'Content-Range': 'bytes 3-5/6'})]
+        self.assertEqual(p._part(self.cache, row(b'abcdef')).read_bytes(), b'abcdef')
+        requests = [call.args[0] for call in self.opener.open.call_args_list]
+        self.assertEqual([r.full_url for r in requests],
+                         [p.API + '12345', p.API + '12345', p.ROOT + 'city.tar.a'])
+        self.assertEqual([r.get_header('Range') for r in requests], ['bytes=3-'] * 3)
+        self.assertFalse(partial.exists())
+
+    def test_gateway_exhaustion_keeps_partial(self):
+        partial = self.cache / 'city.tar.a.part'
+        partial.write_bytes(b'abc')
+        self.opener.open.side_effect = [HTTPError(p.API, 502, 'gateway', {}, None) for _ in range(4)]
+        with self.assertRaises(HTTPError):
+            p._part(self.cache, row(b'abcdef'))
+        self.assertEqual(self.opener.open.call_count, 4)
+        self.assertEqual(partial.read_bytes(), b'abc')
+        self.assertFalse((self.cache / 'city.tar.a').exists())
+
     def test_ignored_range(self):
         self.opener.open.side_effect = [Response(b'xxx'), Response(b'abcdef')]
         self.assertEqual(p._part(self.cache, row(b'abcdef')).read_bytes(), b'abcdef')

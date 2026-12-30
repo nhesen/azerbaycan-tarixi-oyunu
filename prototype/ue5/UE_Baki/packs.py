@@ -134,6 +134,10 @@ def _part(cache, row):
                 continue
             if attempt == 3 or exc.code < 500:
                 raise
+            # A failing API gateway may still leave the named release
+            # reachable. Keep the same partial file, backoff and digest.
+            if attempt >= 1 and exc.code in (502, 503, 504):
+                url = row['url']
         except (OSError, http.client.HTTPException) as exc:
             if attempt == 3:
                 raise OSError('Resume download later: ' + row['name']) from exc
