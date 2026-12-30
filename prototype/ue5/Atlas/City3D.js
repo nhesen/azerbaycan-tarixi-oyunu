@@ -7,6 +7,7 @@ const marker=[[-448,428,17],[-783,422,47],[6542.34,-6660.5,155],[-928,650,51]]
 const west=[-509.875,-88.5]
 const streetView=[[-418,459,15.7],[-798,417.6,5.95],[-518,-79,1.52],[-982,619,13.8],[6660,-6500,23]]
 const cv=$('cityView'), pane=$('city3d'), zone=$('district'), info=$('cityMsg')
+let foliage,foliageFirst=0
 let elevation,gl,scene,sky,shadow,vao,vbo,depth,lightTarget,surface,localRoads,roadCentre,count=0
 let on=false,loading=false,unavailable=false,walk=false,origin,frameId,keys=new Set(),finger,prev,serial=0
 const shifts=new Set()
@@ -348,6 +349,42 @@ void main(){
  color=vec4(mix(atmosphere(d),vec3(1.,.968,.89),smoothstep(.54,.81,n)*smoothstep(.025,.35,d.z)*.70),1.);
 }`
 
+// The cutout shader runs only over the fine outer leaves, keeping early depth
+// rejection on the large opaque pass. Local UVs follow each individual bough.
+const frond=`#version 300 es
+precision highp float;
+in vec3 world,base,attr;
+out vec4 color;
+uniform vec3 eye;
+uniform vec2 originXY;
+uniform float originZ;
+`+sunSpace+common+`
+void main(){
+ vec3 ray=world-eye;
+ vec3 p=world+vec3(originXY,originZ);
+ vec2 uv=attr.xy;
+ vec3 N=normalize(cross(dFdx(world),dFdy(world)));
+ // A spray has a woody stem, alternating secondary branchlets, and a frayed edge.
+ float center=.5+.06*sin(uv.y*7.+base.g*126.);
+ float u=abs(uv.x-center)*2.,v=uv.y;
+ float t=v-.38*u+.063*sin(uv.x*11.+base.g*176.);
+ float k=t*21.+step(center,uv.x)*.48;
+ float n=hash(vec2(floor(k),base.g*127.));
+ float twig=abs(fract(k)-.5);
+ float grain=noise(uv*vec2(24.,61.)+base.r*151.);
+ float taper=(1.-.55*v)*smoothstep(-.16,.18,v)*(1.-smoothstep(.71,1.,v));
+ float width=taper*(.68+.47*n)+.27*(grain-.5);
+ float lod=smoothstep(12.,50.,length(ray));
+ float ribs=mix(1.-.46*smoothstep(.2,.49,twig),.90,lod);
+ if(u>max(width*ribs,.055*(1.-v))||v<.39*u-.035)discard;
+ float back=pow(max(0.,dot(normalize(ray),sun)),3.);
+ float tuft=noise(p.xy*3.2+vec2(.74,-1.2)*p.z);
+ float light=.54+.44*v+.18*abs(dot(N,sun))+.42*(tuft-.5);
+ vec3 green=mix(base*vec3(.49,.68,.65),base*vec3(1.13,1.14,1.04),v);
+ green*=light*(.83+.27*grain+.16*(.5-twig));
+ green+=vec3(.17,.147,.048)*((.28+back)*v*v+max(0.,grain-.66));
+ color=vec4(mix(green,atmosphere(normalize(ray)),smoothstep(100.,540.,length(ray))),1.);
+}`
 const fragment=`#version 300 es
 precision highp float;
 in vec3 world,base,attr;
@@ -403,15 +440,36 @@ void main(){
         vec2 uv=court*vec2(1.14,1.73);
         uv.x+=.5*mod(floor(uv.y),2.);
         vec2 cell=abs(fract(uv)-.5);
-        float edgeDist=min((.5-cell.x)*1.5,.5-cell.y);
+        vec2 w=clamp(.56*fwidth(uv),vec2(.004),vec2(.2));
+        vec2 line=(1.-smoothstep(.009-w,.009+w,.5-cell))*min(vec2(1.),.009/w);
         float border=max(abs(court.x),abs(court.y));
         float stone=.88+.12*hash(floor(uv))+.04*noise(court*8.);
         if(abs(border-2.74)<.15)stone*=.64;
-        stone*=mix(.69,1.,smoothstep(.007,.039+.002*r,edgeDist));
+        stone*=1.-.34*max(line.x,line.y);
+        stone*=.91+.12*noise(court*1.5)+.06*noise(court*28.);
         float blend=1.-smoothstep(42.,66.,r);
         blend*=1.-smoothstep(.92,1.,max(abs(court.x)/8.,abs(court.y)/9.6));
         ink=mix(ink,vec3(.83,.77,.67)*stone,blend);
         paving*=1.-blend;
+      }
+      // Local contact detail is smaller than one texel of the city shadow map.
+      // Read the trunk centres from the same plan that controls collisions.
+      if(abs(court.x)<12. && abs(court.y)<12. && r<70.){
+        float root=100.;
+        ${bakuPalacePlan.trees.map(([x,y])=>
+          'root=min(root,distance(coord,vec2('+x.toFixed(3)+','+y.toFixed(3)+')));').join('\n        ')}
+        float soil=noise(court*6.)*.58+noise(court*27.)*.42;
+        float garden=1.-smoothstep(.65,.78,root+(soil-.5)*.18);
+        float contact=.53+.47*smoothstep(.12,1.1,root);
+        float stairs=max(abs(court.y-.38)-2.02,3.85-court.x);
+        float portal=max(abs(court.y-.38)-3.8,5.99-court.x);
+        float facade=min(stairs,min(portal,8.-court.x));
+        contact*=.68+.32*smoothstep(0.,1.26,facade);
+        vec3 mulch=mix(vec3(.19,.15,.115),vec3(.42,.40,.24),soil);
+        ink=mix(ink,mulch,garden);
+        ink*=mix(1.,contact*(.61+.39*smoothstep(2.09,2.82,length(court))),
+                  (1.-smoothstep(10.,12.,abs(court.y)))*(1.-smoothstep(43.,70.,r)));
+        paving*=1.-garden;
       }
       vec2 rel=coord-basin;
       float radial=length(rel);
@@ -506,7 +564,7 @@ void main(){
     m*=.98+.02*noise(coord*.65);
  } else if(kind<3.05){
     // Dressed limestone. Anchor courses to local height across tile rebuilds.
-    if(m.r>.57){
+    if(m.r>.55){
       vec2 face=abs(N.z)>.82?coord:vec2(abs(N.x)>.7?coord.y:coord.x,attr.x);
       float stain=.54*noise(face*.52)+.46*noise(face*2.1);
       float grain=noise(face*23.);
@@ -515,7 +573,10 @@ void main(){
       vec2 uv=fract(b);
       float joint=min(min(uv.x,1.-uv.x)*1.86,min(uv.y,1.-uv.y));
       float tone=.69+.22*hash(floor(b))+.33*stain+.09*(grain-.5);
-      tone-=.19*(1.-smoothstep(.008,.045+.002*r,joint))*(1.-smoothstep(32.,86.,r));
+      float fine=1.-smoothstep(21.,70.,r);
+      float ridge=(1.-smoothstep(.012,.072+.001*r,1.-uv.y));
+      tone+=fine*(.082*ridge-.14*(1.-smoothstep(.008,.038+.001*r,joint)));
+      tone*=.95+.055*noise(face*vec2(.8,3.7))+.026*noise(face*48.);
       tone*=.78+.22*smoothstep(.0,3.2,attr.x+stain);
       m*=mix(1.,tone,details);
     }
@@ -561,6 +622,11 @@ void main(){
  } else if(kind<4.5){
     vec2 leafUV=coord+heightM*vec2(.78,-.54);
     vec2 across=vec2(coord.x-coord.y,heightM+.25*(coord.x+coord.y));
+    if(m.g<m.r && r<32.){
+      vec2 fibre=vec2(coord.x+coord.y*.73,heightM);
+      float bark=noise(fibre*vec2(43.,2.4))*.58+noise(fibre*vec2(104.,16.))*.42;
+      m*=vec3(.9,.96,1.)*(.51+.65*bark);
+    }
     float crown=m.g>m.r?mix(.68,1.15,smoothstep(.22,.94,attr.x)):1.;
     float leaves=noise(leafUV*2.)*.46+noise(leafUV*9.)*.54;
     if(m.g>m.r && r<68.){
@@ -652,6 +718,7 @@ function init(){
  gl=cv.getContext('webgl2',{antialias:!embedded,alpha:false})
  if(!gl)throw Error('3D görünüş üçün WebGL 2 tələb olunur.')
  scene=program(vertex,fragment);sky=program(skyline,clouds)
+ foliage=program(vertex,frond)
  shadow=program(sv,'#version 300 es\nprecision highp float;void main(){}')
  vao=gl.createVertexArray();vbo=gl.createBuffer()
  if(!vao||!vbo)throw Error("WebGL buffer")
@@ -955,12 +1022,16 @@ function generate(x,y){
  }
  for(const f of bins[0])if(pool(f))fountain(f,point)
  for(const [,a,b] of metroSigns)if(max(abs(x-a),abs(y-b))<=range)metroPost(a,b,point)
- const pinHeight=marker.map(p=>land(...p))
+ const pinHeight=marker.map(p=>land(...p)),sprigs=[]
  bakuLandmarks((a,b,c,col,membrane,glazed,uv)=>{
    if(abs(a[0]-x)>range+15||abs(a[1]-y)>range+15)return
    const region=a[0]>0?2:a[0]<-860&&a[1]>550?3:a[0]<-610?1:0
+   if(region===1&&glazed&&(col>>8&255)>(col>>16&255)){
+     sprigs.push([a,b,c,col,uv])
+     return
+   }
    const material=region===0?3.25:region===3?3.1:region===2?(membrane?2.75:glazed?2.85:2.9):
-     col===0x518f88?5:(col>>8&255)>(col>>16&255)?4:3
+     col===0x518f88?5:col===0x694a38?4:(col>>8&255)>(col>>16&255)?4:3
    for(let q of [a,b,c]){
      const foot=pinHeight[region]
      const z=q[2]<.01&&region!==2?min(foot,land(q[0],q[1])-.8):foot+q[2]
@@ -1126,13 +1197,20 @@ function generate(x,y){
      tree(a,b);trees++
    }
  }
+ foliageFirst=o/words
+ for(const [a,b,c,col,uv] of sprigs){
+   point(a[0],a[1],pinHeight[1]+a[2],col,...uv[0],4.25)
+   point(b[0],b[1],pinHeight[1]+b[2],col,...uv[1],4.25)
+   point(c[0],c[1],pinHeight[1]+c[2],col,...uv[2],4.25)
+ }
  count=o/words;triangles=count/3
  gl.bindVertexArray(vao);gl.bindBuffer(gl.ARRAY_BUFFER,vbo)
  gl.bufferData(gl.ARRAY_BUFFER,rgb.subarray(0,o*4),gl.STATIC_DRAW)
  gpuCheck()
  gl.bindFramebuffer(gl.FRAMEBUFFER,lightTarget);gl.viewport(0,0,shadowSize,shadowSize)
  gl.useProgram(shadow.p);gl.clear(gl.DEPTH_BUFFER_BIT)
- gl.drawArrays(gl.TRIANGLES,0,count)
+ // Fine translucent sprays do not cast solid rectangular shadows.
+ gl.drawArrays(gl.TRIANGLES,0,foliageFirst)
  gl.bindFramebuffer(gl.FRAMEBUFFER,null)
 }
 // A rolling 256 m inset keeps the curb and lane markings sharp at walking
@@ -1214,7 +1292,15 @@ function paint(){
  gl.uniform1i(scene.u.streetTile,2);gl.uniform2f(scene.u.streetCentre,...roadCentre)
  gl.uniform1f(scene.u.originZ,origin[2])
  gl.uniform2f(scene.u.originXY,origin[0],origin[1]);gl.uniform1i(scene.u.ground,0);gl.uniform1i(scene.u.depthMap,1)
- gl.drawArrays(gl.TRIANGLES,0,count)
+ gl.drawArrays(gl.TRIANGLES,0,foliageFirst)
+ if(count>foliageFirst){
+   camera(foliage)
+   gl.uniform3f(foliage.u.eye,eye[0]-origin[0],eye[1]-origin[1],eye[2]-origin[2])
+   gl.uniform2f(foliage.u.originXY,origin[0],origin[1])
+   gl.uniform1f(foliage.u.originZ,origin[2])
+   gl.drawArrays(gl.TRIANGLES,foliageFirst,count-foliageFirst)
+   gl.useProgram(scene.p)
+ }
  $('elev').textContent=(40.37-focus[1]/111041.75618990547).toFixed(5)+'° N   '+(49.8425+focus[0]/84931.2522986807).toFixed(5)+'° E'
  // Track the point on the ground, even after walking away from a selected pin.
  const notice=$('cityOutside'),inside=driveTiles.contains(...focus)
@@ -1332,11 +1418,11 @@ function release(){
    gl.bindFramebuffer(gl.FRAMEBUFFER,null)
    gl.deleteFramebuffer(lightTarget);gl.deleteVertexArray(vao);gl.deleteBuffer(vbo)
    gl.deleteTexture(depth);gl.deleteTexture(surface);gl.deleteTexture(localRoads)
-   for(const item of [scene,shadow,sky])if(item)gl.deleteProgram(item.p)
+   for(const item of [scene,shadow,sky,foliage])if(item)gl.deleteProgram(item.p)
    cv.width=cv.height=1
  }
- gl=scene=shadow=sky=vao=vbo=depth=lightTarget=surface=localRoads=roadCentre=origin=null
- triangles=count=0;position=[];trunks.clear()
+ gl=scene=shadow=sky=foliage=vao=vbo=depth=lightTarget=surface=localRoads=roadCentre=origin=null
+ foliageFirst=triangles=count=0;position=[];trunks.clear()
  walk=false
 }
 // Leave the shared credits dialog usable from both views.

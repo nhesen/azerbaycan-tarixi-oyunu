@@ -323,33 +323,60 @@ function bakuLandmarks(tri,visible=()=>true) {
         if(j%2===0)profile(x,y,5,0,[[h-.08,.062],[h+.032,0,0xb74633]])
       }
     }
-    // Irregular leaf clusters grow out of a continuous tapered core.
+    // Separate local seed keeps cypresses stable when the street grid is rebuilt.
+    // The trunk widens into buttresses, then leans gently towards the crown.
     const cypress=(x,y,h,r)=>{
-      profile(x,y,7,0,[[0,.17],[h*.44,.10,0x694a38],[h,0,0x40563b]])
-      const radius=t=>r*.72*Math.sqrt(Math.max(0,1-t*t))
-      const seed=x*5+y*13
-      const sample=i=>.5+.5*sin(i*73.19+seed)
-      const ring=(i,j)=>{
-        const t=i/11,q=tau*(j%13)/13+i*.28
-        return point(x,y,h*(.18+.82*t+.031*sample(i*33+j%13)),
-          radius(t)*(.72+.22*sample(i*13+j%13)),q)
+      let seed=Math.round(x*100)*2147483^Math.round(y*100)*16807
+      const rnd=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296)
+      const az=tau*rnd(),lean=r*(.06+.12*rnd()),wood=0x694a38
+      const bottom=1.18+.32*rnd(),girth=r*(.86+.1*rnd())
+      const at=(z,w,q)=>point(x+lean*cos(az)*(z/h)**2,y+lean*sin(az)*(z/h)**2,z,w,q)
+      const radius=t=>girth*(1-.77*t*t)*Math.min(1,.59+3*t)
+      const ring=(z,w,flare)=>Array.from({length:12},(_,i)=>
+        at(z,w*(1+(i%2?-.25:1)*flare),az+i*tau/12+.05*sin(i*6.9)))
+      let prev=ring(0,.18,.8)
+      for(const [z,w,f] of [[.14,.16,.55],[.48,.143,.19],[bottom,.122,.11],[h*.92,.026,.06]]){
+        const next=ring(z,w,f)
+        strip(prev,next,wood)
+        prev=next
       }
-      for(let i=0;i<11;i++){
-        for(let j=0;j<13;j++){
-          const a=ring(i,j),b=ring(i,j+1)
-          if(i===10)tri(a,b,[x,y,h],0x476635)
-          else quad(a,b,ring(i+1,j+1),ring(i+1,j),0x365133)
-          if(!i)tri(a,b,[x,y,h*.26],0x263c26)
+      // The deep interior is opaque. Outer foliage consists of rising sprays
+      // attached to individual boughs. Their UVs run from stem to tip.
+      const core=level=>{
+        const t=level/10,z=bottom+.33+(h-bottom-.33)*t
+        return Array.from({length:10},(_,j)=>at(z+.09*rnd(),radius(t)*(level===0?.19:.34+.17*rnd()),az+j*tau/10+level*.14))
+      }
+      prev=core(0)
+      fan(prev,at(bottom+.1,0,az),0x263c26)
+      for(let i=1;i<10;i++){
+        const next=core(i)
+        strip(prev,next,0x365133)
+        prev=next
+      }
+      fan(prev,at(h,0,az),0x476635)
+      const colors=[0x3b592f,0x3e6033,0x4b6b35,0x34522e,0x3c582c]
+      const lower=[[0,0],[1,0],[1,1]],upper=[[0,0],[1,1],[0,1]]
+      for(let i=0;i<64;i++){
+        const t=(i+.85*rnd())/64,q=az+2.39996*i+.48*rnd()
+        const z=bottom+(h-bottom)*.9*t,w=radius(t)*(.82+.17*rnd())
+        const rise=.29+.23*rnd(),base=at(z-rise,0,q),fork=at(z+.08,w*.62,q)
+        // Crossed tapered limbs remain visible through gaps from below.
+        for(const angle of [q+PI/2,q]){
+          const p=(v,f)=>point(v[0],v[1],v[2],f,angle)
+          quad(p(base,-.029),p(base,.029),p(fork,.011),p(fork,-.011),wood)
         }
-      }
-      for(let i=0;i<420;i++){
-        const t=i/420,q=2.39996*i+seed,w=radius(t)
-        const z=h*(.18+.77*t),size=w*(.83+.32*sample(i)),H=.29+.67*sample(i+7)
-        const base=point(x,y,z,w*.58,q)
-        const top=point(x,y,Math.min(h,z+H),size,q)
-        const left=point(x,y,z+H*.27,size,q-.17),right=point(x,y,z+H*.32,size,q+.17)
-        const color=[0x3b592f,0x3e6033,0x4b6b35,0x34522e,0x3c582c][i%5]
-        tri(base,left,top,color);tri(left,right,top,color);tri(right,base,top,0x395635)
+        for(let k=0;k<8;k++){
+          const side=(k-3.5)*.106+.09*rnd(),spread=q+side
+          const tipZ=Math.min(h,z+(.52+.51*rnd())*(1-.35*t)+.16*cos(side*6))
+          const end=at(tipZ,w*(.77+.24*rnd()),spread)
+          const start=at(z+.05+.16*rnd(),w*(.49+.23*rnd()),q+.54*side)
+          const angle=spread+PI/2+(rnd()-.5)*1.94,half=(.14+.103*rnd())*(1-.48*t*t)
+          const edge=(p,f)=>point(p[0],p[1],p[2],half*f,angle)
+          const a=edge(start,-.77),b=edge(start,.77),c=edge(end,1),d=edge(end,-1)
+          const color=colors[Math.floor(rnd()*colors.length)]
+          tri(a,b,c,color,false,true,lower)
+          tri(a,c,d,color,false,true,upper)
+        }
       }
     }
     for(const spec of bakuPalacePlan.trees)cypress(...spec)
