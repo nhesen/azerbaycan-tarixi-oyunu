@@ -114,13 +114,31 @@ struct Mesh {
     const float* seat() const { return socket; }
 
     struct Sample { const char* clip; float phase,weight; };
-    void pose(const char* clip, float phase, const float* extra=nullptr) {
+    struct Pin {
+        int joint;
+        float origin[3],target[3];
+    };
+    // Sample one point in actor space without a second skin pass.
+    bool point(const char* clip,float phase,int joint,const float* bind,float* out) const {
+        const Clip* c=find(clip);
+        if(!c || joint<0 || joint>=required || !bounded(phase) || !bind || !out)return false;
+        const float cursor=(phase<0?0.f:phase>1?1.f:phase)*float(c->frames-1);
+        const uint32_t lo=uint32_t(cursor), hi=lo+1<c->frames?lo+1:lo;
+        const float* a=c->values.data()+(size_t(lo)*paletteSize+joint)*12;
+        const float* b=c->values.data()+(size_t(hi)*paletteSize+joint)*12;
+        for(int row=0;row<3;++row,a+=4,b+=4){
+            const float start=dot3(a,bind)+a[3],end=dot3(b,bind)+b[3];
+            out[row]=start+(end-start)*(cursor-float(lo));
+        }
+        return true;
+    }
+    void pose(const char* clip, float phase, const float* extra=nullptr,const Pin* pin=nullptr) {
         const Sample sample{clip,phase,1.f};
-        blend(&sample,1,extra);
+        blend(&sample,1,extra,pin);
     }
     // Interpolate the small joint palette (including the saddle socket)
     // before skinning. Even interrupted transitions visit each vertex once.
-    void blend(const Sample* samples,int count,const float* extra=nullptr) {
+    void blend(const Sample* samples,int count,const float* extra=nullptr,const Pin* pin=nullptr) {
         if (!samples || !paletteSize) return;
         if (extra) for (int k=0;k<12;++k) if (!bounded(extra[k])) return;
         float palette[65][12];
@@ -161,6 +179,14 @@ struct Mesh {
             }
         }
         if (paletteSize>required) std::memcpy(socket,palette[paletteSize-1],sizeof(socket));
+        // Pin target is relative to the saddle. Joint weights spread the
+        // correction along the leather without moving the bridle or socket.
+        if(pin && paletteSize>required && pin->joint>=0 && pin->joint<required){
+            for(int row=0;row<12;row+=4){
+                float* m=palette[pin->joint]+row;
+                m[3]=dot3(socket+row,pin->target)+socket[row+3]-dot3(m,pin->origin);
+            }
+        }
         for (auto& s:sections) {
             for (size_t i=0;i<s.bind.size();++i) {
                 const BindPoint& p=s.bind[i];

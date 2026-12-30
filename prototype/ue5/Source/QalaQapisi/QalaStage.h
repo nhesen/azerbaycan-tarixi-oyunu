@@ -94,7 +94,14 @@ struct Motion {
     void act(const Duel& d,Mesh& rider,Mesh& horse,Mesh& enemy,Body& where) const {
         const double v=std::abs(d.horse.speed);
         const bool leap=air>0 && riding;
-        if(leap)horse.pose("jump",frac(air/.733));
+        // Hand_L and ReinHold are both joint 7 in their respective QANs.
+        // Bind-space centres (cm) from rider.qgm and horse.qgm.
+        constexpr float palm[]={49.81f,-20.03f,31.14f};
+        Mesh::Pin grip{7,{48.98f,-18.45f,190.97f},{}};
+        const float guardPhase=phase(clock/1.2);
+        const bool guarding=riding && d.hp && change<=0 && d.swing<=0 && d.blocking;
+        const auto* pin=guarding && rider.point("ride_guard",guardPhase,7,palm,grip.target)?&grip:nullptr;
+        if(leap)horse.pose("jump",frac(air/.733),nullptr,pin);
         else {
             // Align support legs across the authored cycles. Each successive
             // clip leads by about a quarter cycle in the shipped horse.anim.
@@ -104,7 +111,7 @@ struct Motion {
                 {"trot",phase(hoof-.26),float(gait[2])},
                 {"gallop",phase(hoof-.52),float(gait[3])}
             };
-            horse.blend(samples,4);
+            horse.blend(samples,4,nullptr,pin);
         }
         const char* clip="idle";float t=phase(clock/3.2);
         const float* saddle=riding?horse.seat():nullptr;
@@ -122,7 +129,7 @@ struct Motion {
             clip="mount";t=frac(h);saddle=nullptr;
         }
         else if(d.swing>0){clip=riding?"ride_sword":"sword";t=frac(1.-d.swing/.55);}
-        else if(d.blocking){clip=riding?"ride_guard":"guard";t=phase(clock/1.2);}
+        else if(d.blocking){clip=riding?"ride_guard":"guard";t=guardPhase;}
         else if(d.weapon==2){clip=riding?"ride_bow":"bow";t=frac(d.draw);}
         else if(riding){clip="ride";t=phase(v>.05?hoof:clock/1.067);}
         else if(air>0){clip="jump";t=frac(air/.68);}

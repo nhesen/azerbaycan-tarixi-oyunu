@@ -74,6 +74,31 @@ int main(){
     }
     std::cout<<"Peak hoof shift (cm/tick): "<<peak<<"\n";
     need(top>6.2 && peak<20,"no hoof snap on acceleration or wall stop");
+    titleTake(d,s);
+    sprint.block=true;
+    double maxGap=0;
+    for(int i=0;i<72;++i){
+        const Body before=d.player;
+        d.tick(sprint);s.advance(d,before,1./60.);
+        s.act(d,rider,horse,enemy,pos);
+        // Measure the actual deformed rein end and palm, independently
+        // of the socket coordinates used to drive the pose.
+        auto center=[](const Mesh& model,bool tip){
+            Body result;int n=0;
+            for(const auto& part:model.sections)for(size_t k=0;k<part.bind.size();++k){
+                const auto& b=part.bind[k];
+                if(b.joint[0]!=7 || (tip && (b.p[0]>=50 || b.p[1]>=-16)))continue;
+                const auto& v=part.vertices[k];
+                result.x+=v.x;result.y+=v.y;result.z+=v.z;++n;
+            }
+            if(!n)need(false,"missing grip geometry");
+            return Body{result.x/n,result.y/n,result.z/n};
+        };
+        const auto hand=center(rider,false),rein=center(horse,true);
+        maxGap=std::max(maxGap,std::hypot(hand.x-rein.x,hand.y-rein.y,hand.z-rein.z));
+    }
+    std::cout<<"Guard grip gap (cm): "<<maxGap<<"\n";
+    need(d.blocking && maxGap<2,"rein stays in left hand while guarding");
     // At 60 Hz the simulation can end a mount between 30 Hz mesh updates.
     for(int parity:{0,1}){
         d.reset();s=Motion{};
