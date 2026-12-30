@@ -11,6 +11,7 @@ import zlib
 
 PROJECT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(PROJECT / 'UE_Baki'))
+import adapter
 import install_city as city
 import connected
 from Readiness import make_fixture
@@ -312,6 +313,19 @@ class BeforeDownload(unittest.TestCase):
         game.write_text(json.dumps(cfg))
         with self.assertRaisesRegex(ValueError, 'BakuDrive'):
             city.check(target)
+
+    def test_truncated_pedestrian_module_before_packs(self):
+        foot = (PROJECT / 'UE_Baki/QalaFoot.inl').read_text(encoding='utf8')
+        near, ahead = foot.split('bool UBakuHelp::QalaFootAhead(', 1)
+        # The first function still ends in a brace after a partial copy.
+        self.assertTrue(near.rstrip().endswith('}'))
+        self.assertEqual(adapter.pedestrian_source(), foot)
+        for broken in (near, foot + foot, foot[:foot.rindex('}')].rstrip(),
+                       near + '/* bool UBakuHelp::QalaFootAhead(' + ahead + ' */'):
+            (self.root / 'QalaFoot.inl').write_text(broken, encoding='utf8')
+            with self.subTest(length=len(broken)), patch.object(adapter, 'base', self.root):
+                with self.assertRaisesRegex(ValueError, 'QalaFoot.inl'):
+                    adapter.pedestrian_source()
 
     def test_merge_failure_precedes_pack_request(self):
         with patch.object(city, 'validate', return_value=({}, {})), patch.object(

@@ -39,6 +39,17 @@ def span(s,first,end,w):
     stop=s.index(end,start+len(first))
     return s[:start]+w+s[stop:]
 
+def pedestrian_source():
+    """Check both local definitions before embedding them in BakuHelp.cpp."""
+    foot = (base / 'QalaFoot.inl').read_text(encoding='utf8')
+    code = re.sub(r'//[^\n]*|/\*.*?\*/', '', foot, flags=re.S)
+    methods = re.findall(r'\bbool\s+UBakuHelp::(QalaFootNear|QalaFootAhead)\s*\([^()]*\)\s*const\s*\{', code)
+    if (sorted(methods) != ['QalaFootAhead', 'QalaFootNear']
+            or code.count('{') != code.count('}') or not code.rstrip().endswith('}')):
+        raise ValueError('Incomplete pedestrian search: QalaFoot.inl')
+    return foot
+
+
 def edit(key,s):
     if key=='BakuTraffic.cpp':
         s=once(s,'#include "BakuTraffic.h"','#include "BakuTraffic.h"\n#include "QalaPolicy.h"')
@@ -550,10 +561,7 @@ void ABakuDrivePawn::QalaStartStreet()
         s=once(s,'\tSuper::EndPlay(Reason);', '\tbQalaEntryError = false;\n\tSuper::EndPlay(Reason);')
         s=once(s,'Aside, OneWay != 0.0, Extra });',
                'Aside, OneWay != 0.0, Extra, Whole[i + 1] - Whole[i] });')
-        foot=(base/'QalaFoot.inl').read_text(encoding='utf8')
-        if foot.count('bool UBakuHelp::QalaFootNear(')!=1 or not foot.rstrip().endswith('}'):
-            raise ValueError('Incomplete pedestrian search: QalaFoot.inl')
-        s+='\n'+foot
+        s+='\n'+pedestrian_source()
         s=span(s,'\tSay(TEXT("W  gas      S  brake', '\n}', '\tSay(TEXT("WASD  hərəkət   Shift  qaç   R  təhlükəsiz yer\\nF  motosiklet / metro   T  vaxt   F10  menyu"));')
     elif key=='BakuRuns.cpp':
         s=span(s,'\tGhost->SetStaticMesh(LoadObject<UStaticMesh>', '\n','\tGhost->SetStaticMesh(nullptr);')
