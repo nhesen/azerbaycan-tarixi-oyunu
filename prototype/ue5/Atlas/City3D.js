@@ -170,7 +170,7 @@ function verge(x,y){
  }
  return best
 }
-function street(x,y,view){
+function street(x,y,view,aim=[x,y]){
  const edge=!view&&verge(x,y)
  if(edge)return edge
  // Nearest passable road centre, including an approach rather than the pitch at the stadium.
@@ -182,14 +182,14 @@ function street(x,y,view){
      const [a,b]=near(view?view[0]:x,view?view[1]:y,p[i-2],p[i-1],p[i],p[i+1])
      const d=hypot(x-a,y-b)
      const score=view?hypot(view[0]-a,view[1]-b):d
-     if(d<=400)points.push([a,b,score+(f.t===6?6:0),atan2(p[i]-p[i-2],p[i-1]-p[i+1])])
+     if(d<400)points.push([a,b,score+(f.t===6?6:0),atan2(p[i]-p[i-2],p[i-1]-p[i+1])])
    }
  }
  points.sort((a,b)=>a[2]-b[2])
  // Check forward clearance before using a landmark entrance. Avoid facing a wall.
  const clear=p=>{
     if(blocked(p[0],p[1]))return false
-    const theta=view?atan2(x-p[0],p[1]-y):p[3]
+    const theta=view?atan2(aim[0]-p[0],p[1]-aim[1]):p[3]
     // A segment can end at a wall or continue around a tight corner.
     // Keep the original approach to a landmark. Otherwise try both headings.
     const dx=sin(theta),dy=-cos(theta)
@@ -1103,7 +1103,9 @@ function walking(){
        if(blocked(view[0]+dx*d/length,view[1]+dy*d/length))return false
      return true
    })()
-   let p=court?view:street(...aim,view)
+   // UE measures from the geographic pin. Only the sightline uses the facade.
+   const anchor=sites[i]
+   let p=court?view:street(anchor?anchor[1]:focus[0],anchor?anchor[2]:focus[1],view,aim)
    if(!p){info.textContent='400 m məsafədə uyğun yol tapılmadı. Başqa nöqtə seç.';return}
    const dx=aim[0]-p[0],dy=aim[1]-p[1]
    yaw=view?atan2(dx,-dy):p[3]
