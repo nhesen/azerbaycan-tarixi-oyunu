@@ -62,6 +62,7 @@ export QALA_ATLAS="$WORK/Baki_3D_Seher.html"
 python3 -B Tools/Atlas.py --local "$QALA_ATLAS"
 python3 -B Tests/City3D.py
 python3 -B Tests/CityPlaces.py
+python3 -B Tests/Square.py --shot "$WORK/Baki_Fevvare_Chromium.jpg"
 python3 -B Tools/JoinWeb.py "$WORK/Qala_Qapisi_3D_Web.html" "$QALA_ATLAS" "$WORK/Qala_Qapisi_Baki_Seher.html"
 python3 -B Tests/WebGame.py "$WORK/Qala_Qapisi_Baki_Seher.html" --stress --shots "$WORK/kadrlar"
 ```

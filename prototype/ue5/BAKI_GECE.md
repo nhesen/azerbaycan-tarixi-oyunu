@@ -59,3 +59,17 @@ UE quraşdırıcısının əvvəl buraxdığı natamam C++ girişləri, animasiy
 Foot.cpp 18/18 süni sınaqdan keçdi. 171 giriş mənbəyi tutuşduruldu, adapter 6 faylı dəyişir. Connected 37/37, Installed 10/10 keçdi. Bu iki dəstdə şəhər və UE şablonları sünidir. CityRun artıq W ilə irəliləmə olmadan F10 keçidini uğurlu saymır. 385 süni jurnal sınağı keçdi. Yerli sınaqda idarəetmə kodunun 10 halı əvəzedici obyektlərlə yoxlandı.
 
 Bu dəyişikliklər üçün yenidən hazırlanmış yerli Runtime və UE 5.8 yığması lazımdır. Mühərrik, tam şəhər paketi və boş disk çatmadığı üçün beş girişdə real gəzinti, avtobus, metro və F10 təsdiqlənməyib. Brauzer faylı dəyişməyib. Son oynanıla bilən şəxsi nüsxə **Qala_Qapisi_Baki_Kecid.html** olaraq qalır.
+
+## Fəvvarələr meydanı · oflayn WebGL
+
+`238d0f19` nüsxəsində su səthi yerin meylini təkrarlayırdı. Qərbdəki dairəvi hovuzda hündürlük fərqi 47 sm, uzun hovuzda 1,61 m idi. Meydanın 15 m torundakı dayaq nöqtələri düzləndirildi, kənarları 35 m ərzində SRTM relyefinə bağlandı. Hovuzların planı OSM məlumatındandır. Yeddi obyektin way nömrələri və sərhədləri Tests/Square.py faylındadır. Daş haşiyələr, naxışlar, fəvvarə kasaları və su şırnaqları bədii tərtibatdır. Yerində ölçülmüş bərpa deyil.
+
+Chromium oflayn sınağında Square yeddi hovuzun WebGL buferində su səthlərini və şırnaqları yoxladı. 3, sonra F ilə oyunçu qərb hovuzuna tərəf baxır. Shift və W ilə 5,08 m gedərək haşiyədə dayandı. Kənardan 20 sm aralı nöqtə bağlı, 65 sm aralı nöqtə açıqdır. Azaldılmış hərəkət rejimində və M ilə çıxışdan sonra əlavə 3D kadr çəkilmədi. CityPlaces 7 mövqeni qəbul etdi, 7 güzgü mövqeyini rədd etdi. City3D beş giriş, piyada, kontekst itkisi və bərpa ilə keçdi. StreetEntry əsas xəritədə 1 315 küçə girişini, 3D-də əvvəl ilişmə olan üç küçəni yoxladı.
+
+Şəxsi nüsxələr və SHA-256 dəyərləri
+
+- Qala_Qapisi_Baki_Fevvare.html — `8cc48160246952cbdd0f182eb275acce9394b81e2b91c281755f7b759ee274e4`
+- Baki_3D_Fevvare.html — `8f1b2027dacc475e966c6bee866b061ad3bd8f1e911b0eb345907d1e1b44bd26`
+- Baki_Fevvare_Chromium.jpg — ayrıca xəritədə piyada görünüşü.
+
+WebGame --stress birləşdirilmiş HTML-də K, U, F10, menyu, döyüş, pauza və davam sınaqlarından keçdi. Daxildəki xəritə ayrıca HTML ilə eynidir. Godot mühərriki və döyüş paketi dəyişməyib. UE 5.8-də real açılış və Bakının tam 1:1 qəbulu açıqdır.

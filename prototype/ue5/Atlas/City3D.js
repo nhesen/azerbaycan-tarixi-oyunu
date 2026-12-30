@@ -4,7 +4,8 @@ const baku3D=(()=>{
 const {sin,cos,hypot,max,min,abs,floor,PI,atan2}=Math
 const clamp=(v,a,b)=>max(a,min(b,v)), sq=x=>x*x, mix=(a,b,t)=>a+(b-a)*t
 const marker=[[-448,428,17],[-783,422,47],[6542.34,-6660.5,155],[-928,650,51]]
-const streetView=[[-427,464,11],[-789,461,7],[-531,-71,2],[-986,685,9],[6660,-6500,23]]
+const west=[-509.875,-88.5]
+const streetView=[[-427,464,11],[-789,461,7],[-518,-79,1.52],[-986,685,9],[6660,-6500,23]]
 const cv=$('cityView'), pane=$('city3d'), zone=$('district'), info=$('cityMsg')
 let elevation,gl,scene,sky,shadow,vao,vbo,depth,lightTarget,surface,localRoads,roadCentre,count=0
 let on=false,loading=false,unavailable=false,walk=false,origin,frameId,keys=new Set(),finger,prev,serial=0
@@ -34,6 +35,12 @@ function rawHeight(x,y){
 // Level the immediate foundations, feather to the SRTM relief over 35 m.
 function foundation(x,y){
  const h=rawHeight(x,y)
+ // A level plaza on the 15 m grid, blended into the surrounding SRTM samples.
+ const gap=hypot(max(0,abs(x+465)-60),max(0,abs(y+112.5)-52.5))
+ if(gap<35){
+   const t=gap/35
+   return mix(rawHeight(-466,-111),h,t*t*(3-2*t))
+ }
  for(const [a,b,r] of marker){
    if(abs(a-x)>r+35||abs(b-y)>r+35)continue
    const t=clamp((hypot(a-x,b-y)-r)/35,0,1)
@@ -131,7 +138,8 @@ function blocked(x,y){
  let sea=false,island=false
  for(const f of around(x,y,.35)){
     if(f.t>=8&&(f.gate?f.gate.sides.some(p=>contains(p,x,y,.33)):contains(f.p,x,y,.33)))return true
-    if(f.t==0&&contains(f.p,x,y,0))sea=true
+    if(pool(f)){if(contains(f.p,x,y,.33))return true}
+    else if(f.t==0&&contains(f.p,x,y,0))sea=true
     if(f.t==1&&contains(f.p,x,y,0))island=true
  }
  return sea&&!island
@@ -276,6 +284,8 @@ in vec3 world,base,attr;
 out vec4 color;
 uniform sampler2D ground,streetTile;
 uniform vec2 streetCentre;
+uniform float seconds;
+const vec2 basin=vec2(${west.join(",")});
 uniform highp sampler2DShadow depthMap;
 uniform vec3 eye;
 uniform vec2 originXY;
@@ -312,6 +322,32 @@ void main(){
       spec=pow(max(0.,dot(reflect(d,N),sun)),12.)*smoothstep(.6,1.25,waves)*.6;
     } else {
       paving=smoothstep(.042,.101,ink.r-ink.b);
+      vec2 rel=coord-basin;
+      float radial=length(rel);
+      if(radial<9.4&&r<40.){
+        // The street texture is only four pixels per metre. Resolve the stone
+        // inlay analytically at eye level without increasing the texture size.
+        float angle=atan(rel.y,rel.x)*5.09295818;
+        float section=floor(angle+.5);
+        vec2 q=abs(vec2(radial-7.65,(angle-section)*1.502));
+        float star=min(max(q.x,q.y),.707107*(q.x+q.y));
+        float band=abs(radial-7.65);
+        vec3 tile=vec3(.87,.79,.67);
+        if(band<.73)tile=vec3(.26,.33,.31);
+        if(band<.6){
+          tile=vec3(.71,.51,.32);
+          if(star<.44)tile=vec3(.23,.32,.30);
+          if(star<.37)tile=vec3(.94,.82,.63);
+          if(star<.26)tile=vec3(.25,.38,.37);
+          if(star<.13)tile=vec3(.77,.52,.28);
+        }
+        if(radial>9.14||radial<5.81)tile=vec3(.39,.29,.24);
+        float slab=floor(radial*2.5);
+        float joint=min(fract(radial*2.5),fract(angle*2.+mod(slab,2.)*.5));
+        if(band>.73)tile*=.85+.15*smoothstep(.01,.055,joint);
+        float blend=1.-smoothstep(19.,38.,r);
+        ink=mix(ink,tile,blend);paving*=1.-blend;
+      }
       m=ink*(.85+.16*noise(coord*.067)+.072*noise(coord*1.7));
       m+=details*.028*(hash(floor(coord*17.))-.5);
     }
@@ -361,11 +397,28 @@ void main(){
     b.x+=mod(floor(b.y),2.)*.5;
     m*=1.+(hash(floor(b))-.5)*.118*details;
     m*=1.-.085*details*(1.-smoothstep(.005,.07,min(fract(b.x),fract(b.y))));
- } else {
+ } else if(kind<4.5){
     vec2 leafUV=coord+world.z*vec2(.78,-.54);
     float crown=m.g>m.r?mix(.68,1.15,smoothstep(.22,.94,attr.x)):1.;
     float leaves=noise(leafUV*2.)*.46+noise(leafUV*9.)*.54;
     m*=crown*(.96+details*.68*(leaves-.5));lit=.50*lit+.17;
+ } else if(kind<5.5){
+    float ripple=noise(coord*vec2(3.,11.)+vec2(seconds,.8*seconds));
+    float eddy=noise(coord*vec2(8.,4.)-vec2(.4*seconds,seconds));
+    vec3 normal=normalize(vec3(.45*(eddy-.5),.54*(ripple-.5),1.));
+    vec3 ray=reflect(d,normal);
+    m=mix(m*(.77+.52*ripple),atmosphere(ray),.17+.64*pow(1.-abs(dot(normal,d)),4.));
+    float ring=length(coord-basin);
+    if(ring<4.8){
+      float wave=abs(ring-2.31)+.05*(eddy-.5);
+      float foam=1.-smoothstep(.09,.37,wave);
+      m+=foam*(.19+.22*ripple)+.058*cos(wave*38.-seconds*6.)*exp(-wave);
+    }
+    spec=pow(max(dot(ray,sun),0.),55.)+.32*smoothstep(.7,.91,ripple*eddy);
+ } else {
+    float drops=noise(vec2((attr.x-seconds)*34.,coord.x+coord.y));
+    m=mix(vec3(.31,.62,.72),vec3(1.,1.,.96),drops);
+    lit=.73;spec=.36*smoothstep(.55,.9,drops);
  }
  vec3 warm=vec3(1.,.91,.765),ambient=vec3(.52,.578,.665)+.09*max(N.z,0.);
  vec3 lightColor=ambient+warm*sunlight*(.167+.635*lit);
@@ -397,7 +450,7 @@ function program(a,b){
    gl.deleteProgram(p);throw Error(error)
  }
  const u={}
- for(const name of ['eye','front','up','rightDir','scale','originXY','depthMap','ground','streetTile','streetCentre'])u[name]=gl.getUniformLocation(p,name)
+ for(const name of ['eye','front','up','rightDir','scale','originXY','depthMap','ground','streetTile','streetCentre','seconds'])u[name]=gl.getUniformLocation(p,name)
  return {p,u}
 }
 function texture(unit){
@@ -447,6 +500,7 @@ function roads(bins,x,y,local=false){
  if(local)for(let i=4;i<=7;i++)layer(i,'#958a76',widths[i-3]+.38)
  for(let i=3;i<=7;i++)layer(i,i===3?'#baab93':'#787571',widths[i-3])
  ctx.setLineDash([3.8,4.2]);layer(6,'#c1b89f',.21);layer(7,'#ddd2b7',.24)
+ if(bins[0].some(pool))squarePaving(ctx)
  gl.activeTexture(local?gl.TEXTURE2:gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,local?localRoads:surface)
  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,c)
  gl.generateMipmap(gl.TEXTURE_2D)
@@ -527,6 +581,106 @@ function arcade(f,base,top,col,point){
  }
  return header
 }
+// The seven OSM outlines are fixed. Coping, bowls and sprays are original designs.
+const pool=f=>f.t===0&&f.a>=-516&&f.c<=-410&&f.b>=-164&&f.d<=-70
+function squarePaving(ctx){
+ ctx.save()
+ ctx.translate(...west)
+ ctx.setLineDash([])
+ for(const [r,col] of [[9.4,'#806854'],[9.15,'#deceb4'],[8.35,'#715548'],[8.2,'#b79374'],[7.1,'#634d40'],[6.95,'#ebd8b8'],[5.88,'#8a7360'],[5.63,'#c1aa83']]){
+   ctx.beginPath();ctx.arc(0,0,r,0,2*PI);ctx.fillStyle=col;ctx.fill()
+ }
+ for(let i=0;i<32;i++){
+   ctx.rotate(PI/16)
+   ctx.beginPath()
+   for(let j=0;j<16;j++){
+     const r=j%2?.31:.63,t=j*PI/8
+     ctx.lineTo(7.65+r*cos(t),r*sin(t))
+   }
+   ctx.closePath();ctx.fillStyle=i%2?'#f6ddaa':'#405954';ctx.fill()
+ }
+ ctx.restore()
+}
+function fountain({p,a,b,c,d},point){
+ const z=land(p[0],p[1]),n=p.length/2,main=a< -500
+ const emit=(q,k,tag=3,t=0)=>point(q[0],q[1],z+q[2],k,t,0,tag)
+ const quad=(A,B,C,D,k)=>{for(const q of [A,B,C,B,C,D])emit(q,k)}
+ const rim=Array.from({length:n},(_,i)=>[p[2*i],p[2*i+1]])
+ // Offset each side inward and meet on the angle bisector, including the
+ // re-entrant corner of the long channel. The outer lip is the collider.
+ const sign=Math.sign(rim.reduce((s,[x,y],i)=>{
+   const [u,v]=rim[(i+1)%n];return s+x*v-y*u
+ },0))
+ const normals=rim.map(([x,y],i)=>{
+   const [u,v]=rim[(i+1)%n],w=sign/hypot(u-x,v-y)
+   return [(y-v)*w,(u-x)*w]
+ })
+ const edge=rim.map(([x,y],i)=>{
+   const [u,v]=normals[i],[s,t]=normals[(i+n-1)%n],m=1+u*s+v*t
+   return (r,h)=>[x+(u+s)*r/m,y+(v+t)*r/m,h]
+ })
+ const bands=[[0,-.1],[0,.13,0x655143],[.06,.18,0xa68864],[.06,.39,0xc5a882],
+    [0,.43,0x765642],[0,.51,0xcaa67d],[.04,.55,0xe3cdb0],[.4,.55,0xdac5a6],[.43,.51,0xac9373],[.43,.35,0x547472]]
+ for(let i=1;i<bands.length;i++){
+   const [r,h,col]=bands[i],[s,t]=bands[i-1]
+   edge.forEach((u,j)=>{
+     const v=edge[(j+1)%n]
+     quad(u(s,t),v(s,t),u(r,h),v(r,h),col)
+   })
+ }
+ const inner=edge.flatMap(u=>u(.43,.4).slice(0,2))
+ roof(inner,(i,j,k)=>{for(const h of [i,j,k])emit([inner[h],inner[h+1],.4],0x327e81,5)})
+ // Ballistic centreline. Divide the flight into time slices. Two crossing
+ // ribbons keep the jet visible from both the pavement and the overhead view.
+ function jet(x,y,theta,r0,r1,h,peak,width,end=.4){
+   const u=cos(theta),v=sin(theta),steps=main?20:10
+   const up=Math.sqrt(2*9.81*(peak-h)),life=up/9.81+Math.sqrt(2*(peak-end)/9.81)
+   function spray(i,side,w){
+     const t=i*life/steps,r=mix(r0,r1,i/steps)
+     emit([x+r*u-side*v,y+r*v+side*u,h+t*(up-4.905*t)+w],0xbfe4e5,6,t)
+   }
+   for(let i=0;i<steps;i++){
+     for(const [s,w] of [[width,0],[0,width]]){
+       spray(i,-s,-w);spray(i,s,w);spray(i+1,-s,-w)
+       spray(i,s,w);spray(i+1,s,w);spray(i+1,-s,-w)
+     }
+   }
+ }
+ if(c-a>40){
+   // Midpoints between the opposite banks, including the elbow.
+   for(let j=0;j<2;j++){
+     const mid=k=>rim[k].map((v,i)=>(v+rim[5-k][i])/2)
+     const A=mid(j),B=mid(j+1),angle=atan2(B[1]-A[1],B[0]-A[0])+PI/2
+     for(let k=1;k<13;k++){
+       const t=k/13
+       jet(mix(A[0],B[0],t),mix(A[1],B[1],t),angle,k%2?-1.35:1.35,0,.4,1.45+sin(t*PI),.045)
+     }
+   }
+   return
+ }
+ const x=(a+c)/2,y=(b+d)/2,r=min(c-a,d-b)*(n===4?.29:.4)
+ if(main){
+   const bronze=0x42645c,gold=0xc09553
+   const profile=[[1.08,.39],[1.08,.59,0x71513d],[.9,.71,gold],[.57,.74,bronze],[.34,1.11,bronze],
+     [.34,1.46,gold],[.59,1.65,bronze],[1.4,1.94,bronze],[1.43,2.04,gold],[.22,2.04,0x547c73],
+     [.18,2.65,bronze],[.71,2.89,bronze],[.72,2.96,gold],[0,2.96,0x759b92]]
+   for(let i=0;i<64;i++){
+     const q=(j,k)=>{
+       const [radius,h]=profile[k],t=j*PI/32
+       const R=radius*(1+.045*cos(8*t))
+       return [x+R*cos(t),y+R*sin(t),h]
+     }
+     for(let k=1;k<profile.length;k++)quad(q(i,k-1),q(i+1,k-1),q(i,k),q(i+1,k),profile[k][2])
+   }
+   for(let i=0;i<16;i++){
+     const t=PI*i/8
+     jet(x,y,t,1.36,2.15,2.04,2.06,.049)
+     jet(x,y,t+.15,3.98,2.45,.4,i%2?1.34:2.16,.036)
+     if(i%2===0)jet(x,y,t,.67,1.12,2.96,3.04,.039,2.04)
+     jet(x,y,t,0,i%2?.43:.62,2.96,i%2?3.72:4.22,.026,2.96)
+   }
+ }else for(let i=0;i<8;i++)jet(x,y,i*PI/4,.06,r,.4,i%2?1.37:2.05,.041)
+}
 function generate(x,y){
  const bins=Array.from({length:10},()=>[])
  for(const f of around(x,y,range+40))bins[f.t].push(f)
@@ -548,17 +702,7 @@ function generate(x,y){
     ground(a,b);ground(a+step,b);ground(a,b+step)
     ground(a+step,b);ground(a+step,b+step);ground(a,b+step)
  }
- // Shallow basins follow the seven mapped water outlines in Fountains Square.
- for(const f of bins[0]){
-   if(f.a< -590||f.c> -373||f.b< -196||f.d> -10)continue
-   const p=f.p
-   const part=(i,h,k)=>point(p[i],p[i+1],land(p[i],p[i+1])+h,k,0,0,3)
-   for(let i=0,j=p.length-2;i<p.length;j=i,i+=2){
-     part(j,-.25,0xb2976e);part(i,-.25,0xb2976e);part(j,.45,0xd2b893)
-     part(i,-.25,0xb2976e);part(i,.45,0xd2b893);part(j,.45,0xd2b893)
-   }
-   roof(p,(a,b,c)=>{for(const k of [a,b,c])part(k,.43,0x509698)})
- }
+ for(const f of bins[0])if(pool(f))fountain(f,point)
  const pinHeight=marker.map(p=>land(...p))
  bakuLandmarks((a,b,c,col)=>{
    if(abs(a[0]-x)>range+15||abs(a[1]-y)>range+15)return
@@ -711,6 +855,13 @@ function streetDetail(x,y){
  for(const f of around(...roadCentre,140))if(f.t<8)bins[f.t].push(f)
  roads(bins,...roadCentre,true)
 }
+let sprayTimer
+const reduced=matchMedia('(prefers-reduced-motion: reduce)')
+function sprayActive(){
+ if(!walk||reduced.matches||document.hidden||$('more').open)return false
+ const dx=-465-focus[0],dy=-112-focus[1]
+ return hypot(dx,dy)<78 && dx*sin(yaw)-dy*cos(yaw)>-61
+}
 function paint(){
  streetDetail(...focus)
  const ratio=min(1.65,devicePixelRatio,(embedded?1440:1650)/innerWidth,(embedded?950:1250)/innerHeight)
@@ -731,6 +882,7 @@ function paint(){
  camera(sky);gl.drawArrays(gl.TRIANGLES,0,3)
  gl.enable(gl.DEPTH_TEST);camera(scene)
  gl.uniform3f(scene.u.eye,eye[0]-origin[0],eye[1]-origin[1],eye[2]-origin[2])
+ gl.uniform1f(scene.u.seconds,reduced.matches?0:(performance.now()*.001)%2048)
  gl.uniform1i(scene.u.streetTile,2);gl.uniform2f(scene.u.streetCentre,...roadCentre)
  gl.uniform2f(scene.u.originXY,origin[0],origin[1]);gl.uniform1i(scene.u.ground,0);gl.uniform1i(scene.u.depthMap,1)
  gl.drawArrays(gl.TRIANGLES,0,count)
@@ -755,7 +907,10 @@ function frame(t){
  }
  if(max(abs(focus[0]-origin[0]),abs(focus[1]-origin[1]))>260)generate(...focus)
  paint()
+ clearTimeout(sprayTimer)
  if(keys.size)request()
+ else if(sprayActive())
+   sprayTimer=setTimeout(request,80)
 }
 function request(){if(on&&!frameId)frameId=requestAnimationFrame(frame)}
 function status(){
@@ -774,11 +929,12 @@ function walking(){
  } else {
    const i=sites.findIndex(q=>hypot(q[1]-focus[0],q[2]-focus[1])<2)
    const view=streetView[i]
-   let p=street(...focus,view)
+   const aim=i===2?west:focus
+   let p=street(...aim,view)
    if(!p){info.textContent='400 m məsafədə uyğun yol tapılmadı. Başqa nöqtə seç.';return}
-   const dx=focus[0]-p[0],dy=focus[1]-p[1]
+   const dx=aim[0]-p[0],dy=aim[1]-p[1]
    yaw=view?atan2(dx,-dy):p[3]
-   pitch=view?clamp(atan2(land(...focus)+view[2]-land(p[0],p[1])-1.72,hypot(dx,dy)),.02,.38):.04
+   pitch=view?clamp(atan2(land(...aim)+view[2]-land(p[0],p[1])-1.72,hypot(dx,dy)),i===2?-.15:.02,.38):.04
    focus=p.slice(0,2);walk=true
  }
  status();request()
@@ -789,7 +945,7 @@ function locate(p){
  walk=false;focus=[p[1],p[2]];zone.textContent=p[0]; Array.from($('site3d').children).forEach((b,n)=>b.classList.toggle('chosen',n===i))
  yaw=[-2.42,.91,.22,1.29,-.53][i]??0
  pitch=[-.46,-.55,-.5,-.46,-.57][i]??-.64
- distance=[91,165,191,130,545][i]??220
+ distance=[91,165,129,130,545][i]??220
  rise=[11,8,3,11,15][i]??2
  status()
  if(!origin||hypot(focus[0]-origin[0],focus[1]-origin[1])>125)generate(...focus)
@@ -814,7 +970,7 @@ function leave(){
  // Retain only camera coordinates, never the GPU objects or generated mesh.
  savedView={chosen,x:focus[0],y:focus[1],walk,yaw,pitch,distance,rise,lastWalk,centre:origin.slice(0,2)}
  on=false;serial++;pane.hidden=true;pane.dataset.ready='idle';keys.clear();finger=null
- cancelAnimationFrame(frameId);frameId=0;release()
+ clearTimeout(sprayTimer);cancelAnimationFrame(frameId);frameId=0;release()
  if(focus.length){X=focus[0];Y=focus[1]}
  resize();renderList();$('show3d').focus()
 }
@@ -880,8 +1036,10 @@ window.addEventListener('keydown',e=>{
 },true)
 window.addEventListener('keyup',e=>keys.delete(e.code))
 window.addEventListener('blur',()=>{keys.clear();finger=null})
-$('more').addEventListener('toggle',()=>keys.clear())
+$('more').addEventListener('toggle',()=>{keys.clear();request()})
+reduced.addEventListener('change',request)
 window.addEventListener('resize',request)
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)request()})
 cv.addEventListener('webglcontextlost',e=>{
  e.preventDefault()
  unavailable=true
