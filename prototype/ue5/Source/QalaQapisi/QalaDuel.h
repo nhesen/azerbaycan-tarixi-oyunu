@@ -209,14 +209,17 @@ private:
         if (seen && d<=3.2 && !reaction && (sword>18 || draw>.25)) {
             shield=20; reaction=105; enemyBlock=true; return;
         }
-        if (seen && d<=2.05 && lastSeen.z<=1.1) { guardSword=57; return; }
+        const bool detour=(d<=2.05 || gap(enemy,horse)<=2.05) && !bladeClear(enemy,lastSeen);
+        if (seen && d<=2.05 && lastSeen.z<=1.1 && !detour) { guardSword=57; return; }
         if (d<.2) return;
         const double stride=(seen?limit(.9+d-2.05,.8,3.1):1.6)*step;
         const Body start=enemy;
         // When a parked horse occupies the approach, move around the nearer flank.
         const double flank=std::sin(enemy.yaw)*(horse.x-enemy.x)-std::cos(enemy.yaw)*(horse.y-enemy.y)>0?1.:-1.;
-        const double turns[]={0,.75*flank,1.4*flank,-.75*flank,-1.4*flank};
+        // Near the broad side, forward-only attempts oscillate against the capsule.
+        const double turns[]={0,.75*flank,1.4*flank,1.8*flank,2.2*flank,-.75*flank,-1.4*flank};
         for (double turn:turns) {
+            if (!detour && std::abs(turn)>1.4) continue;
             Body next=enemy;
             next.x+=stride*std::cos(enemy.yaw+turn); next.y+=stride*std::sin(enemy.yaw+turn);
             if (freeFor(next,false)) { enemy=next; break; }
@@ -231,6 +234,9 @@ private:
         const double reach=(rides?2.22:1.65)+(targetRides?.61:.39)+.19;
         if (gap(a,b)>reach || std::abs(a.z-b.z+(rides?.88:0)-(targetRides?.88:0))>1.56 ||
             facing(a,b,yaw)<.64 || (shieldUp && facing(b,a,b.yaw)>.32) || !visible(a,b)) return false;
+        return bladeClear(a,b);
+    }
+    bool bladeClear(const Body& a,const Body& b) const {
         if (!mounted) for(int i=1;i<24;i++) {
             Body point{a.x+(b.x-a.x)*i/24.,a.y+(b.y-a.y)*i/24.};
             if (spine(horse,point)<.49 || gap(horse,point)<.61) return false;

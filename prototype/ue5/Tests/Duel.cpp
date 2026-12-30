@@ -50,6 +50,11 @@ int main() {
     run(d,c,38); check(d.enemyHp==30 && !d.arrows[0].life,"ballistic hit");
     d.reset(); d.horse={-4,-.47}; c.attack=true; run(d,c,60);
     c.attack=false; run(d,c,40); check(d.enemyHp==94 && !d.arrows[0].life,"horse intercept");
+    d.reset(); d.player={-6,1.01}; d.enemy={-6,-1.01}; d.horse={-6,0};
+    d.tick({});
+    check(!d.enemySwing && d.enemy.speed>0,"guard approaches instead of striking through parked horse");
+    run(d,{},300);
+    check(d.hp<140 && std::abs(d.enemy.x-d.horse.x)>1.17,"guard flanks parked horse to land hit");
     d.reset(); d.player.y=8; d.enemy.y=8; c.attack=true; c.yaw=0; run(d,c,60);
     c.attack=false; run(d,c,40); check(d.enemyHp==94 && !d.arrows[0].life && d.enemy.x==9,"wall intercept and occlusion");
     d.reset(); d.player={9,4}; d.enemy={-8,10}; run(d,{},1799);
