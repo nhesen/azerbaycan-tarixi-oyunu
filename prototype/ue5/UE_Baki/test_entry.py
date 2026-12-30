@@ -34,6 +34,14 @@ def check(source):
     begin = metro.index('ABakuWalker* QalaWalker =')
     end = metro.index('if (FParse::Param(FCommandLine::Get(), TEXT("BakuMetroWalls"))', begin)
     place = metro[begin:end]
+    walk = overlay[MOD + 'BakuWalkTester.cpp'].decode()
+    assert b'EStep { Settle, Out, Walk, End }' in overlay[MOD + 'BakuWalkTester.h']
+    assert 'Tried' not in walk and 'UBakuWalkTester::Roads' not in walk
+    tick = walk[walk.index('void UBakuWalkTester::TickComponent'):]
+    assert 'GetOut()' not in tick and 'GetIn()' not in tick and 'EStep::Taken' not in walk
+    assert 'Gone > 9.0 && Gone < 21.0' in tick and 'Who->Pace()' in tick
+    assert 'Who->Back();' in tick and 'IsMovingOnGround()' in tick.split('case EStep::End:')[1]
+    reset = tick[tick.index('const FVector Before ='):tick.index('Go(EStep::End);')]
     cases = ','.join('{%r,%r,0}' % (x*100, y*100) for x, y in SITES)
     code = r'''
 #include <cassert>
@@ -46,9 +54,13 @@ namespace FMath {
 }
 struct FVector {
     double X,Y,Z;
+    static double Dist(FVector a,FVector b){return std::hypot(a.X-b.X,a.Y-b.Y,a.Z-b.Z);}
     static double Dist2D(FVector a,FVector b){return std::hypot(a.X-b.X,a.Y-b.Y);}
 };
-struct FTransform {};
+struct FTransform {
+    FVector point{};
+    FVector GetLocation() const {return point;}
+};
 struct AActor {};
 struct ABakuDrivePawn {
     ''' + declaration + r'''
@@ -109,7 +121,34 @@ struct MetroTest {
 ''' + place + r'''
     }
 };
+struct WalkTest {
+    FVector current{}, target{400,0,0}, actual{400,0,0};
+    bool found=true, controlled=true, passed=true;
+    WalkTest* GetHelp(){return this;}
+    WalkTest* OnFoot(){return controlled ? this : nullptr;}
+    bool GetController(){return controlled;}
+    FVector GetActorLocation(){return current;}
+    void Back(){current=actual;}
+    bool QalaFootNear(FVector,FTransform& out,WalkTest*){out.point=target;return found;}
+    void Check(bool ok,const char*){passed &= ok;}
+    void run(){
+        auto *Who=this, *Car=this;
+''' + reset + r'''
+    }
+};
 int main(){
+    for(int fault=0;fault<=7;++fault){
+        WalkTest w;
+        w.found=fault!=1;
+        w.controlled=fault!=2;
+        if(fault==3) w.actual.Z+=10;
+        if(fault==4) w.actual.X=0;
+        if(fault==5) w.actual.X=w.target.X=399.9;
+        if(fault==6) w.actual.X=w.target.X=4500;
+        if(fault==7) w.actual.X=w.target.X=4499.9;
+        w.run();
+        assert(w.passed==(fault==0 || fault==7));
+    }
     MetroTest m;
     m.placeWalker();
     assert(!m.done && !m.He);

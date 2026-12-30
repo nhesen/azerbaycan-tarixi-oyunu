@@ -7,7 +7,7 @@ base=Path(__file__).resolve().parent
 lock=json.loads((base/'upstream.json').read_text(encoding='utf8'))
 MOD='Source/BakuDrive/'
 changes={'BakuCarSound.cpp','BakuDrivePawn.cpp','BakuDrivePawn.h','BakuTraffic.cpp','BakuWalker.cpp','BakuHelp.cpp','BakuHelp.h','BakuRuns.cpp',
-         'BakuPeople.cpp','BakuMetroCrowd.h','BakuMetroTester.cpp','BakuBikeTester.cpp'}
+         'BakuPeople.cpp','BakuMetroCrowd.h','BakuMetroTester.cpp','BakuBikeTester.cpp','BakuWalkTester.cpp','BakuWalkTester.h'}
 
 def blob(b):
     return hashlib.sha1(b'blob '+str(len(b)).encode()+b'\0'+b).hexdigest()
@@ -104,6 +104,65 @@ def edit(key,s):
         s=once(s,loaded,loaded+'\n\tif (!QalaCity::CiviliansEnabled()) { return true; } // Skip the NPC path network.')
         s=once(s,'bOn = bRead &&', 'bOn = QalaCity::CiviliansEnabled() && bRead &&')
         s=once(s,'void UBakuPeople::Fill()\n{','void UBakuPeople::Fill()\n{\n\tif (!bOn) { return; }')
+    elif key=='BakuWalkTester.h':
+        s=span(s,'/** For tests:', '\nUCLASS()', '/** -BakuWalkTest: walk, run and recover to a safe street on foot. */')
+        s=span(s,'enum class EStep', '\n', 'enum class EStep { Settle, Out, Walk, End };')
+        s=span(s,'\t/** A parked car', '\tvoid Finish();', '')
+        s=span(s,'\tfloat Clock =', '\tTArray<FString> Notes;', '''	float Clock = 0.0f;
+	int32 Bad = 0;
+	FVector From = FVector::ZeroVector, Way = FVector::ForwardVector;
+''')
+    elif key=='BakuWalkTester.cpp':
+        s=span(s,'bool UBakuWalkTester::Next()', 'void UBakuWalkTester::Finish()', '')
+        s=once(s,'TEXT("%02d_%s_%s.png"), Tried, *Name, What', 'TEXT("walk_%s.png"), What')
+        s=once(s,'Rule.AddIgnoredActor(Car);\t// he stands at its door','Rule.AddIgnoredActor(Car);')
+        # Qala starts on foot. Keep the original walking/running measurements,
+        # then verify R against the same street search and the next settled frame.
+        s=once(s,'namespace { constexpr int32 Kinds = 12; }','')
+        s=span(s,'const FString Answer = FString::Join(Notes,', '\n', r'''const FString Answer = FString::Join(Notes, TEXT("\n")) + FString::Printf(TEXT("\n%d things bad\nWALK %s\n"), Bad, Bad == 0 && Step == EStep::End ? TEXT("OK") : TEXT("FAILED"));''')
+        s=span(s,'\tconst float Speed = Car->GetVelocity().Size()', '\t\t\tif (Who->IsEpics())', '''	if (!Who)
+	{
+		if (Step == EStep::Settle && Clock < 40.0f) { return; }
+		Check(false, TEXT("city walker missing")); Finish(); return;
+	}
+	switch (Step)
+	{
+	case EStep::Settle:
+		Go(EStep::Out);
+		break;
+	case EStep::Out:
+		if (Clock > 1.5f)
+		{
+			Check(Who->GetCharacterMovement()->IsMovingOnGround(), TEXT("starts on the ground"));
+''')
+        s=span(s,'Way = -Car->GetActorForwardVector()', '\t\t\tFCollisionQueryParams Rule', '''Way = Who->GetActorForwardVector().GetSafeNormal2D();
+''')
+        s=span(s,'const FVector Back = Way, Off =', '\t\t\t\tFHitResult Hit;', '''const FVector Back = Way;
+			for (int32 Direction = 0; Direction < 18; ++Direction)
+			{
+				const FVector Try = Back.RotateAngleAxis(Direction * 20.0, FVector::UpVector);
+''')
+        s=span(s,'\t\t\tCheck(FMath::Abs((Car->GetBody()->Stands()', '\n}', '''			const FVector Before = Who->GetActorLocation();
+			FTransform Target;
+			const bool bFound = Car->GetHelp() && Car->GetHelp()->QalaFootNear(Before, Target, Who);
+			if (bFound) { Who->Back(); }
+			const double Range = FVector::Dist2D(Before, Who->GetActorLocation());
+			Check(bFound && Car->OnFoot() == Who && Who->GetController() &&
+				Range >= 400.0 && Range < 4500.0 && FVector::Dist(Target.GetLocation(), Who->GetActorLocation()) < 1.0,
+				TEXT("R moved the controlled walker to the safe street target"));
+			Go(EStep::End);
+		}
+		break;
+	case EStep::End:
+		if (Clock < 1.0f) { return; }
+		Check(Who->GetCharacterMovement()->IsMovingOnGround() && Who->GetController(), TEXT("grounded after R"));
+		Check(Street && !Street->IsOn() && Street->All().IsEmpty() && Car->GetPeople() && Car->GetPeople()->Count() == 0,
+			TEXT("road and pavement remain empty"));
+		Finish();
+		break;
+	default:
+		Check(false, TEXT("unexpected vehicle test step")); Finish(); break;
+	}''')
     elif key=='BakuBikeTester.cpp':
         # Preserve upstream part numbers for direct -BakuBikePart launches.
         s=span(s,'case 0:\t\t// out of the car', '\t\tif (Clock < 1.0f)', '''case 0:
