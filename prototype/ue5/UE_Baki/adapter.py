@@ -266,8 +266,12 @@ def edit(key,s):
 	bool bQalaStreetFailed = false;
 	float QalaEntryTime = 0.0f;
 	float QalaNextSearch = 0.0f;
+	bool bQalaFootReady = false;
+	float QalaFootWait = 0.0f;
+	float QalaNextFoot = 0.0f;
 	bool QalaPlaceStreet(int32 QalaSite);
 	bool QalaAdvanceStreet(float Delta);
+	bool QalaTryFoot(float Delta);
 	void QalaStartStreet();
 '''+field)
         s=once(s,'FVector& Place, const AActor* Also = nullptr) const;',
@@ -387,14 +391,36 @@ bool ABakuDrivePawn::QalaAdvanceStreet(float Delta)
 	return true;
 }
 
+bool ABakuDrivePawn::QalaTryFoot(float Delta)
+{
+	// The final capsule check and possession happen after the street scan.
+	// Limit only the initial handoff, never a later metro or bike transition.
+	if (bQalaFootReady) { return true; }
+	if (!bQalaStreetReady || bQalaStreetFailed) { return false; }
+	if (QalaNextFoot > 0.0f) { QalaFootWait += Delta; }
+	if (QalaFootWait >= 12.0f)
+	{
+		bQalaStreetFailed = true;
+		const int32 Site = FCString::Atoi(GetWorld()->URL.GetOption(TEXT("QalaSite="), TEXT("0")));
+		UE_LOG(LogBakuDrive, Error, TEXT("QALA_CITY_FOOT_FAILED %d"), Site);
+		if (Help) { Help->Tell(TEXT("Piyada girişi açılmadı. F10  menyu")); }
+		return false;
+	}
+	if (QalaFootWait < QalaNextFoot) { return false; }
+	QalaNextFoot = QalaFootWait + 0.25f;
+	return true;
+}
+
 void ABakuDrivePawn::QalaStartStreet()
 {
 	Traffic->Again();
 '''+anchor)
         # The temporary vehicle controller still receives F/R until possession.
         # Do not let its original input handlers bypass a pending or failed site.
-        s=once(s,'bool ABakuDrivePawn::GetOut()\n{','bool ABakuDrivePawn::GetOut()\n{\n\tif (!bQalaStreetReady) { return false; }')
-        s=once(s,'void ABakuDrivePawn::DoResetVehicle()\n{','void ABakuDrivePawn::DoResetVehicle()\n{\n\tif (!bQalaStreetReady) { return; }')
+        s=once(s,'bool ABakuDrivePawn::GetOut()\n{','bool ABakuDrivePawn::GetOut()\n{\n\tif (!bQalaFootReady) { return false; }')
+        for action in ('Renew','DoResetVehicle'):
+            head='void ABakuDrivePawn::'+action+'()\n{'
+            s=once(s,head,head+'\n\tif (!bQalaFootReady) { return; }')
         s=span(s,'\t// add some angular damping if the vehicle is in midair','\n}', r'''	if (bQalaPeopleTest || bQalaTrafficTest)
 	{
 		QalaTestSeconds += Delta;
@@ -417,7 +443,7 @@ void ABakuDrivePawn::QalaStartStreet()
 		}
 	}
 	if (Walker.IsValid() || Rides()) { return; }
-	if (!QalaAdvanceStreet(Delta)) { return; }
+	if (!QalaAdvanceStreet(Delta) || !QalaTryFoot(Delta)) { return; }
 	APlayerController* Hand = Cast<APlayerController>(GetController());
 	if (!Hand || Hand->GetPawn() != this) { return; }
 	const float Facing = float(GetActorRotation().Yaw);
@@ -439,10 +465,10 @@ void ABakuDrivePawn::QalaStartStreet()
 		ABakuWalker* Foot = PutOut(Hand, Safe, Facing, Facing);
 		if (!Foot || Hand->GetPawn() != Foot)
 		{
-			UE_LOG(LogBakuDrive, Error, TEXT("QALA_CITY_FOOT_FAILED"));
 			if (Foot) { Foot->Destroy(); Walker.Reset(); }
 			return;
 		}
+		bQalaFootReady = true;
 		Hand->SetViewTarget(Foot);
 		Help->Tell(Foot->Keys());
 		// Keep the parked-car queries made by the pedestrian system far below street level.
@@ -450,7 +476,7 @@ void ABakuDrivePawn::QalaStartStreet()
 		UE_LOG(LogBakuDrive, Log, TEXT("QALA_CITY_FOOT_READY %d"), QalaSite);
 		return;
 	}
-	// Streaming may not have brought in the pavement yet. Retry next tick.''')
+	// A streaming update can invalidate a candidate. QalaTryFoot limits retries.''')
         s=once(s,'W  gas      S  brake, push back      A  D  lean      Space  nose up      Tab  view      Mouse  look      R  back to the road      F  get off',
                r'W  qaz   S  əyləc / geri   A D  əyil   Space  önü qaldır\nTab  görünüş   Siçan  baxış   R  yola qayıt   F  en   F10  menyu')
         # Keep the old pawn until the controller has actually switched.

@@ -67,6 +67,11 @@ PRE_GAME = {
         '9f2736337a03a065d1afc0caaad0472ed023ae685f423af35a5d65aadb1ce7a1',
     },
 }
+# The initial walker transfer used to retry indefinitely after finding a street.
+PRE_FOOT_HANDOFF = {
+    'BakuDrive/BakuDrivePawn.cpp': 'f8c0b43eaa123b513c9a51598afeedb4847b059c2003ac0cbb916b5d9d889020',
+    'BakuDrive/BakuDrivePawn.h': 'c400aef1cf1481216c6f282abf94d7742a54d5700f2f015b157f68b85f1219be',
+}
 # Legacy city pawn placed the character even after the selected site failed.
 PRE_STREET_RETRY = {
     'BakuDrive/BakuDrivePawn.cpp': '8c8d45bd5c285971b09e929a4550eb1d998076c47987ec72015144ea98010ff9',
@@ -214,7 +219,7 @@ def refresh(runtime, source=None, *, project=None):
         for name, versions in PRE_GAME.items():
             if name in wanted and previous.get(name) in versions:
                 baseline[name] = previous[name]
-        for generation in (PRE_EMPTY_STREETS, PRE_APPROACH, PRE_PROJECTION, PRE_STREET_RETRY):
+        for generation in (PRE_EMPTY_STREETS, PRE_APPROACH, PRE_PROJECTION, PRE_STREET_RETRY, PRE_FOOT_HANDOFF):
             for name, known in generation.items():
                 if name in wanted and previous.get(name) == known:
                     baseline[name] = known

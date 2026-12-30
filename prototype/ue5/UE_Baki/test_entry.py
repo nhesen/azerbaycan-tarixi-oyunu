@@ -35,8 +35,14 @@ def check(source):
     assert pawn.index('Body->RegisterComponent();') < pawn.index('QalaAdvanceStreet(0.0f);')
     assert pawn.index('if (!QalaAdvanceStreet(Delta)') < pawn.index('const FTransform StartFrame(')
     assert pawn.index('void ABakuDrivePawn::QalaStartStreet()') < pawn.index('Traffic->Again();')
-    assert 'bool ABakuDrivePawn::GetOut()\n{\n\tif (!bQalaStreetReady) { return false; }' in pawn
-    assert 'void ABakuDrivePawn::DoResetVehicle()\n{\n\tif (!bQalaStreetReady) { return; }' in pawn
+    # A road being available does not yet mean the pedestrian is in control.
+    for method, ret in (('GetOut','return false;'), ('DoResetVehicle','return;'), ('Renew','return;')):
+        assert f'ABakuDrivePawn::{method}()\n{{\n\tif (!bQalaFootReady) {{ {ret} }}' in pawn, method
+    assert (pawn.index('if (!QalaAdvanceStreet(Delta)') < pawn.index('!QalaTryFoot(Delta)')
+            < pawn.index('const FTransform StartFrame(')
+            < pawn.index('if (!Foot || Hand->GetPawn() != Foot)')
+            < pawn.index('bQalaFootReady = true;') < pawn.index('Hand->SetViewTarget(Foot);'))
+    assert pawn.count('QALA_CITY_FOOT_FAILED') == 1
     metro = overlay[MOD + 'BakuMetroTester.cpp'].decode()
     assert 'SpawnActor<ABakuWalker>' not in metro and 'Mine->PutOut' not in metro
     assert metro.index('UWorld::RemovePIEPrefix') < metro.index('Whole += Delta;')
@@ -241,6 +247,25 @@ int main(){
         assert(late.QalaAdvanceStreet(.25f) && late.starts==1 && late.searches==2);
         assert(late.position.Z==45. && FVector::Dist2D(late.position,point)<.001);
         assert(late.QalaAdvanceStreet(14) && late.starts==1 && late.searches==2 && late.ready==1 && !late.errors);
+        // The selected street exists but the last 5 offsets, controller or
+        // capsule can still be unavailable. First try immediately, then 4 Hz.
+        Street waiting;
+        waiting.URL.number=site;
+        assert(!waiting.QalaTryFoot(.5f));
+        waiting.loaded=true;
+        assert(waiting.QalaAdvanceStreet(0) && waiting.QalaTryFoot(.01f));
+        int attempts=1;
+        for(int frame=1;frame<=112;frame++){
+            if(waiting.QalaTryFoot(.125f)) ++attempts;
+        }
+        assert(attempts==48 && waiting.errors==1 && !waiting.bQalaFootReady);
+        assert(!waiting.QalaTryFoot(20.f) && waiting.errors==1 && waiting.starts==1);
+        assert(late.QalaTryFoot(.01f) && !late.QalaTryFoot(.125f));
+        assert(late.QalaTryFoot(.125f));
+        late.bQalaFootReady=true;
+        // Once a real foot controller succeeded, later bike or metro travel
+        // must not expire the initial handoff or start the street a second time.
+        assert(late.QalaTryFoot(120.f) && !late.errors && late.starts==1);
         for(int fault=0;fault<3;++fault){
             Street bad;
             bad.URL.number=site;
