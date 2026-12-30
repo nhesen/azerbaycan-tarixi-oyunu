@@ -613,6 +613,16 @@ def run(engine, selected=None, *, storage=None):
             hint = ('Quraşdırma yolunu yoxla. İlk quraşdırma üçün UE_Baki/Baki-Tam.cmd aç. '
                     '--prepare şəhəri quraşdırmır.')
         raise FileNotFoundError(f'Yerli şəhər tapılmadı — {runtime}. {hint}')
+    # A copied editor may have no build descriptor. If the selected
+    # installation advertises a version, verify it before touching the city.
+    version = engine/'Engine/Build/Build.version'
+    if version.exists():
+        try:
+            build = _json(version)
+        except ValueError as error:
+            raise ValueError(f'{version} oxunmadı. UE 5.8 qovluğunu yoxla.') from error
+        if (build.get('MajorVersion'), build.get('MinorVersion')) != (5, 8):
+            raise ValueError(f'{version} uyğun deyil. --engine ilə UE 5.8 qovluğunu göstər.')
     check(runtime, project=project)
     pieces = ground(runtime/'Content')
     try:
