@@ -52,6 +52,34 @@ class JoinTest(unittest.TestCase):
         body = payload.split(self.city)[1].split(b'</script>')[0]
         self.assertEqual(gzip.decompress(base64.b64decode(body, validate=True)), self.atlas.read_bytes())
 
+    def test_refresh_joined_game(self):
+        self.join()
+        first = self.out.read_bytes()
+        self.src.write_bytes(first)
+        self.out.unlink()
+        self.atlas.write_bytes(self.atlas.read_bytes().replace(b'test', b'new city'))
+        self.join()
+        second = self.out.read_bytes()
+        def split(data):
+            head, payload = data.split(self.city)
+            city, tail = payload.split(b'</script>', 1)
+            return (head, tail), gzip.decompress(base64.b64decode(city, validate=True))
+        self.assertEqual(split(first)[0], split(second)[0])
+        self.assertEqual(split(second)[1], self.atlas.read_bytes())
+
+    def test_reject_partial_joined_shell(self):
+        self.join()
+        first = self.out.read_bytes()
+        self.out.unlink()
+        for token in (b'id="visit"', b'#visit:hover', b'// Start only one renderer',
+                      b'new Engine(config)', b'\n}\n</script></body></html>'):
+            with self.subTest(token=token):
+                self.assertEqual(first.count(token), 1)
+                self.src.write_bytes(first.replace(token, b''))
+                with self.assertRaises(ValueError):
+                    self.join()
+                self.assertFalse(self.out.exists())
+
     def test_reject_bad_game_blocks(self):
         original = self.src.read_bytes()
         for name, data in (('index.pck', self.pack), ('index.wasm', self.wasm)):

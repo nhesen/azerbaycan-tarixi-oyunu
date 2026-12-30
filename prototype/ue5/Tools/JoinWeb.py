@@ -1,6 +1,7 @@
 """Join the existing single-file Godot 4.8 web export and the offline 3D atlas.
 
 python -B Tools/JoinWeb.py Qala_Qapisi_3D_Web.html Baki_3D.html Qala_Baki_Web.html
+The current joined HTML can also be used as input to refresh only its Atlas.
 Use only trusted local exports. No archive or external service is needed.
 """
 import argparse
@@ -288,14 +289,23 @@ def build(source, atlas, target):
         raise ValueError('Use a self-contained 3D atlas')
     start,end=game_blocks(raw)
     head=raw[:start].decode()
-    head=replace(head,'<div hidden id="map">','<button id="info"',MENU+'\n ')
-    head=head.replace('</style>',STYLE+'</style>',1)
     tail=raw[raw.index(b'</script>',end):].decode()
-    tail=replace(tail,'window.qalaAtlas=async()=>','const config={',BRIDGE)
-    tail=tail.replace("$('info').hidden=state","$('visit').hidden=$('info').hidden=state",1)
-    if tail.count('new Engine(config).startGame(') != 1 or not tail.endswith('</script></body></html>'):
+    if tail.count('new Engine(config).startGame(') != 1:
         raise ValueError('Unexpected engine startup block')
-    tail=tail.removesuffix('</script></body></html>') + '\n}\n</script></body></html>'
+    closing='</script></body></html>'
+    if '<div hidden id="map">' in head:
+        head=replace(head,'<div hidden id="map">','<button id="info"',MENU+'\n ')
+        head=head.replace('</style>',STYLE+'</style>',1)
+        tail=replace(tail,'window.qalaAtlas=async()=>','const config={',BRIDGE)
+        tail=tail.replace("$('info').hidden=state","$('visit').hidden=$('info').hidden=state",1)
+        if not tail.endswith(closing):
+            raise ValueError('Unexpected engine startup block')
+        tail=tail.removesuffix(closing) + '\n}\n' + closing
+    # A previously joined game already has its renderer guard and menu.
+    # Only refresh known shells. Never wrap twice or silently reuse an old bridge.
+    if (head.count(MENU) != 1 or head.count(STYLE) != 1 or tail.count(BRIDGE) != 1
+            or not tail.endswith('\n}\n' + closing)):
+        raise ValueError('Incomplete or incompatible joined game shell')
     with target.open('xb') as out:
         out.write(head.encode())
         out.write(memoryview(raw)[start:end])
