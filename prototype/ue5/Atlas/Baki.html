@@ -352,7 +352,9 @@ const footerObserver=new ResizeObserver(()=>{
 })
 footerObserver.observe($('credit'))
 footerObserver.observe($('status'))
+let toolsBox
 function resize(){
+ toolsBox=$('tools').getBoundingClientRect()
  let r=Math.min(2,devicePixelRatio);w=innerWidth;h=innerHeight;map.width=w*r;map.height=h*r;ctx.setTransform(r,0,0,r,0,0)
  ax=w/2+(!$('inside').hidden&&!compactLayout.matches?118:0);ay=h*.505;draw()
 }
@@ -527,12 +529,33 @@ function frame(){
  function pin(site,main){
    let [x,y]=screen(site.slice(1));if(x<0||y<0||x>w||y>h)return
    let label=site[0];ctx.font=(main?'600 14':'500 12')+'px system-ui'
-   let tw=ctx.measureText(label).width+20
-   let left=Math.max(3,Math.min(w-3-tw,x-tw/2))
+   // Keep selected labels clear of the zoom and ruler buttons. Reserve each
+   // wrapped line in the same collision list as street and transit symbols.
+   const right=main&&y<toolsBox.bottom+48?toolsBox.left-5:w-3
+   const limit=Math.max(60,right-23)
+   const lines=[label]
+   if(main&&ctx.measureText(label).width>limit){
+     lines.length=0
+     let line=''
+     for(const word of label.split(' ')){
+       const next=line?line+' '+word:word
+       if(line&&ctx.measureText(next).width>limit){lines.push(line);line=word}
+       else line=next
+     }
+     lines.push(line)
+   }
+   const tw=Math.min(limit,Math.max(...lines.map(t=>ctx.measureText(t).width)))+20
+   const left=Math.max(3,Math.min(right-tw,x-tw/2))
    if(!main&&used.some(([l,r,t])=>left+tw>l&&left<r&&Math.abs(t-y)<43))return
-   used.push([left,left+tw,y]);ctx.shadowColor='#18393855';ctx.shadowBlur=8;ctx.shadowOffsetY=3
-   ctx.beginPath();ctx.roundRect(left,y-48,tw,29,6);ctx.fillStyle=main?'#a63d21':'#fcfaf2';ctx.fill();ctx.shadowColor='transparent'
-   ctx.fillStyle=main?'white':'#243e3e';ctx.textAlign='center';ctx.fillText(label,left+tw/2,y-29)
+   const extra=17*(lines.length-1)
+   ctx.shadowColor='#18393855';ctx.shadowBlur=8;ctx.shadowOffsetY=3
+   ctx.beginPath();ctx.roundRect(left,y-48-extra,tw,29+extra,6);ctx.fillStyle=main?'#a63d21':'#fcfaf2';ctx.fill();ctx.shadowColor='transparent'
+   ctx.fillStyle=main?'white':'#243e3e';ctx.textAlign='center'
+   lines.forEach((line,i)=>{
+     const row=y-extra+i*17
+     used.push([left,left+tw,row])
+     ctx.fillText(line,left+tw/2,row-29,limit)
+   })
    ctx.beginPath();ctx.arc(x,y,main?7:4,0,7);ctx.fillStyle=main?'#ac3b1c':'#275455';ctx.fill();ctx.lineWidth=2.5;ctx.strokeStyle='#fff';ctx.stroke()
  }
  pin(chosen,true);for(let s of sites)if(s!==chosen)pin(s,false)
