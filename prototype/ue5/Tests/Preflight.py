@@ -129,6 +129,17 @@ class BeforeDownload(unittest.TestCase):
         self.assertGreater(textures, 0)
         self.assertEqual(city.project_inputs(self.project), (3, 3))
 
+    def test_inactive_target_registration(self):
+        for suffix in ('', 'Editor'):
+            path = self.project / f'Source/QalaQapisi{suffix}.Target.cs'
+            original = path.read_bytes()
+            call = b'ExtraModuleNames.Add("QalaQapisi");'
+            for bad in (b'// ' + call, b'/*\n' + call + b'\n*/', b'#if false\n' + call + b'\n#endif'):
+                path.write_bytes(original.replace(call, bad))
+                with self.subTest(target=suffix, bad=bad), self.assertRaisesRegex(ValueError, 'Target.cs'):
+                    city.project_inputs(self.project)
+            path.write_bytes(original)
+
     def test_bad_local_input(self):
         for name, replacement in [
             ('Tools/Worlds/yard.000', b'wrong digest'),
@@ -241,6 +252,15 @@ class BeforeDownload(unittest.TestCase):
                     city.check(target)
             finally:
                 path.write_bytes(old)
+        for suffix in ('', 'Editor'):
+            path = target / f'Source/QalaQapisi{suffix}.Target.cs'
+            original = path.read_bytes()
+            for before, after in ((b'"QalaQapisi", ', b''), (b'ExtraModuleNames', b'// ExtraModuleNames'),
+                                  (b', "BakuDrive"', b' /* "BakuDrive" */')):
+                path.write_bytes(original.replace(before, after))
+                with self.subTest(target=suffix, edit=before), self.assertRaisesRegex(ValueError, 'Target.cs'):
+                    city.runtime_inputs(target)
+            path.write_bytes(original)
         editor = target / 'Source/QalaQapisiEditor.Target.cs'
         editor.write_bytes((self.project / 'Source/QalaQapisiEditor.Target.cs').read_bytes())
         with self.assertRaisesRegex(ValueError, 'Target.cs'):

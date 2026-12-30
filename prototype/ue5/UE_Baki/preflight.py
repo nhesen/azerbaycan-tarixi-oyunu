@@ -72,6 +72,19 @@ def source_inputs(project):
                  'Source/QalaQapisi/QalaPlay.cpp', 'Source/QalaQapisiEditor.Target.cs',
                  'Source/QalaQapisi/QalaQapisi.Build.cs'):
         _file(project / name)
+    # These are the two fixed target templates consumed and emitted by
+    # compose_files. Do not infer an active module from a quoted substring.
+    merged = (project / 'Source/BakuDrive').is_dir()
+    call = ('ExtraModuleNames.AddRange(new string[] { "QalaQapisi", "BakuDrive" });'
+            if merged else 'ExtraModuleNames.Add("QalaQapisi");')
+    for suffix in ('', 'Editor'):
+        target = project / f'Source/QalaQapisi{suffix}.Target.cs'
+        code = re.sub(r'/\*.*?\*/|//[^\n]*', ' ', target.read_text('utf-8-sig'), flags=re.S)
+        # Conditional target registrations need UBT to resolve. Neither
+        # shipped template uses them, so do not certify them offline.
+        if (re.search(r'^\s*#if\b', code, re.M) or code.count('ExtraModuleNames') != 1
+                or call not in [line.strip() for line in code.splitlines()]):
+            raise ValueError(f'{target} — {call}')
 
 
 def project_inputs(project):
@@ -181,10 +194,6 @@ def runtime_inputs(project):
                  'Source/BakuDrive/BakuDrive.Build.cs'):
         _file(project / name)
     _startup_maps(project / 'Config/DefaultEngine.ini')
-    for name in ('QalaQapisi.Target.cs', 'QalaQapisiEditor.Target.cs'):
-        target = project / 'Source' / name
-        if not re.search(r'ExtraModuleNames\.AddRange\([^;]*"BakuDrive"', target.read_text('utf8')):
-            raise ValueError(f'{target} — BakuDrive')
 
 
 def engine_inputs(engine):
