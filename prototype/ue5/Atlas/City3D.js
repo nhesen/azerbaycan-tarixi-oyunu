@@ -208,7 +208,10 @@ function street(x,y,view,aim=[x,y]){
    const p=f.p
    for(let i=2;i<p.length;i+=2){
      if(p[i]===p[i-2]&&p[i+1]===p[i-1])continue
-     const [a,b]=near(view?view[0]:x,view?view[1]:y,p[i-2],p[i-1],p[i],p[i+1])
+     let [a,b]=near(view?view[0]:x,view?view[1]:y,p[i-2],p[i-1],p[i],p[i+1])
+     // The camera may project beyond the search circle on a long segment.
+     // Retry from the site itself before discarding the entire road.
+     if(view&&hypot(x-a,y-b)>=400)[a,b]=near(x,y,p[i-2],p[i-1],p[i],p[i+1])
      const d=hypot(x-a,y-b)
      const score=view?hypot(view[0]-a,view[1]-b):d
      if(d<400)points.push([a,b,score+(f.t===6?6:0),atan2(p[i]-p[i-2],p[i-1]-p[i+1])])
