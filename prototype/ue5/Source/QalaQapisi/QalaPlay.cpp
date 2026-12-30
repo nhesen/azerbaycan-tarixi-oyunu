@@ -57,6 +57,7 @@ struct FQalaSession
     Qala::Walk Walk;
     Qala::Input Intent;
     Qala::Body Hero;
+    double CameraFraction=1.;
     double Debt=0, ArtTime=0, Yaw=0, Pitch=-.052, FreeLook=0;
     bool ShowInfo=true;
     bool Streaming=false;
@@ -130,6 +131,7 @@ struct FQalaSession
         Motion=Qala::Motion{};
         if(!Play)Qala::titleTake(Fight,Motion);
         Intent=Qala::Input{};
+        CameraFraction=1.;
         Debt=ArtTime=FreeLook=Yaw=0;
         Pitch=-.052;
         ShowInfo=true;
@@ -158,7 +160,7 @@ struct FQalaSession
         }
         Rider.Place(Hero);Horse.Place(Fight.horse);Guard.Place(Fight.enemy);
     }
-    void PositionCamera()
+    void PositionCamera(double DeltaSeconds=0.)
     {
         if(InStreet()){
             View->GetCameraComponent()->SetFieldOfView(Walk.lane?86.90368f:93.f);
@@ -176,18 +178,13 @@ struct FQalaSession
         const bool Bow=Fight.weapon==2;
         View->GetCameraComponent()->SetFieldOfView(Bow?73.f:92.5f);
         const FRotator Facing(FMath::RadiansToDegrees(Pitch),FMath::RadiansToDegrees(Yaw),0);
-        const FVector Focus=QalaVisual::Position(Motion.eye(Fight));
+        const Qala::Body Eyes=Motion.eye(Fight);
+        const FVector Focus=QalaVisual::Position(Eyes);
         const FVector Right=FRotationMatrix(Facing).GetUnitAxis(EAxis::Y);
         const FVector Arm=QalaVisual::ChaseArm(Facing,Right,Bow,Motion.seatWeight());
-        // Swept from the eyes to the chase camera so it cannot peek through towers.
-        double U=1.;
-        for(int32 I=1;I<=64;++I){
-            const FVector P=Focus+Arm*(double(I)/64.);
-            if(P.Z<18. || !Qala::Duel::clear(P.X*.01,P.Y*.01,.105) ||
-               (FMath::Abs(P.X)<108. && P.Z>340.)){
-                U=double(I-1)/64.;break;
-            }
-        }
+        const double Safe=Fight.cameraLimit(Eyes,{Arm.X*.01,Arm.Y*.01,Arm.Z*.01},Motion.change>0);
+        CameraFraction=Qala::Duel::cameraFraction(CameraFraction,Safe,DeltaSeconds);
+        const double U=CameraFraction;
         const bool Visible=Arm.Size()*U>(Fight.mounted?115.:64.);
         if(Rider.Component->IsVisible()!=Visible)Rider.Component->SetVisibility(Visible);
         Horse.Component->SetVisibility(!Fight.mounted || Visible);
@@ -324,7 +321,7 @@ struct FQalaSession
         const bool Animate=ArtTime>=1./30.;
         if(Animate)ArtTime=FMath::Fmod(ArtTime,1./30.);
         UpdateActors(Animate);
-        PositionCamera();
+        PositionCamera(DT);
         if(ReturnSite && Screen==EQalaView::Duel && Fight.elapsed>0 && !Fight.result){
             // A ticking court alone cannot prove the returned controller works.
             // Require the normal F binding to mount the horse after Enter.

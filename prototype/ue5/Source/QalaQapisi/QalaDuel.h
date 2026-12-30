@@ -32,6 +32,23 @@ struct Duel {
         if (b<1+radius && a+radius>1.6) return false;
         return distance(x+.536,a-5.163)>=2.4+radius;
     }
+    // Sweep the shoulder camera from the eyes, in metres. A parked horse
+    // blocks sight up to saddle height. Ignore it when the focus itself
+    // moves through the saddle during boarding or dismounting.
+    double cameraLimit(const Body& focus,const Body& arm,bool boarding) const {
+        for(int i=1;i<=64;++i) {
+            const double u=i/64.;
+            const Body p{focus.x+arm.x*u,focus.y+arm.y*u,focus.z+arm.z*u};
+            if(p.z<.18 || !clear(p.x,p.y,.105) || (std::abs(p.x)<1.08 && p.z>3.40) ||
+               (!mounted && !boarding && p.z<1.85 &&
+                (gap(horse,p)<.715 || spine(horse,p)<.595))) return (i-1)/64.;
+        }
+        return 1.;
+    }
+    static double cameraFraction(double previous,double safe,double dt) {
+        // Retract immediately. Limit the return to a full arm in 1/4 s.
+        return limit(previous+4.*dt,0.,safe);
+    }
     bool canMount() const {
         return !result && !mounted && !seat && !sword && draw==0 && player.z==0 &&
                gap(player,horse)<=2.35 && footPath(player,horse) && fits(horse,enemy);

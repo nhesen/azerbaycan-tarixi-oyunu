@@ -15,6 +15,22 @@ static void run(Duel& d,const Input& c,int ticks){
 int main() {
     Duel d; Input c;
     check(d.canMount() && !d.canDismount() && d.hp==140 && d.ammo==8,"start");
+    // Turn right at spawn. The original wall-only sweep passed through
+    // the saddle and put the horse between the hero and the camera.
+    const double yaw=112.*std::acos(-1.)/180.;
+    const Qala::Body eyes{d.player.x,d.player.y,1.55};
+    const Qala::Body arm{-4.1*std::cos(yaw)-.53*std::sin(yaw),-4.1*std::sin(yaw)+.53*std::cos(yaw)};
+    const double stop=d.cameraLimit(eyes,arm,false);
+    check(stop>0.23 && stop<.32,"camera stops ahead of parked horse");
+    check(d.cameraLimit(eyes,arm,true)==1 && d.cameraLimit({eyes.x,eyes.y,2.52},arm,false)==1,
+          "saddle transfer and elevated camera remain clear");
+    check(d.cameraLimit({-2,0,2.5},{4,0,3},false)<.4 &&
+          d.cameraLimit(eyes,{0,0,-4},false)<.35,"gate and ground limit the arm");
+    double extension=Duel::cameraFraction(1.,stop,1./60.);
+    check(extension==stop && Duel::cameraFraction(stop,1.,0)==stop,"camera retracts immediately and freezes on pause");
+    for(int i=0;i<12;++i)extension=Duel::cameraFraction(extension,1.,1./120.);
+    check(std::abs(extension-stop-.4)<1e-8 && Duel::cameraFraction(extension,1.,.1)==1.,
+          "camera returns progressively after clearing horse");
     c.mount=true; d.tick(c); check(d.mounted && d.player.x==d.horse.x,"saddle");
     d.tick(c); check(d.mounted,"seat lock");
     c={}; c.forward=1; c.run=true;
