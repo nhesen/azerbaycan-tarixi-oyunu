@@ -113,21 +113,44 @@ struct Mesh {
     }
     const float* seat() const { return socket; }
 
+    struct Sample { const char* clip; float phase,weight; };
     void pose(const char* clip, float phase, const float* extra=nullptr) {
-        const Clip* c=find(clip);
-        if (!c || !bounded(phase)) return;
+        const Sample sample{clip,phase,1.f};
+        blend(&sample,1,extra);
+    }
+    // Interpolate the small joint palette (including the saddle socket)
+    // before skinning. Even interrupted transitions visit each vertex once.
+    void blend(const Sample* samples,int count,const float* extra=nullptr) {
+        if (!samples || !paletteSize) return;
         if (extra) for (int k=0;k<12;++k) if (!bounded(extra[k])) return;
-        const float cursor=(phase<0?0.f:phase>1?1.f:phase)*float(c->frames-1);
-        const uint32_t lo=uint32_t(cursor), hi=lo+1<c->frames?lo+1:lo;
-        const float alpha=cursor-float(lo);
-        const size_t stride=size_t(paletteSize)*12u;
-        const float* a=c->values.data()+lo*stride;
-        const float* b=c->values.data()+hi*stride;
         float palette[65][12];
+        float total=0;
+        const size_t stride=size_t(paletteSize)*12u;
+        for(int i=0;i<count;++i){
+            const auto& s=samples[i];
+            if(!bounded(s.weight)||s.weight<0||s.weight>1)return;
+            if(!s.weight)continue;
+            const Clip* c=find(s.clip);
+            if(!c || !bounded(s.phase))return;
+            const float cursor=(s.phase<0?0.f:s.phase>1?1.f:s.phase)*float(c->frames-1);
+            const uint32_t lo=uint32_t(cursor), hi=lo+1<c->frames?lo+1:lo;
+            const float alpha=cursor-float(lo);
+            const float* a=c->values.data()+lo*stride;
+            const float* b=c->values.data()+hi*stride;
+            total+=s.weight;
+            const float amount=s.weight/total;
+            for(int j=0;j<paletteSize;++j){
+                float* m=palette[j];
+                for(int k=0;k<12;++k){
+                    const float value=a[k]+(b[k]-a[k])*alpha;
+                    m[k]=total==s.weight?value:m[k]+(value-m[k])*amount;
+                }
+                a+=12;b+=12;
+            }
+        }
+        if(!total)return;
         for (int j=0;j<paletteSize;++j) {
             float* m=palette[j];
-            for (int k=0;k<12;++k) m[k]=a[k]+(b[k]-a[k])*alpha;
-            a+=12; b+=12;
             if (extra) {
                 float tmp[12];
                 for (int row=0;row<12;row+=4) for(int col=0;col<4;++col) {

@@ -35,6 +35,7 @@ struct Walk {
 
 struct Motion {
     double playerStep=0,guardStep=0,hoof=0,air=0,clock=0,fallen=0;
+    double gait[4]={1,0,0,0};
     Body from{};
     bool riding=false;
     double change=0;
@@ -49,6 +50,15 @@ struct Motion {
         change=std::max(0.,change-dt);
         air=d.player.z>.0?air+dt:0.;
         const double v=std::abs(d.horse.speed);
+        // Transfer weight over ten ticks. A wall can interrupt a transition
+        // directly from gallop to idle, without playing intermediate gaits.
+        const int target=v>6.2?3:v>2.75?2:v>.06?1:0;
+        const double left=1.-gait[target];
+        if(left>0){
+            const double amount=std::min(left,6.*dt);
+            for(int i=0;i<4;++i)if(i!=target)gait[i]*=(left-amount)/left;
+            gait[target]+=amount;
+        }
         if(riding)hoof+=dt*d.horse.speed/(v>6.2?5.25:v>2.75?3.54:1.44);
         playerStep+=dt*d.player.speed/(d.player.speed>4.1?2.775:1.955);
         guardStep+=dt*d.enemy.speed/1.955;
@@ -84,8 +94,18 @@ struct Motion {
     void act(const Duel& d,Mesh& rider,Mesh& horse,Mesh& enemy,Body& where) const {
         const double v=std::abs(d.horse.speed);
         const bool leap=air>0 && riding;
-        const char* gait=leap?"jump":v>6.2?"gallop":v>2.75?"trot":v>.06?"walk":"idle";
-        horse.pose(gait,leap?frac(air/.733):phase(v>.06?hoof:clock/4.));
+        if(leap)horse.pose("jump",frac(air/.733));
+        else {
+            // Align support legs across the authored cycles. Each successive
+            // clip leads by about a quarter cycle in the shipped horse.anim.
+            const Mesh::Sample samples[]={
+                {"idle",phase(clock/4.),float(gait[0])},
+                {"walk",phase(hoof),float(gait[1])},
+                {"trot",phase(hoof-.26),float(gait[2])},
+                {"gallop",phase(hoof-.52),float(gait[3])}
+            };
+            horse.blend(samples,4);
+        }
         const char* clip="idle";float t=phase(clock/3.2);
         const float* saddle=riding?horse.seat():nullptr;
         where=d.player;
