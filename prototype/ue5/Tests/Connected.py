@@ -47,6 +47,30 @@ with tempfile.TemporaryDirectory() as tmp:
     ok(rejects(join),'LFS pointer')
     marker(city/'Ground_0.umap')
     ok(c.ground(content)==3,'contiguous')
+    # Versioned, uncompressed UE 5.8 city summaries. Use small declared
+    # offsets instead of checking in a map from the developer pack.
+    import struct
+    def city_summary(name):
+        header = bytearray(1024)
+        struct.pack_into('<I5i', header, 0, 0x9e2a83c1, -9, 864, 522, 1018, 0)
+        struct.pack_into('<ii', header, 44, 720, 2)
+        package = ('/Game/City/' + name).encode() + b'\x00'
+        struct.pack_into('<i', header, 92, len(package))
+        header[96:96+len(package)] = package
+        version = struct.pack('<HHHII', 5, 8, 0, 1, 18) + b'++UE5+Release-5.8\0'
+        header[320:320+2*len(version)] = version * 2
+        struct.pack_into('<q', header, 320+2*len(version)+20, 972)
+        struct.pack_into('<q', header, 320+2*len(version)+48, 976)
+        return header
+    for level in ('Baku','Ground_1'):
+        path=city/(level+'.umap')
+        data=city_summary(level)
+        path.write_bytes(data)
+        ok(c.ground(content)==3, 'complete versioned map')
+        for damaged in (data[:256], data[:900], data[:-1], city_summary('Ground_2')):
+            path.write_bytes(damaged)
+            ok(rejects(lambda:c.ground(content)), 'truncated or misplaced level '+level)
+        marker(path)
     # The numbered generator note is written only after its level has been
     # saved. A truncated tail otherwise still looks contiguous to BakuGround.
     note=city/'Ground_2.json'

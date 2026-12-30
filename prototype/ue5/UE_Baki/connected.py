@@ -1,6 +1,6 @@
 """Compose the two local modules in an isolated user-owned development project."""
 from pathlib import Path
-import json, os, re, shutil
+import json, os, re, shutil, struct
 from readiness import inspect_city
 from preflight import game_dependencies, runtime_inputs
 from runtime_source import stamp
@@ -134,11 +134,54 @@ def compose_files(overlay, project):
     stamp(out,project)
     return out
 
+def _city_summary(p, stream, size):
+    # The v1 developer maps use the UE 5.8 saved-hash layout. Leave other
+    # summaries to Unreal. Do not read the 1.5 GB persistent level into RAM.
+    stream.seek(0)
+    prefix = stream.read(52)
+    if struct.unpack_from('<5i', prefix, 4) != (-9, 864, 522, 1018, 0):
+        return
+    header, versions = struct.unpack_from('<ii', prefix, 44)
+    offset = 52 + 20 * versions  # GUID and int32 for each custom version
+    if versions < 0 or not offset + 4 <= header < size:
+        raise ValueError('Şəhər xəritəsinin başlığı natamamdır: ' + str(p))
+    stream.seek(offset)
+    fields = stream.read(min(header-offset, 4096))
+    name = ('/Game/City/' + p.stem).encode('ascii') + b'\0'
+    if not fields.startswith(struct.pack('<i', len(name)) + name):
+        raise ValueError('Şəhər xəritəsi öz adı ilə uyğun gəlmir: ' + str(p))
+
+    # Only interpret the consecutive saved/compatible version records of
+    # the release pack. Empty compressed chunks and additional package lists
+    # leave a fixed displacement to the 64-bit BulkDataStartOffset.
+    version = b'++UE5+Release-5.8\0'
+    first = fields.find(version, 4 + len(name))
+    second = first + len(version) + 14
+    if first < 0 or not fields.startswith(version, second):
+        return
+    pos = second + len(version)
+    if len(fields) < pos + 28:
+        raise ValueError('Şəhər xəritəsinin versiya qeydi natamamdır: ' + str(p))
+    flags, chunks, _, extra, _, bulk = struct.unpack_from('<5Iq', fields, pos)
+    if flags or chunks or extra or bulk <= 0:
+        return
+    # A v1 level with a payload table has a package tag followed by the
+    # trailer. Its empty table alone takes 48 bytes in these 5.8 maps.
+    minimum = bulk + 4
+    if len(fields) >= pos + 56 and struct.unpack_from('<q', fields, pos+48)[0] == minimum:
+        minimum += 48
+    if size < minimum:
+        raise ValueError('Şəhər xəritəsinin məlumatı yarımçıqdır: ' + str(p))
+
+
 def valid_package(p):
     if p.is_symlink() or not p.is_file(): raise FileNotFoundError(str(p))
     with p.open('rb') as f:
-        if f.read(4)!=bytes.fromhex('c1832a9e') or p.stat().st_size<128:
+        size = os.fstat(f.fileno()).st_size
+        if f.read(4)!=bytes.fromhex('c1832a9e') or size<128:
             raise ValueError('Expected an uncooked UE development package: '+str(p))
+        if p.suffix == '.umap':
+            _city_summary(p, f, size)
 
 def templates(engine,content):
     """Optional Windows/macOS layout of locally installed UE development templates."""
