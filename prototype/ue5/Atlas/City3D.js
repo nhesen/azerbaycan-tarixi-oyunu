@@ -574,6 +574,8 @@ void main(){
  vec3 warm=vec3(1.,.91,.765),ambient=vec3(.52,.578,.665)+.09*max(N.z,0.);
  vec3 lightColor=ambient+warm*sunlight*(.167+.635*lit);
  vec3 c=m*lightColor+spec*sunlight;
+ // Keep the white metro glyph legible in shadow, still subject to distance fog.
+ if(abs(kind-2.25)<.001&&attr.x>.5)c=max(c,base*.72);
  vec2 pixelSpan=fwidth(coord);
  if(paving>0.){
    vec2 p=coord*vec2(.93,1.9);
@@ -880,8 +882,8 @@ function fountain({p,a,b,c,d},point){
 // Original four-sided wayfinding light. Only its plan position is source data.
 function metroPost(x,y,point){
  const z=land(x,y)
- function quad(a,b,c,d,col){
-   for(const [u,v,h] of [a,b,c,a,c,d])point(x+u,y+v,z+h,col,0,0,2.25)
+ function quad(a,b,c,d,col,glyph=0){
+   for(const [u,v,h] of [a,b,c,a,c,d])point(x+u,y+v,z+h,col,glyph,0,2.25)
  }
  function box(r,lo,hi,col){
    const ring=h=>[[-r,-r,h],[r,-r,h],[r,r,h],[-r,r,h]]
@@ -900,8 +902,8 @@ function metroPost(x,y,point){
  for(const [u,v] of [[1,0],[0,1],[-1,0],[0,-1]]){
    const at=(t,h)=>[u*.465-v*t,v*.465+u*t,2.97+h]
    for(const k of [-1,1]){
-     quad(at(.31*k,-.3),at(.2*k,-.3),at(.2*k,.3),at(.31*k,.3),0xfffaf2)
-     quad(at(.31*k,.3),at(.18*k,.3),at(0,.025),at(0,-.16),0xfffaf2)
+     quad(at(.31*k,-.3),at(.16*k,-.3),at(.16*k,.3),at(.31*k,.3),0xfffaf2,1)
+     quad(at(.31*k,.3),at(.15*k,.3),at(0,.045),at(0,-.16),0xfffaf2,1)
    }
  }
 }
