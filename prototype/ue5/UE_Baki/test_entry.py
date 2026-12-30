@@ -13,6 +13,9 @@ def check(source):
     if (source / 'unreal').is_dir():
         source /= 'unreal'
     _, overlay = validate(source)
+    # Preserve the original segment order even when traffic runs in reverse.
+    assert b'float Extra; FVector QalaDelta;' in overlay[MOD + 'BakuHelp.h']
+    assert b'Extra, Whole[i + 1] - Whole[i] });' in overlay[MOD + 'BakuHelp.cpp']
     pawn = overlay[MOD + 'BakuDrivePawn.cpp'].decode()
     header = overlay[MOD + 'BakuDrivePawn.h'].decode()
     declaration = next(line for line in header.splitlines() if 'bool RoomBeside(' in line)

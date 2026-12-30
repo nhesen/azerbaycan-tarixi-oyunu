@@ -59,7 +59,7 @@ struct ABakuDrivePawn: AActor {
     }
 };
 template<class T> const T* Cast(const AActor* p){return static_cast<const T*>(p);}
-struct SegmentData {FVector At; FVector Way{1,0,0}; double Aside=0;};
+struct SegmentData {FVector At; FVector Way{1,0,0}; double Aside=0; FVector QalaDelta{};};
 struct Segments: std::vector<SegmentData> {
     using std::vector<SegmentData>::operator=;
     int Num() const {return static_cast<int>(size());}
@@ -232,5 +232,35 @@ int main(){
     h.host.world.wall=[](FVector a,FVector b){return a.X==-155 && b.Y<=-100;};
     check(!h.QalaFootAhead(frame,side,safe,nullptr,1.));
     check(h.QalaFootAhead(frame,{},{0,0,96},nullptr,1.));
+    // Reversed one-way direction must not reverse the street geometry.
+    // The nearest point on this slope is (0, 700, 25), 25 cm higher
+    // than the segment start. A different road starts only 7.1 m away.
+    h.host={};
+    h.Lanes={{{-250,700,0},{-1,0,0},0,{500,0,50}},{{0,710,0}}};
+    check(find() && out.at.X==0 && out.at.Y==700 && out.at.Z==121);
+    check(out.facing.x==0 && out.facing.y==-1); // Face the site on arrival.
+    // An obstacle on the way to the landmark leaves a safe road heading.
+    h.host.world.wall=[](FVector,FVector b){return b.Y<600;};
+    check(find() && out.at.X==0 && out.at.Y==700 && out.facing.x==-1);
+    h.host={};
+    h.host.world.occupied=[](FVector p){return p.X==0;};
+    check(find() && out.at.X==-250 && out.at.Y==700); // Keep the original fallback.
+    // Beyond the last sample, clamp to the end. Never spawn on an extension.
+    h.host={};
+    h.Lanes={{{-300,400,50},{1,0,0},0,{200,0,-30}}};
+    check(find() && out.at.X==-100 && out.at.Y==400 && out.at.Z==116);
+    // An R rescue too near the street centre cannot use that projection.
+    h.host.world.expected=&walking;
+    h.Lanes={{{-400,100,0},{1,0,0},0,{500,0,0}}};
+    check(h.QalaFootNear({},out,&walking) && out.at.X==-400 && out.at.Y==100);
+    // At R the selected footpath must still point along the road, even
+    // though the original position is reachable across the street.
+    h.Lanes={{{-250,500,0},{-1,0,0},0,{500,0,0}}};
+    check(h.QalaFootNear({},out,&walking) && out.at.X==0 && out.at.Y==500 && out.facing.x==-1);
+    // A true 1:1 starting position uses horizontal distance to the map pin,
+    // even when the nearest street is not near sea level.
+    h.host={};
+    h.Lanes={{{300,0,1600}},{{450,0,0}}};
+    check(find() && out.at.X==300 && out.at.Z==1696);
     std::cout<<count<<" synthetic pedestrian search checks passed. No engine run.\n";
 }

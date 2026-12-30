@@ -447,9 +447,14 @@ def edit(key,s):
 ''')
         s=span(s,'void ABakuDrivePawn::Enter(const void* Which)\n{','\n}', 'void ABakuDrivePawn::Enter(const void* Which)\n{\n\t// This host never takes a car.')
     elif key=='BakuHelp.h':
+        # The one-way heading may be reversed. Keep the signed geometry
+        # independently of it so the walker cannot land beyond a street end.
+        s=once(s,'bool bOneWay; float Extra; };','bool bOneWay; float Extra; FVector QalaDelta; };')
         s=once(s,'\tUBakuHelp();','\tUBakuHelp();\n\tbool QalaFootNear(const FVector& Origin, FTransform& Result, const AActor* Pedestrian) const;'
                '\n\tbool QalaFootAhead(const FTransform& Frame, const FVector& Offset, const FVector& Start, const AActor* Pedestrian, double Direction) const;')
     elif key=='BakuHelp.cpp':
+        s=once(s,'Aside, OneWay != 0.0, Extra });',
+               'Aside, OneWay != 0.0, Extra, Whole[i + 1] - Whole[i] });')
         foot=(base/'QalaFoot.inl').read_text(encoding='utf8')
         if foot.count('bool UBakuHelp::QalaFootNear(')!=1 or not foot.rstrip().endswith('}'):
             raise ValueError('Incomplete pedestrian search: QalaFoot.inl')

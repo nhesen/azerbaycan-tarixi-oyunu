@@ -66,6 +66,11 @@ PRE_GAME = {
         '9f2736337a03a065d1afc0caaad0472ed023ae685f423af35a5d65aadb1ce7a1',
     },
 }
+# Segment projection added the signed road vector to the private lane record.
+PRE_PROJECTION = {
+    'BakuDrive/BakuHelp.cpp': '15c6d4655dd80bb1be2b20b497182c4b4c4f34666b0677cd57316aab0ae4e49d',
+    'BakuDrive/BakuHelp.h': '9eb5d1ea47c522742454c02111f6dd6057aeff67a1fde7a6a94e692636d6d2e5',
+}
 # Before the final handoff reused the road approach check.
 PRE_APPROACH = {
     'BakuDrive/BakuDrivePawn.cpp': '897fabb1a92539d0bc2dc27551c23b52c7c1e3f6969639ec9c9648343a86ea71',
@@ -203,7 +208,7 @@ def refresh(runtime, source=None, *, project=None):
         for name, versions in PRE_GAME.items():
             if name in wanted and previous.get(name) in versions:
                 baseline[name] = previous[name]
-        for generation in (PRE_EMPTY_STREETS, PRE_APPROACH):
+        for generation in (PRE_EMPTY_STREETS, PRE_APPROACH, PRE_PROJECTION):
             for name, known in generation.items():
                 if name in wanted and previous.get(name) == known:
                     baseline[name] = known
