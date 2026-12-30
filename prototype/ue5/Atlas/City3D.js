@@ -289,6 +289,7 @@ const vec2 basin=vec2(${west.join(",")});
 uniform highp sampler2DShadow depthMap;
 uniform vec3 eye;
 uniform vec2 originXY;
+uniform float originZ;
 `+sunSpace+common+`
 float occlusion(vec3 p,float n){
  vec3 coord=light(p)*.5+.5;
@@ -304,6 +305,8 @@ void main(){
  vec3 delta=world-eye,d=normalize(delta),N=normalize(cross(dFdx(world),dFdy(world)));
  if(dot(N,d)>0.)N=-N;
  vec2 coord=world.xy+originXY;
+ // Keep material coordinates fixed when the mesh is rebased in height.
+ float heightM=world.z+originZ;
  float r=length(delta),df=length(world.xy),lit=clamp(dot(N,sun),.0,1.);
  float sunlight=occlusion(world,lit);
  float details=1.-smoothstep(80.,350.,r);
@@ -395,7 +398,7 @@ void main(){
     if(details>0.){
       vec2 b=vec2(uv.x*4.,uv.y*10.);b.x+=mod(floor(b.y),2.)*.5;
       float joint=min(fract(b.x),fract(b.y));
-      float grain=.053*(noise(coord*.7+world.z*4.)-.5);
+      float grain=.053*(noise(coord*.7+heightM*4.)-.5);
       float seam=1.-smoothstep(.014,.064,joint);
       m+=((hash(floor(b))-.5)*.091+grain-.115*seam)*(1.-glass)*details*(1.-smoothstep(.02,.12,fw));
       m*=1.-.17*(1.-smoothstep(.03,.35,uv.y));
@@ -441,7 +444,7 @@ void main(){
        m=mix(m,atmosphere(ray),.12+.32*pow(1.-abs(dot(d,N)),3.));
        spec=.5*pow(max(dot(ray,sun),0.),44.);
     } else {
-       vec2 uv=vec2(dot(coord,vec2(.91,.57)),world.z);
+       vec2 uv=vec2(dot(coord,vec2(.91,.57)),heightM);
        m*=1.+details*(.065*(noise(uv*3.)-.5)+.034*(noise(uv*19.)-.5));
     }
  } else if(kind<3.5){
@@ -474,8 +477,8 @@ void main(){
     m*=.76+.24*smoothstep(.05,2.8,h+wear);
     m*=mix(vec3(.84,.87,.89),vec3(1.01,.996,.98),smoothstep(.22,.66,wear));
  } else if(kind<4.5){
-    vec2 leafUV=coord+world.z*vec2(.78,-.54);
-    vec2 across=vec2(coord.x-coord.y,world.z+.25*(coord.x+coord.y));
+    vec2 leafUV=coord+heightM*vec2(.78,-.54);
+    vec2 across=vec2(coord.x-coord.y,heightM+.25*(coord.x+coord.y));
     float crown=m.g>m.r?mix(.68,1.15,smoothstep(.22,.94,attr.x)):1.;
     float leaves=noise(leafUV*2.)*.46+noise(leafUV*9.)*.54;
     if(m.g>m.r && r<68.){
@@ -545,7 +548,7 @@ function program(a,b){
    gl.deleteProgram(p);throw Error(error)
  }
  const u={}
- for(const name of ['eye','front','up','rightDir','scale','originXY','depthMap','ground','streetTile','streetCentre','seconds'])u[name]=gl.getUniformLocation(p,name)
+ for(const name of ['eye','front','up','rightDir','scale','originXY','originZ','depthMap','ground','streetTile','streetCentre','seconds'])u[name]=gl.getUniformLocation(p,name)
  return {p,u}
 }
 function texture(unit){
@@ -1047,6 +1050,7 @@ function paint(){
  gl.uniform3f(scene.u.eye,eye[0]-origin[0],eye[1]-origin[1],eye[2]-origin[2])
  gl.uniform1f(scene.u.seconds,reduced.matches?0:(performance.now()*.001)%2048)
  gl.uniform1i(scene.u.streetTile,2);gl.uniform2f(scene.u.streetCentre,...roadCentre)
+ gl.uniform1f(scene.u.originZ,origin[2])
  gl.uniform2f(scene.u.originXY,origin[0],origin[1]);gl.uniform1i(scene.u.ground,0);gl.uniform1i(scene.u.depthMap,1)
  gl.drawArrays(gl.TRIANGLES,0,count)
  $('elev').textContent=(40.37-focus[1]/111041.75618990547).toFixed(5)+'° N   '+(49.8425+focus[0]/84931.2522986807).toFixed(5)+'° E'
