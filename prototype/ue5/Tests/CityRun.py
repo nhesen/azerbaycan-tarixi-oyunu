@@ -286,6 +286,22 @@ def test():
                 raise AssertionError('Unexpected acceptance: ' + log)
         count += 1
 
+    # Exercise the CLI before any engine or package is available.
+    with tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp).resolve() / 'Bakı şəhəri'
+        child = root / 'Runtime'
+        child.mkdir(parents=True)
+        (child / 'Qala.source').touch()
+        for folder, hint in ((root / 'Yeni', 'Baki-Tam.cmd'), (child, f'--storage "{root}"')):
+            try:
+                run(Path(tmp).resolve() / 'Engine', storage=folder)
+            except FileNotFoundError as error:
+                if hint not in str(error) or (folder / 'Runtime').exists():
+                    raise AssertionError(str(error)) from error
+            else:
+                raise AssertionError('Started without an installed city')
+            count += 1
+
     for site, (x, y) in SITES.items():
         rows = [f'LogTemp: Display: QALA_CITY_SELECTED {site}',
                 f'LogTemp: Display: QALA_CITY_REQUEST {site}',
@@ -381,7 +397,7 @@ def test():
             swapped = rows.copy()
             swapped[a], swapped[b] = rows[b], rows[a]
             expect('\n'.join(swapped), site)
-    print(f'{count} synthetic travel log cases passed. No engine run.')
+    print(f'{count} synthetic travel and startup cases passed. No engine run.')
 
 
 def check_generated(runtime):
@@ -446,7 +462,15 @@ def check_materials(runtime):
 def run(engine, selected=None, *, storage=None):
     runtime = storage_root(storage, engine) / 'Runtime'
     if not (runtime/'Qala.source').is_file():
-        raise FileNotFoundError('Yerli şəhər tapılmadı — ' + str(runtime))
+        root = runtime.parent
+        if root.name.casefold() == 'runtime' and (root/'Qala.source').is_file():
+            hint = ('Runtime avtomatik əlavə olunur. Standart yol üçün --storage və QALA_STORAGE dəyərlərini sil.'
+                    if root.parent == project/'UE_Baki' else
+                    f'Runtime avtomatik əlavə olunur. --storage "{root.parent}" ilə təkrar yoxla.')
+        else:
+            hint = ('Quraşdırma yolunu yoxla. İlk quraşdırma üçün UE_Baki/Baki-Tam.cmd aç. '
+                    '--prepare şəhəri quraşdırmır.')
+        raise FileNotFoundError(f'Yerli şəhər tapılmadı — {runtime}. {hint}')
     check(runtime, project=project)
     pieces = ground(runtime/'Content')
     try:
