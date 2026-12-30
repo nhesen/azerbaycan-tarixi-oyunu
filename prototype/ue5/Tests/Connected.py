@@ -217,4 +217,26 @@ with tempfile.TemporaryDirectory() as tmp:
        'keep custom characters in place and unmodified')
     ok('Characters' not in c.templates(engine,packaged), 'do not merge over existing Mannequins')
     ok(walk_hash(engine)==orig and not (content/'Vehicles').exists(),'local engine and user source unchanged')
+    # A partial template used to suppress installation of missing assets.
+    mesh = 'Characters/Mannequins/Meshes/SKM_Manny_Simple.uasset'
+    moves = 'Characters/Mannequins/Anims/Unarmed/ABP_Unarmed.uasset'
+    marker(content / mesh)
+    custom = (content / mesh).read_bytes() + b'local customization'
+    (content / mesh).write_bytes(custom)
+    snapshot = walk_hash(content)
+    ok('Characters' in c.templates(engine, content), 'detect partial Mannequins')
+    repaired = root / 'Repaired'
+    with patch.object(shutil, 'disk_usage', return_value=free._replace(free=50*1024**3)):
+        ok(c.connect(src, repaired, project, engine) == 3, 'fill missing dependencies')
+    ok((repaired / 'Content' / mesh).read_bytes() == custom, 'keep local mesh')
+    ok((repaired / 'Content' / moves).is_file(), 'restore native animation')
+    ok(walk_hash(content) == snapshot and walk_hash(engine) == orig, 'do not edit either input')
+    empty = root / 'Incomplete engine'
+    empty.mkdir()
+    with tempfile.TemporaryDirectory(dir=root) as folder:
+        stage = Path(folder)
+        (stage / 'Characters/Mannequins').mkdir(parents=True)
+        ok(rejects(lambda: c._fill_mannequins(empty, stage)), 'reject unresolved walker')
+        marker(stage / 'Walking/BP_Walker.uasset')
+        ok(not c._walker_gaps(stage), 'preserve Blueprint walker alternative')
 print(checks,'project layout checks passed using file markers ONLY. No map or UE run.')

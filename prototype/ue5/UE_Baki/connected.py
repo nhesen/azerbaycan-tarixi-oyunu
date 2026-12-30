@@ -3,7 +3,7 @@ from pathlib import Path
 import json, os, re, shutil, struct
 from readiness import inspect_city
 from preflight import game_dependencies, runtime_inputs
-from runtime_source import stamp
+from runtime_source import linked, stamp
 from adapter import base, once, span, mirror_files, MOD, lock, validate, check_content
 
 # The Qala mode replaces the original GlobalDefaultGameMode. U still opens
@@ -189,6 +189,40 @@ def _template_target(name):
     return 'Characters/Mannequins' if name == 'Characters' else name
 
 
+def _walker_gaps(content):
+    # ABakuWalker::Best can use a Blueprint with its own figure. Native
+    # BeginPlay needs the unarmed animation even with a custom Player mesh.
+    if (content / 'Walking/BP_Walker.uasset').is_file():
+        return []
+    root = content / 'Characters/Mannequins'
+    required = [root / 'Anims/Unarmed/ABP_Unarmed.uasset']
+    if not (content / 'People/Player.uasset').is_file():
+        required.append(root / 'Meshes/SKM_Manny_Simple.uasset')
+    return [asset for asset in required if not asset.is_file()]
+
+
+def _fill_mannequins(source, content):
+    # Only called on the isolated copy. Some staged assets may be hard
+    # links to the installer input, so never open an existing file for write.
+    root = content / 'Characters/Mannequins'
+    gaps = _walker_gaps(content)
+    for asset in gaps:
+        valid_package(source / asset.relative_to(root))
+    for asset in source.rglob('*'):
+        if linked(asset):
+            raise ValueError('Template link: ' + str(asset))
+        if not asset.is_file():
+            continue
+        target = root / asset.relative_to(source)
+        if target.is_file():
+            continue
+        target.parent.mkdir(parents=True, exist_ok=True)
+        with asset.open('rb') as src, target.open('xb') as dst:
+            shutil.copyfileobj(src, dst)
+    for asset in gaps:
+        valid_package(asset)
+
+
 def templates(engine,content):
     """Optional Windows/macOS layout of locally installed UE development templates."""
     if engine is None:return {}
@@ -202,9 +236,11 @@ def templates(engine,content):
         'Input':root/'TemplateResources/High/Input/Content',
         'Characters':root/'TemplateResources/High/Characters/Content/Mannequins'
     }
-    # Never merge with or overwrite an existing folder. Validate the staged copy again.
-    return {name:path for name,path in paths.items()
-            if content is None or not (content/_template_target(name)).exists()}
+    supplied = {name:path for name,path in paths.items()
+                if content is None or not (content/_template_target(name)).exists()}
+    if content is not None and 'Characters' not in supplied and _walker_gaps(content):
+        supplied['Characters'] = paths['Characters']
+    return supplied
 
 def ground(content,vehicle=None):
     parts={}
@@ -264,9 +300,9 @@ def connect(source, target, project,engine=None, *, private_stage=False):
         if (source/key).is_dir():folders.append((source/key,key))
     total=0
     for path,_ in folders:
-        if path.is_symlink():raise ValueError('Symlink '+str(path))
+        if linked(path):raise ValueError('Symlink '+str(path))
         for p in path.rglob('*'):
-            if p.is_symlink():raise ValueError('Symlink '+str(p))
+            if linked(p):raise ValueError('Symlink '+str(p))
             if p.is_file() and not (private_stage and path==content):total+=p.stat().st_size
     if shutil.disk_usage(target.parent).free<total+8*1024**3:raise OSError('Insufficient space for private copy and build cache')
     import tempfile
@@ -275,6 +311,9 @@ def connect(source, target, project,engine=None, *, private_stage=False):
         mirror_files(staged,files)
         (staged/'Baslat.command').chmod(0o755)
         for path,dest in folders:
+            if dest == 'Content/Characters/Mannequins' and (staged / dest).is_dir():
+                _fill_mannequins(path, staged / 'Content')
+                continue
             ignore=None
             if dest=='Content/VehicleTemplate':
                 # Engine's offroad example is not a dependency of the city's game mode.
