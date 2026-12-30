@@ -6,6 +6,25 @@ from playwright.sync_api import sync_playwright
 
 # OSM footprint of the residence in Atlas metres, independent of sites[].
 # Its west face is at x=-777 m. The recess must not enter the building.
+CYPRESSES = """()=>{
+ // Measure across the sun direction in metres. Only opaque triangles
+ // reach the shadow pass. Ignore other green objects in the courtyard.
+ const trees=bakuPalacePlan.trees.map(([x,y])=>({x,y,core:[Infinity,-Infinity],tips:[Infinity,-Infinity]}))
+ bakuLandmarks((a,b,c,col,membrane,glazed)=>{
+   if(col!==0x694a38&&((col>>8&255)<=(col>>16&255)||col===0x518f88))return
+   const tree=trees.find(t=>Math.hypot(a[0]-t.x,a[1]-t.y)<1.65)
+   if(!tree)return
+   const span=glazed?tree.tips:tree.core
+   for(const [x,y] of [a,b,c]){
+     const q=((x-tree.x)*.50719+(y-tree.y)*.71394)/Math.hypot(.50719,.71394)
+     span[0]=Math.min(span[0],q)
+     span[1]=Math.max(span[1],q)
+   }
+ },i=>i===1)
+ return trees.map(({core,tips})=>[core[1]-core[0],tips[1]-tips[0]])
+}"""
+
+
 PROBE = """()=>{
  const {abs,hypot}=Math
  const treads=[],body=[]
@@ -73,6 +92,9 @@ def run(browser, game, shot):
     layer.locator('#city3d[data-mode="walk"]').wait_for()
     f = p.frames[1]
     start = f.evaluate('()=>new Promise(ok=>requestAnimationFrame(()=>requestAnimationFrame(()=>ok(baku3D.state()))))')
+    spans = f.evaluate(CYPRESSES)
+    assert len(spans) == 7 and all(1.3 < tips < 2.5 and .70*tips < core < tips
+                                   for core, tips in spans), spans
     result = f.evaluate(PROBE)
     print(result, flush=True)
     assert result['fit'] < .25 and result['shifted'] > 9

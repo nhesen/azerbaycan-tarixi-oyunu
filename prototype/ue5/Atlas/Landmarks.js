@@ -393,6 +393,18 @@ function bakuLandmarks(tri,visible=()=>true) {
           const p=(v,f)=>point(v[0],v[1],v[2],f,angle)
           quad(p(base,-.029),p(base,.029),p(fork,.011),p(fork,-.011),wood)
         }
+        // A dense, tapered tuft at each fork links the trunk to the
+        // cutout sprays. Its solid interior casts shade without turning
+        // the rectangular leaf cards into solid planes in the depth map.
+        const lift=(.47+.09*sin(3*q))*(1-.32*t)
+        const tip=at(Math.min(h,z+lift),w*(.88+.04*cos(2*q)),q+.05*sin(i))
+        const wing=s=>at(z+.13+lift*.17,w*.75,q+s*(.17+.05*cos(i)))
+        const left=wing(-1),right=wing(1)
+        const green=colors[i%colors.length]
+        tri(fork,left,tip,green)
+        tri(fork,tip,right,green)
+        tri(left,right,tip,green)
+        tri(fork,right,left,green)
         for(let k=0;k<8;k++){
           const side=(k-3.5)*.106+.09*rnd(),spread=q+side
           const tipZ=Math.min(h,z+(.52+.51*rnd())*(1-.35*t)+.16*cos(side*6))

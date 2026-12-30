@@ -1124,7 +1124,10 @@ function generate(x,y){
      col===0x518f88?5:col===0x694a38?4:(col>>8&255)>(col>>16&255)?4:3
    for(let q of [a,b,c]){
      const foot=pinHeight[region]
-     const z=q[2]<.01&&region!==2?min(foot,land(q[0],q[1])-.8):foot+q[2]
+     // Keep the flared roots of the courtyard cypresses at grade.
+     // The deep skirt used on stone walls would bury their first ring.
+     const root=region===1&&col===0x694a38
+     const z=q[2]<.01&&region!==2?min(foot,land(q[0],q[1])-(root ? .015 : .8)):foot+q[2]
      if(glazed)point(q[0],q[1],z,col,...uv[q===a?0:q===b?1:2],material)
      else point(q[0],q[1],z,col,material===4?q[2]/7:q[2],membrane&&q===c?1:0,material)
    }
