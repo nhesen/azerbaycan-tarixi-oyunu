@@ -1,6 +1,6 @@
 // Original schematic architecture in the Atlas metre grid (east, south, up).
 // Plans: © OpenStreetMap contributors, ODbL 1.0, see Atlas/ODbL.md.
-// Survey footprints 1311487140, 1311487144, 1311487146, 1311487151,
+// Survey footprints 299418016, 1311487140, 1311487144, 1311487146, 1311487151,
 // 299450764–765, 152190848, 357033239 and 615735310. Ornament and roofs are illustrative.
 // Tower dimensions: https://www.icherisheher.gov.az/en/activity/historical-reference
 // Palace: https://icherisheher.gov.az/en/monuments/show/sirvansahlar-sarayi-kompleksi
@@ -33,6 +33,7 @@ const bakuPalacePlan={
     ...Array.from({length:3},(_,i)=>[-788.5+4.88*i,406.75,4.9+i,.89])
   ]
 }
+const maidenGate={angle:.297+7*Math.PI/12,first:8.42,run:.41,count:4,width:2.64,depth:.44}
 function bakuLandmarkBlocked(x,y) {
   // The stadium is tagged leisure=stadium rather than building.
   // Follow the base of the stands. The pitch is accessible via a pin.
@@ -46,9 +47,14 @@ function bakuLandmarkBlocked(x,y) {
     const dx=x+448.95,dy=y-427.84
     // Round shaft, flank of the spur and four entry steps.
     const u=dx*.95622+dy*.29265,v=-dx*.29265+dy*.95622
+    const {angle,first,run,count,width,depth}=maidenGate
+    const c=Math.cos(angle),s=Math.sin(angle)
+    const forward=dx*c+dy*s,across=dy*c-dx*s
+    const nearest=Math.max(first-depth/2,Math.min(first+(count-1)*run+depth/2,forward))
+    const margin=Math.max(0,Math.abs(across)-width/2)
     return dx*dx+dy*dy<8.52**2 ||
       (u>6 && u<19.13 && Math.abs(v)<4.73-.157*u) ||
-      (dy>6.2 && dy<9.32 && Math.abs(dx+.648*dy)<1.94)
+      (forward-nearest)**2+margin*margin<.33**2
   }
   if(x < -865 && y > 550){
     if(x < -970 || x > -876 || y < 602 || y > 703)return false
@@ -163,14 +169,40 @@ function bakuLandmarks(tri) {
       const [X,Y]=point(x,y,z,r,b)
       box(X,Y,.33,.12,z-1.38,1.38,0x45382c,shade,b+PI/2)
     }
-    const door=a+7*tau/n
+    const {angle:door,first,run,count,width,depth}=maidenGate
     for(const [d,w,H,c] of [[8.26,2.4,3.85,shade],[8.29,1.68,3.21,0x44372a]]) {
       const [X,Y]=point(x,y,0,d,door)
       lancet(X,Y,.02,w,H,door+PI/2,c)
     }
-    for(let i=0;i<4;++i) {
-      const [X,Y]=point(x,y,0,8.42+i*.41,door)
-      box(X,Y,2.64,.44,0,.61-.15*i,shade,0xcab390,door+PI/2)
+    // Original dressed stone arch and recessed timber leaf. Keep every
+    // threshold detail within the collision envelope of the four steps.
+    const front=(s,d,z)=>[x+d*cos(door)-s*sin(door),y+d*sin(door)+s*cos(door),z]
+    const ashlar=[0xb69872,0xd4b58e,0xc4a784,0xdbbb93]
+    for(const sign of [-1,1]){
+      for(let i=0;i<6;i++){
+        const [X,Y]=front(sign*1.02,8.28,0)
+        box(X,Y,.36,.28,.58+i*.296,.28,ashlar[i%4],edge,door+PI/2)
+      }
+      for(let i=0;i<7;i++){
+        const jamb=(k,t)=>{
+          const v=k*PI/14
+          return front(sign*(.82+.42*t)*cos(v),8.43,2.35+(.92+.43*t)*sin(v))
+        }
+        quad(jamb(i,0),jamb(i+.96,0),jamb(i+.96,1),jamb(i,1),ashlar[i%4])
+      }
+      for(let i=0;i<5;i++){
+        const s=sign*(.084+i*.163),[X,Y]=front(s,8.32,0)
+        const top=2.31+.89*Math.sqrt(1-(s/.82)**2)
+        box(X,Y,.148,.05,.61,top-.61,i%2?0x59402e:0x684a31,shade,door+PI/2)
+      }
+      for(const h of [1.,1.67,2.31]){
+        const [X,Y]=front(sign*.42,8.365,0)
+        box(X,Y,.73,.04,h,.07,0x302d25,bronze,door+PI/2)
+      }
+    }
+    for(let i=0;i<count;++i) {
+      const [X,Y]=point(x,y,0,first+i*run,door)
+      box(X,Y,width,depth,0,.61-.15*i,shade,0xcab390,door+PI/2)
     }
   }
   function palace() {

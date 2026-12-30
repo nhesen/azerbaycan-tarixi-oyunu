@@ -5,7 +5,7 @@ const {sin,cos,hypot,max,min,abs,floor,PI,atan2}=Math
 const clamp=(v,a,b)=>max(a,min(b,v)), sq=x=>x*x, mix=(a,b,t)=>a+(b-a)*t
 const marker=[[-448,428,17],[-783,422,47],[6542.34,-6660.5,155],[-928,650,51]]
 const west=[-509.875,-88.5]
-const streetView=[[-427,464,11],[-789,461,7],[-518,-79,1.52],[-986,685,9],[6660,-6500,23]]
+const streetView=[[-418,459,15.7],[-789,461,7],[-518,-79,1.52],[-986,685,9],[6660,-6500,23]]
 const cv=$('cityView'), pane=$('city3d'), zone=$('district'), info=$('cityMsg')
 let elevation,gl,scene,sky,shadow,vao,vbo,depth,lightTarget,surface,localRoads,roadCentre,count=0
 let on=false,loading=false,unavailable=false,walk=false,origin,frameId,keys=new Set(),finger,prev,serial=0
@@ -392,16 +392,54 @@ void main(){
     }
  } else if(kind<2.5){
     m*=.88+.135*noise(coord*.18)+.06*noise(coord*2.4);
- } else if(kind<3.5){
+ } else if(kind<3.125){
     vec2 b=vec2((abs(N.x)>.7?coord.y:coord.x)*1.37,world.z*3.1);
     b.x+=mod(floor(b.y),2.)*.5;
     m*=1.+(hash(floor(b))-.5)*.118*details;
     m*=1.-.085*details*(1.-smoothstep(.005,.07,min(fract(b.x),fract(b.y))));
+ } else if(kind<3.5){
+    // Tower masonry stays attached to the landmark when the tile origin changes.
+    // Cylindrical courses on the shaft, planar ones along the projecting spur.
+    vec2 q=coord-vec2(-448.95,427.84);
+    vec2 axis=vec2(.95622,.29265);
+    float along=dot(q,axis),side=dot(q,vec2(-axis.y,axis.x));
+    float h=attr.x;
+    float u=atan(side,along)*7.9;
+    if(along>6.4&&abs(side)<3.55)u=abs(dot(N.xy,axis))>.65?side:along;
+    float v=h<12.?h*3.25:39.+(h-12.)*3.94;
+    if(abs(N.z)>.92){u=q.x;v=q.y*2.;}
+    vec2 grain=vec2(u,h);
+    float wear=noise(grain*vec2(.55,.27))*.6+noise(grain*1.6)*.4;
+    float fleck=noise(grain*11.);
+    vec2 uv=vec2(u,v)+.028*(fleck-.5)+.074*(noise(grain*3.7)-.5);
+    float row=floor(uv.y);
+    uv.x=uv.x*(1.34+.84*hash(vec2(7.,row)))+hash(vec2(12.,row));
+    vec2 cell=fract(uv);
+    float block=hash(floor(uv));
+    float seam=min(min(cell.x,1.-cell.x)*1.7,min(cell.y,1.-cell.y));
+    float aa=clamp(.002*r,.014,.20);
+    float joint=1.-smoothstep(.019,.033+aa,seam);
+    float face=smoothstep(.012,.085+aa,cell.y)-smoothstep(.90-aa,.991,cell.y);
+    float fade=1.-smoothstep(42.,125.,r);
+    float rock=.695+.22*block+.29*wear+.145*(fleck-.5);
+    float relief=.145*face-.165*joint+.035*(hash(floor(grain*37.))-.5);
+    m*=mix(.94,rock+relief,fade);
+    m*=.76+.24*smoothstep(.05,2.8,h+wear);
+    m*=mix(vec3(.84,.87,.89),vec3(1.01,.996,.98),smoothstep(.22,.66,wear));
  } else if(kind<4.5){
     vec2 leafUV=coord+world.z*vec2(.78,-.54);
+    vec2 across=vec2(coord.x-coord.y,world.z+.25*(coord.x+coord.y));
     float crown=m.g>m.r?mix(.68,1.15,smoothstep(.22,.94,attr.x)):1.;
     float leaves=noise(leafUV*2.)*.46+noise(leafUV*9.)*.54;
-    m*=crown*(.96+details*.68*(leaves-.5));lit=.50*lit+.17;
+    if(m.g>m.r && r<68.){
+      // Layer near-leaf detail without alpha discard in the shared opaque pass.
+      float spray=noise(across*10.)*.42+noise(across*25.)*.32+noise(leafUV*18.)*.26;
+      float cluster=leaves*.58+spray*.42;
+      m*=mix(.65,1.1,smoothstep(.35,.59,cluster));
+      m*=.76+.38*spray;
+      m+=vec3(.12,.11,.018)*smoothstep(.55,.72,cluster);
+    }
+    m*=crown*(.96+details*.34*(leaves-.5));lit=.50*lit+.17;
  } else if(kind<5.5){
     float ripple=noise(coord*vec2(3.,11.)+vec2(seconds,.8*seconds));
     float eddy=noise(coord*vec2(8.,4.)-vec2(.4*seconds,seconds));
@@ -710,7 +748,7 @@ function generate(x,y){
    for(let q of [a,b,c]){
      const foot=pinHeight[region]
      const z=q[2]<.01&&region!==2?min(foot,land(q[0],q[1])-.8):foot+q[2]
-     point(q[0],q[1],z,col,0,0,3)
+     point(q[0],q[1],z,col,q[2],0,region===0?3.25:3)
    }
  })
  for(let type of [8,9])for(const f of bins[type]){
@@ -761,7 +799,7 @@ function generate(x,y){
  }
  // Deterministic landscaping only within mapped green spaces. Positions are illustrative.
  const random=()=>((seed=Math.imul(seed,1664525)+1013904223)>>>0)/4294967296
- let trees=0
+ let trees=0,sprays=0
  trunks.clear()
  const tree=(a,b)=>{
    const id=floor(a/3)*10000+floor(b/3)
@@ -798,6 +836,32 @@ function generate(x,y){
        const X=a+cos(angle)*off,Y=b+sin(angle)*off
        const H=c?.59+sin(angle*1.41)*.075:.8
        const R=r*(c?.60+.09*sin(angle*3):.75)
+       // Tapered boughs connect the lower crowns to the trunk.
+       if(c){
+         const dx=.058*sin(angle),dy=-.058*cos(angle)
+         const trunk=[a,b,z+h*(.24+.023*c)],tip=[X,Y,z+h*H]
+         for(const [u,v] of [[dx,dy],[-dy,dx]]){
+           const end=(p,k)=>point(p[0]+u*k,p[1]+v*k,p[2],0x5d4633,.33,0,4)
+           end(trunk,1);end(trunk,-1);end(tip,.32)
+           end(tip,.32);end(trunk,-1);end(tip,-.32)
+         }
+       }
+       // Small leaf sprays soften the canopy edge at street level.
+       // Derive orientation from this tree alone so placement never drifts.
+       if(hypot(a-x,b-y)<55&&sprays<224){
+         sprays++
+         for(let k=0;k<48;k++){
+           const t=angle+k*2.39996,up=(k+.5)/24-1
+           const d=R*Math.sqrt(1-up*up)*(.94+.14*sin(k*33.13+c))
+           const px=X+cos(t)*d,py=Y+sin(t)*d,pz=z+h*H+up*R*1.08
+           const w=R*(.10+.057*cos(5.4*k)),v=H+up*.17
+           const tip=(l,j,s)=>point(px+w*(cos(t)*l-sin(t)*j),
+             py+w*(sin(t)*l+cos(t)*j),pz+w*s,shade,v,0,4)
+           const stem=()=>point(mix(X,px,.48),mix(Y,py,.48),z+h*H+up*R*.45,shade,v,0,4)
+           stem();tip(0,1,.48);tip(1,-.63,.93)
+           stem();tip(0,-1,.66);tip(1,.51,.72)
+         }
+       }
        const crown=(k,t)=>{
          const ang=angle+k*PI/3,rad=R*(1+.15*cos(ang*9+t))
          point(X+cos(ang)*rad,Y+sin(ang)*rad,z+h*(H+t*.078),shade,H+t*.16,0,4)
@@ -943,9 +1007,9 @@ function locate(p){
  lastWalk=null
  const i=sites.indexOf(p)
  walk=false;focus=[p[1],p[2]];zone.textContent=p[0]; Array.from($('site3d').children).forEach((b,n)=>b.classList.toggle('chosen',n===i))
- yaw=[-2.42,.91,.22,1.29,-.53][i]??0
+ yaw=[.45,.91,.22,1.29,-.53][i]??0
  pitch=[-.46,-.55,-.5,-.46,-.57][i]??-.64
- distance=[91,165,129,130,545][i]??220
+ distance=[78,165,129,130,545][i]??220
  rise=[11,8,3,11,15][i]??2
  status()
  if(!origin||hypot(focus[0]-origin[0],focus[1]-origin[1])>125)generate(...focus)

@@ -85,3 +85,15 @@ Foot 24/24, Readiness 37/37, Connected 37/37, Installed 11/11 keçdi. Adapterin 
 `6cb11499` üzərində əvvəlki `238d0f19` piyada axtarışı olan BakuHelp.cpp faylı --check yoxlamasından səhvən keçirdi. Qala.source şəhərin ilkin mənbəyini göstərirdi, birləşdirilmiş kodu yoxlamırdı. İndi Baki-Qos.cmd əvvəlcədən qurulmuş Runtime üçün yoxlamanı çağırır. `--refresh-source` kodu təsdiqlənmiş yerli mənbədən hazırlayır və köhnə Source qovluğunu ayrıca saxlayır. İstifadə qaydası UE_Baki/OXU.md faylındadır.
 
 Köhnə 1 m versiyalı sınaq qovluğunda yoxlama xətanı tapdı, şəbəkəsiz yeniləmədən sonra 25 sm versiyası təsdiqləndi. Installed 15/15, Preflight 7/7, Connected 37/37 keçdi. Lokal dəyişiklik, silinmiş fayl, bağlı fayl zamanı geri qaytarma və keşsiz əl ilə mənbə seçimi də yoxlandı. Şəhər və şablonlar sünidir. Windows əmrləri statik oxundu. UE 5.8 yığması və canlı şəhər sınağı aparılmayıb.
+
+## Qız qalası · oflayn küçə və giriş
+
+`90c98d99` nüsxəsində pillələrin qarşısında, qüllə mərkəzindən 10,90 m məsafədə boş yer bağlı idi. İndi dörd pillənin fırlanmış həndəsəsi ilə 33 sm piyada sərhədi bir hesablamadan götürülür. Qala tərəfdən 10,15 m hələ bağlı, 10,35 və 10,90 m açıqdır. Hər iki yan yoxlanıb.
+
+Altı küçə görünüşü müqayisə edildi. 1 və F ilə yeni baxışda bina kadrın solunu daha az örtür. Daş sıraları, tağ, taxta qapı, yaxın ağacların budaqları və yarpaqları yeniləndi. Chromium-da birləşdirilmiş faylda Tower sınağı 28 metrlik modeli kadra sığdırdı. İrəlidə ilk maneə 35,5 m-dədir. OSM 299418016 konturunun 16 təpəsindən modelin ən yaxın alt təpəsinə ən böyük məsafə 1,00 m oldu. 10 m sürüşdürülmüş nümunədə bu fərq 10,44 m oldu. Bu ölçü yalnız həmin plan nöqtələrinə aiddir. Daşlar, qapı və bitki görünüşü bədii seçimdir.
+
+CityPlaces 7 yer və 7 mənfi nümunə, City3D 5 giriş və kontekst bərpası, WebGame --stress K, U, F10, menyu, döyüş, pauza və davam ilə keçdi. Birləşdirilmiş fayldakı xəritə ayrıca HTML ilə, mühərrik və döyüş paketi ilkin Godot ixracı ilə eynidir. Oyun WebGL xəritəsi və ayrıca Godot döyüşüdür. UE 5.8-də tam şəhər təsdiqlənməyib.
+
+- Qala_Qapisi_Baki_QizQalasi.html — SHA-256 `2695f91fd9e4fea74cead413b231cadba47121a7b842771bf8c678727944e5e5`
+- Baki_3D_QizQalasi.html — SHA-256 `bea7b9796795737a38d4096ae47ac94bdf5256deb15a9b6647101c51f0652883`
+- Baki_QizQalasi_Chromium.jpg — birləşdirilmiş oyunda 1440 × 944 ölçülü piyada görünüşü.
