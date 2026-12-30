@@ -16,6 +16,8 @@ class PackageWarnings(unittest.TestCase):
         for warning in (
             'LogStreaming: Warning: LoadPackage: SkipPackage: /Game/City/Ground_14 (0x1) - The package to load does not exist on disk or in the loader',
             "LogLinker: Warning: Can't find file '/Game/City/Baku'",
+            "LogStreaming: Warning: Failed to find package for loading '/Game/Metro/HeadCar'",
+            "LogStreaming: Warning: Failed to find package for loading '/Game/City/Ground_14'",
             "LogUObjectGlobals: Warning: Failed to load '/Game/Metro/HeadCar.HeadCar': Can't find file.",
             "LogLinker: Warning: Can't find file for asset. Package /Game/Metro/MiddleCar",
             "LogLinker: Warning: Can't find file '/Game/VehicleTemplate/Blueprints/BP_VehicleAdvGameMode'",
@@ -28,6 +30,7 @@ class PackageWarnings(unittest.TestCase):
             "LogLinker: Warning: Can't find file '/Game/City/Ground_14_extra'",
             "LogLinker: Warning: Can't find file '/Game/Metro/Paint/M_MetroSign'",
             "LogLinker: Warning: Can't find file '/Game/City/Kits/Cars/Car' while loading /Game/City/Baku",
+            "LogStreaming: Warning: Failed to find package for loading '/Game/Metro/Paint/M_MetroSign' while loading /Game/City/Baku",
             "LogStreaming: Display: LoadPackage: /Game/City/Ground_14",
         ):
             self.check_log(warning)

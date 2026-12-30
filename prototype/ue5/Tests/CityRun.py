@@ -68,7 +68,7 @@ FAILURE = re.compile(
 # A later load failure can therefore coexist with the expected piece count.
 PACKAGE_WARNING = re.compile(
     r"^(?:\[[^\]]*\]\s*)*Log(?:Streaming|Linker|UObjectGlobals):\s*Warning:\s*"
-    r"(?:LoadPackage:\s*SkipPackage:|Can't find file\b|Failed to load\b)"
+    r"(?:LoadPackage:\s*SkipPackage:|Can't find file\b|Failed to load\b|Failed to find package for loading\b)"
     r".*?(/Game/[A-Za-z0-9_/]+)", re.IGNORECASE)
 REQUIRED_PACKAGE = re.compile(
     r'/Game/(?:City/(?:Baku|Ground_[0-9]+)|Metro/(?:HeadCar|MiddleCar)'
