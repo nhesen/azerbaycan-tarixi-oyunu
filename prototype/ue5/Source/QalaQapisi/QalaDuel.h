@@ -142,12 +142,12 @@ private:
         return false;
     }
     void move(const Input& c) {
-        const double n=distance(c.forward,c.right);
-        const double f=c.forward/(n>1?n:1), r=c.right/(n>1?n:1);
         const double pace=c.block?.48:(weapon==2&&(c.attack||draw>0))?.56:1.;
         const bool ground=player.z==0;
         if (mounted) {
             if (ground) {
+                // Throttle and steering are independent axes, not a strafe vector.
+                const double f=limit(c.forward,-1.,1.), r=limit(c.right,-1.,1.);
                 double& v=player.speed;
                 const double target=f*(f>=0?(c.run?10.5:5.9):2.35)*pace;
                 const double dv=(target*v<0||std::abs(target)<std::abs(v)?9.5:5.)*step;
@@ -158,6 +158,8 @@ private:
                 vx=std::cos(player.yaw)*v; vy=std::sin(player.yaw)*v;
             }
         } else {
+            const double n=distance(c.forward,c.right);
+            const double f=c.forward/(n>1?n:1), r=c.right/(n>1?n:1);
             const double paceMax=(c.run?5.55:3.45)*pace;
             const double dx=paceMax*(f*std::cos(c.yaw)-r*std::sin(c.yaw));
             const double dy=paceMax*(f*std::sin(c.yaw)+r*std::cos(c.yaw));

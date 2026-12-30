@@ -69,6 +69,17 @@ int main() {
     c.yaw=3.14159; run(d,c,14); check(d.enemyHp==65,"sword direction locked");
     d.reset(); c={}; c.mount=true; d.tick(c); c={}; c.right=1; run(d,c,12);
     check(d.mounted && d.player.yaw>.4 && d.horse.yaw==d.player.yaw,"horse turning");
+    // Mounted A/D steer the horse, they do not contribute lateral speed.
+    for (double direction:{-1.,1.}) {
+        d.reset(); c={}; c.mount=true; d.tick(c);
+        c={}; c.forward=direction; run(d,c,72);
+        const double speed=d.horse.speed;
+        c.right=direction; run(d,c,6);
+        check(std::abs(d.horse.speed-speed)<1e-8 && d.horse.yaw*direction>0,
+              "steering does not brake a moving horse");
+    }
+    d.reset(); c={}; c.forward=c.right=1; run(d,c,16);
+    check(std::abs(d.player.speed-3.45)<1e-8,"foot diagonal stays normalized");
     d.reset(); c={}; c.mount=true; d.tick(c); c={}; c.run=true; c.forward=1;
     run(d,c,100); check(d.player.x<-1.6 && d.mounted,"horse blocked by wall");
     d.reset(); c={}; c.weapon=2; c.attack=true; run(d,c,20); d.cancel(); c.attack=false;
