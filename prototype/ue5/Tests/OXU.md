@@ -37,7 +37,7 @@ Arxivin son hissəsi çatışmadıqda bərpa olunmuş ilk səhnələr də oyun q
 | python3 -B Tests/SeparateDisk.py /yol/baku-drive | 5/5 | Ayrıca diskdə süni quraşdırma, yoxlama və yeniləmə |
 | python3 -B Tests/CityStartup.py | 7/7 | Boş jurnalla sıfır çıxış kodu, yaddaş qovluğu, hazırlıq qeydi, əsas material və son instansiya |
 | python3 -B Tests/CityEvidence.py | 11/11 | Süni jurnal, qarışıq sessiya, W hədləri, avtobus, metro, tekstura və səhnə bütövlüyü, bir girişin uğursuzluğu |
-| python3 -B Tests/CityRun.py --test | 607/607 | İki quraşdırma xətası, beş girişin süni jurnalları, dırnaq içindəki giriş nömrəsi və təkrarlanan parametr, W ilə irəliləyiş, yanlış mövqe, hadisə sırası, vaxt ardıcıllığı, gecəyarısı keçidi, mühərrik xətaları, qayıdış və nəqliyyat |
+| python3 -B Tests/CityRun.py --test | 632/632 | İki quraşdırma xətası, beş girişin süni jurnalları, dırnaq içindəki giriş nömrəsi və təkrarlanan parametr, W ilə irəliləyiş, yanlış mövqe, hadisə sırası, vaxt ardıcıllığı, gecəyarısı keçidi, sıfır çıxış kodu ilə kritik xəta və uğursuz `ensure` qeydləri, qayıdış və nəqliyyat |
 | python3 -B Tests/AtlasKeyboard.py | keçdi | 1280×760 və 390×844 ekranlarda siçansız ölçmə, fokus, təkrar Enter və Esc |
 | python3 -B Tests/AtlasBrowser.py | keçdi | Chromium-da 5 məkan, axtarış, ölçü, sürüşdürmə, böyütmə, telefon ölçüsü və oflayn rejim |
 | python3 -B Tests/Gateways.py | keçdi | 37 keçidin oxu və yan divarları, bağlı yol, eyni binada üç keçid, Tolstoy küçəsində gediş və dönüş |

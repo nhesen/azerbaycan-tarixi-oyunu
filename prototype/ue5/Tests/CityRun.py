@@ -53,7 +53,11 @@ SUMMARY = re.compile(
     r'^(?:Ground:|Traffic:.*\b(?:lanes?|turns?|kinds? of cars?|on the road)\b'
     r'|Metro:.*\b(?:stations|trains)\b|Metro:.*\d+\s+(?:station|train)\b)')
 SESSION = re.compile(r'^(?:\[[^\]]*\]\s*)*(Log file (?:open|closed)\b|LogInit:\s+Command Line:)')
-FAILURE = re.compile(r'^(?:\[[^\]]*\]\s*)*\w+:\s*(?:Fatal:|Error:)')
+# A handled ensure can leave a zero exit code and a complete travel sequence.
+FAILURE = re.compile(
+    r'^(?:\[[^\]]*\]\s*)*\w+:\s*(?:Fatal:|Error:|'
+    r'(?:(?:Warning|Display|Log):\s*)?(?:=+\s*)?(?:Critical error:|Handled ensure:|Ensure condition failed:))',
+    re.IGNORECASE)
 
 
 def timestamp(line):
@@ -341,7 +345,10 @@ def test():
         for boundary in ('Log file closed, 12/30/26', 'Log file open, 12/30/26', 'LogInit: Command Line: -game'):
             expect(midnight.replace(after + rows[8], boundary + '\n' + after + rows[8]), site)
         expect('Log file open, 12/30/26\n' + midnight + '\nLog file closed, 12/31/26', site, True)
-        for failure in (f'LogTemp: Warning: QALA_CITY_F10 {site}',
+        expect(log + '\n' + after + 'LogTemp: Display: No critical error detected', site, True)
+        for failure in ('LogWindows: Critical error:', 'LogOutputDevice: Warning: Ensure condition failed: Pawn',
+                        'LogOutputDevice: Handled ensure:', 'LogWindows: === Critical error: ===',
+                        f'LogTemp: Warning: QALA_CITY_F10 {site}',
                         f'LogBakuDrive: Warning: QALA_SITE_READY {site}',
                         'LogTemp: Fatal: Internal Error', 'LogLoad: Error: Missing asset',
                         f'LogTemp: Error: QALA_CITY_RETURN_OK {site}'):
