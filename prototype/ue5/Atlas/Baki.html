@@ -354,7 +354,8 @@ function select(point){
  z=transit.has(point)?Math.max(1.8,z||0):Math.max(.48,Math.min(w/1490,h/940)*.92)
  if(compactLayout.matches&&!$('inside').hidden){fold();$('fold').focus({preventScroll:true})}
  draw();renderList()
- $('searchNote').textContent='Seçildi · '+point[0]
+ const warning=!ruler&&!driveTiles.contains(X,Y)?' · '+$('outside').textContent:''
+ $('searchNote').textContent='Seçildi · '+point[0]+warning
 }
 function renderList(){
  const q=byName($('q').value.trim())
