@@ -1,4 +1,5 @@
 """Regression checks for the native overlay. Requires only the pinned local sources."""
+from unittest.mock import patch
 import argparse, json, re, sys, tempfile
 from pathlib import Path
 from adapter import base, MOD, blob, sources, transform, check_data, mirror_files, check_content
@@ -10,7 +11,7 @@ before=sources(ue)
 after=transform(before)
 def src(n):return after[MOD+'Baku'+n+'.cpp'].decode()
 assert len(before)==171
-assert sum(before[n]==after[n] for n in before)==166
+assert sum(before[n]==after[n] for n in before)==165
 assert all(after[n]==b for n,b in before.items() if n.startswith('Config/') or (base/'visual'/Path(n).name).exists())
 assert before==sources(ue)
 for n in before:
@@ -30,13 +31,22 @@ assert 'SetActorHiddenInGame(true)' not in src('DrivePawn')
 assert 'GetMesh()->SetHiddenInGame(true, false)' in src('DrivePawn')
 assert 'PutOut(Hand, Safe, Facing, Facing)' in src('DrivePawn') and 'Traffic->Leave(' not in src('DrivePawn')
 assert 'SetTimer(FlipCheckTimer' not in src('DrivePawn') and 'SetTimer(SeaCheckTimer' not in src('DrivePawn')
-assert src('DrivePawn').index('Help->RoadNear(QalaTarget') < src('DrivePawn').index('Bike = GetWorld()->SpawnActor<ABakuBike>')
+assert src('DrivePawn').index('Help->QalaFootNear(QalaTarget') < src('DrivePawn').index('Bike = GetWorld()->SpawnActor<ABakuBike>')
+assert 'bool QalaFootNear(' in after[MOD+'BakuHelp.h'].decode()
+assert (base/'QalaFoot.inl').read_text(encoding='utf8') in src('Help')
+assert 'QalaFootNear(GetActorLocation(), QalaExit, this)' in src('Walker')
+assert 'SetActorLocation(Dry' not in src('Walker').split('void ABakuWalker::Back()',1)[1].split('bool ABakuWalker::WantsBike',1)[0]
 assert 'QALA_SITE_FALLBACK' in src('DrivePawn')
 assert '->Enter(' not in src('Walker')
 for part in ['UBakuMetroRide::Offer','UBakuMetroRide::Use','UBakuMetroRide::Rescue','Car->OntoTheBike()', 'Car->GetStory()->Use']:
     assert part in src('Walker'),part
 assert 'Baku Drive by orzazade' in src('Help') and 'OpenStreetMap' in src('Help')
 with tempfile.TemporaryDirectory() as tmp:
+    (Path(tmp)/'QalaFoot.inl').write_text('version https://git-lfs.github.com/spec/v1')
+    with patch('adapter.base',Path(tmp)):
+        try:transform(before)
+        except ValueError as e:assert 'QalaFoot.inl' in str(e)
+        else:raise AssertionError('missing pedestrian implementation accepted')
     stage=Path(tmp)/'Runtime'
     mirror_files(stage,after)
     assert all((stage/n).read_bytes()==data for n,data in after.items())
@@ -48,6 +58,6 @@ for n in ('Config/DefaultEngine.ini',MOD+'BakuTraffic.cpp',MOD+'BakuLight.cpp'):
     try:check_data(before[n]+b'!',n)
     except ValueError:pass
     else:raise AssertionError('invalid input accepted')
-print('Pinned input and temporary native staging OK. 171 files verified, 166 byte-identical, 5 edited, 1 policy header added.')
+print('Pinned input and temporary native staging OK. 171 files verified, 165 byte-identical, 6 edited, 1 policy header added.')
 print('Vehicle catalogue matched 41/41 names, 40 car names and one CityBus. Static check only.')
 print('No UE compilation, map, gameplay, screenshot or platform performance claims.')

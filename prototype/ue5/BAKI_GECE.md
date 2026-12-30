@@ -51,3 +51,11 @@ Son şəxsi oyun faylı **Qala_Qapisi_Baki_Piyada.html** (63 108 267 bayt, SHA-2
 Chromium-da son birləşdirilmiş faylda 37 keçidin orta xətti, iki tərəfdə divarlar və qadağan olunmuş yol yoxlandı. Tolstoy küçəsində 23,49 m gedib giriş kamerasından 0,47 m məsafəyə qayıtdıq. F10, menyu və döyüş keçdi. Şəhər faylı arxivdən çıxarılaraq ayrıca HTML ilə, mühərrik və döyüş paketi ilk Godot ixracı ilə tutuşduruldu. Son fasad düzəlişindən əvvəl StreetEntry (1 315 küçə), City3D (5 məkan), WebGame --stress (K, U, qayıdış, döyüş, pauza) da keçdi. Bu, WebGL xəritəsi və ayrı Godot döyüşüdür.
 
 UE quraşdırıcısının əvvəl buraxdığı natamam C++ girişləri, animasiya, modul və konfiqurasiya üçün mənfi sınaqlar əlavə olundu. Qüsurlu müvəqqəti nüsxə Runtime kimi saxlanmır. Preflight 7/7 keçdi. Yerli 20 səhnə hissəsi və 55 tekstura yoxlandı. Birlikdə yığma sınağında xarici modul, şəhər və UE şablonları sünidir. Bu dəyişikliklə 171 xarici mənbəli sınaq təkrarlanmayıb. Yerli UE 5.8, şəhər paketi və disk yeri çatmır. Canlı UE girişi, nəqliyyat və tam 1:1 qəbul hələ açıqdır.
+
+## UE şəhərində piyada yeri və hərəkət sınağı
+
+`a992f7cf` giriş kodunu süni C++ sınağında işlətdik. Avtomobil üçün seçilən ilk yolda piyada yeri olmayanda 2 metr məsafədəki yararlı ikinci yol yoxlanmadan standart başlanğıca qayıdırdı. İndi beş məntəqə eyni piyada axtarışından istifadə edir. Yaxınlıqdakı ən çox 256 yol başlanğıcında yer, yan mövqelər, piyada kapsulu və iki istiqamətdə 2 metrlik çıxış yoxlanır. Küçədə R düyməsi 4–45 metr aralığında yeni yer axtarır. Metrodan çıxışın öz qaydası saxlanır.
+
+Foot.cpp 18/18 süni sınaqdan keçdi. 171 giriş mənbəyi tutuşduruldu, adapter 6 faylı dəyişir. Connected 37/37, Installed 10/10 keçdi. Bu iki dəstdə şəhər və UE şablonları sünidir. CityRun artıq W ilə irəliləmə olmadan F10 keçidini uğurlu saymır. 385 süni jurnal sınağı keçdi. Yerli sınaqda idarəetmə kodunun 10 halı əvəzedici obyektlərlə yoxlandı.
+
+Bu dəyişikliklər üçün yenidən hazırlanmış yerli Runtime və UE 5.8 yığması lazımdır. Mühərrik, tam şəhər paketi və boş disk çatmadığı üçün beş girişdə real gəzinti, avtobus, metro və F10 təsdiqlənməyib. Brauzer faylı dəyişməyib. Son oynanıla bilən şəxsi nüsxə **Qala_Qapisi_Baki_Kecid.html** olaraq qalır.

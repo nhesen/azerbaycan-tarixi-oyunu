@@ -6,7 +6,7 @@ from pathlib import Path
 base=Path(__file__).resolve().parent
 lock=json.loads((base/'upstream.json').read_text(encoding='utf8'))
 MOD='Source/BakuDrive/'
-changes={'BakuDrivePawn.cpp','BakuTraffic.cpp','BakuWalker.cpp','BakuHelp.cpp','BakuRuns.cpp'}
+changes={'BakuDrivePawn.cpp','BakuTraffic.cpp','BakuWalker.cpp','BakuHelp.cpp','BakuHelp.h','BakuRuns.cpp'}
 
 def blob(b):
     return hashlib.sha1(b'blob '+str(len(b)).encode()+b'\0'+b).hexdigest()
@@ -79,8 +79,15 @@ def edit(key,s):
         a='F  get in, any parked car will do'
         if s.count(a)!=2: raise ValueError('Unexpected walker help')
         s=s.replace(a,'F  motorcycle or metro')
-        s=span(s,'\t// To the door of his car.', '\n}', '''	SetActorLocation(Dry, false, nullptr, ETeleportType::TeleportPhysics);
-	GetCharacterMovement()->StopMovementImmediately();''')
+        s=span(s,'\t// To the door of his car.', '\n}', '''	FTransform QalaExit;
+	if (Car->GetHelp()->QalaFootNear(GetActorLocation(), QalaExit, this) &&
+		SetActorLocation(QalaExit.GetLocation(), false, nullptr, ETeleportType::TeleportPhysics))
+	{
+		GetCharacterMovement()->StopMovementImmediately();
+		Dry = GetActorLocation();
+		if (GetController()) { GetController()->SetControlRotation(FRotator(-8.0, QalaExit.Rotator().Yaw, 0.0)); }
+	}
+	else { Car->GetHelp()->Tell(TEXT("Yaxında təhlükəsiz çıxış tapılmadı.")); }''')
         s=span(s,'\t// His last car stands where he left it,','\n}', '''	if (!WantsBike(1.0e9, 1.0e9)) { return false; }
 	Car->OntoTheBike();
 	return true;''')
@@ -103,10 +110,13 @@ def edit(key,s):
 			const FVector2D Site = QalaSites[QalaSite - 1];
 			const FVector QalaTarget(Site.X * 100.0, Site.Y * 100.0, 0.0);
 			FTransform Nearby;
-			FVector Room;
-			if (Help->RoadNear(QalaTarget, float(GetActorRotation().Yaw), Nearby) &&
-				FVector::Dist2D(QalaTarget, Nearby.GetLocation()) < 40000.0 &&
-				RoomBeside(Nearby, FVector::ZeroVector, Room) &&
+			const bool bQalaFound = Help->QalaFootNear(QalaTarget, Nearby, nullptr);
+			if (bQalaFound)
+			{
+				// Foot centre is 96 cm above pavement. The host's origin is 45 cm above it.
+				Nearby.AddToTranslation(FVector(0,0,-51));
+			}
+			if (bQalaFound &&
 				SetActorTransform(Nearby, false, nullptr, ETeleportType::TeleportPhysics) &&
 				FVector::Dist2D(QalaTarget, GetActorLocation()) < 40000.0)
 			{
@@ -164,8 +174,14 @@ def edit(key,s):
 	}
 	// Streaming may not have brought in the pavement yet. Retry next tick.''')
         s=span(s,'void ABakuDrivePawn::Enter(const void* Which)\n{','\n}', 'void ABakuDrivePawn::Enter(const void* Which)\n{\n\t// This host never takes a car.')
+    elif key=='BakuHelp.h':
+        s=once(s,'\tUBakuHelp();','\tUBakuHelp();\n\tbool QalaFootNear(const FVector& Origin, FTransform& Result, const AActor* Pedestrian) const;')
     elif key=='BakuHelp.cpp':
-        s=span(s,'\tSay(TEXT("W  gas      S  brake', '\n}', '\tSay(TEXT("W A S D  move      Shift  run      F  motorcycle or metro      T  time"));')
+        foot=(base/'QalaFoot.inl').read_text(encoding='utf8')
+        if foot.count('bool UBakuHelp::QalaFootNear(')!=1 or not foot.rstrip().endswith('}'):
+            raise ValueError('Incomplete pedestrian search: QalaFoot.inl')
+        s+='\n'+foot
+        s=span(s,'\tSay(TEXT("W  gas      S  brake', '\n}', '\tSay(TEXT("W A S D  move      Shift  run      R  safe road      F  motorcycle or metro      T  time"));')
     elif key=='BakuRuns.cpp':
         s=span(s,'\tGhost->SetStaticMesh(LoadObject<UStaticMesh>', '\n','\tGhost->SetStaticMesh(nullptr);')
     else: raise KeyError(key)
@@ -210,4 +226,4 @@ if __name__=='__main__':
     root=parser.parse_args().source
     if (root/'unreal/BakuDrive.uproject').is_file():root=root/'unreal'
     before,after=validate(root)
-    print('Checked',len(before),'sources and the 5 vehicle edits. Use connected.py for the combined project.')
+    print('Checked',len(before),'sources and the 6 adapter edits. Use connected.py for the combined project.')

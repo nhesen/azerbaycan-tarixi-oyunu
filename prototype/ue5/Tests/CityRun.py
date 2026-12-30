@@ -21,7 +21,7 @@ from connected import ground
 SITES = {1: (-447.67, 428.18), 2: (-767.86, 424.73), 3: (-494.81, -88.61),
          4: (-949.11, 633.94), 5: (6540.47, -6665.73)}
 STEPS = ('QALA_CITY_SELECTED', 'QALA_CITY_REQUEST', 'QALA_SITE_READY',
-         'QALA_CITY_FOOT_READY', 'QALA_CITY_ON_GROUND', 'QALA_CITY_F10',
+         'QALA_CITY_FOOT_READY', 'QALA_CITY_ON_GROUND', 'QALA_CITY_WALKED', 'QALA_CITY_F10',
          'QALA_CITY_RETURN_OK')
 ERRORS = ('Fatal error:', 'Assertion failed:', 'TravelFailure', 'QALA_SITE_FALLBACK',
           'QALA_CITY_MISSING', 'QALA_LOAD_FAILED', 'QALA_CITY_FAILED',
@@ -49,7 +49,7 @@ def validate_log(log, code, site, pieces):
             raise ValueError('Engine failure or fallback: ' + tag)
 
     events, services = {}, {}
-    location = None
+    location = heading = None
     for index, line in enumerate(log.splitlines()):
         match = PREFIX.fullmatch(line.strip())
         if not match:
@@ -62,14 +62,29 @@ def validate_log(log, code, site, pieces):
             city_event = token in ('QALA_SITE_READY', 'QALA_CITY_FOOT_READY')
             if category != ('LogBakuDrive' if city_event else 'LogTemp'):
                 raise ValueError('Wrong event source: ' + row)
-            if token == 'QALA_CITY_ON_GROUND':
+            if token in ('QALA_CITY_ON_GROUND', 'QALA_CITY_WALKED'):
                 rest, _, coords = rest.partition(' ')
+                if token == 'QALA_CITY_ON_GROUND':
+                    coords, _, angle = coords.partition(' YAW=')
+                    if not re.fullmatch(r'-?\d+\.\d+', angle) or not math.isfinite(float(angle)):
+                        raise ValueError('Missing initial camera heading')
+                    heading = math.radians(float(angle))
                 pos = POSITION.fullmatch(coords)
                 if not pos:
                     raise ValueError('Missing player location')
-                location = tuple(float(v) for v in pos.groups())
-                if not all(map(math.isfinite, location)) or math.dist(location[:2], SITES[site]) >= 400.0:
-                    raise ValueError('Player outside the selected entrance radius')
+                xyz = tuple(float(v) for v in pos.groups())
+                if not all(map(math.isfinite, xyz)):
+                    raise ValueError('Invalid coordinate')
+                if token == 'QALA_CITY_ON_GROUND':
+                    location = xyz
+                    if math.dist(location[:2], SITES[site]) >= 400.0:
+                        raise ValueError('Player outside the selected entrance radius')
+                else:
+                    dx, dy, dz = (a-b for a, b in zip(xyz, location))
+                    ahead = dx*math.cos(heading) + dy*math.sin(heading)
+                    across = dy*math.cos(heading) - dx*math.sin(heading)
+                    if not (1 <= ahead <= 3 and abs(across) <= .65 and abs(dz) <= 1):
+                        raise ValueError('No plausible forward step after W')
             if rest != str(site):
                 raise ValueError('Wrong entrance: ' + row)
             events[token] = index
@@ -122,7 +137,8 @@ def test():
                 'LogBakuDrive: Traffic: 61 lanes, 2 turns, 1 kinds of cars, 2 on the road',
                 f'LogBakuDrive: QALA_CITY_FOOT_READY {site}',
                 'LogBakuDrive: Display: Metro: 4 stations, 5 trains',
-                f'LogTemp: Display: QALA_CITY_ON_GROUND {site} X={x:.2f} Y={y:.2f} Z=11.20',
+                f'LogTemp: Display: QALA_CITY_ON_GROUND {site} X={x:.2f} Y={y:.2f} Z=11.20 YAW=0.000',
+                f'LogTemp: Display: QALA_CITY_WALKED {site} X={x+1.15:.2f} Y={y:.2f} Z=11.20',
                 f'LogTemp: Display: QALA_CITY_F10 {site}',
                 f'LogTemp: Display: QALA_CITY_RETURN_OK {site}']
         log = '\r\n'.join('[2026.12.30-01.00.00:000][  8]' + row for row in rows)
@@ -136,6 +152,14 @@ def test():
             record = 'LogBakuDrive: ' + bad
             expect(log + '\n' + record, site)
             expect(record + '\n' + log, site)
+        for dx, dy, height in [(0, 0, 11.2), (-1.5, 0, 11.2), (.95, 0, 11.2),
+                               (1.25, .85, 11.2), (4, 0, 11.2), (1.5, 0, 15)]:
+            bad = f'LogTemp: Display: QALA_CITY_WALKED {site} X={x+dx:.2f} Y={y+dy:.2f} Z={height:.2f}'
+            expect(log.replace(rows[8], bad), site)
+        north = f'LogTemp: Display: QALA_CITY_WALKED {site} X={x:.2f} Y={y-1.25:.2f} Z=11.20'
+        expect(log.replace(rows[8], north).replace('YAW=0.000', 'YAW=-90.000'), site, True)
+        expect(log.replace('YAW=0.000', 'YAW=nan'), site)
+        expect(log.replace('YAW=0.000', 'YAW=180.000'), site)
         earlier = rows.copy()
         earlier.insert(3, earlier.pop(6))
         expect('\n'.join(earlier), site, True)
@@ -160,7 +184,7 @@ def test():
         expect(log.replace('Z=11.20', 'Z=nan'), site)
         expect(log.replace('LogTemp:', 'WrongGame:'), site)
         expect(log.replace('QALA_CITY_F10', 'QALA_CITY_F10_EXTRA'), site)
-        for a, b in ((2, 1), (3, 4), (3, 5), (6, 9), (7, 8), (8, 9)):
+        for a, b in ((2, 1), (3, 4), (3, 5), (6, 10), (7, 8), (8, 9), (9, 10)):
             swapped = rows.copy()
             swapped[a], swapped[b] = rows[b], rows[a]
             expect('\n'.join(swapped), site)

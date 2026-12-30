@@ -80,7 +80,7 @@ with tempfile.TemporaryDirectory() as tmp:
     ok((target/'Source/BakuDrive/BakuNight.cpp').read_bytes().count(b'UWorld::RemovePIEPrefix(')==2,'night update isolation')
     ok('-BakuNoRest' in (target/'Baslat-Brauzer.cmd').read_text(),'browser keeps city running')
     ok((target/'Atlas/Baki.html').read_bytes()==(project/'Atlas/Baki.html').read_bytes(),'same offline map')
-    ok('QalaSite=' in (target/'Source/BakuDrive/BakuDrivePawn.cpp').read_text() and 'Help->RoadNear(QalaTarget' in (target/'Source/BakuDrive/BakuDrivePawn.cpp').read_text(),'walkable entry')
+    ok('QalaSite=' in (target/'Source/BakuDrive/BakuDrivePawn.cpp').read_text() and 'Help->QalaFootNear(QalaTarget' in (target/'Source/BakuDrive/BakuDrivePawn.cpp').read_text(),'walkable entry')
 
     controller=(target/'Source/QalaQapisi/QalaPlay.cpp').read_text()
     ok('CreateProc(' not in controller and 'FName(TEXT("/Game/City/Baku"))' in controller and 'FName(TEXT("/Engine/Maps/Entry"))' in controller and 'EKeys::F10' in controller,'same-process return')

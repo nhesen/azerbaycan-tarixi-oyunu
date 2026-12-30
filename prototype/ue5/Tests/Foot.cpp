@@ -1,0 +1,123 @@
+// Execute the very same search inserted by adapter.py, with controlled substitutes
+// for engine queries. Nothing here loads Unreal, meshes or a city package.
+#include <cassert>
+#include <cmath>
+#include <functional>
+#include <iostream>
+#include <vector>
+
+using int32 = int;
+constexpr int NAME_None=0, ECC_Pawn=1;
+struct AActor {};
+struct FQuat {
+    double x=1,y=0;
+    static const FQuat Identity;
+};
+const FQuat FQuat::Identity{};
+struct FVector {
+    double X=0,Y=0,Z=0;
+    static const FVector ZeroVector;
+    FVector operator+(FVector b) const {return {X+b.X,Y+b.Y,Z+b.Z};}
+    FVector operator*(double n) const {return {X*n,Y*n,Z*n};}
+    FQuat ToOrientationQuat() const {return {X,Y};}
+    static double Dist2D(FVector a,FVector b){return std::hypot(a.X-b.X,a.Y-b.Y);}
+    static double Dist(FVector a,FVector b){return std::hypot(Dist2D(a,b),a.Z-b.Z);}
+};
+const FVector FVector::ZeroVector{};
+struct FTransform { FQuat facing; FVector at; };
+struct FCollisionQueryParams {
+    const AActor* ignored=nullptr;
+    FCollisionQueryParams(int,bool,const AActor* host){assert(host);}
+    void AddIgnoredActor(const AActor* person){ignored=person;}
+};
+struct FCollisionShape {
+    static int MakeCapsule(float r,float h){assert(r==30 && h==90);return 1;}
+};
+struct Scene {
+    const AActor* expected=nullptr;
+    std::function<bool(FVector)> occupied=[](FVector){return false;};
+    std::function<bool(FVector,FVector)> wall=[](FVector,FVector){return false;};
+    bool OverlapBlockingTestByChannel(FVector p,FQuat,int ch,int,const FCollisionQueryParams& q) const {
+        assert(ch==ECC_Pawn && expected==q.ignored);
+        return occupied(p);
+    }
+    bool SweepTestByChannel(FVector a,FVector b,FQuat,int ch,int,const FCollisionQueryParams& q) const {
+        assert(ch==ECC_Pawn && expected==q.ignored);
+        return wall(a,b);
+    }
+};
+struct ABakuDrivePawn: AActor {
+    Scene world;
+    std::function<bool(FVector&)> ground=[](FVector&){return true;};
+    bool RoomBeside(const FTransform& frame,FVector local,FVector& at,const AActor* ignored) const {
+        assert(ignored==world.expected);
+        at=frame.at+FVector{frame.facing.x*local.X,frame.facing.y*local.X,51};
+        return ground(at);
+    }
+};
+template<class T> const T* Cast(const AActor* p){return static_cast<const T*>(p);}
+struct SegmentData {FVector At; FVector Way{1,0,0}; double Aside=0;};
+struct Segments: std::vector<SegmentData> {
+    using std::vector<SegmentData>::operator=;
+    int Num() const {return static_cast<int>(size());}
+};
+struct UBakuHelp {
+    Segments Lanes;
+    ABakuDrivePawn host;
+    const Scene* GetWorld() const {return &host.world;}
+    const AActor* GetOwner() const {return &host;}
+    bool QalaFootNear(const FVector&, FTransform&, const AActor*) const;
+};
+#include "../UE_Baki/QalaFoot.inl"
+
+int main(){
+    int count=0;
+    auto check=[&](bool value){assert(value); ++count;};
+    UBakuHelp h;
+    FTransform out{{},{-1,0,0}};
+    auto find=[&](){return h.QalaFootNear({},out,nullptr);};
+    check(!find() && out.at.X==-1);
+    h.Lanes={{{100,0,0}},{{200,0,0}}};
+    h.host.ground=[](FVector& p){return p.X!=100;};
+    check(find() && out.at.X==200 && out.at.Z==96);
+    h.host={};
+    h.Lanes={{{100,0,0}}};
+    h.host.world.wall=[](FVector a,FVector b){return a.X<250 && b.X>250;};
+    check(find() && out.facing.x==-1);
+    h.host.world.wall=[](FVector,FVector){return true;};
+    check(!find());
+    h.host={};
+    h.host.ground=[](FVector& p){return std::abs(p.X-100)<150;};
+    check(!find()); // Drop at the second metre, in both directions.
+    h.host.ground=[](FVector& p){if(p.X!=100)p.Z+=46;return true;};
+    check(!find());
+    h.host={};
+    h.Lanes={{{0,0,0},{0,1,0},120}};
+    h.host.world.occupied=[](FVector p){return p.X<=0;};
+    check(find() && out.at.X==120 && out.facing.y==1);
+    h.host={};
+    h.Lanes={{{0,39950,0},{1,0,0},100}};
+    h.host.world.occupied=[](FVector p){return p.Y<=39950;};
+    check(!find()); // The only free side is outside the entrance radius.
+    h.host={};
+    h.Lanes={{{40000,0,0}},{{0,0,40500}},{{1,2,3},{0,0,0}}};
+    check(!find());
+    h.Lanes={{{999,0,0}},{{0,399,0}},{{0,400,0}}};
+    check(find() && out.at.Y==399);
+    AActor walking;
+    h.host.world.expected=&walking;
+    check(h.QalaFootNear({},out,&walking) && out.at.Y==400);
+    h.Lanes={{{0,399,0}},{{4500,0,0}}};
+    check(!h.QalaFootNear({},out,&walking) && out.at.Y==400);
+    h.host={};
+    h.Lanes.clear();
+    for(int i=350;i>=1;--i)h.Lanes.push_back({{double(i),0,0}});
+    check(find() && out.at.X==1);
+    for(const FVector at: {FVector{-44767,42818,0},FVector{-76786,42473,0},FVector{-49481,-8861,0},
+                           FVector{-94911,63394,0},FVector{654047,-666573,0}}){
+        h.Lanes={{at+FVector{200,0,0}},{at+FVector{0,300,0}}};
+        h.host.world.occupied=[&](FVector p){return p.X>at.X;};
+        check(h.QalaFootNear(at,out,nullptr) && out.at.Y==at.Y+300);
+    }
+    std::cout<<count<<" synthetic pedestrian search checks passed. No engine run.\n";
+}

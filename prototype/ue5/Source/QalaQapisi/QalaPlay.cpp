@@ -515,15 +515,41 @@ void UQalaReturnSubsystem::Tick(float DeltaTime)
         if (!bSmokeSentReturn) {
             const ACharacter* Walker=Cast<ACharacter>(Owner->GetPawn());
             const UCharacterMovementComponent* Move=Walker ? Walker->GetCharacterMovement() : nullptr;
-            if (!Move || !Move->IsMovingOnGround() || !Move->CurrentFloor.IsWalkableFloor() ||
-                Owner->GetViewTarget()!=Walker) {
-                StableGroundSeconds=0.f;
+            const bool Grounded=Move && Move->IsMovingOnGround() && Move->CurrentFloor.IsWalkableFloor()
+                && Owner->GetViewTarget()==Walker;
+            if(SmokeWalkAt<0.f){
+                if(!Grounded || Move->Velocity.Size2D()>5.0 || Owner->IsInputKeyDown(EKeys::W)){
+                    StableGroundSeconds=0.f;
+                    return;
+                }
+                StableGroundSeconds+=FMath::Min(DeltaTime,.1f);
+                if(StableGroundSeconds<.5f || Active->GetTimeSeconds()<12.f)return;
+                SmokeWalker=Owner->GetPawn();
+                SmokeStart=Walker->GetActorLocation();
+                const double Heading=Owner->GetControlRotation().Yaw;
+                SmokeForward=FRotator(0.,Heading,0.).Vector();
+                UE_LOG(LogTemp,Display,TEXT("QALA_CITY_ON_GROUND %d X=%.2f Y=%.2f Z=%.2f YAW=%.3f"),
+                       Site,SmokeStart.X/100.,SmokeStart.Y/100.,SmokeStart.Z/100.,Heading);
+                SmokeWalkAt=Active->GetTimeSeconds();
+                QalaSendKey(*Owner,EKeys::W,IE_Pressed);
                 return;
             }
-            StableGroundSeconds+=FMath::Min(DeltaTime,.1f);
-            if (StableGroundSeconds<.5f || Active->GetTimeSeconds()<12.f) return;
+            if(!Grounded || Owner->GetPawn()!=SmokeWalker.Get() || Active->GetTimeSeconds()-SmokeWalkAt>6.f){
+                QalaSendKey(*Owner,EKeys::W,IE_Released);
+                QalaSmokeFailed(TEXT("pedestrian blocked, changed or lost ground during W"));
+                return;
+            }
             const FVector At=Walker->GetActorLocation();
-            UE_LOG(LogTemp,Display,TEXT("QALA_CITY_ON_GROUND %d X=%.2f Y=%.2f Z=%.2f"),
+            const FVector Travel=At-SmokeStart;
+            const double Forward=FVector::DotProduct(Travel,SmokeForward);
+            if(!Owner->IsInputKeyDown(EKeys::W) || Forward<103.0 || Move->Velocity.Size2D()<20.)return;
+            QalaSendKey(*Owner,EKeys::W,IE_Released);
+            if(Forward>298.0 || FMath::Abs(Travel.Z)>98.0 ||
+               FMath::Abs(Travel.Y*SmokeForward.X-Travel.X*SmokeForward.Y)>63.0){
+                QalaSmokeFailed(TEXT("unexpected displacement during W"));
+                return;
+            }
+            UE_LOG(LogTemp,Display,TEXT("QALA_CITY_WALKED %d X=%.2f Y=%.2f Z=%.2f"),
                    Site,At.X/100.,At.Y/100.,At.Z/100.);
             QalaSendKey(*Owner,EKeys::F10,IE_Pressed);
             bSmokeSentReturn=true;

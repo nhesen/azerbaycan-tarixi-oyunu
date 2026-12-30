@@ -51,4 +51,8 @@ private:
     bool bSmokeSentReturn = false;
     bool bReturning = false;
     float StableGroundSeconds = 0.f;
+    float SmokeWalkAt = -1.f;
+    TWeakObjectPtr<APawn> SmokeWalker;
+    FVector SmokeStart = FVector::ZeroVector;
+    FVector SmokeForward = FVector::ZeroVector;
 };
