@@ -193,6 +193,9 @@ class BeforeDownload(unittest.TestCase):
         # composition. Do not download a checkout, game or editor for this test.
         overlay = {
             'BakuDrive.uproject': b'{"EngineAssociation":"5.8","Modules":[{"Name":"BakuDrive","Type":"Runtime"}],"Plugins":[{"Name":"ChaosVehiclesPlugin","Enabled":true}]}',
+            'Config/DefaultInput.ini': (b'[/Script/Engine.InputSettings]\n'
+                b'DefaultPlayerInputClass=/Script/EnhancedInput.EnhancedPlayerInput\n'
+                b'DefaultInputComponentClass=/Script/EnhancedInput.EnhancedInputComponent\n'),
             'Config/DefaultEngine.ini': (b'[/Script/EngineSettings.GameMapsSettings]\n'
                 b'GameDefaultMap=Test\nEditorStartupMap=Test\nGlobalDefaultGameMode=Test\n'),
             'Config/DefaultGame.ini': b'[/Script/UnrealEd.ProjectPackagingSettings]\n',

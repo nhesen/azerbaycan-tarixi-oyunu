@@ -303,6 +303,30 @@ class Install(unittest.TestCase):
         self.assertEqual(hashes(self.output), before)
         self.assertFalse(list(self.root.glob('Atlas-stage-*')))
 
+    def test_installed_enhanced_input(self):
+        self.stage_project()
+        self.prepare()
+        path = self.output / 'Config/DefaultInput.ini'
+        original = path.read_text(encoding='utf-8-sig')
+        self.http.reset_mock()
+        shutil.rmtree(self.pinned)
+        path.unlink()
+        with redirect_stdout(io.StringIO()):
+            with self.assertRaisesRegex(FileNotFoundError, 'DefaultInput.ini'):
+                city.check(self.output)
+            for broken in ('', original.replace('EnhancedPlayerInput', 'PlayerInput'),
+                           original.replace('EnhancedInputComponent', 'InputComponent'),
+                           original.replace('Engine.InputSettings', 'Elsewhere')):
+                with self.subTest(size=len(broken)), self.assertRaisesRegex(ValueError, 'DefaultInput.ini'):
+                    path.write_text(broken, encoding='utf-8')
+                    city.check(self.output)
+            # Preserve local axis tuning and repeated UE array entries.
+            custom = original.replace('Sensitivity=0.070000', 'Sensitivity=0.090000')
+            path.write_bytes(custom.replace('\n', '\r\n').encode('utf-8-sig'))
+            city.check(self.output)
+            self.assertEqual(path.read_text(encoding='utf-8-sig'), custom)
+        self.http.assert_not_called()
+
     def test_startup_config(self):
         self.stage_project()
         self.prepare()

@@ -108,19 +108,15 @@ def project_inputs(project):
     return _worlds(project / 'Tools/Worlds'), _textures(project / 'Tools/SourceArt')
 
 
-def _startup_maps(path):
-    """Read just the scalar startup settings, preserving repeated UE array entries."""
-    expected = {
-        'GameDefaultMap': '/Engine/Maps/Entry',
-        'EditorStartupMap': '/Engine/Maps/Entry',
-        'GlobalDefaultGameMode': '/Script/QalaQapisi.QalaGameMode',
-    }
+def _runtime_settings(path, section, expected):
+    """Check scalar settings without rejecting repeated UE array entries."""
+    _file(path)
     fields = {key.casefold(): [] for key in expected}
     active = False
     for line in path.read_text(encoding='utf-8-sig').splitlines():
         line = line.strip()
         if line.startswith('['):
-            active = line.casefold() == '[/script/enginesettings.gamemapssettings]'
+            active = line.casefold() == section.casefold()
         elif active and '=' in line:
             key, value = line.split('=', 1)
             key = key.strip().casefold()
@@ -190,10 +186,19 @@ def runtime_inputs(project):
     project_inputs(project)
     cfg = json.loads((project / 'QalaQapisi.uproject').read_text(encoding='utf-8-sig'))
     game_dependencies(cfg)
-    for name in ('Config/DefaultEngine.ini', 'Source/BakuDrive/BakuDrive.cpp',
+    for name in ('Source/BakuDrive/BakuDrive.cpp',
                  'Source/BakuDrive/BakuDrive.Build.cs'):
         _file(project / name)
-    _startup_maps(project / 'Config/DefaultEngine.ini')
+    _runtime_settings(project / 'Config/DefaultEngine.ini', '[/Script/EngineSettings.GameMapsSettings]', {
+        'GameDefaultMap': '/Engine/Maps/Entry',
+        'EditorStartupMap': '/Engine/Maps/Entry',
+        'GlobalDefaultGameMode': '/Script/QalaQapisi.QalaGameMode',
+    })
+    # BakuDrivePawn binds actions only on an Enhanced Input component.
+    _runtime_settings(project / 'Config/DefaultInput.ini', '[/Script/Engine.InputSettings]', {
+        'DefaultPlayerInputClass': '/Script/EnhancedInput.EnhancedPlayerInput',
+        'DefaultInputComponentClass': '/Script/EnhancedInput.EnhancedInputComponent',
+    })
 
 
 def engine_inputs(engine):
