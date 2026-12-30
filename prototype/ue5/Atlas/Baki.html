@@ -6,6 +6,9 @@
 <style>
 *{box-sizing:border-box}body{margin:0;color:#1b3435;background:#e8e3d4;font:14px system-ui,Arial,sans-serif}canvas{display:block;position:fixed;inset:0;touch-action:none;cursor:grab}canvas:active{cursor:grabbing}
 button,input{font:inherit;color:inherit}button{border:0;background:none;cursor:pointer}button:hover{background:#e5e5d7}button:focus-visible,input:focus-visible{outline:2px solid #b95531}
+#map:focus-visible{outline:3px solid #203f41;outline-offset:-4px}
+#tools button:focus-visible{outline-offset:-4px}
+#measureNote{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .panel,#tools,#status,dialog{position:fixed;background:#fcfaf2;box-shadow:0 4px 25px #1c353425,0 1px 2px #14232724;border:1px solid #3c443624;border-radius:13px}
 .panel{top:22px;left:22px;width:284px;padding:20px 18px 10px;max-height:calc(100dvh - 100px);overflow:auto}
 header{display:flex;align-items:center;gap:13px;margin-bottom:18px}
@@ -42,6 +45,9 @@ dialog{padding:26px;max-width:min(450px,90vw);line-height:1.65;color:inherit}dia
 #site3d{display:flex;gap:5px}#site3d button{width:30px;height:32px;border:1px solid #ffffff30;border-radius:6px;font-size:13px}
 #site3d button.chosen,#foot{background:#f3d29e;color:#243531}
 #controls{bottom:26px;left:20px;font-size:12px;max-width:calc(100% - 40px)}
+@media(min-width:871px){
+ #controls button[aria-keyshortcuts]::after{content:attr(aria-keyshortcuts);margin-left:8px;border:1px solid currentColor;padding:1px 5px;border-radius:4px;font-size:11px}
+}
 #controls button{padding:10px 13px;border-radius:6px;font-weight:600;white-space:nowrap}
 #city3d button:hover{background:#eed9b3;color:#192f2d}
 #viewPin{top:20px;right:20px;font-size:11px;white-space:pre;letter-spacing:.45px;pointer-events:none}
@@ -57,7 +63,7 @@ dialog{padding:26px;max-width:min(450px,90vw);line-height:1.65;color:inherit}dia
  #controls{bottom:26px}#controls button{font-size:12px}
 }
 </style>
-<canvas id="map" aria-label="Bakının interaktiv xəritəsi"></canvas>
+<canvas id="map" tabindex="0" aria-label="Bakının interaktiv xəritəsi" aria-describedby="pick"></canvas>
 <section class="panel">
 <header><svg viewBox="0 0 42 46"><path d="M3 4v34l18 6 18-6V4h-6v6h-5V4h-5v6h-5V4h-5v6H8V4zM10 39V23q0-6 11-10 11 4 11 10v16M15 41V25q0-5 6-7 6 2 6 7v16M21 19v23"/></svg><div><small>QALA QAPISI</small><h1>Bakı xəritəsi</h1></div><button id="fold" title="Menyunu yığ və ya aç" aria-label="Menyunu yığ və ya aç">−</button></header>
 <div id="inside"><div id="search"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><input type="search" id="q" aria-label="Küçə və ya məkan axtar" placeholder="Küçə və ya məkan axtar"></div>
@@ -69,12 +75,13 @@ dialog{padding:26px;max-width:min(450px,90vw);line-height:1.65;color:inherit}dia
 <button title="Şimala yönəl və mərkəzə qayıt" id="home"><svg viewBox="0 0 24 24"><path d="M12 2 4 22l8-5 8 5z" fill="#ae4c2a" stroke="#ad492b"/><path d="M12 3v13L5 21z" fill="#fff7de" stroke="none"/></svg></button>
 <button id="plus" aria-label="Yaxınlaşdır" title="Yaxınlaşdır">+</button><button id="minus" aria-label="Uzaqlaşdır" title="Uzaqlaşdır">−</button>
 <button id="depth" title="Binaların hündürlüyü" class="on" aria-label="Binaların hündürlüyü"><svg viewBox="0 0 24 24"><path d="m2 7 10-5 10 5-10 5zM2 7v10l10 5 10-5V7M12 12v10"/></svg></button>
-<button id="measure" title="İki nöqtə arasındakı məsafə" aria-label="Məsafə ölç"><svg viewBox="0 0 24 24"><path d="m2 16 14-14 6 6-14 14zM6 12l2 2m2-6 2 2m2-6 2 2"/></svg></button>
+<button id="measure" title="İki nöqtə arasındakı məsafə" aria-label="Məsafə ölç" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="m2 16 14-14 6 6-14 14zM6 12l2 2m2-6 2 2m2-6 2 2"/></svg></button>
 </div>
 <div id="status"><span id="bar"></span><span id="scale"></span>　<span id="pick"></span></div>
+<span id="measureNote" role="status"></span>
 <button id="credit">© OpenStreetMap contributors · Overture Maps · Microsoft · ODbL</button>
 <dialog id="more"><small>QALA QAPISI　/　MÜASİR BAKI</small><h1>Şəhər planı</h1>
-<p>Xəritəni dart, təkərlə miqyası dəyiş. Ox düymələri ilə də gəzə bilərsən. Xətkeşi seç və iki nöqtəyə kliklə. Esc ölçməni bitirir.</p>
+<p>Xəritəni dart, təkərlə miqyası dəyiş. Xətkeşi seç və iki nöqtəyə kliklə. Klaviatura ilə ölçmək üçün xətkeşi Enter ilə aç. Ox düymələri ilə xəritəni hərəkət etdir və hər nöqtəni nişangahın altında Enter ilə seç. Esc ölçməni bitirir.</p>
 <p>Unreal layihəsində şəhəri qoşduqdan sonra menyuda 1–5 ilə eyni məkanı seç və U bas. Oyun yaxınlıqda təhlükəsiz yol axtarır. Plan müasir coğrafiyanı göstərir. Binaların hündürlüyü qismən təxminidir.</p>
 <p>3D görünüşündə 1–5 ilə məkan seç, siçanı sürüşdürərək ətrafa bax, WASD ilə hərəkət et. F ilə küçəyə en, M ilə xəritəyə dön. Məkanlar müasir coğrafiya üzrə metr miqyasındadır. Relyef NASA SRTM GL1 məlumatlarından hamarlanıb. Binaların fasadları, damları və bitki örtüyü şərtidir. Bu görünüş Unreal səhnəsindən ayrıdır.</p>
 <p>Binaaltı yolları görmək üçün “tağlı keçid” axtar, küçəni seç, 3D-ni aç və F bas. Kəsik xətlər xəritədəki keçidləri göstərir. Tağların forması, eni və hündürlüyü təxminidir.</p>
@@ -84,7 +91,7 @@ dialog{padding:26px;max-width:min(450px,90vw);line-height:1.65;color:inherit}dia
 <canvas id="cityView" tabindex="0" aria-label="Görünüşü siçanla döndər. WASD ilə gəz."></canvas>
 <div id="viewBar"><div><small>BAKI　/　3D XƏRİTƏ</small><span id="district"></span></div><div id="site3d"></div></div>
 <div id="viewPin"><span id="needle">↑</span><span id="elev"></span></div>
-<div id="controls"><button id="leave3d">← Xəritə</button><button id="foot">Piyada gəz</button><span id="cityHint"></span></div>
+<div id="controls"><button id="leave3d" aria-keyshortcuts="M">← Xəritə</button><button id="foot" aria-keyshortcuts="F">Piyada gəz</button><span id="cityHint"></span></div>
 <div id="cityMsg" role="status"></div>
 <button id="cityMapLink" onclick="document.getElementById('more').showModal()">© OpenStreetMap · Overture · Microsoft · ODbL　/　SRTM</button>
 </section>
@@ -226,7 +233,7 @@ function frame(){
    ctx.beginPath();for(let f of buildings){trace(f.p);ctx.closePath()}
    ctx.fillStyle='#b9ab94';ctx.fill()
  }else for(let f of buildings){
-   let p=f.p,up=Math.min(95,f.height)*.31
+   let p=f.p,up=f.height*.31
    ctx.beginPath();trace(p);ctx.closePath()
    ctx.fillStyle='#99846d';ctx.fill()
    ctx.beginPath()
@@ -271,21 +278,50 @@ function frame(){
      used.push([px-65,px+65,py])
    }
  }
- let m=measure.length===1&&hover?[...measure,hover]:measure
+ const keyboard=ruler&&map.matches(':focus-visible')
+ let m=!keyboard&&measure.length===1&&hover?[...measure,hover]:measure
  if(m.length){
    ctx.beginPath();m.forEach((p,i)=>{let [x,y]=screen(p);if(i)ctx.lineTo(x,y);else ctx.moveTo(x,y)})
    ctx.strokeStyle='#a63d21';ctx.lineWidth=3;ctx.setLineDash([6,4]);ctx.stroke();ctx.setLineDash([])
    for(let p of m){ctx.beginPath();ctx.arc(...screen(p),5,0,7);ctx.fillStyle='#a63d21';ctx.fill();ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.stroke()}
  }
+ if(keyboard){
+   ctx.beginPath()
+   for(const d of [-1,1]){
+     ctx.moveTo(ax+d*5,ay);ctx.lineTo(ax+d*15,ay)
+     ctx.moveTo(ax,ay+d*5);ctx.lineTo(ax,ay+d*15)
+   }
+   ctx.strokeStyle='#fff';ctx.lineWidth=5;ctx.stroke()
+   ctx.strokeStyle='#102828';ctx.lineWidth=2.5;ctx.stroke()
+ }
  let span=[10,20,50,100,200,500,1000,2000].find(v=>v*z>=54)||2000
- const format=n=>n>=1000?(n/1000).toLocaleString('az',{maximumFractionDigits:2})+' km':Math.round(n)+' m'
  $('bar').style.width=span*z+'px';$('scale').textContent=format(span)
- $('pick').textContent=ruler?(m.length===2?format(Math.hypot(m[1][0]-m[0][0],m[1][1]-m[0][1])):'İki nöqtə seç'):(40.37-Y/111041.75618990547).toFixed(5)+'° N   '+(49.8425+X/84931.2522986807).toFixed(5)+'° E'
+ $('pick').textContent=ruler?(m.length===2?distanceLabel(m):keyboard?keyHint():'İki nöqtə seç'):(40.37-Y/111041.75618990547).toFixed(5)+'° N   '+(49.8425+X/84931.2522986807).toFixed(5)+'° E'
 }
-function toggle(){ruler=!ruler;measure=[];$('measure').classList.toggle('on',ruler);map.style.cursor=ruler?'crosshair':'';draw()}
+const format=n=>n>=1000?(n/1000).toLocaleString('az',{maximumFractionDigits:2})+' km':Math.round(n)+' m'
+const distanceLabel=m=>format(Math.hypot(m[1][0]-m[0][0],m[1][1]-m[0][1]))
+const keyHint=()=>measure.length?'Oxlarla gəz, Enter ilə ikinci nöqtəni seç':'Oxlarla gəz, Enter ilə ilk nöqtəni seç'
+function toggle(event){
+ ruler=!ruler;measure=[];hover=null
+ const button=$('measure')
+ button.classList.toggle('on',ruler);button.setAttribute('aria-pressed',String(ruler))
+ map.style.cursor=ruler?'crosshair':''
+ $('measureNote').textContent=''
+ if(ruler&&event?.detail===0){
+   if(w<730&&!$('inside').hidden)fold()
+   map.focus();$('measureNote').textContent=keyHint()
+ }else if(!ruler&&document.activeElement===map)button.focus()
+ draw()
+}
+function addPoint(x,y){
+ if(measure.length===2)measure=[]
+ hover=null;measure.push([x,y]);draw()
+ $('measureNote').textContent=measure.length===2?'Məsafə '+distanceLabel(measure):'İlk nöqtə seçildi. '+keyHint()
+}
+map.onfocus=map.onblur=()=>{if(ruler){hover=null;draw()}}
 map.onpointerdown=e=>{map.setPointerCapture(e.pointerId);press=[e.clientX,e.clientY];drag=0}
 map.onpointermove=e=>{if(press){let dx=e.clientX-press[0],dy=e.clientY-press[1];drag+=Math.abs(dx)+Math.abs(dy);X-=dx/z;Y-=dy/z;press=[e.clientX,e.clientY];draw()}hover=[X+(e.clientX-ax)/z,Y+(e.clientY-ay)/z];if(ruler&&measure.length===1)draw()}
-map.onpointerup=e=>{press=null;if(ruler&&drag<5){if(measure.length===2)measure=[];hover=null;measure.push([X+(e.clientX-ax)/z,Y+(e.clientY-ay)/z]);draw()}}
+map.onpointerup=e=>{press=null;if(ruler&&drag<5)addPoint(X+(e.clientX-ax)/z,Y+(e.clientY-ay)/z)}
 map.onlostpointercapture=()=>press=null
 map.onwheel=e=>{e.preventDefault();zoom(Math.exp(-Math.max(-200,Math.min(200,e.deltaY))*.002),e.clientX,e.clientY)}
 $('plus').onclick=()=>zoom(1.55);$('minus').onclick=()=>zoom(1/1.55);$('measure').onclick=toggle
@@ -296,11 +332,16 @@ $('q').oninput=renderList
 window.onkeydown=e=>{
  if($('more').open)return
  if(e.target===$('q')){if(e.key==='Enter')$('spots').firstChild?.click();return}
+ if(ruler&&e.target===map&&e.key==='Enter'){
+   e.preventDefault()
+   if(!e.repeat)addPoint(X,Y)
+   return
+ }
  if(e.key==='Escape'&&ruler)toggle()
  if(/^[1-5]$/.test(e.key))select(sites[+e.key-1])
  if(e.key==='+'||e.key==='=')zoom(1.55);if(e.key==='-')zoom(1/1.55)
  let k=['ArrowLeft','ArrowUp','ArrowRight','ArrowDown'].indexOf(e.key)
- if(k>=0){e.preventDefault();X+=[-85,0,85,0][k]/z;Y+=[0,-85,0,85][k]/z;draw()}
+ if(k>=0){e.preventDefault();hover=null;X+=[-85,0,85,0][k]/z;Y+=[0,-85,0,85][k]/z;draw()}
 }
 window.onresize=resize;load().catch(e=>{$('load').textContent='Xəritə açılmadı. Faylı yenidən endirib Chrome-da aç.';console.error(e)})
 </script>

@@ -32,6 +32,7 @@ Yerli UE 5.8 mühitində Baslat.cmd --smoke və ya bash Baslat.command --smoke s
 | python3 -B Tests/Installed.py /yol/baku-drive | 19/19 | 171 mənbə, süni səhnə və UE şablonları ilə yerli hazırlıq |
 | python3 -B UE_Baki/test_bus_selection.py /yol/baku-drive | keçdi | 41 model adı, dayanacaq, digər küçə obyektləri, boş və təkrar model. Yaradılan C++ filtrinin müstəqil sınağı |
 | python3 -B Tests/CityRun.py --test | 410/410 | Beş girişin süni jurnalları, W ilə irəliləyiş, yanlış mövqe, hadisə sırası, vaxt ardıcıllığı, gecəyarısı keçidi, mühərrik xətaları, qayıdış və nəqliyyat |
+| python3 -B Tests/AtlasKeyboard.py | keçdi | 1280×760 və 390×844 ekranlarda siçansız ölçmə, fokus, təkrar Enter və Esc |
 | python3 -B Tests/AtlasBrowser.py | keçdi | Chromium-da 5 məkan, axtarış, ölçü, sürüşdürmə, böyütmə, telefon ölçüsü və oflayn rejim |
 | python3 -B Tests/Gateways.py | keçdi | 37 keçidin oxu və yan divarları, bağlı yol, eyni binada üç keçid, Tolstoy küçəsində gediş və dönüş |
 | python3 -B Tests/StreetEntry.py | keçdi | 1 315 adlı küçədə giriş, 3 küçədə ağaclarla 3D gediş |
@@ -55,7 +56,7 @@ Blender qovluğundakı sınaq proqramı həqiqi QGM1, QAN1 və material fayllar�
 
 `python3 -B Tests/Readiness.py` üçün əlavə mənfi nümunələr qısa stansiya və tunel massivlərini, qüsurlu girişləri, natamam və qeyri-ədədi nümunələri, kəsr qatar sayını, məntiqi istiqaməti, geriyə gedən məsafələri və təkrarlanan xətt adını əhatə edir. Yoxlama sintetikdir. Həqiqi paketdə bütün sahələrin etibarlılığına zəmanət vermir.
 
-HTML üçün 5/5 birləşdirmə sınağı faylın üzərinə yazılmasını, səhv ixracı, natamam xəritəni və yükün bütövlüyünü əhatə edir. Tam brauzer sınağına ayrıca şəxsi Godot 4.8 ixracı lazımdır. `Qala_Qapisi_3D_Web.html` faylının SHA-256 dəyəri `400e208d4ee69b0a84617a213dadf744a8a391bce3e35523219d94693584fdee` olmalıdır. Giriş və çıxışları repo xaricində saxla. Aşağıda `WORK` həmin ixracın olduğu qovluqdur. Çıxış adları boş olmalıdır.
+HTML üçün 7/7 birləşdirmə sınağı faylın üzərinə yazılmasını, səhv ixracı, natamam xəritəni, çatışmayan və təkrarlanan PCK və WASM bloklarını, sıxılmış məlumatın bütövlüyünü əhatə edir. Tam brauzer sınağına ayrıca şəxsi Godot 4.8 ixracı lazımdır. `Qala_Qapisi_3D_Web.html` faylının SHA-256 dəyəri `400e208d4ee69b0a84617a213dadf744a8a391bce3e35523219d94693584fdee` olmalıdır. Giriş və çıxışları repo xaricində saxla. Aşağıda `WORK` həmin ixracın olduğu qovluqdur. Çıxış adları boş olmalıdır.
 
 ```sh
 python3 -B Tests/JoinWeb.py

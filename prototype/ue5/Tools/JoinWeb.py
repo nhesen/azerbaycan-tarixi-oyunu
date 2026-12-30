@@ -5,8 +5,11 @@ Use only trusted local exports. No archive or external service is needed.
 """
 import argparse
 import base64
+import binascii
 import gzip
+import io
 from pathlib import Path
+import zlib
 
 STYLE = """
  #visit{position:fixed;top:14px;right:15px;padding:10px 14px;border-radius:7px;background:#f1ce91;color:#192e32;box-shadow:0 3px 14px #07141733}
@@ -107,18 +110,45 @@ def replace(text, start, stop, new):
     return text[:text.index(start)]+new+text[text.index(stop):]
 
 
+def game_blocks(raw):
+    """Validate both original M2 archives before copying their encoded bytes."""
+    signatures = {'index.pck': b'GDPC', 'index.wasm': b'\x00asm\x01\x00\x00\x00'}
+    offsets = []
+    for name in (*signatures, 'city'):
+        marker = f'<script id="{name}" type="application/octet-stream">'.encode()
+        if raw.count(marker) != 1:
+            raise ValueError(f'Expected a single {name} block')
+        start = raw.index(marker)
+        offsets.append((start, start + len(marker)))
+    if offsets != sorted(offsets):
+        raise ValueError('Expected index.pck, index.wasm and city in M2 order')
+
+    closing = b'</script>'
+    for i, (name, signature) in enumerate(signatures.items()):
+        start, stop = offsets[i][1], offsets[i + 1][0]
+        end = raw.find(closing, start, stop)
+        if end < 0 or raw[end + len(closing):stop].strip():
+            raise ValueError(f'Malformed {name} block')
+        try:
+            archive = base64.b64decode(memoryview(raw)[start:end], validate=True)
+            with gzip.GzipFile(fileobj=io.BytesIO(archive), mode='rb') as stream:
+                if stream.read(len(signature)) != signature:
+                    raise ValueError(f'Invalid {name} header')
+                # Read through the gzip trailer to check the CRC and length.
+                while stream.read(1024 * 1024):
+                    pass
+        except (binascii.Error, gzip.BadGzipFile, EOFError, zlib.error) as exc:
+            raise ValueError(f'Corrupt {name} archive') from exc
+    return offsets[0][0], offsets[-1][1]
+
+
 def build(source, atlas, target):
     raw=source.read_bytes()
     city=atlas.read_bytes()
     if (b'<script src=' in city or b'const baku3D=' not in city
             or b'id="show3d"' not in city or b'id="cityView"' not in city):
         raise ValueError('Use a self-contained 3D atlas')
-    data=b'<script id="index.pck" type="application/octet-stream">'
-    marker=b'<script id="city" type="application/octet-stream">'
-    if raw.count(marker)!=1 or raw.count(data)!=1 or raw.index(data)>=raw.index(marker):
-        raise ValueError('Expected the original Qala_Qapisi_3D_Web.html')
-    start=raw.index(data)
-    end=raw.index(marker)+len(marker)
+    start,end=game_blocks(raw)
     head=raw[:start].decode()
     head=replace(head,'<div hidden id="map">','<button id="info"',MENU+'\n ')
     head=head.replace('</style>',STYLE+'</style>',1)
