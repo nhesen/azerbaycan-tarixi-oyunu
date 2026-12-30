@@ -1,4 +1,4 @@
-"""Exercise the generated spawn guards with synthetic UE collision queries."""
+"""Exercise generated spawn guards and entry notices with synthetic UE queries and Slate output."""
 import os
 from pathlib import Path
 import subprocess
@@ -32,6 +32,18 @@ def check(source):
     state = header[header.index('bool bQalaStreetReady'):header.index('bool QalaPlaceStreet(')]
     retry = pawn[pawn.index('bool ABakuDrivePawn::QalaPlaceStreet('):
                  pawn.index('void ABakuDrivePawn::QalaStartStreet()')].replace('ABakuDrivePawn::', '')
+    # Compile the actual announcement methods and timer, omitting the curtain
+    # and the car probes. Supply the offer and stuck state directly below.
+    help_h = overlay[MOD + 'BakuHelp.h'].decode()
+    help_cpp = overlay[MOD + 'BakuHelp.cpp'].decode()
+    notices = help_h[help_h.index('void Tell('):help_h.index('/** The middle lines')]
+    timers = help_h[help_h.index('float Clock ='):help_h.rindex('\n};')]
+    release = help_cpp[help_cpp.index('if (Box && GEngine'):help_cpp.index('Super::EndPlay(Reason);')]
+    say = help_cpp[help_cpp.index('void UBakuHelp::Say('):help_cpp.index('void UBakuHelp::TickComponent(')]
+    tick_help = help_cpp.split('Curtain.Reset(); }\n\t}', 1)[1].split('\n}', 1)[0]
+    timer = (tick_help[:tick_help.index('const ABakuDrivePawn* Car')] +
+             tick_help[tick_help.index('Clock += Delta;'):tick_help.index('// Behind the wheel')] +
+             tick_help[tick_help.index('if (Trying > 2.5f)'):])
     assert pawn.index('Body->RegisterComponent();') < pawn.index('QalaAdvanceStreet(0.0f);')
     assert pawn.index('if (!QalaAdvanceStreet(Delta)') < pawn.index('const FTransform StartFrame(')
     assert pawn.index('void ABakuDrivePawn::QalaStartStreet()') < pawn.index('Traffic->Again();')
@@ -64,6 +76,7 @@ def check(source):
 #include <cassert>
 #include <cmath>
 #include <initializer_list>
+#include <string>
 using int32 = int;
 namespace FMath {
     float DegreesToRadians(float degrees){return degrees*3.14159265f/180.f;}
@@ -125,15 +138,54 @@ enum class ETeleportType { TeleportPhysics };
 #define TEXT(x) x
 #define UE_LOG(category,level,message,site) logStreet(#level,site)
 struct FCString { static int Atoi(int n){return n;} };
-struct Street {
+struct FString : std::string {
+    using std::string::string;
+    bool IsEmpty() const {return empty();}
+};
+struct FText { static FString FromString(const FString& text){return text;} };
+enum class EVisibility { Collapsed, HitTestInvisible };
+struct Notice {
+    Notice *Box=this, *Line=this, *GameViewport=this;
+    FString shown;
+    int writes=0;
+    bool visible=false;
+    void SetText(const FString& text){shown=text; ++writes;}
+    void SetVisibility(EVisibility mode){visible=mode==EVisibility::HitTestInvisible;}
+    void RemoveViewportWidgetContent(Notice* box){assert(box==Box); visible=false;}
+''' + notices + timers + '\n' + say.replace('UBakuHelp::', '') + r'''
+    void tick(float Delta){
+''' + timer + r'''
+    }
+    void leave(){
+        auto *GEngine=this;
+''' + release.replace('Box.ToSharedRef()', 'Box') + r'''
+    }
+    void checkFailure(const char* expected){
+        assert(visible && shown==expected);
+        const int before=writes;
+        const float atFailure=Clock;
+        for(int frame=0;frame<48;++frame) tick(.125f);
+        assert(visible && shown==expected && writes==before);
+        assert(Clock==atFailure);
+        Offer("metro");
+        Tell("late notice");
+        Trying=3.f;
+        tick(120.f);
+        assert(visible && shown==expected && writes==before);
+        leave();
+        assert(!visible);
+        Tell("new entry");
+        assert(visible && shown=="new entry");
+    }
+};
+struct Street : Notice {
     struct {int number=0; int GetOption(const char*,const char*)const{return number;}} URL;
     Street *Help=this;
     Street *GetWorld(){return this;}
-    int searches=0, starts=0, errors=0, ready=0, hints=0;
+    int searches=0, starts=0, errors=0, ready=0;
     bool loaded=false, teleport=true;
     double shift=0;
     FVector position{0,0,0};
-    void Tell(const char*){++hints;}
     void logStreet(const char *level,int site){
         assert(URL.number==site);
         if(*level=='E') ++errors;
@@ -235,6 +287,12 @@ int main(){
     const FVector sites[]={''' + cases + r'''};
     Street direct;
     assert(direct.QalaAdvanceStreet(0) && direct.starts==1 && !direct.searches);
+    direct.Offer("metro");
+    direct.Tell("keys");
+    direct.tick(5.f);
+    assert(direct.visible && direct.shown=="keys");
+    direct.tick(.125f);
+    assert(direct.visible && direct.shown=="metro");
     int site=0;
     for(auto point:sites){
         ++site;
@@ -260,6 +318,8 @@ int main(){
         }
         assert(attempts==48 && waiting.errors==1 && !waiting.bQalaFootReady);
         assert(!waiting.QalaTryFoot(20.f) && waiting.errors==1 && waiting.starts==1);
+        assert(waiting.writes==1);
+        waiting.checkFailure("Piyada girişi açılmadı. F10  menyu");
         assert(late.QalaTryFoot(.01f) && !late.QalaTryFoot(.125f));
         assert(late.QalaTryFoot(.125f));
         late.bQalaFootReady=true;
@@ -278,6 +338,8 @@ int main(){
             bad.loaded=bad.teleport=true;
             bad.shift=0;
             assert(!bad.QalaAdvanceStreet(1) && bad.searches==24 && bad.errors==1 && !bad.starts);
+            assert(bad.writes==bad.searches+1);
+            bad.checkFailure("Seçilmiş məkanda təhlükəsiz giriş tapılmadı. F10  menyu");
         }
         Pawn outside{{point.X+50000,point.Y,0}};
         assert(!outside.accepts(site,outside.origin));
@@ -310,6 +372,7 @@ int main(){
                         '-x', 'c++', '-', '-o', str(binary)], input=code, text=True, check=True)
         subprocess.run([str(binary)], cwd=tmp, check=True)
     print('Delayed streets, failed host placement, metro walker reuse and 5 sites passed floor angle, spawn radius and capsule checks with simulated obstacles.')
+    print('Both entry timeouts kept the F10 hint until simulated level exit. Ordinary announcements expired normally.')
 
 
 if __name__ == '__main__':

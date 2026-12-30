@@ -376,7 +376,7 @@ bool ABakuDrivePawn::QalaAdvanceStreet(float Delta)
 	{
 		bQalaStreetFailed = true;
 		UE_LOG(LogBakuDrive, Error, TEXT("QALA_SITE_FALLBACK %d blocked: no safe street"), QalaSite);
-		if (Help) { Help->Tell(TEXT("Seçilmiş məkanda təhlükəsiz giriş tapılmadı. F10  menyu")); }
+		if (Help) { Help->QalaEntryError(TEXT("Seçilmiş məkanda təhlükəsiz giriş tapılmadı. F10  menyu")); }
 		return false;
 	}
 	if (QalaEntryTime < QalaNextSearch) { return false; }
@@ -403,7 +403,7 @@ bool ABakuDrivePawn::QalaTryFoot(float Delta)
 		bQalaStreetFailed = true;
 		const int32 Site = FCString::Atoi(GetWorld()->URL.GetOption(TEXT("QalaSite="), TEXT("0")));
 		UE_LOG(LogBakuDrive, Error, TEXT("QALA_CITY_FOOT_FAILED %d"), Site);
-		if (Help) { Help->Tell(TEXT("Piyada girişi açılmadı. F10  menyu")); }
+		if (Help) { Help->QalaEntryError(TEXT("Piyada girişi açılmadı. F10  menyu")); }
 		return false;
 	}
 	if (QalaFootWait < QalaNextFoot) { return false; }
@@ -513,12 +513,22 @@ void ABakuDrivePawn::QalaStartStreet()
 ''')
         s=span(s,'void ABakuDrivePawn::Enter(const void* Which)\n{','\n}', 'void ABakuDrivePawn::Enter(const void* Which)\n{\n\t// This host never takes a car.')
     elif key=='BakuHelp.h':
+        s=once(s,'\tfloat Clock = 0.0f;', '\tfloat Clock = 0.0f;\n\tbool bQalaEntryError = false;')
+        tell='\tvoid Tell(const FString& Words) { Say(Words); Clock = 7.0f; }'
+        s=once(s,tell,tell+'\n\t/** Keep the failed entry and menu key visible until level exit. */'
+               '\n\tvoid QalaEntryError(const FString& Words) { Say(Words); bQalaEntryError = true; }')
         # The one-way heading may be reversed. Keep the signed geometry
         # independently of it so the walker cannot land beyond a street end.
         s=once(s,'bool bOneWay; float Extra; };','bool bOneWay; float Extra; FVector QalaDelta; };')
         s=once(s,'\tUBakuHelp();','\tUBakuHelp();\n\tbool QalaFootNear(const FVector& Origin, FTransform& Result, const AActor* Pedestrian) const;'
                '\n\tbool QalaFootAhead(const FTransform& Frame, const FVector& Offset, const FVector& Start, const AActor* Pedestrian, double Direction) const;')
     elif key=='BakuHelp.cpp':
+        # Block later announcements in Say and skip the offer timer in Tick.
+        # The loading curtain must still fade and EndPlay removes the box.
+        for following in ('Line->SetText(', 'const ABakuDrivePawn* Car ='):
+            guard='\tif (!Box) { return; }\n\t'+following
+            s=once(s,guard,guard.replace('!Box', '!Box || bQalaEntryError'))
+        s=once(s,'\tSuper::EndPlay(Reason);', '\tbQalaEntryError = false;\n\tSuper::EndPlay(Reason);')
         s=once(s,'Aside, OneWay != 0.0, Extra });',
                'Aside, OneWay != 0.0, Extra, Whole[i + 1] - Whole[i] });')
         foot=(base/'QalaFoot.inl').read_text(encoding='utf8')

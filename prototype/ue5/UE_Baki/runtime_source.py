@@ -33,8 +33,14 @@ OLD_PEOPLE = '44feeddb8b0725aca844cf8a36b9a3cc0b1f06759783546219d5cf6ece1838f8'
 OLD_TRAFFIC = 'd79e309b70292028dcbe0ba8ca7394472b1a705ddec9206d8989fbbdba40a5b5'
 # Exact previous local game headers by path. Keep edited copies protected.
 PRE_GAME = {
+    # 6109d749, before terminal city notices outlived the ordinary offer timer.
+    'BakuDrive/BakuDrivePawn.cpp': {'87ecf0df48fb9684e792f5b01d69a854dc022eaa6f83e842444d2cd3db3d84fc'},
+    'BakuDrive/BakuHelp.h': {'3f71dd5b9fdcbedc1bc2a3860bc5282b007eaa66e4eeaef9eb63d58c1b886658'},
     # Previous street candidates used a spherical radius around each pin.
-    'BakuDrive/BakuHelp.cpp': {'90c2f14d5c64359ceadbbbaa6295391ddee24ed55fd72c97d701b7550ca65173'},
+    'BakuDrive/BakuHelp.cpp': {
+        '90c2f14d5c64359ceadbbbaa6295391ddee24ed55fd72c97d701b7550ca65173',
+        'e7d78df882f8019e909ef03c4e4598c5c5e93938e860dea6814b2a6b01ddec9d',
+    },
     'QalaQapisi/QalaMesh.h': {
         '125a344616a2680a68faf25a5e7ce2a6840ad6ae4ea4823eac6ed2af0405de40',
         '9b6e1a2d7bb53cb9a1ef2820f5af9640bea30d386132df052b453bc84a4350da',
