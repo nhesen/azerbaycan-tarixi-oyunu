@@ -1,4 +1,4 @@
-"""The west wall of OSM 553048455 must reach the dip between its corners."""
+"""Walls must reach terrain dips and roofs must clear peaks between vertices."""
 import os
 from AtlasBrowser import URL, sync_playwright
 
@@ -23,6 +23,23 @@ PROBE = """()=>{
 }"""
 
 
+ROOF_PROBE = """ends=>{
+    const gl=$('cityView').getContext('webgl2')
+    const a=new Float32Array(gl.getBufferParameter(gl.ARRAY_BUFFER,gl.BUFFER_SIZE)/4)
+    gl.getBufferSubData(gl.ARRAY_BUFFER,0,a)
+    const [x,y]=baku3D.state().focus
+    // Adjacent buildings can share a corner. Select the complete roof edge.
+    // With the camera centred on the peak, local z is the clearance.
+    let roof=Infinity
+    for(let i=0;i<a.length;i+=21){
+        if(a[i+6]!==2)continue
+        if(ends.every(([u,v])=>[i,i+7,i+14].some(j=>
+            Math.hypot(x+a[j]-u,y+a[j+1]-v)<.001)))roof=Math.min(roof,a[i+2])
+    }
+    return {gap:Number.isFinite(roof)?roof:null,focus:[x,y],error:gl.getError()}
+}"""
+
+
 def run(browser):
     page = browser.new_page(offline=True, viewport={'width': 960, 'height': 600})
     page.goto(URL)
@@ -31,11 +48,25 @@ def run(browser):
     page.click('#show3d')
     page.wait_for_selector('#city3d[data-ready=yes]')
     mesh = page.evaluate(PROBE)
-    page.close()
     print(mesh)
     assert mesh['walls'] >= 2 and not mesh['error'], mesh
     assert not mesh['doors'], mesh
     assert max(mesh['base']) <= mesh['ground'] + .001, mesh
+
+    # A grid node inside a large building, then a wall/grid intersection.
+    for peak, edge in [
+        ([3315, -5640], [[3099.75, -5773.75], [3170.25, -5491.5]]),
+        ([930, -356.94275], [[784.25, -293.25], [1034.25, -402.5]]),
+    ]:
+        page.keyboard.press('m')
+        page.wait_for_selector('#city3d', state='hidden')
+        page.evaluate('p=>{[X,Y]=p}', peak)
+        page.click('#show3d')
+        page.wait_for_selector('#city3d[data-ready=yes]')
+        cap = page.evaluate(ROOF_PROBE, edge)
+        assert not cap['error'] and cap['focus'] == peak, cap
+        assert cap['gap'] is not None and abs(cap['gap'] - 1) < .001, cap
+    page.close()
 
 
 if __name__ == '__main__':

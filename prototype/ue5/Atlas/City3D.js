@@ -107,16 +107,18 @@ function land(x,y){
  if(u+v<1)return (1-u-v)*nodeHeight(i,j)+b*u+c*v
  return (u+v-1)*nodeHeight(i+1,j+1)+b*(1-v)+c*(1-u)
 }
-// land() is affine inside each ground triangle. Along a wall the lowest
-// point is an endpoint or a crossing with a grid edge (including diagonals).
-function wallLow(x,y,u,v,low){
+// land() is affine in each terrain triangle. Both extrema along a wall
+// occur at an endpoint or at a grid edge (including the diagonal).
+function wallLow(x,y,u,v,low,span){
  const dx=u-x,dy=v-y
  for(let axis=0;axis<3;axis++){
    const a=axis===0?x:axis===1?y:x+y
    const b=axis===0?u:axis===1?v:u+v
    for(let s=(floor(min(a,b)/step)+1)*step;s<max(a,b);s+=step){
      const t=(s-a)/(b-a)
-     low=min(low,land(x+t*dx,y+t*dy))
+     const z=land(x+t*dx,y+t*dy)
+     low=min(low,z)
+     if(span)span.peak=max(span.peak,z)
    }
  }
  return low
@@ -1130,18 +1132,35 @@ function generate(x,y){
    const [a,b]=marker[i]
    return max(abs(a-x),abs(b-y))<=range+15+radius
  })
+ // Reuse wall minima for the facade pass. Keep the surveyed vertex
+ // heights separate so ordinary buildings retain their original roof line.
+ const span={peak:0,lows:[]}
  for(let type of [8,9])for(const f of bins[type]){
    const p=f.p
    const l=p.length
    let a=0,b=0,zMin=1e6,zMax=-1e6
-   for(let i=0;i<l;i+=2){
+   span.peak=-Infinity
+   let prevZ=land(p[l-2],p[l-1])
+   for(let i=0,j=l-2;i<l;j=i,i+=2){
      a+=p[i];b+=p[i+1]
-     let z=land(p[i],p[i+1]);zMin=min(zMin,z);zMax=max(zMax,z)
+     const z=land(p[i],p[i+1])
+     zMin=min(zMin,z);zMax=max(zMax,z)
+     span.lows[i/2]=wallLow(p[j],p[j+1],p[i],p[i+1],min(prevZ,z),span)
+     prevZ=z
    }
    a*=2/l;b*=2/l
    if(bakuLandmarkFootprint(a,b))continue
    const salt=abs((floor(f.a*4)*4271^floor(f.b*4)*1069)>>>0)
-   const h=max(2.4,f.height||6),top=max(zMax+1,(zMin+zMax)*.5+h)
+   // The remaining possible peaks are grid vertices inside the footprint.
+   // Never raise a roof to match a nearby hill outside a concave building.
+   const h=max(2.4,f.height||6)
+   let top=max(zMax+1,span.peak+1,(zMin+zMax)*.5+h)
+   for(let j=Math.ceil(f.b/step);j*step<=f.d;j++){
+     for(let i=Math.ceil(f.a/step);i*step<=f.c;i++){
+       const z=land(i*step,j*step)
+       if(z+1>top&&contains(p,i*step,j*step,0))top=z+1
+     }
+   }
    const col=h>40?(salt%2?0xb7b6b0:0x9daaa8):stone[salt%8], cap=tops[(salt>>7)&7]
    const start=f.gate?arcade(f,zMin-1,top,col,point):zMin-1
    // Row zero draws street doors. Upper floors over a passage start at row one.
@@ -1150,7 +1169,7 @@ function generate(x,y){
      const m=p[j],n=p[j+1],u=p[i],v=p[i+1]
      // Preserve roof height and texture scale. The arcade already has
      // separate footings on either side of each pedestrian opening.
-     const low=f.gate?start:wallLow(m,n,u,v,min(land(m,n),land(u,v)))
+     const low=f.gate?start:span.lows[i/2]
      const base=f.gate?start:min(start,low-.1)
      const width=max(1,Math.round(hypot(u-m,v-n)/3.15)),bt=f.gate?1:end-(top-base)/3.25
      // One eighth leaves fract(kind*8) intact but suppresses false doors
