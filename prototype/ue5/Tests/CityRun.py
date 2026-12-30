@@ -64,6 +64,17 @@ FAILURE = re.compile(
     re.IGNORECASE)
 
 
+# BakuGround counts packages when requesting streaming, before they load.
+# A later load failure can therefore coexist with the expected piece count.
+PACKAGE_WARNING = re.compile(
+    r"^(?:\[[^\]]*\]\s*)*Log(?:Streaming|Linker|UObjectGlobals):\s*Warning:\s*"
+    r"(?:LoadPackage:\s*SkipPackage:|Can't find file\b|Failed to load\b)"
+    r".*?(/Game/[A-Za-z0-9_/]+)", re.IGNORECASE)
+REQUIRED_PACKAGE = re.compile(
+    r'/Game/(?:City/(?:Baku|Ground_[0-9]+)|Metro/(?:HeadCar|MiddleCar)'
+    r'|VehicleTemplate/Blueprints/BP_VehicleAdvGameMode)', re.IGNORECASE)
+
+
 def timestamp(line):
     stamp = UE_TIME.match(line.lstrip())
     if stamp and not re.match(r'\s*(?:\[ *[0-9]{1,3}\]\s*)?(?:LogTemp|LogBakuDrive|LogInit):', stamp.string[stamp.end():]):
@@ -164,6 +175,10 @@ def validate_log(log, code, site, pieces, *, require_time=False, content=None):
     for index, line in enumerate(log.splitlines()):
         if FAILURE.match(line.strip()):
             raise ValueError('Engine error: ' + line)
+        # Only the first asset is missing. Subsequent paths may be referrers.
+        warning = PACKAGE_WARNING.match(line.strip())
+        if warning and REQUIRED_PACKAGE.fullmatch(warning[1]):
+            raise ValueError('Failed to load required city package: ' + warning[1])
         # Ignore the initial editor map. Only inspect the two commanded trips.
         if 'QALA_CITY_REQUEST' in events and 'QALA_CITY_RETURN_OK' not in events:
             load = LOAD_MAP.match(line.strip())
