@@ -84,6 +84,10 @@ body #status{bottom:var(--footer-gap,32px)}
  #controls button{min-height:44px}
  #cityMsg{bottom:108px;left:124px;right:10px}
 }
+@media(any-pointer:coarse) and (min-width:540px) and (max-width:870px) and (max-height:360px){
+ /* Reserve five 44px buttons, four 5px gaps and the gap before the group. */
+ #city3d[data-mode=walk] #viewBar div:first-child{max-width:calc(100% - 245px)}
+}
 </style>
 <canvas id="map" tabindex="0" aria-label="Bakının interaktiv xəritəsi" aria-describedby="pick"></canvas>
 <section class="panel">
