@@ -49,10 +49,10 @@ class Native(unittest.TestCase):
             mock.start()
             self.addCleanup(mock.stop)
 
-    def launch(self, *answers, source=None):
+    def launch(self, *answers, source=None, archives=None):
         options = iter(answers)
         with redirect_stdout(io.StringIO()):
-            windows_city.start(self.env.engine, self.disk, source=source,
+            windows_city.start(self.env.engine, self.disk, source=source, archives=archives,
                                ask=lambda prompt: next(options), run=self.run)
 
     def command(self, *args):
@@ -156,6 +156,49 @@ class Native(unittest.TestCase):
                 self.assertEqual(kwargs['env']['QALA_UE_ROOT'], str(self.env.engine))
                 self.assertTrue(kwargs['check'])
 
+    def test_offline_to_all_five_gates(self):
+        # Run the actual archive path including native code validation.
+        manifest, parts = self.env.split_release()
+        archives = self.disk.parent / 'Arxivlər'
+        archives.mkdir(parents=True)
+        for name, data in parts.items():
+            (archives / name).write_bytes(data)
+        before = hashes(archives)
+        self.launch('N', archives=archives)
+        self.assertFalse(self.disk.exists())
+        with patch.object(city.packs, 'manifest', return_value=manifest), \
+                patch.object(city.packs, 'install', REAL_INSTALL), \
+                patch.object(city.packs, '_part', side_effect=AssertionError('network')):
+            self.launch('Y', '1', archives=archives)
+            self.run.assert_called_with(self.runtime, self.env.engine, '1')
+            for site in '2345':
+                self.launch(site)
+                self.run.assert_called_with(self.runtime, self.env.engine, site)
+        self.assertEqual(hashes(archives), before)
+        self.assertFalse(self.calls)
+        self.assertTrue((self.runtime/'Content/City/Baku.umap').is_file())
+        self.assertTrue((self.runtime/'Source/BakuDrive/BakuDrivePawn.cpp').is_file())
+        self.assertIn('QALA_START_SITE', (self.runtime/'Source/QalaQapisi/QalaPlay.cpp').read_text('utf8'))
+        self.env.http.assert_not_called()
+
+    def test_site_environment_only_in_selected_game(self):
+        with patch.dict(os.environ, SystemRoot='C:/Windows', QALA_START_SITE='5'), \
+                patch.object(subprocess, 'run') as launcher:
+            for mode in ('1', '2', '3', '4', '5', 'editor', 'game', 'check'):
+                windows_city.run_engine(self.runtime, self.env.engine, mode)
+                args, kwargs = launcher.call_args
+                if mode.isdigit():
+                    self.assertEqual(kwargs['env']['QALA_START_SITE'], mode)
+                    self.assertEqual(args[0][-1], r'.\Baslat.cmd')
+                else:
+                    self.assertNotIn('QALA_START_SITE', kwargs['env'])
+                self.assertEqual(os.environ['QALA_START_SITE'], '5')
+            for bad in ('0', '6', '11', '1?game=unknown'):
+                with self.assertRaises(KeyError):
+                    windows_city.run_engine(self.runtime, self.env.engine, bad)
+
+
+REAL_INSTALL = city.packs.install
 
 if __name__ == '__main__':
     REFERENCE = Path(sys.argv.pop(1)).resolve()

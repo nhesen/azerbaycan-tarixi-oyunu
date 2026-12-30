@@ -95,7 +95,7 @@ def export(project, source, output):
         helper.mkdir()
         for name in ('adapter.py', 'connected.py', 'native_project.py', 'packs.py', 'packs.json',
                      'preflight.py', 'runtime_source.py', 'runtime_atlas.py', 'readiness.py',
-                     'install_city.py', 'windows_city.py', 'upstream.json', 'QalaFoot.inl', 'QalaPolicy.h',
+                     'install_city.py', 'windows_city.py', 'city_upgrade.py', 'upstream.json', 'QalaFoot.inl', 'QalaPolicy.h',
                      'OXU.md', 'CREDITS.md', 'EPIC.md', 'LICENSE'):
             shutil.copyfile(base / name, helper / name)
         shutil.copyfile(base / 'Baki-Tam.cmd', folder / 'Baki-Tam.cmd')

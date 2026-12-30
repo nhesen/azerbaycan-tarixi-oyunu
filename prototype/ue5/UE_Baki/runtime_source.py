@@ -39,6 +39,7 @@ PRE_GAME = {
         'cb7ffc75212acac1ad0780d5df22c8dd48882d919f42851326b12690b601c34b',
     },
     'QalaQapisi/QalaPlay.cpp': {
+        '58e98ffd0c36694ca31a87c9edb86990c1855ddc85747c551e02bdf944e3018f',
         'cf29db7530f428ee5645f55297f1ccdd3dafee92dfb48078a39887678f181d50',
         '2d032de12e47109773a5eb9ea7afe1234fb27be968eaf1d1772179bef2b6f5c3',
         'd3b15071e62bcedcc32bb065d877a08605cbeef0baad76a4913a476328d99f0a',

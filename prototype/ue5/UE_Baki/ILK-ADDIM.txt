@@ -16,7 +16,10 @@ Baki-Tam.cmd ilə başla
    Boş keşlə Y üçün təxminən 53 GB, S üçün 35 GB yer ayır. Mühərrik,
    böyük şablonlar və şeyder keşi üçün ayrıca yer lazım ola bilər.
 
-4. Yoxlamadan sonra Enter Unreal Editor-u, O oyun pəncərəsini açır.
+4. Birbaşa şəhərə keçmək üçün yoxlamadan sonra məkanı seç.
+   1  Qız qalası           2  Şirvanşahlar sarayı     3  Fəvvarələr meydanı
+   4  Filarmoniya          5  Olimpiya stadionu
+   Enter redaktoru, O oyunun əsas menyusunu açır. N ilə çıx.
    İlk yığmada C++ modulları və materiallar hazırlanır. Sonradan
    işləyəcəyin layihə seçdiyin yoldakı Runtime\QalaQapisi.uproject
    faylıdır. Standart yolda bu fayl UE_Baki\Runtime içindədir.
@@ -33,6 +36,23 @@ UE tapılmazsa PowerShell-də öz mühərrik yolunu göstər.
 $env:QALA_UE_ROOT = 'D:\Epic Games\UE_5.8'
 .\Baki-Tam.cmd
 
+11 arxiv hissəsi artıq kompüterdədirsə
+city.tar.a–h və models.tar.a–c fayllarının hamısını bir qovluqda saxla.
+PowerShell-də həmin qovluğu göstər və başlatma faylını aç.
+$env:QALA_BAKU_PACKS = 'D:\BakuArxiv'
+.\Baki-Tam.cmd
+
+Y ilə quraşdırmanı təsdiqlə. Proqram orijinal hissələri saxlayır,
+bütövlüyünü yoxlayır və şəbəkəyə çıxmadan yeni Runtime hazırlayır.
+Hazır Content qovluğuna keçmək üçün əvvəlcə bu dəyişəni sil.
+Remove-Item Env:\QALA_BAKU_PACKS
+
+Əvvəlki Runtime quraşdırmasının kodu köhnəlibsə
+Oyunu və redaktoru bağla. Əvvəlki quraşdırmanın yerini seç. Proqram
+yeniləmə təklif etdikdə Y ilə təsdiqlə. Əvvəlki kod Qala-build-*
+qovluğunda saxlanır. Yerli kod dəyişikliyi aşkarlanarsa proses dayanır.
+Şəhər faylları təkrar endirilmir.
+
 Hazır yerli Baku Drive layihən varsa
 Baku Drive mənbəyi və orijinal tərtibatçı Content qovluğu birlikdədirsə,
 PowerShell-də aşağıdakı əmrlərlə internetdən endirmədən quraşdıra bilərsən.
@@ -40,8 +60,7 @@ $env:QALA_BAKU_SOURCE = 'D:\baku-drive'
 .\Baki-Tam.cmd
 
 City Sample Crowds və Game Animation Sample bu arxivə daxil deyil.
-Standart şəhər paketlərində küçə sakinləri və geniş gəzinti animasiyaları
-olmaya bilər. Əvvəlcədən həmin əlavələrlə hazırlanmış yerli layihənin
+Avtomobillər, avtobuslar və mülki piyadalar bağlıdır. Metro saxlanıb. Əvvəlcədən həmin əlavələrlə hazırlanmış yerli layihənin
 People və Walking qovluqları yerli quraşdırma zamanı saxlanır.
 
 Sınaq və sazlama

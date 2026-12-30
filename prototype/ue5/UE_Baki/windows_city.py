@@ -7,19 +7,27 @@ import sys
 # The Python bundled with some editor installations isolates the module path.
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import install_city as city
+import city_upgrade
+
+SITES = ('Qız qalası', 'Şirvanşahlar sarayı', 'Fəvvarələr meydanı',
+         'Filarmoniya', 'Olimpiya stadionu')
 
 
 def run_engine(folder, engine, mode):
     # No user-supplied strings in the command. The engine comes from the
     # process environment, the shell's working directory selects the project.
-    args = {'check': '--check', 'editor': '--editor', 'game': ''}[mode]
+    direct = mode in ('1', '2', '3', '4', '5')
+    args = '' if direct else {'check': '--check', 'editor': '--editor', 'game': ''}[mode]
     command = Path(os.environ['SystemRoot']) / 'System32/cmd.exe'
     env = dict(os.environ, QALA_UE_ROOT=str(engine))
+    env.pop('QALA_START_SITE', None)
+    if direct:
+        env['QALA_START_SITE'] = mode
     subprocess.run([str(command), '/d', '/v:off', '/c', r'.\Baslat.cmd', *args.split()],
                    cwd=folder, env=env, check=True)
 
 
-def start(engine, storage=None, *, source=None, ask=input, run=run_engine):
+def start(engine, storage=None, *, source=None, archives=None, ask=input, run=run_engine):
     project = city.base.parent
     root = city.storage_root(storage, engine)
     runtime, cache = root / 'Runtime', root / '.cache-city'
@@ -29,7 +37,13 @@ def start(engine, storage=None, *, source=None, ask=input, run=run_engine):
         city.project_inputs(project)
         if city.native_project.is_native(project):
             city.native_project.read_current(project)
-        if source is not None:
+        if archives is not None:
+            print('Yerli şəhər və model arxivləri', archives)
+            print('11 hissə yoxlanacaq. İnternet bağlantısı tələb olunmur.')
+            if ask('Arxivləri ayrıca qovluğa açmaq üçün Y yaz. ').strip().upper() != 'Y':
+                return
+            city.prepare_offline(root, engine, archives, source=source, project=project)
+        elif source is not None:
             # A user's already prepared developer project can contain Epic's
             # optional people and walking assets. Copy those as supplied.
             print('Yerli Baku Drive mənbəyi', source)
@@ -57,10 +71,17 @@ def start(engine, storage=None, *, source=None, ask=input, run=run_engine):
                 return
             city.prepare(root, engine, cache, runtime, city.packs.install,
                          project=project, low_disk=choice == 'S')
-    city.check(runtime, project=project)
+    if not city_upgrade.check_or_update(runtime, project, source, ask):
+        return
     run(runtime, engine, 'check')
     print('Layihə', runtime / 'QalaQapisi.uproject')
-    choice = ask('Enter · Unreal Editor     O · Oyunu aç     N · Çıx   ').strip().upper()
+    print('Birbaşa Bakı şəhərinə daxil ol. F10 ilə menyuya qayıt.')
+    for index, name in enumerate(SITES, 1):
+        print(index, '·', name)
+    choice = ask('1–5 · Şəhər    Enter · Unreal Editor    O · Əsas menyu    N · Çıx   ').strip().upper()
+    if choice in ('1', '2', '3', '4', '5'):
+        run(runtime, engine, choice)
+        return
     if choice in ('', 'O'):
         run(runtime, engine, 'game' if choice else 'editor')
 
@@ -76,8 +97,10 @@ def main():
         print('Enter · standart qovluq', city.base)
         storage = input(r'Başqa disk üçün tam qovluq yolunu yaz, məsələn D:\QalaCity    ').strip().strip('"')
     existing = os.getenv('QALA_BAKU_SOURCE')
+    archives = os.getenv('QALA_BAKU_PACKS')
     start(Path(root).resolve(), Path(storage) if storage else None,
-          source=Path(existing) if existing else None)
+          source=Path(existing) if existing else None,
+          archives=Path(archives) if archives else None)
 
 
 if __name__ == '__main__':

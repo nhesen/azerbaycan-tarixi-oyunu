@@ -18,7 +18,7 @@
 #include "Misc/Parse.h"
 #include "UnrealClient.h"
 
-enum class EQalaView {Title, Duel, Pause, Result, Quarter, Lane, Error};
+enum class EQalaView {Title, CityStart, Duel, Pause, Result, Quarter, Lane, Error};
 
 namespace
 {
@@ -70,6 +70,7 @@ struct FQalaSession
     bool bDigitSent=false;
     bool bOpenKeySent=false;
     bool bOpeningCity=false;
+    double CityRequestedAt=0.;
     FString Location() const
     {
         const TCHAR* Names[]={TEXT("Qız qalası"),TEXT("Şirvanşahlar sarayı"),TEXT("Fəvvarələr meydanı"),TEXT("Filarmoniya"),TEXT("Olimpiya stadionu")};
@@ -100,6 +101,19 @@ struct FQalaSession
         UE_LOG(LogTemp,Display,TEXT("QALA_CITY_REQUEST %d"),Site);
         UGameplayStatics::OpenLevel(World,FName(TEXT("/Game/City/Baku")),true,
             FString::Printf(TEXT("game=/Game/VehicleTemplate/Blueprints/BP_VehicleAdvGameMode.BP_VehicleAdvGameMode_C?QalaSite=%d"),Site));
+        return true;
+    }
+    // The desktop launcher passes one digit only to its game process. Never
+    // re-enter the city on F10, map recovery, an editor preview or a smoke run.
+    bool QueueCity(UWorld* InWorld,const FString& Choice,bool Returned,bool Testing)
+    {
+        static bool Used=false;
+        if(Used || Returned || Testing || Choice.Len()!=1 ||
+           Choice[0]<TEXT('1') || Choice[0]>TEXT('5'))return false;
+        Used=true;
+        World=InWorld;
+        Site=Choice[0]-TEXT('0');
+        Screen=EQalaView::CityStart;
         return true;
     }
     bool InStreet() const {return Screen==EQalaView::Lane || Screen==EQalaView::Quarter;}
@@ -200,6 +214,21 @@ struct FQalaSession
     }
     void Step(AQalaController& PC,double Delta)
     {
+        if(Screen==EQalaView::CityStart){
+            // Request travel from the first local player tick. The courtyard
+            // geometry and characters are not needed on the way into Baku.
+            if(!bOpeningCity){
+                bOpeningCity=OpenCity();
+                if(bOpeningCity){CityRequestedAt=World->GetTimeSeconds();return;}
+            }else{
+                if(World->GetTimeSeconds()-CityRequestedAt<10.)return;
+                CityStatus=TEXT("Bakı açılmadı. U ilə yenidən sına.");
+            }
+            bOpeningCity=false;
+            if(!Begin(World))Screen=EQalaView::Error;
+            if(View)PC.SetViewTarget(View);
+            return;
+        }
         auto Down=[&](const FKey& K){return PC.IsInputKeyDown(K);};
         auto Hit=[&](const FKey& K){return Pressed(PC,K);};
         const double DT=FMath::Clamp(Delta,0.,.12);
@@ -217,6 +246,9 @@ struct FQalaSession
             if(Screen==EQalaView::Title && !Hit(EKeys::Enter))return;
         }
         if(Screen==EQalaView::Error){
+            const FKey CityKeys[]={EKeys::One,EKeys::Two,EKeys::Three,EKeys::Four,EKeys::Five};
+            for(int32 i=0;i<5;++i)if(Hit(CityKeys[i])){Site=i+1;CityStatus.Reset();}
+            if(Hit(EKeys::U)){OpenCity();return;}
             if(Yard.Component && Guard.Component && (Hit(EKeys::M)||Hit(EKeys::Escape))){
                 Reset(false); PositionCamera();
             }
@@ -375,13 +407,17 @@ void AQalaController::BeginPlay()
     SetInputMode(FInputModeGameOnly());
     SetShowMouseCursor(false);
     Session=new FQalaSession();
+    const TCHAR* Returned=GetWorld()->URL.GetOption(TEXT("QalaReturned="),nullptr);
+    if(!GIsEditor && UWorld::RemovePIEPrefix(GetWorld()->GetOutermost()->GetName())==TEXT("/Engine/Maps/Entry")
+       && Session->QueueCity(GetWorld(),FPlatformMisc::GetEnvironmentVariable(TEXT("QALA_START_SITE")),
+                             Returned!=nullptr,FParse::Param(FCommandLine::Get(),TEXT("QalaCitySmoke"))
+                             || FParse::Param(FCommandLine::Get(),TEXT("QalaSmoke"))))return;
     const bool Ready=Session->Begin(GetWorld());
     if(!Ready){
         Session->Screen=EQalaView::Error;
         UE_LOG(LogTemp,Error,TEXT("QALA_LOAD_FAILED. Check source files and materials."));
     }
     if(Session->View)SetViewTarget(Session->View);
-    const TCHAR* Returned=GetWorld()->URL.GetOption(TEXT("QalaReturned="),nullptr);
     const int32 Previous=Returned ? FCString::Atoi(Returned) : 0;
     if(Previous>=1 && Previous<=5)Session->Site=Previous;
     if(FParse::Param(FCommandLine::Get(),TEXT("QalaCitySmoke"))){
@@ -443,10 +479,15 @@ void AQalaHUD::DrawHUD()
         Label(Head,C,H*.5f-46,1.9f,Paper,true);
         Label(Body,C,H*.5f+15,.98f,Gold,true);
     };
+    if(S.Screen==EQalaView::CityStart){
+        Banner(TEXT("Bakı yüklənir"),S.Location());
+        return;
+    }
     if(S.Screen==EQalaView::Error){
         Banner(TEXT("Səhnə yüklənmədi"),S.Yard.Component && S.Guard.Component?
                TEXT("M   Meydana qayıt     /     Saved/Logs jurnalını yoxla"):
-               TEXT("Baslat.cmd --prepare   /   Saved/Logs jurnalını yoxla"));
+               TEXT("U   Bakı şəhəri     /     Baslat.cmd --prepare"));
+        Label(S.CityStatus.IsEmpty()?S.Location():S.CityStatus,C,H*.5f+85,.94f,Paper,true);
         return;
     }
     if(S.Screen==EQalaView::Title){

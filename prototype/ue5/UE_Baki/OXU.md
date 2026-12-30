@@ -18,7 +18,18 @@ $env:QALA_STORAGE = 'E:\QalaCity'
 
 Bu üsulda mənbə qovluğuna yazılmır. Kod 171 fayl üzrə yoxlanır və Content yeni qovluğa kopyalanır. Əlavə Epic paketlərindən hazırlanmış People və Walking faylları varsa onlar da köçürülür. Bunlar açıq şəhər arxivlərinə daxil deyil. Oyunçunun piyada hərəkəti, motosiklet, metro girişləri, stansiyalar, tunellər və qatarlar saxlanır. Şəhərdə avtobus, minik avtomobili, mülki piyada və metro sərnişini yaranmır. Dayanacaqlar və xəritə nişanları qalır. Bu seçim qala döyüşündəki personajlara təsir etmir.
 
-Quraşdırma bitəndə Enter redaktoru, O oyun pəncərəsini açır. Redaktorda boş Entry səviyyəsi görünə bilər. Menyu Play zamanı yaranır. Oyun pəncərəsinin ölçüsü istifadəçi və şəhər parametrlərindən götürülür. K düyməsinin xəritə faylları Windows üçün yığmaya ayrıca daxil edilir. Bu, U düyməsi ilə açılan Unreal şəhərindən ayrıdır.
+Hazır arxiv hissələri ilə işləmək üçün `QALA_BAKU_PACKS` dəyişənində `city.tar.a`–`city.tar.h` və `models.tar.a`–`models.tar.c` fayllarının olduğu qovluğu göstər. Bu seçimdə şəbəkə sorğusu yoxdur. Yalnız v1 tərtibatçı dəstinin 11 hissəsi ölçü və SHA-256 yoxlamasından keçəndə quraşdırma mümkündür. Arxivlərə yazılmır. Birləşdirilmiş mənbə arxivində C++ kodu hazırdır. GitHub iş nüsxəsi üçün `QALA_BAKU_SOURCE` ilə uyğun mənbə qovluğunu da göstər və ya əvvəlki mənbə keşini saxla.
+
+```powershell
+$env:QALA_BAKU_PACKS = 'D:\BakuArxiv'
+.\Baki-Tam.cmd
+```
+
+Konsoldan quraşdırmaq üçün `python -B UE_Baki/install_city.py --offline-packs "D:\BakuArxiv" --engine "D:\Epic Games\UE_5.8" --storage "E:\QalaCity"` işlət. GitHub iş nüsxəsində mənbə keşi yoxdursa `--source "D:\baku-drive"` əlavə et.
+
+Əvvəlki Runtime yolunu seçəndə yerli kod yoxlanır. Yalnız təklif olunan yeniləməni **Y** ilə qəbul etdikdən sonra uyğun köhnə mənbə ayrıca saxlanır və yenisi qoşulur. Yerli dəyişiklik, uyğun olmayan konfiqurasiya və ya imtina halında köhnə kodun üzərinə yazılmır.
+
+Quraşdırma bitəndə **1–5** birbaşa seçilmiş məkana keçidi başladır. Oyun ilk açılış üçün modulları yığır və materialları hazırlayır. Şəhərə girişdə qala həyətinin modelləri həmin səhnəyə yüklənmir. **F10** ilə menyuya qayıdanda avtomatik keçid təkrarlanmır. **Enter** redaktoru, **O** oyunun əsas menyusunu açır. Redaktorda boş Entry səviyyəsi görünə bilər. Menyu Play zamanı yaranır. Oyun pəncərəsinin ölçüsü istifadəçi və şəhər parametrlərindən götürülür. K düyməsinin xəritə faylları Windows üçün yığmaya ayrıca daxil edilir. Bu, U düyməsi ilə açılan Unreal şəhərindən ayrıdır.
 
 ### Mənbəni yenidən hazırlamaq
 
