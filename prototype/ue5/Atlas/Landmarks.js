@@ -40,6 +40,30 @@ function bakuPalaceStep(x,y){
   return Math.min(count,1+Math.floor((x-first)/run))*rise
 }
 const maidenGate={angle:.297+7*Math.PI/12,first:8.42,run:.41,count:4,width:2.64,depth:.44}
+// Use the actual ten facets of the spur at grade. The original OSM
+// footprint is still checked independently by City3D.blocked.
+function maidenArm(z,r){
+  const x=-448.95,y=427.84,a=.297,c=Math.cos(a),s=Math.sin(a)
+  const q=(u,v)=>[x+u*c-v*s,y+u*s+v*c,z]
+  const len=18.86-.035*z,k=1.58-.017*z+r
+  const nose=Array.from({length:11},(_,i)=>{
+    const t=(i-5)*Math.PI/10
+    return q(len-k+k*Math.cos(t),k*Math.sin(t))
+  })
+  return [q(6.1,-3.35-r),...nose,q(6.1,3.35+r)]
+}
+const maidenBase=maidenArm(0,0)
+function maidenSpurBlocked(x,y){
+  let inside=false
+  for(let i=0,j=maidenBase.length-1;i<maidenBase.length;j=i++){
+    const [a,b]=maidenBase[j],[c,d]=maidenBase[i]
+    const u=c-a,v=d-b
+    const t=Math.max(0,Math.min(1,((x-a)*u+(y-b)*v)/(u*u+v*v)))
+    if((x-a-t*u)**2+(y-b-t*v)**2<.33**2)return true
+    if((b>y)!=(d>y)&&x<a+u*(y-b)/v)inside=!inside
+  }
+  return inside
+}
 function bakuLandmarkBlocked(x,y) {
   // The stadium is tagged leisure=stadium rather than building.
   // Follow the base of the stands. The pitch is accessible via a pin.
@@ -52,14 +76,13 @@ function bakuLandmarkBlocked(x,y) {
   if(x>-460 && x<-430 && y>418 && y<439){
     const dx=x+448.95,dy=y-427.84
     // Round shaft, flank of the spur and four entry steps.
-    const u=dx*.95622+dy*.29265,v=-dx*.29265+dy*.95622
     const {angle,first,run,count,width,depth}=maidenGate
     const c=Math.cos(angle),s=Math.sin(angle)
     const forward=dx*c+dy*s,across=dy*c-dx*s
     const nearest=Math.max(first-depth/2,Math.min(first+(count-1)*run+depth/2,forward))
     const margin=Math.max(0,Math.abs(across)-width/2)
     return dx*dx+dy*dy<8.52**2 ||
-      (u>6 && u<19.13 && Math.abs(v)<4.73-.157*u) ||
+      maidenSpurBlocked(x,y) ||
       (forward-nearest)**2+margin*margin<.33**2
   }
   if(x < -865 && y > 550){
@@ -144,15 +167,7 @@ function bakuLandmarks(tri,visible=()=>true) {
   function maiden() {
     const x=-448.95,y=427.84,n=24,h=28,a=.297
     const shaft=(z,r)=>circle(x,y,z,r,n,a+PI/n)
-    const arm=(z,r)=>{
-      const q=(s,t)=>[x+s*cos(a)-t*sin(a),y+s*sin(a)+t*cos(a),z]
-      const len=18.86-.035*z,k=1.58-.017*z+r
-      const nose=Array.from({length:11},(_,i)=>{
-        const t=(i-5)*PI/10
-        return q(len-k+k*cos(t),k*sin(t))
-      })
-      return [q(6.1,-3.35-r),...nose,q(6.1,3.35+r)]
-    }
+    const arm=maidenArm
     // South and south-east slits: https://unesco.preslib.az/en/page/LJvq2RpiFE
     // The heights and splayed reveals are illustrative. Align each opening
     // to a pair of courses, so the sill and lintel seal the actual wall cut.
