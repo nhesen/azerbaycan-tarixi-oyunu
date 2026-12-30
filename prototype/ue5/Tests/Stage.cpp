@@ -50,30 +50,46 @@ int main(){
     // Accelerate through both gait changes, then meet the wall. Compare
     // each hoof in horse space so forward travel cannot hide a clip cut.
     Input sprint;sprint.forward=1;sprint.run=true;
+    // Include the last idle pose. Compare only consecutive grounded
+    // samples in world space, allowing a hoof to advance during swing.
+    double anchor[4]={},slip=0,lift=0;
+    bool planted[4]={};
     double lastHoof[4]={},peak=0,top=0;
-    for(int i=0;i<100;++i){
-        const Body before=d.player;
-        d.tick(sprint);s.advance(d,before,1./60.);
-        s.act(d,rider,horse,enemy,pos);
+    for(int i=0;i<=100;++i){
+        if(i){
+            const Body before=d.player;
+            d.tick(sprint);s.advance(d,before,1./60.);
+            s.act(d,rider,horse,enemy,pos);
+        }
         top=std::max(top,d.horse.speed);
-        double x[4]={},count[4]={},lowest=1000;
+        double x[4]={},count[4]={},z[4]={100,100,100,100};
         for(const auto& part:horse.sections)for(size_t k=0;k<part.bind.size();++k){
             const auto* b=part.bind[k].p;
             if(b[2]>6)continue;
             const int foot=2*(b[0]>0)+(b[1]>0);
-            x[foot]+=part.vertices[k].x;++count[foot];
-            lowest=std::min(lowest,double(part.vertices[k].z));
+            const auto& v=part.vertices[k];
+            x[foot]+=v.x;++count[foot];
+            z[foot]=std::min(z[foot],double(v.z));
         }
-        if(lowest<-.7 || horse.seat()[11]<120)need(false,"ground and saddle during gait change");
         for(int k=0;k<4;++k){
             if(!count[k])need(false,"missing hoof");
+            if(z[k]<-.7 || horse.seat()[11]<120)need(false,"ground and saddle during gait change");
             x[k]/=count[k];
             if(i)peak=std::max(peak,std::abs(x[k]-lastHoof[k]));
             lastHoof[k]=x[k];
+            if(i<=18){
+                const double worldX=d.horse.x*100+x[k];
+                if(z[k]<=0 && planted[k])slip=std::max(slip,std::abs(worldX-anchor[k]));
+                else anchor[k]=worldX;
+                planted[k]=z[k]<=0;
+                if(k==2)lift=std::max(lift,z[k]);
+            }
         }
     }
     std::cout<<"Peak hoof shift (cm/tick): "<<peak<<"\n";
     need(top>6.2 && peak<20,"no hoof snap on acceleration or wall stop");
+    std::cout<<"First step slip and LF lift (cm): "<<slip<<", "<<lift<<"\n";
+    need(slip<2.5 && lift>4 && planted[2],"lift the leading hoof before advancing it");
     titleTake(d,s);
     sprint.block=true;
     double maxGap=0;

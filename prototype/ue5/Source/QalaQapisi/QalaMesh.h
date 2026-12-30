@@ -113,7 +113,8 @@ struct Mesh {
     }
     const float* seat() const { return socket; }
 
-    struct Sample { const char* clip; float phase,weight; };
+    struct LegPhases { float phase[4],weight[4]; };
+    struct Sample { const char* clip; float phase,weight; const LegPhases* legs=nullptr; };
     struct Pin {
         int joint;
         float origin[3],target[3];
@@ -150,21 +151,38 @@ struct Mesh {
             if(!s.weight)continue;
             const Clip* c=find(s.clip);
             if(!c || !bounded(s.phase))return;
-            const float cursor=(s.phase<0?0.f:s.phase>1?1.f:s.phase)*float(c->frames-1);
-            const uint32_t lo=uint32_t(cursor), hi=lo+1<c->frames?lo+1:lo;
-            const float alpha=cursor-float(lo);
-            const float* a=c->values.data()+lo*stride;
-            const float* b=c->values.data()+hi*stride;
             total+=s.weight;
             const float amount=s.weight/total;
-            for(int j=0;j<paletteSize;++j){
-                float* m=palette[j];
-                for(int k=0;k<12;++k){
-                    const float value=a[k]+(b[k]-a[k])*alpha;
-                    m[k]=total==s.weight?value:m[k]+(value-m[k])*amount;
+            auto mix=[&](int first,int end,float t,float alphaMix){
+                const float cursor=(t<0?0.f:t>1?1.f:t)*float(c->frames-1);
+                const uint32_t lo=uint32_t(cursor), hi=lo+1<c->frames?lo+1:lo;
+                const float alpha=cursor-float(lo);
+                const float* a=c->values.data()+lo*stride+first*12;
+                const float* b=c->values.data()+hi*stride+first*12;
+                for(int j=first;j<end;++j){
+                    float* m=palette[j];
+                    for(int k=0;k<12;++k){
+                        const float value=a[k]+(b[k]-a[k])*alpha;
+                        m[k]=alphaMix==1.f?value:m[k]+(value-m[k])*alphaMix;
+                    }
+                    a+=12;b+=12;
                 }
-                a+=12;b+=12;
-            }
+            };
+            if(s.legs){
+                // horse.anim: four chains of five bones, separate from the saddle.
+                if(required<28)return;
+                mix(0,8,s.phase,amount);
+                for(int j=0;j<4;++j){
+                    const float w=s.legs->weight[j];
+                    if(!bounded(s.legs->phase[j]) || !bounded(w) || w<0 || w>1)return;
+                    // Keep the existing idle/trot contribution (1-amount)
+                    // while sharing the walk weight between two phases.
+                    const float alt=amount*w;
+                    if(alt<1)mix(8+j*5,13+j*5,s.phase,(amount-alt)/(1-alt));
+                    if(alt>0)mix(8+j*5,13+j*5,s.legs->phase[j],alt);
+                }
+                mix(28,paletteSize,s.phase,amount);
+            }else mix(0,paletteSize,s.phase,amount);
         }
         if(!total)return;
         for (int j=0;j<paletteSize;++j) {

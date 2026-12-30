@@ -36,6 +36,7 @@ struct Walk {
 struct Motion {
     double playerStep=0,guardStep=0,hoof=0,air=0,clock=0,fallen=0;
     double gait[4]={1,0,0,0};
+    double departure=1.;
     Body from{};
     bool riding=false;
     double change=0;
@@ -53,6 +54,10 @@ struct Motion {
         // Transfer weight over ten ticks. A wall can interrupt a transition
         // directly from gallop to idle, without playing intermediate gaits.
         const int target=v>6.2?3:v>2.75?2:v>.06?1:0;
+        if(target==1 && gait[0]>=1. && d.horse.speed>0){
+            departure=0;
+            hoof=0;
+        }
         const double left=1.-gait[target];
         if(left>0){
             const double amount=std::min(left,6.*dt);
@@ -60,6 +65,8 @@ struct Motion {
             gait[target]+=amount;
         }
         if(riding)hoof+=dt*d.horse.speed/(v>6.2?5.25:v>2.75?3.54:1.44);
+        // A reversal still retires the departure correction.
+        if(departure<.55)departure+=dt*v/1.44;
         playerStep+=dt*d.player.speed/(d.player.speed>4.1?2.775:1.955);
         guardStep+=dt*d.enemy.speed/1.955;
     }
@@ -105,9 +112,20 @@ struct Motion {
         else {
             // Align support legs across the authored cycles. Each successive
             // clip leads by about a quarter cycle in the shipped horse.anim.
+            Mesh::LegPhases legs{};
+            const bool starting=departure<.55;
+            if(starting){
+                // The idle hooves sit at +57.8 and -68 cm. At walk phase
+                // zero the near forefoot is already 46 cm ahead. Start LF
+                // and RH in swing, keeping LH and RF at their idle contact
+                // points. Fade each chain back during its first swing.
+                legs={{phase(hoof-.15),phase(hoof+.071),phase(hoof-.179),phase(hoof+.09)},
+                      {frac((.13-departure)/.13),frac((.55-departure)/.20),
+                       frac((.53-departure)/.325),frac((.23-departure)/.15)}};
+            }
             const Mesh::Sample samples[]={
                 {"idle",phase(clock/4.),float(gait[0])},
-                {"walk",phase(hoof),float(gait[1])},
+                {"walk",phase(hoof),float(gait[1]),starting?&legs:nullptr},
                 {"trot",phase(hoof-.26),float(gait[2])},
                 {"gallop",phase(hoof-.52),float(gait[3])}
             };

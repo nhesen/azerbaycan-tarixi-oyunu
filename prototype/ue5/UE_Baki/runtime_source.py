@@ -34,6 +34,7 @@ OLD_TRAFFIC = 'd79e309b70292028dcbe0ba8ca7394472b1a705ddec9206d8989fbbdba40a5b5'
 # Exact previous local game headers by path. Keep edited copies protected.
 PRE_GAME = {
     'QalaQapisi/QalaMesh.h': {
+        '125a344616a2680a68faf25a5e7ce2a6840ad6ae4ea4823eac6ed2af0405de40',
         '9b6e1a2d7bb53cb9a1ef2820f5af9640bea30d386132df052b453bc84a4350da',
         'cb7ffc75212acac1ad0780d5df22c8dd48882d919f42851326b12690b601c34b',
     },
@@ -46,6 +47,7 @@ PRE_GAME = {
         '764c3ee303f572f7d22e3bf0de54cf31733a1fcbcc82fc6226460681af106293',
     },
     'QalaQapisi/QalaStage.h': {
+        '4beeb5993217732adf6d89a69957ba93102f72c1c2eee0402044c705af077278',
         'db847ad408ecc397a60f99b9c29ceff73bff53cebe5bd325f4c44d5443473558',
         '7d7b24050c1ccc8da5180f00df29ac8b448e3c3b824d9b230f1380eadff07ccf',
         '3dcc88f3562b6850221febbd3ece3529d414e0e65a3a82225ad68b44a8a5c5e1',
