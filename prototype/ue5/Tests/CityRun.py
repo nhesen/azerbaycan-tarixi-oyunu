@@ -134,7 +134,7 @@ def validate_log(log, code, site, pieces, *, require_time=False, content=None):
             raise ValueError('Engine failure or fallback: ' + tag)
 
     events, services = {}, {}
-    location = heading = ground_frame = None
+    location = heading = previous_frame = None
     previous_time = first_time = requested = returning = None
     service_times, counts = {}, {}
     crowd = []
@@ -190,6 +190,16 @@ def validate_log(log, code, site, pieces, *, require_time=False, content=None):
                 raise ValueError('Inconsistent travel timestamps: ' + row)
             if previous_time is not None and current_time < previous_time:
                 raise ValueError('Travel clock moved backwards: ' + row)
+            # QalaPlay returns after injecting U, W and F10. Opening the duel
+            # and mounting also needs another tick. RETURN_OK, in contrast,
+            # is emitted directly after MOUNTED. Frame counters can wrap.
+            field = re.match(r'^\[[^\]]+\]\s*\[ *([0-9]+)\]', line.lstrip()) if current_time else None
+            frame = int(field[1]) if field else None
+            if (token in ('QALA_CITY_REQUEST', 'QALA_CITY_WALKED', 'QALA_CITY_F10', 'QALA_DUEL_MOUNTED')
+                    and current_time is not None and current_time == previous_time
+                    and (frame is None or previous_frame is None or frame == previous_frame)):
+                raise ValueError('Missing evidence of a later tick: ' + token)
+            previous_frame = frame
             previous_time = current_time
             if token == 'QALA_CITY_REQUEST':
                 requested = current_time
@@ -208,17 +218,11 @@ def validate_log(log, code, site, pieces, *, require_time=False, content=None):
                 xyz = tuple(float(v) for v in pos.groups())
                 if not all(map(math.isfinite, xyz)):
                     raise ValueError('Invalid coordinate')
-                frame = re.match(r'^\[[^\]]+\]\s*\[ *([0-9]+)\]', line.lstrip()) if current_time else None
                 if token == 'QALA_CITY_ON_GROUND':
-                    ground_frame = int(frame[1]) if frame else None
                     location = xyz
                     if math.dist(location[:2], SITES[site]) >= 400.0:
                         raise ValueError('Player outside the selected entrance radius')
                 else:
-                    # QalaPlay returns after pressing W. Movement needs a later tick.
-                    if (frame and ground_frame == int(frame[1])
-                            and current_time == event_times['QALA_CITY_ON_GROUND']):
-                        raise ValueError('W press and walk reported in the same frame and millisecond')
                     dx, dy, dz = (a-b for a, b in zip(xyz, location))
                     ahead = dx*math.cos(heading) + dy*math.sin(heading)
                     across = dy*math.cos(heading) - dx*math.sin(heading)
@@ -336,11 +340,14 @@ def test():
                 f'LogTemp: Display: QALA_DUEL_MOUNTED {site}',
                 f'LogTemp: Display: QALA_CITY_RETURN_OK {site}']
         start = '[2026.12.30-01.00.00:000]'
-        log = '\r\n'.join(start + ('[  8]' if i < 8 else '[  9]') + row for i, row in enumerate(rows))
-        expect(log.replace('[  9]', '[008]'), site, live=True)
-        expect(log.replace('[  9]', '[  8]'), site, live=True)
-        # Frame numbers wrap. Equal frame fields at distinct times are inconclusive.
-        expect(log.replace(start + '[  9]', '[2026.12.30-01.00.01:000][  8]'), site, True, live=True)
+        log = '\r\n'.join(start + f'[{i:3d}]' + row for i, row in enumerate(rows))
+        for i in (1, 8, 9, 10):
+            key = f'[{i:3d}]' + rows[i]
+            for duplicate in (f'[{i-1:3d}]', f'[{i-1:03d}]', ''):
+                expect(log.replace(key, duplicate + rows[i]), site, live=True)
+            expect(log.replace(f'[{i-1:3d}]' + rows[i-1], rows[i-1]), site, live=True)
+        expect(log.replace('[ 11]', '[ 10]'), site, True, live=True)
+        expect(log.replace('[  7]', '[999]').replace('[  8]', '[  0]'), site, True, live=True)
         expect(log, site, True, live=True)
         launch = 'LogInit: Command Line: -game -QalaCitySmoke '
         option = f'-QalaSmokeSite={site}'
@@ -356,13 +363,17 @@ def test():
         before = '[2026.12.30-23.59.59:999][999]'
         after = '[2026.12.31-00.00.00:000][  0]'
         midnight = '\n'.join((before if i < 8 else after) + row for i, row in enumerate(rows))
+        midnight = midnight.replace(before + rows[0], before.replace('[999]', '[998]') + rows[0])
+        midnight = midnight.replace(after + rows[8], after.replace('[  0]', '[999]') + rows[8])
+        for row in rows[10:]:
+            midnight = midnight.replace(after + row, after.replace('[  0]', '[  1]') + row)
         expect(midnight, site, True)
         for i in (2, 4, 6):
             for stamp in ('', '[2023.12.30-01.00.00:000]', '[2027.01.01-01.00.00:000]'):
                 expect(midnight.replace(before + rows[i], stamp + rows[i]), site)
         expect(midnight.replace(after, '[2026.12.31-00.10.00:000]'), site)
         for boundary in ('Log file closed, 12/30/26', 'Log file open, 12/30/26', 'LogInit: Command Line: -game'):
-            expect(midnight.replace(after + rows[8], boundary + '\n' + after + rows[8]), site)
+            expect(midnight.replace(after + rows[9], boundary + '\n' + after + rows[9]), site)
         expect('Log file open, 12/30/26\n' + midnight + '\nLog file closed, 12/31/26', site, True)
         expect(log + '\n' + after + 'LogTemp: Display: No critical error detected', site, True)
         for failure in ('LogWindows: Critical error:', 'LogOutputDevice: Warning: Ensure condition failed: Pawn',
