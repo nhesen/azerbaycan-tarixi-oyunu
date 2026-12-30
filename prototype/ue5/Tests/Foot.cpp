@@ -50,7 +50,8 @@ struct Scene {
 struct ABakuDrivePawn: AActor {
     Scene world;
     std::function<bool(FVector&)> ground=[](FVector&){return true;};
-    bool RoomBeside(const FTransform& frame,FVector local,FVector& at,const AActor* ignored) const {
+    bool RoomBeside(const FTransform& frame,FVector local,FVector& at,const AActor* ignored, bool foot=false) const {
+        assert(foot);
         assert(ignored==world.expected);
         at=frame.at+FVector{frame.facing.x*local.X,frame.facing.y*local.X,51};
         return ground(at);

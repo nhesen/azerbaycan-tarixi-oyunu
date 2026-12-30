@@ -11,7 +11,7 @@ before=sources(ue)
 after=transform(before)
 def src(n):return after[MOD+'Baku'+n+'.cpp'].decode()
 assert len(before)==171
-assert sum(before[n]==after[n] for n in before)==164
+assert sum(before[n]==after[n] for n in before)==163
 assert all(after[n]==b for n,b in before.items() if n.startswith('Config/') or (base/'visual'/Path(n).name).exists())
 assert before==sources(ue)
 for n in before:
@@ -64,6 +64,6 @@ for n in ('Config/DefaultEngine.ini',MOD+'BakuTraffic.cpp',MOD+'BakuLight.cpp'):
     try:check_data(before[n]+b'!',n)
     except ValueError:pass
     else:raise AssertionError('invalid input accepted')
-print('Pinned input and temporary native staging OK. 171 files verified, 164 byte-identical, 7 edited, 1 policy header added.')
+print('Pinned input and temporary native staging OK. 171 files verified, 163 byte-identical, 8 edited, 1 policy header added.')
 print('Vehicle catalogue matched 41/41 names, 40 car names and one CityBus. Static check only.')
 print('No UE compilation, map, gameplay, screenshot or platform performance claims.')

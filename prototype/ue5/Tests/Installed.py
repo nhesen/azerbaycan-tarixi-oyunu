@@ -601,7 +601,7 @@ class Install(unittest.TestCase):
     def test_reject_changed_or_missing_city_code(self):
         self.stage_project()
         self.prepare()
-        for name in ('BakuHelp.cpp', 'BakuDrivePawn.cpp', 'BakuWalker.cpp', 'BakuTraffic.cpp'):
+        for name in ('BakuHelp.cpp', 'BakuDrivePawn.cpp', 'BakuDrivePawn.h', 'BakuWalker.cpp', 'BakuTraffic.cpp'):
             path = self.output / 'Source/BakuDrive' / name
             old = path.read_bytes()
             for bad in (b'// local changes', None):

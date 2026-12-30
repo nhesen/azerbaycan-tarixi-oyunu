@@ -6,7 +6,7 @@ from pathlib import Path
 base=Path(__file__).resolve().parent
 lock=json.loads((base/'upstream.json').read_text(encoding='utf8'))
 MOD='Source/BakuDrive/'
-changes={'BakuCarSound.cpp','BakuDrivePawn.cpp','BakuTraffic.cpp','BakuWalker.cpp','BakuHelp.cpp','BakuHelp.h','BakuRuns.cpp'}
+changes={'BakuCarSound.cpp','BakuDrivePawn.cpp','BakuDrivePawn.h','BakuTraffic.cpp','BakuWalker.cpp','BakuHelp.cpp','BakuHelp.h','BakuRuns.cpp'}
 
 def blob(b):
     return hashlib.sha1(b'blob '+str(len(b)).encode()+b'\0'+b).hexdigest()
@@ -107,7 +107,16 @@ def edit(key,s):
         s=span(s,'\t\tUBakuTraffic::FFound Found;', '\t\tUBakuMetroRide::Offer(this);','''		const FString Tells = Car->GetStory() ? Car->GetStory()->Offers(Here) : FString();
 		Car->GetHelp()->Offer(!Tells.IsEmpty() ? Tells : WantsBike(1.0e9, 1.0e9) ? TEXT("F  motosikletə min") : FString());
 ''')
+    elif key=='BakuDrivePawn.h':
+        s=once(s,'FVector& Place, const AActor* Also = nullptr) const;',
+               'FVector& Place, const AActor* Also = nullptr, bool bQalaFoot = false) const;')
     elif key=='BakuDrivePawn.cpp':
+        # Reuse the trace. Only entry and R use the walker's floor angle.
+        # Bike placement and all other upstream callers retain the 0.6 limit.
+        s=once(s,'FVector& Place, const AActor* Also) const',
+               'FVector& Place, const AActor* Also, bool bQalaFoot) const')
+        s=once(s,'Ground.ImpactNormal.Z < 0.6',
+               '!(Ground.ImpactNormal.Z >= (bQalaFoot ? FMath::Cos(FMath::DegreesToRadians(50.0f)) : 0.6))')
         s=once(s,'#include "BakuDrivePawn.h"','#include "BakuDrivePawn.h"\n#include "Engine/World.h"')
         # The optional narrative requires People->Player() in UBakuStory::Call.
         # Avoid a quest that can never progress on a base developer install.
@@ -183,7 +192,7 @@ def edit(key,s):
 	FVector Safe;
 	for (const FVector& Step : { FVector::ZeroVector, FVector(0,-155,0), FVector(0,155,0), FVector(-290,0,0), FVector(290,0,0) })
 	{
-		if (!RoomBeside(StartFrame, Step, Safe)) { continue; }
+		if (!RoomBeside(StartFrame, Step, Safe, nullptr, true)) { continue; }
 		// Do not step outside the selected district. Preserve the original
 		// fallback when no nearby street was available at initialization.
 		FVector Anchor;

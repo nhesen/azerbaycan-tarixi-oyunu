@@ -55,7 +55,7 @@ bool UBakuHelp::QalaFootNear(const FVector& Origin, FTransform& Result, const AA
             const FVector Base = Segment.At + Across * (Side * Width) + FVector(0,0,45);
             const FTransform Frame(Segment.Way.ToOrientationQuat(), Base);
             FVector Start;
-            if (!Host->RoomBeside(Frame, FVector::ZeroVector, Start, Pedestrian)) continue;
+            if (!Host->RoomBeside(Frame, FVector::ZeroVector, Start, Pedestrian, true)) continue;
             const double Offset = FVector::Dist2D(Origin, Start);
             if (!(Offset >= Skip && Offset < Radius) ||
                 GetWorld()->OverlapBlockingTestByChannel(Start, FQuat::Identity, ECC_Pawn, BodyShape, Query)) continue;
@@ -72,7 +72,7 @@ bool UBakuHelp::QalaFootNear(const FVector& Origin, FTransform& Result, const AA
                 {
                     const double Step = Probe * 25.0;
                     FVector Next;
-                    if (!Host->RoomBeside(Frame, FVector(Direction*Step,0,0), Next, Pedestrian))
+                    if (!Host->RoomBeside(Frame, FVector(Direction*Step,0,0), Next, Pedestrian, true))
                     {
                         Clear = false;
                         break;
