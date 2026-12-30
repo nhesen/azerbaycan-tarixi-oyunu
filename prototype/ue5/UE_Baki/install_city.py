@@ -3,7 +3,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 import argparse, json, os, shutil, sys, tempfile, time, urllib.request
 from adapter import base, check_content, check_data, lock, mirror_files, MOD, validate
-from connected import compose_files, connect, ground, templates
+from connected import CITY_MODE_COOK, compose_files, connect, ground, templates
 from preflight import engine_inputs, project_inputs, runtime_inputs
 from readiness import inspect_city
 import packs
@@ -62,6 +62,14 @@ def required_bytes(cache, *, low_disk=False, copied_bytes=0):
     downloads=max(missing,default=0) if low_disk else sum(missing)
     return size+downloads+max(12*GIB,8*GIB+copied_bytes)
 
+def preflight_source(project, source):
+    """Exercise the same module merge as the installer without a download or Runtime."""
+    if (source/'unreal/BakuDrive.uproject').is_file():
+        source=source/'unreal'
+    original,overlay=validate(source)
+    compose_files(overlay,project)
+    return len(original)
+
 def prepare(root,engine,cache,output,installer,code=developer_source,*,low_disk=False):
     if output.exists(): raise FileExistsError('Runtime artıq var. Əvvəl mövcud nüsxəni ayrıca saxla.')
     if cache.is_symlink() or getattr(cache,'is_junction',lambda:False)(): raise ValueError('Cache link')
@@ -86,10 +94,9 @@ def prepare(root,engine,cache,output,installer,code=developer_source,*,low_disk=
         project_inputs(root.parent)
         print('1/3  Mənbə kodu yoxlanır',flush=True)
         code(cache,ue)
-        _,overlay=validate(ue)
         # Detect incompatible local targets, plugins and configuration before
         # downloading either pack. connect() repeats this against the staged inputs.
-        compose_files(overlay,root.parent)
+        preflight_source(root.parent,ue)
         print('2/3  Yerli şəhər və model paketləri yoxlanır',flush=True)
         if low_disk:
             installer(cache,dev,low_disk=True)
@@ -102,6 +109,8 @@ def check(runtime, source=None):
     if (runtime/'Qala.source').read_text('ascii')!=lock['commit']:raise ValueError('Şəhər mənbəyi fərqlidir')
     runtime_inputs(runtime)
     check_source(runtime, source)
+    if CITY_MODE_COOK.strip() not in (runtime/'Config/DefaultGame.ini').read_bytes().splitlines():
+        print('! BP_VehicleAdvGameMode üçün paketləmə qaydası çatışmır. UE_Baki/OXU.md faylına bax.')
     changed = changes(runtime)
     if changed:
         print('! K xəritəsi fərqlidir. --refresh-atlas seçiminə bax.', ', '.join(changed))
@@ -124,7 +133,8 @@ if __name__=='__main__':
     args.add_argument('--low-disk',action='store_true',help='verify then consume one temporary part at a time. New downloads are not retained for restart.')
     o=args.parse_args()
     if sum((o.download,o.check,o.preflight,o.refresh_source,o.refresh_atlas)) != 1:args.error('Select one action')
-    if o.source and not (o.check or o.refresh_source):args.error("Use --source with --check or --refresh-source")
+    if o.source and not (o.check or o.refresh_source or o.preflight):
+        args.error("Use --source with --preflight, --check or --refresh-source")
     if o.low_disk and (not o.download or o.check):args.error('--low-disk requires --download')
     if hasattr(sys.stdout,'reconfigure'):sys.stdout.reconfigure(errors='replace')
     try:
@@ -132,6 +142,10 @@ if __name__=='__main__':
         if o.preflight:
             blocks,textures=project_inputs(base.parent)
             print('Yerli girişlər:',blocks,'səhnə hissəsi,',textures,'tekstura')
+            if o.source:
+                count=preflight_source(base.parent,o.source)
+                print('Baku Drive:', count, 'mənbə faylı yoxlandı. QalaQapisi və BakuDrive modulları yaddaşda birləşdirildi.')
+                print('UE kompilyasiyası və şəhər paketlərinin yüklənməsi aparılmadı.')
             if o.engine:
                 print('UE şablonları:',len(engine_inputs(o.engine)))
             else:

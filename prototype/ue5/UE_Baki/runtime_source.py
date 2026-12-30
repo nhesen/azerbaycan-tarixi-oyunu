@@ -71,7 +71,7 @@ def recorded(folder):
 
 
 def expected(runtime, source=None):
-    from connected import compose_files
+    from connected import CITY_MODE_COOK, compose_files
     if source is None:
         source = runtime.parent / '.cache-city' / lock['commit']
     if (source / 'unreal/BakuDrive.uproject').is_file():
@@ -80,7 +80,13 @@ def expected(runtime, source=None):
     files = compose_files(overlay, runtime.parent.parent)
     for key, value in files.items():
         if key.startswith('Config/') or key == 'QalaQapisi.uproject':
-            if digest((runtime / key).read_bytes()) != digest(value):
+            installed = digest((runtime / key).read_bytes())
+            # Older editor installs predate the explicit packaging rule.
+            # Only the exact previous file is compatible. Never rewrite it here.
+            if (key == 'Config/DefaultGame.ini' and value.endswith(CITY_MODE_COOK)
+                    and installed == digest(value[:-len(CITY_MODE_COOK)])):
+                continue
+            if installed != digest(value):
                 raise ValueError('Konfiqurasiya fərqlidir: ' + key)
     return {k[7:]: v for k, v in files.items() if k.startswith('Source/')}
 

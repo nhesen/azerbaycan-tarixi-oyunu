@@ -6,6 +6,10 @@ from preflight import runtime_inputs
 from runtime_source import stamp
 from adapter import base, once, span, mirror_files, MOD, lock, validate, check_content
 
+# The Qala mode replaces the original GlobalDefaultGameMode. U still opens
+# the Baku blueprint by name, which is not a hard asset dependency.
+CITY_MODE_COOK = b'+DirectoriesToAlwaysCook=(Path="/Game/VehicleTemplate/Blueprints")\n'
+
 def replace_ini(source, edits):
     # Only replace named keys within their own section. Never reserialize repeated UE array entries.
     lines=source.splitlines(keepends=True)
@@ -74,10 +78,17 @@ def compose_files(overlay, project):
     # Use Qala's identity and original city staging list, including streamed .umap pieces.
     section='[/Script/UnrealEd.ProjectPackagingSettings]'
     original=out['Config/DefaultGame.ini'].decode('utf-8-sig')
-    if original.count(section)!=1:raise ValueError('City packaging settings changed')
     qgame=(project/'Config/DefaultGame.ini').read_text(encoding='utf-8')
-    out['Config/DefaultGame.ini']=(qgame+'\n'+original.split(section,1)[1]+
-        '\n+DirectoriesToAlwaysCook=(Path="/Game/City")\n').encode()
+    if original.count(section) != 1 or qgame.count(section) != 1:
+        raise ValueError('Missing or duplicate UE packaging settings')
+    # Insert inside the packaging section, even when other Qala settings follow it.
+    following = re.compile(r'^[ \t]*\[', re.M)
+    city_settings = following.split(original.split(section, 1)[1], 1)[0]
+    next_section = following.search(qgame, qgame.index(section) + len(section))
+    end = next_section.start() if next_section else len(qgame)
+    out['Config/DefaultGame.ini'] = ((qgame[:end] + '\n' + city_settings +
+        '\n+DirectoriesToAlwaysCook=(Path="/Game/City")\n').encode() +
+        CITY_MODE_COOK + qgame[end:].encode())
     for file in ('Baslat.cmd','Baslat.command','BASLAT.md','Baslat-Brauzer.cmd','Brauzer.md','OXU.txt','README.md'):
         out[file]=(project/file).read_bytes()
     out['.gitignore']=b'*\n'

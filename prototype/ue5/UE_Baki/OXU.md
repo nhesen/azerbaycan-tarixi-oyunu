@@ -6,6 +6,14 @@
 
 `prototype/ue5` qovluğunda `python -B UE_Baki/install_city.py --preflight` əmri yerli səhnə hissələrinin SHA-256 dəyərlərini, material siyahısını, tekstura və aktyor fayllarının başlıqlarını, xəritə və yığma girişlərinin mövcudluğunu yoxlayır. `--engine "D:\Epic Games\UE_5.8"` əlavə etsən, mühərrik versiyası, şablon qovluqları və nümunə oyun rejiminin paket başlığı da yoxlanır. Bu əmr şəbəkəyə çıxmır və Runtime yaratmır. Mühərriki işə salmaq, materialları idxal etmək və kodu kompilyasiya etmək ayrıca mərhələlərdir.
 
+Baku Drive mənbə kodu artıq kompüterdədirsə, hər iki modulun uyğunluğunu şəhər paketlərini endirmədən yoxlamaq olar. Aşağıdakı nümunədə qovluğun yolunu yerli mənbənin yolu ilə əvəz et.
+
+```powershell
+python -B UE_Baki/install_city.py --preflight --source "D:\baku-drive"
+```
+
+Əmr `upstream.json` siyahısındakı 171 faylı yoxlayır və iki modulu yaddaşda birləşdirir. Eyni yoxlama quraşdırma zamanı böyük paketlər endirilməzdən əvvəl işləyir. Mənbə qovluğunda `unreal/Content` və ya mühərrik olmadan da bu mərhələni sınaqdan keçirmək olar.
+
 Y və S quraşdırması bu girişləri avtomatik yoxlayır. Kod və konfiqurasiya birləşmədikdə böyük paketlərin endirilməsi başlamır. Keşdə çatışmayan hissədən sonrakı fayl zədələnibsə, ondan əvvəlki hissələr yenidən endirilmir. Zədələnən faylın yolunu oxu, həmin faylı kənara köçür və quraşdırmanı yenidən başlat. Qalan keş saxlanılır.
 
 Hazır qovluğu ayrıca yoxlamaq üçün `python -B UE_Baki/install_city.py --check` işlət. Yoxlama həm Qala, həm də Bakı modulunu, hər iki yığma hədəfini, səhnə fayllarını, şəhər qovluqlarını və nəqliyyat məlumatlarını oxuyur. Yeni quraşdırmada müvəqqəti nüsxənin zəruri faylları Runtime adı verilməzdən əvvəl yoxlanır. Baki-Qos.cmd hazır Runtime tapdıqda onu işə salmazdan əvvəl yoxlayır. Runtime daxilində Baslat.cmd birbaşa açıldıqda bu yoxlama işləmir. Bu yoxlamalar kompilyasiyanı və UE səhnəsində gəzintini təsdiqləmir.
@@ -13,6 +21,18 @@ Hazır qovluğu ayrıca yoxlamaq üçün `python -B UE_Baki/install_city.py --ch
 Yoxlama həmçinin `Config/DefaultEngine.ini` faylındakı GameMapsSettings bölməsini oxuyur. GameDefaultMap və EditorStartupMap üçün `/Engine/Maps/Entry`, GlobalDefaultGameMode üçün `/Script/QalaQapisi.QalaGameMode` gözlənilir. Bu üç parametrdən biri təkrarlanıbsa və ya yoxdursa, əvvəlcə həmin faylı ayrıca saxla və səhvi düzəlt. Başqa bölmədəki eyniadlı parametr nəzərə alınmır.
 
 Avtobus üçün 3 və daha yüksək sinifli yolda üfüqi xəttin uzunluğu 8 metrdən çox olmalıdır. Bu, mühərrikdə ilk namizəd mövqe üçün minimum şərtdir. Metro girişinin qapı nömrəsi öz stansiyasının qapı siyahısına uyğun gəlməlidir. Cədvəldə ən azı bir açıq küçə girişinə bağlı yeraltı stansiya olmalıdır. Bunlar fayl yoxlamalarıdır. Avtobusun həqiqətən görünməsi, girişin küçədən əlçatanlığı və metro ilə gediş ayrıca mühərrikdə yoxlanmalıdır.
+
+## Şəhər üçün oyun paketinin hazırlanması
+
+U düyməsi `BP_VehicleAdvGameMode` obyektini adı ilə açır. Əsas oyun rejimi QalaGameMode olduğu üçün yeni quraşdırmalar şəhərin bu asılılığını ayrıca paketləmə siyahısına salır. Köhnə quraşdırmada `--check` həmin qayda barədə xəbərdarlıq verərsə, `--refresh-source` yenə yalnız kodu yeniləyir.
+
+Köhnə nüsxədən ayrıca oyun paketi hazırlamaq üçün əvvəlcə `UE_Baki/Runtime/Config/DefaultGame.ini` faylının ehtiyat nüsxəsini saxla. Aşağıdakı sətri `[/Script/UnrealEd.ProjectPackagingSettings]` bölməsinin sonunda, `/Game/City` qaydasından sonra bir dəfə əlavə et.
+
+```ini
++DirectoriesToAlwaysCook=(Path="/Game/VehicleTemplate/Blueprints")
+```
+
+Fayl qaydasını yoxladıqdan sonra paketi yenidən yığ. Hazır paketdə menyudan U ilə şəhərə girişi, piyada idarəsini və F10 ilə qayıdışı ayrıca sına.
 
 ## K ilə açılan oflayn xəritəni yeniləmək
 

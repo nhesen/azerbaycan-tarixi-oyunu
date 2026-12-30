@@ -333,6 +333,65 @@ class Install(unittest.TestCase):
             city.check(self.output)
         self.http.assert_not_called()
 
+    def test_local_code_preflight_without_packages(self):
+        self.stage_project()
+        local = self.root / 'Baku Drive'
+        city.mirror_files(local / 'unreal', self.source)
+        before = hashes(self.project)
+        for folder in (local, local / 'unreal'):
+            with self.subTest(folder=folder):
+                self.assertEqual(city.preflight_source(self.project, folder), 171)
+        self.assertEqual(hashes(self.project), before)
+        gameplay = local / 'unreal/Source/BakuDrive/BakuDrivePawn.cpp'
+        gameplay.write_bytes(b'incomplete')
+        with self.assertRaisesRegex(ValueError, 'BakuDrivePawn.cpp'):
+            city.preflight_source(self.project, local)
+        self.assertFalse(self.output.exists())
+        self.http.assert_not_called()
+        self.install.assert_not_called()
+
+    def test_city_packaging_section_boundary(self):
+        self.stage_project()
+        path = self.project / 'Config/DefaultGame.ini'
+        original = path.read_bytes()
+        tail = b'[Unrelated]\nFlag=True\n'
+        path.write_bytes(original + tail)
+        self.prepare()
+        contents = (self.output / 'Config/DefaultGame.ini').read_bytes()
+        self.assertTrue(contents.endswith(tail))
+        self.assertEqual(contents.count(city.CITY_MODE_COOK), 1)
+        self.assertIn(city.CITY_MODE_COOK, contents.split(tail)[0])
+        path.write_bytes(tail)
+        with self.assertRaisesRegex(ValueError, 'packaging'):
+            city.preflight_source(self.project, REFERENCE)
+
+    def test_city_mode_packaging_and_legacy_config(self):
+        self.stage_project()
+        self.prepare()
+        path = self.output / 'Config/DefaultGame.ini'
+        rule = b'+DirectoriesToAlwaysCook=(Path="/Game/VehicleTemplate/Blueprints")\n'
+        settings = path.read_bytes().split(b'[/Script/UnrealEd.ProjectPackagingSettings]')[1]
+        self.assertEqual(settings.count(rule), 1)
+        self.assertIn(b'+MapsToCook=(FilePath="/Game/City/Baku")', settings)
+        self.assertIn(b'+MapsToCook=(FilePath="/Engine/Maps/Entry")', settings)
+        # Source-only updates must preserve old config and refuse unrelated edits.
+        old = path.read_bytes().replace(rule, b'')
+        path.write_bytes(old)
+        source = self.project / 'Source/QalaQapisi/QalaPlay.cpp'
+        source.write_bytes(source.read_bytes() + b'\n// update\n')
+        self.http.reset_mock()
+        self.assertIsNotNone(city.refresh(self.output))
+        self.assertEqual(path.read_bytes(), old)
+        with redirect_stdout(io.StringIO()) as messages:
+            city.check(self.output)
+        self.assertIn('BP_VehicleAdvGameMode', messages.getvalue())
+        modified = old + b'; local configuration\n'
+        path.write_bytes(modified)
+        with self.assertRaisesRegex(ValueError, 'DefaultGame.ini'):
+            city.refresh(self.output)
+        self.assertEqual(path.read_bytes(), modified)
+        self.http.assert_not_called()
+
     def test_source_refresh_offline(self):
         self.stage_project()
         self.prepare()
