@@ -269,8 +269,9 @@
     "base": "",
     "normal": "",
     "orm": "",
-    "r": 0.12,
-    "m": 0
+    "r": 0.41,
+    "m": 0,
+    "role": "horse_eye_reflection"
   },
   {
     "base": "",
