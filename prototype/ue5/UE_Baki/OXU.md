@@ -26,7 +26,9 @@ Avtobus üçün 3 və daha yüksək sinifli yolda üfüqi xəttin uzunluğu 8 me
 
 U düyməsi `BP_VehicleAdvGameMode` obyektini adı ilə açır. Əsas oyun rejimi QalaGameMode olduğu üçün yeni quraşdırmalar şəhərin bu asılılığını ayrıca paketləmə siyahısına salır. Köhnə quraşdırmada `--check` həmin qayda barədə xəbərdarlıq verərsə, `--refresh-source` yenə yalnız kodu yeniləyir.
 
-Köhnə nüsxədən ayrıca oyun paketi hazırlamaq üçün əvvəlcə `UE_Baki/Runtime/Config/DefaultGame.ini` faylının ehtiyat nüsxəsini saxla. Aşağıdakı sətri `[/Script/UnrealEd.ProjectPackagingSettings]` bölməsinin sonunda, `/Game/City` qaydasından sonra bir dəfə əlavə et.
+Oyun və redaktor bağlı olanda `prototype/ue5` qovluğunda `python -B UE_Baki/install_city.py --refresh-packaging` işlət. Ardınca `python -B UE_Baki/install_city.py --check` ilə yoxla. Əmr yalnız tanınan köhnə `DefaultGame.ini` faylına aşağıdakı sətri əlavə edir. Əvvəlki fayl `UE_Baki/Qala-build-cook-…` qovluğunda qalır. Keş və internet lazım deyil. Aktiv qayda varsa fayl dəyişmir.
+
+Yerli redaktəyə görə avtomatik yenilənmə dayansa, əvvəlcə `UE_Baki/Runtime/Config/DefaultGame.ini` faylının ehtiyat nüsxəsini saxla. Aşağıdakı sətri `[/Script/UnrealEd.ProjectPackagingSettings]` bölməsinin sonunda, `/Game/City` qaydasından sonra bir dəfə əlavə et.
 
 ```ini
 +DirectoriesToAlwaysCook=(Path="/Game/VehicleTemplate/Blueprints")

@@ -393,6 +393,36 @@ class Install(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'packaging'):
             city.preflight_source(self.project, REFERENCE)
 
+    def test_offline_packaging_upgrade(self):
+        self.stage_project()
+        self.prepare()
+        self.http.reset_mock()
+        shutil.rmtree(self.pinned)
+        path = self.output / 'Config/DefaultGame.ini'
+        current = path.read_bytes()
+        original = hashes(self.output)
+        self.assertIsNone(city.refresh_packaging(self.output))
+        legacy = current.removesuffix(city.CITY_MODE_COOK)
+        edited = legacy + b'; local change\n'
+        path.write_bytes(edited)
+        with self.assertRaisesRegex(ValueError, 'DefaultGame.ini'):
+            city.refresh_packaging(self.output)
+        self.assertEqual(path.read_bytes(), edited)
+        path.write_bytes(legacy)
+        with patch.object(Path, 'replace', side_effect=PermissionError('busy')), self.assertRaises(PermissionError):
+            city.refresh_packaging(self.output)
+        self.assertEqual(path.read_bytes(), legacy)
+        for newline in (b'\r\n', b'\n'):
+            previous = legacy.replace(b'\n', newline)
+            path.write_bytes(previous)
+            backup = city.refresh_packaging(self.output)
+            self.assertEqual(backup.read_bytes(), previous)
+            self.assertEqual(path.read_bytes(), current.replace(b'\n', newline))
+            self.assertIsNone(city.refresh_packaging(self.output))
+        self.assertFalse(list(self.root.glob('Combined-cook-*')))
+        self.assertEqual(hashes(self.output), original)
+        self.http.assert_not_called()
+
     def test_city_rule_must_be_active_in_packaging(self):
         self.stage_project()
         self.prepare()

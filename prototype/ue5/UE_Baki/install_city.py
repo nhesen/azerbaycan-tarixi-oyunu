@@ -7,7 +7,7 @@ from connected import CITY_MODE_COOK, compose_files, connect, ground, templates
 from preflight import engine_inputs, project_inputs, runtime_inputs
 from readiness import inspect_city
 import packs
-from runtime_source import check_source, refresh
+from runtime_source import check_source, digest, linked, refresh
 from runtime_atlas import changes, refresh_atlas
 
 GIB=1024**3
@@ -126,6 +126,36 @@ def city_mode_cooked(path):
     return present
 
 
+def refresh_packaging(runtime):
+    """Upgrade only the known pre-Blueprint configuration, even without a cache."""
+    path = runtime / 'Config/DefaultGame.ini'
+    marker = runtime / 'Qala.source'
+    def read_current():
+        if (any(linked(p) for p in (runtime, marker, path.parent, path))
+                or marker.read_text('ascii') != lock['commit']):
+            raise ValueError('Runtime mənbəyi fərqlidir')
+        return path.read_bytes()
+
+    previous = read_current()
+    if city_mode_cooked(path):
+        return None
+    # Exact LF-normalized DefaultGame.ini produced before d2b7ada8.
+    if digest(previous) != '8a06e4958130c0bc2c904f926d4b60ebffc79e97d9dc57836c3d93be2228cbcb':
+        raise ValueError('DefaultGame.ini fərqlidir. Yerli dəyişikliklər saxlanıldı.')
+    rule = CITY_MODE_COOK.rstrip(b'\n') + (b'\r\n' if previous.endswith(b'\r\n') else b'\n')
+    with tempfile.TemporaryDirectory(prefix='Combined-cook-', dir=runtime.parent) as tmp:
+        staged = Path(tmp) / path.name
+        staged.write_bytes(previous + rule)
+        if not city_mode_cooked(staged):
+            raise ValueError('BP_VehicleAdvGameMode')
+        backup = Path(tempfile.mkdtemp(prefix='Qala-build-cook-', dir=runtime.parent)) / path.name
+        backup.write_bytes(previous)
+        if backup.read_bytes() != previous or read_current() != previous:
+            raise ValueError('DefaultGame.ini yeniləmə zamanı dəyişdi')
+        staged.replace(path)
+        return backup
+
+
 def check(runtime, source=None):
     if (runtime/'Qala.source').read_text('ascii')!=lock['commit']:raise ValueError('Şəhər mənbəyi fərqlidir')
     runtime_inputs(runtime)
@@ -146,6 +176,7 @@ if __name__=='__main__':
     args=argparse.ArgumentParser()
     args.add_argument('--engine',type=Path)
     args.add_argument('--check',action='store_true')
+    args.add_argument('--refresh-packaging',action='store_true',help='add the city Blueprint cook rule to a known legacy installation')
     args.add_argument('--refresh-atlas',action='store_true',help='replace only the K map, keeping its previous folder')
     args.add_argument('--refresh-source',action='store_true',help='offline C++ refresh with backup')
     args.add_argument('--source',type=Path,help='local pinned developer source instead of cache')
@@ -153,7 +184,7 @@ if __name__=='__main__':
     args.add_argument('--download',action='store_true',help='download the pinned developer packs, about 19.6 GB')
     args.add_argument('--low-disk',action='store_true',help='verify then consume one temporary part at a time. New downloads are not retained for restart.')
     o=args.parse_args()
-    if sum((o.download,o.check,o.preflight,o.refresh_source,o.refresh_atlas)) != 1:args.error('Select one action')
+    if sum((o.download,o.check,o.preflight,o.refresh_source,o.refresh_atlas,o.refresh_packaging)) != 1:args.error('Select one action')
     if o.source and not (o.check or o.refresh_source or o.preflight):
         args.error("Use --source with --preflight, --check or --refresh-source")
     if o.low_disk and (not o.download or o.check):args.error('--low-disk requires --download')
@@ -172,6 +203,10 @@ if __name__=='__main__':
             else:
                 print('UE şablonları yoxlanmadı. --engine ilə mühərrik yolunu ver.')
         elif o.check:check(runtime,o.source)
+        elif o.refresh_packaging:
+            backup=refresh_packaging(runtime)
+            if backup:print('Əvvəlki DefaultGame.ini saxlanıldı:',backup)
+            else:print('Şəhər üçün paketləmə qaydası aktivdir.')
         elif o.refresh_atlas:
             backup=refresh_atlas(runtime)
             if backup:print('Əvvəlki K xəritəsi saxlanıldı:',backup)
