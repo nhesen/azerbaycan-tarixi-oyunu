@@ -243,6 +243,10 @@ def validate_log(log, code, site, pieces, *, require_time=False, content=None):
                     raise ValueError('Invalid metro station index: ' + row)
                 highest_station = max(highest_station, int(station[1]))
                 continue
+            # UBakuTraffic logs these only for a real vehicle in Cars. A zero
+            # startup count cannot excuse a later spawn or a street blockage.
+            if message.startswith(('Traffic: hit a ', 'Traffic: a wreck at ')):
+                raise ValueError('Road vehicle in an empty city: ' + row)
             if METRO_FAILURE.match(message) or message.startswith('Traffic: traffic.bin is damaged'):
                 raise ValueError('City service failed: ' + row)
             for name, pattern in SERVICES.items():
@@ -419,6 +423,9 @@ def test():
             expect(log + '\n' + invalid, site)
             expect(log.replace(rows[metro], invalid + '\n' + start + f'[{metro:3d}]' + rows[metro]), site)
         for bad in ('Display: Metro: 0 station, 0 train', 'Warning: Metro: 0 train',
+                    'Log: Traffic: hit a CityBus with 34 km/h, x 22 y 99',
+                    'Log: Traffic: hit a Sedan with 20 km/h, x 1 y -2',
+                    'Log: Traffic: a wreck at x 5 y 6 shuts the street',
                     'Log: Traffic: 0 lane, 0 turns, 2 kinds of cars, 0 on the road',
                     'Warning: Traffic: 2 kinds of cars, 0 on the road',
                     'Display: Ground: 0 pieces', 'Display: Metro: 0 stations, 0 trains',
