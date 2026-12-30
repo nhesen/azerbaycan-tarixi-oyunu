@@ -9,6 +9,7 @@ const streetView=[[-418,459,15.7],[-798,417.6,5.95],[-518,-79,1.52],[-982,619,13
 const cv=$('cityView'), pane=$('city3d'), zone=$('district'), info=$('cityMsg')
 let elevation,gl,scene,sky,shadow,vao,vbo,depth,lightTarget,surface,localRoads,roadCentre,count=0
 let on=false,loading=false,unavailable=false,walk=false,origin,frameId,keys=new Set(),finger,prev,serial=0
+const shifts=new Set()
 let savedView=null,lastWalk=null,focus=[0,0],rise=0,yaw=0,pitch=0,distance=0,position=[],triangles=0,seed=1
 const embedded=window.parent!==window
 const range=1080, shadowSize=embedded?1024:2048
@@ -1070,7 +1071,7 @@ function renderFrame(t){
  if(keys.size||forward||strafe){
    yaw+=held('ArrowRight','ArrowLeft')*dt*1.32
    pitch=clamp(pitch+held('ArrowUp','ArrowDown')*dt,walk?-1.38:-1.52,walk?1.34:-.22)
-   const speed=dt*(walk?keys.has('ShiftLeft')?5:2.6:clamp(.44*distance,18,150))
+   const speed=dt*(walk?shifts.size?5:2.6:clamp(.44*distance,18,150))
    const f=held('KeyW','KeyS')+forward,r=held('KeyD','KeyA')+strafe,v=speed/max(1,hypot(f,r))
    const x=cameraX(focus[0]+v*(sin(yaw)*f+cos(yaw)*r))
    const y=cameraY(focus[1]+v*(-cos(yaw)*f+sin(yaw)*r))
@@ -1214,7 +1215,7 @@ function stopStick(){
  moving=null;forward=strafe=0;thumb.style.transform=''
 }
 function resetInput(){
- keys.clear();finger=null;stopStick()
+ keys.clear();shifts.clear();finger=null;stopStick()
 }
 function steer(e){
  if(e.pointerId!==moving)return
@@ -1260,12 +1261,16 @@ window.addEventListener('keydown',e=>{
    if(e.code==='KeyF'){walking();return}
    if(/^[1-5]$/.test(e.key)){go(+e.key-1);return}
  }
- if(['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','ShiftLeft'].includes(e.code)){
+ // A held modifier changes speed without scheduling idle frames.
+ // Ignore repeats after blur, mode switches and dialog resets.
+ if(e.repeat)return
+ if(e.code==='ShiftLeft'||e.code==='ShiftRight'){shifts.add(e.code);return}
+ if(['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code)){
    if(!keys.size)prev=performance.now()
    keys.add(e.code);request()
  }
 },true)
-window.addEventListener('keyup',e=>keys.delete(e.code))
+window.addEventListener('keyup',e=>{keys.delete(e.code);shifts.delete(e.code)})
 window.addEventListener('blur',resetInput)
 $('more').addEventListener('toggle',()=>{resetInput();request()})
 reduced.addEventListener('change',request)
