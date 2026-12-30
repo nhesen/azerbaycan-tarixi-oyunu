@@ -147,20 +147,55 @@ function bakuLandmarks(tri,visible=()=>true) {
     const arm=(z,r)=>{
       const q=(s,t)=>[x+s*cos(a)-t*sin(a),y+s*sin(a)+t*cos(a),z]
       const len=18.86-.035*z,k=1.58-.017*z+r
-      return [q(6.1,-3.35-r),q(len-k,-k),q(len-.23*k,-.72*k),q(len,0),
-              q(len-.23*k,.72*k),q(len-k,k),q(6.1,3.35+r)]
+      const nose=Array.from({length:11},(_,i)=>{
+        const t=(i-5)*PI/10
+        return q(len-k+k*cos(t),k*sin(t))
+      })
+      return [q(6.1,-3.35-r),...nose,q(6.1,3.35+r)]
     }
+    // South and south-east slits: https://unesco.preslib.az/en/page/LJvq2RpiFE
+    // The heights and splayed reveals are illustrative. Align each opening
+    // to a pair of courses, so the sill and lintel seal the actual wall cut.
+    const step=14.72/29,course=i=>12+i*step
+    const slots=[
+      // Panel number, low and high courses, offset along face, half-width.
+      [1,26,29,.34,.18],[1,19,22,.34,.18],
+      [1,15,16,.14,.095],[1,10,11,.17,.095],[1,5,6,.20,.095],
+      [3,13,16,.22,.17],[3,6,9,.22,.17],[3,0,3,.22,.17]
+    ]
     let prev=shaft(0,8.25),spur=arm(0,0)
     function layer(z,r,offset,col) {
       const next=shaft(z,r),fin=arm(z,offset)
-      strip(prev,next,col)
+      for(let i=0;i<n;i++){
+        const j=(i+1)%n,p=prev[i],q=prev[j],u=next[i],v=next[j]
+        const m=typeof col==='function'?col(i):col
+        const slot=slots.find(([panel,lo,hi])=>panel===i&&p[2]>=course(lo)&&z<=course(hi))
+        if(!slot){quad(p,q,v,u,m);continue}
+        const [,lo,hi,along,w]=slot
+        const angle=a+j*tau/n,c=cos(angle),s=sin(angle)
+        function reveal(l,r,sign,d){
+          const [X,Y,Z]=centre(l,r)
+          const t=along+sign*(w+.13*d)
+          return [X-s*t-c*d,Y+c*t-s*d,Z]
+        }
+        const left=reveal(p,q,-1,0),right=reveal(p,q,1,0)
+        const upL=reveal(u,v,-1,0),upR=reveal(u,v,1,0)
+        const backL=reveal(p,q,-1,.89),backR=reveal(p,q,1,.89)
+        const endL=reveal(u,v,-1,.89),endR=reveal(u,v,1,.89)
+        quad(p,left,upL,u,m)
+        quad(right,q,v,upR,m)
+        quad(left,backL,endL,upL,0x6a5842)
+        quad(backR,right,upR,endR,0x574533)
+        quad(backL,backR,endR,endL,0x1d1813)
+        if(p[2]===course(lo))quad(left,right,backR,backL,0x948168)
+        if(z===course(hi))quad(upL,endL,endR,upR,0x433526)
+      }
       strip(spur,fin,col)
       prev=next;spur=fin
     }
     for(let k=1;k<=15;++k) layer(.8*k,8.25-.034*k,0,
       i=>[0xb49673,0xb99c79,0xb09472,0xb89b77,0xb69977][(i*7+k*11+i*k)%5])
     // Dark bevel over a broad sunlit course; stone ringwork ends below the parapet.
-    const step=14.72/29
     for(let i=0;i<29;++i) {
       const r=7.75-i*.013
       layer(12+step*(i+.34),r-.125,-.12,0x82684f)
@@ -173,13 +208,6 @@ function bakuLandmarks(tri,visible=()=>true) {
     fan(spur,point(x,y,h,12,a),0xc4ac89)
     const inner=shaft(h,6.93),base=shaft(27.08,6.93)
     strip(prev,inner,edge);strip(inner,base,shade);fan(base,[x,y,27.08],0xbda582)
-    const windows=[[2,3],[5,4],[7,5],[10,2],[14,3],[18,5],[21,4]]
-    for(const [side,count] of windows) for(let i=0;i<count;++i) {
-      const z=25.45-3.18*i,b=a+side*tau/n
-      const r=(7.75-.013*(z-12)/step)*cos(PI/n)+.055
-      const [X,Y]=point(x,y,z,r,b)
-      box(X,Y,.33,.12,z-1.38,1.38,0x45382c,shade,b+PI/2)
-    }
     const {angle:door,first,run,count,width,depth}=maidenGate
     for(const [d,w,H,c] of [[8.26,2.4,3.85,shade],[8.29,1.68,3.21,0x44372a]]) {
       const [X,Y]=point(x,y,0,d,door)

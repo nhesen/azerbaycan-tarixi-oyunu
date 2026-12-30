@@ -364,6 +364,33 @@ void main(){
  vec3 p=world+vec3(originXY,originZ);
  vec2 uv=attr.xy;
  vec3 N=normalize(cross(dFdx(world),dFdy(world)));
+ // Broadleaf sprays use the same UV layout as cypress, with a distinct tag.
+ if(attr.z>4.375){
+
+   float v=uv.y;
+   float x=2.*uv.x-1.-(.14+base.r*.21)*v*(1.-v);
+   float u=abs(x);
+   // Shear pairs of pointed ovals up along a tapering stem.
+   float k=(v-.25*u)*4.85+.36*step(0.,x);
+   float slot=floor(k);
+   float seed=hash(vec2(slot+.5*sign(x),base.g*131.));
+   float t=u/(1.-.093*slot)*(.99+.19*seed);
+   float rib=fract(k)-.5;
+   float blade=slot>=0.&&slot<4.?1.85*t*(1.-t):-1.;
+   float tip=(v-.74)*3.85;
+   float bud=.98*tip*(1.-tip)-u;
+   float margin=max(max(blade-abs(rib),bud),.037*(1.-v)-u);
+   if(margin<0.)discard;
+   float sunlight=abs(dot(N,sun));
+   float vein=bud>0.?x:rib;
+   float fold=.88+.14*smoothstep(-.12,.12,vein)+.09*(1.-smoothstep(.0,.04,abs(vein)));
+   float shade=.56+.28*sunlight+.39*v+.36*(seed-.5);
+   vec3 tint=mix(vec3(.65,.78,.87),vec3(1.16,1.09,.75),seed);
+   vec3 leaf=base*tint*(fold*shade);
+   leaf+=vec3(.13,.119,.023)*v*max(0.,dot(normalize(ray),sun));
+   color=vec4(mix(leaf,atmosphere(normalize(ray)),smoothstep(100.,540.,length(ray))),1.);
+   return;
+ }
  // A spray has a woody stem, alternating secondary branchlets, and a frayed edge.
  float center=.5+.06*sin(uv.y*7.+base.g*126.);
  float u=abs(uv.x-center)*2.,v=uv.y;
@@ -471,6 +498,26 @@ void main(){
                   (1.-smoothstep(10.,12.,abs(court.y)))*(1.-smoothstep(43.,70.,r)));
         paving*=1.-garden;
       }
+      // Ground the tower and its tapering, round-ended spur in the same
+      // metre axes as maiden(). Fine ambient shadows survive shadow-map bias.
+      vec2 tq=coord-vec2(-448.95,427.84);
+      if(dot(tq,tq)<900. && r<95.){
+        vec2 axis=vec2(.95622,.29265);
+        float u=dot(tq,axis),v=abs(dot(tq,vec2(-axis.y,axis.x)));
+        float spur=u<17.28?max(6.1-u,v-(4.316-.1583*u)):length(vec2(u-17.28,v))-1.58;
+        float dist=min(length(tq)-8.21,spur);
+        float chips=noise(tq*5.6);
+        float plaza=(1.-smoothstep(2.4,4.8,dist+.52*chips))*(1.-smoothstep(67.,95.,r));
+        vec2 tile=tq*vec2(1.08,1.67);
+        tile.x+=.5*mod(floor(tile.y),2.);
+        vec2 lip=(.5-abs(fract(tile)-.5))/vec2(1.08,1.67);
+        float seam=1.-smoothstep(.002,.013+.002*r,min(lip.x,lip.y));
+        vec3 flags=vec3(.72,.665,.565)*(.80+.1*chips+.14*hash(floor(tile))+.11*noise(tq*.82));
+        flags*=1.-.34*seam*(1.-smoothstep(6.,42.,r));
+        ink=mix(ink,flags,plaza);
+        ink*=1.-plaza*(.49*(1.-smoothstep(.0,1.51,dist))+.12*(1.-smoothstep(.1,3.8,dist)));
+        paving*=1.-plaza;
+      }
       vec2 rel=coord-basin;
       float radial=length(rel);
       if(radial<9.4&&r<40.){
@@ -496,6 +543,12 @@ void main(){
         if(band>.73)tile*=.85+.15*smoothstep(.01,.055,joint);
         float blend=1.-smoothstep(19.,38.,r);
         ink=mix(ink,tile,blend);paving*=1.-blend;
+      }
+      if(ink.g>ink.r+.035 && ink.g>ink.b+.06 && r<76.){
+        float meadow=.54*noise(coord*.59)+.46*noise(coord*3.4);
+        float grass=noise(coord*vec2(37.,21.));
+        float fibre=(grass-.5)*(1.-smoothstep(8.,32.,r));
+        ink*=mix(vec3(.68,.78,.77),vec3(1.06,1.,.88),meadow)+.26*fibre;
       }
       m=ink*(.85+.16*noise(coord*.067)+.072*noise(coord*1.7));
       m+=details*.028*(hash(floor(coord*17.))-.5);
@@ -599,25 +652,33 @@ void main(){
     float h=attr.x;
     float u=atan(side,along)*7.9;
     if(along>6.4&&abs(side)<3.55)u=abs(dot(N.xy,axis))>.65?side:along;
-    float v=h<12.?h*3.25:39.+(h-12.)*3.94;
+    // Coarser foundation blocks; exactly two rows per stepped band.
+    float v=h<12.?h*2.5:30.+(h-12.)*(58./14.72);
     if(abs(N.z)>.92){u=q.x;v=q.y*2.;}
     vec2 grain=vec2(u,h);
     float wear=noise(grain*vec2(.55,.27))*.6+noise(grain*1.6)*.4;
     float fleck=noise(grain*11.);
     vec2 uv=vec2(u,v)+.028*(fleck-.5)+.074*(noise(grain*3.7)-.5);
     float row=floor(uv.y);
-    uv.x=uv.x*(1.34+.84*hash(vec2(7.,row)))+hash(vec2(12.,row));
+    uv.x=uv.x*((h<12.?1.11:1.44)+.49*hash(vec2(7.,row)))+hash(vec2(12.,row));
     vec2 cell=fract(uv);
     float block=hash(floor(uv));
     float seam=min(min(cell.x,1.-cell.x)*1.7,min(cell.y,1.-cell.y));
-    float aa=clamp(.002*r,.014,.20);
+    float aa=clamp(.0012*r,.013,.14);
     float joint=1.-smoothstep(.019,.033+aa,seam);
-    float face=smoothstep(.012,.085+aa,cell.y)-smoothstep(.90-aa,.991,cell.y);
+    float rim=smoothstep(.82-aa,.943,cell.y)*(1.-joint);
+    float lower=1.-smoothstep(.01,.13+aa,cell.y);
+    float pitting=noise(grain*vec2(22.,32.));
     float fade=1.-smoothstep(42.,125.,r);
-    float rock=.695+.22*block+.29*wear+.145*(fleck-.5);
-    float relief=.145*face-.165*joint+.035*(hash(floor(grain*37.))-.5);
+    float rock=.71+.17*block+.36*wear+.11*(fleck-.5);
+    float relief=.136*rim-.079*lower-.126*joint+.088*(pitting-.5);
+    // Vary run-off with the wall position, keeping the wash off deep reveals.
+    float wet=noise(vec2(u*1.76,h*.24))*.56+noise(vec2(u*.61,h*.19))*.44;
+    float runoff=smoothstep(.48,.84,wet)*(.04+.20*smoothstep(9.,18.,h));
+    rock*=1.-runoff;
     m*=mix(.94,rock+relief,fade);
-    m*=.76+.24*smoothstep(.05,2.8,h+wear);
+    m*=.58+.42*smoothstep(.08,4.5,h+wear);
+    if(base.r<.45 && h>11.)m*=.64;
     m*=mix(vec3(.84,.87,.89),vec3(1.01,.996,.98),smoothstep(.22,.66,wear));
  } else if(kind<4.5){
     vec2 leafUV=coord+heightM*vec2(.78,-.54);
@@ -784,6 +845,16 @@ function roads(bins,x,y,local=false){
  ctx.setLineDash([3.8,4.2]);layer(6,'#c1b89f',.21);layer(7,'#ddd2b7',.24)
  paintRunways(ctx,bins[6])
  if(bins[0].some(pool))squarePaving(ctx)
+ // Paint root contact onto the rolling road texture, after tree placement.
+ // The untouched wide tile still controls where the park can grow.
+ if(local)for(const cell of trunks.values())for(const [a,b] of cell){
+   if(max(abs(a-x),abs(b-y))>130)continue
+   const shade=ctx.createRadialGradient(a,b,.09,a,b,1.56)
+   shade.addColorStop(0,'rgba(39,30,22,.84)')
+   shade.addColorStop(.32,'rgba(46,40,23,.42)')
+   shade.addColorStop(1,'rgba(42,38,26,0)')
+   ctx.fillStyle=shade;ctx.fillRect(a-1.6,b-1.6,3.2,3.2)
+ }
  gl.activeTexture(local?gl.TEXTURE2:gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,local?localRoads:surface)
  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,c)
  gl.generateMipmap(gl.TEXTURE_2D)
@@ -1092,6 +1163,7 @@ function generate(x,y){
  const random=()=>((seed=Math.imul(seed,1664525)+1013904223)>>>0)/4294967296
  let trees=0,sprays=0
  trunks.clear()
+ roadCentre=null
  const tree=(a,b,explicit=false)=>{
    const id=floor(a/3)*10000+floor(b/3)
    for(const g of gateways){
@@ -1139,20 +1211,28 @@ function generate(x,y){
            end(tip,.32);end(trunk,-1);end(tip,-.32)
          }
        }
-       // Small leaf sprays soften the canopy edge at street level.
-       // Derive orientation from this tree alone so placement never drifts.
+       // One two-triangle spray per previous pair of spikes. The golden-angle
+       // distribution is local to the lobe and never consumes landscaping RNG.
        if(hypot(a-x,b-y)<55&&sprays<224){
          sprays++
+         const lower=[[0,0],[1,0],[1,1]],upper=[[0,0],[1,1],[0,1]]
          for(let k=0;k<48;k++){
            const t=angle+k*2.39996,up=(k+.5)/24-1
-           const d=R*Math.sqrt(1-up*up)*(.94+.14*sin(k*33.13+c))
-           const px=X+cos(t)*d,py=Y+sin(t)*d,pz=z+h*H+up*R*1.08
-           const w=R*(.10+.057*cos(5.4*k)),v=H+up*.17
-           const tip=(l,j,s)=>point(px+w*(cos(t)*l-sin(t)*j),
-             py+w*(sin(t)*l+cos(t)*j),pz+w*s,shade,v,0,4)
-           const stem=()=>point(mix(X,px,.48),mix(Y,py,.48),z+h*H+up*R*.45,shade,v,0,4)
-           stem();tip(0,1,.48);tip(1,-.63,.93)
-           stem();tip(0,-1,.66);tip(1,.51,.72)
+           const dx=cos(t),dy=sin(t),radial=Math.sqrt(1-up*up)
+           const reach=R*(1.22+.11*sin(k*33.13+c))
+           const width=R*(.27+.06*cos(k*5.4+c))
+           // Tilt the card around its radial axis to break repeated edge-on views.
+           const roll=1.32*sin(t*3.17+spin)
+           const v=width*sin(roll),u=width*cos(roll)
+           const tx=-dy*u-dx*up*v,ty=dx*u-dy*up*v,tz=radial*v
+           const corner=(length,side)=>[
+             X+dx*radial*length+side*tx,
+             Y+dy*radial*length+side*ty,
+             z+h*H+up*length*1.08+side*tz
+           ]
+           const p=corner(.67*R,-.78),q=corner(.67*R,.78)
+           const r1=corner(reach,1),s=corner(reach,-1)
+           sprigs.push([p,q,r1,shade,lower,4.4],[p,r1,s,shade,upper,4.4])
          }
        }
        const crown=(k,t)=>{
@@ -1198,10 +1278,11 @@ function generate(x,y){
    }
  }
  foliageFirst=o/words
- for(const [a,b,c,col,uv] of sprigs){
-   point(a[0],a[1],pinHeight[1]+a[2],col,...uv[0],4.25)
-   point(b[0],b[1],pinHeight[1]+b[2],col,...uv[1],4.25)
-   point(c[0],c[1],pinHeight[1]+c[2],col,...uv[2],4.25)
+ for(const [a,b,c,col,uv,kind=4.25] of sprigs){
+   const z0=kind===4.25?pinHeight[1]:0
+   point(a[0],a[1],z0+a[2],col,...uv[0],kind)
+   point(b[0],b[1],z0+b[2],col,...uv[1],kind)
+   point(c[0],c[1],z0+c[2],col,...uv[2],kind)
  }
  count=o/words;triangles=count/3
  gl.bindVertexArray(vao);gl.bindBuffer(gl.ARRAY_BUFFER,vbo)
