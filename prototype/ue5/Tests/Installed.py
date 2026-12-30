@@ -393,6 +393,25 @@ class Install(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'packaging'):
             city.preflight_source(self.project, REFERENCE)
 
+    def test_city_rule_must_be_active_in_packaging(self):
+        self.stage_project()
+        self.prepare()
+        self.http.reset_mock()
+        path = self.output / 'Config/DefaultGame.ini'
+        original = path.read_bytes()
+        rule = city.CITY_MODE_COOK
+        clear = b'!DirectoriesToAlwaysCook=ClearArray\n'
+        remove = b'-' + rule[1:]
+        for replacement, warn in [(b'[Other]\n' + rule, True), (rule + clear, True),
+                                  (rule + remove, True), (rule + b'[Other]\n' + clear, False),
+                                  (clear + rule, False), (rule + remove + rule, False),
+                                  (b'  ' + rule.replace(b'=', b' = ', 1), False)]:
+            with self.subTest(replacement=replacement), redirect_stdout(io.StringIO()) as messages:
+                path.write_bytes(original.replace(rule, replacement))
+                city.check(self.output)
+                self.assertEqual('BP_VehicleAdvGameMode' in messages.getvalue(), warn)
+        self.http.assert_not_called()
+
     def test_city_mode_packaging_and_legacy_config(self):
         self.stage_project()
         self.prepare()

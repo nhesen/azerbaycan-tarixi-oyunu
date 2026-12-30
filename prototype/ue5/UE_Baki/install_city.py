@@ -105,11 +105,32 @@ def prepare(root,engine,cache,output,installer,code=developer_source,*,low_disk=
         print('3/3  Qala və Bakı birləşdirilir',flush=True)
         return connect(dev,output,root.parent,engine,private_stage=True)
 
+def city_mode_cooked(path):
+    """Follow the generated array entry through section changes, clear and remove."""
+    key, target = CITY_MODE_COOK.decode().strip()[1:].split('=', 1)
+    active = present = False
+    for line in path.read_text(encoding='utf-8-sig').splitlines():
+        line = line.strip()
+        if line.startswith('['):
+            active = line.casefold() == '[/script/unrealed.projectpackagingsettings]'
+        elif active and '=' in line:
+            name, value = line.split('=', 1)
+            name = name.strip().casefold()
+            op = name[:1] if name.startswith(('+', '.', '-', '!')) else ''
+            if name[len(op):] != key.casefold():
+                continue
+            if op == '!':
+                present = False
+            elif value.strip() == target:
+                present = op != '-'
+    return present
+
+
 def check(runtime, source=None):
     if (runtime/'Qala.source').read_text('ascii')!=lock['commit']:raise ValueError('Şəhər mənbəyi fərqlidir')
     runtime_inputs(runtime)
     check_source(runtime, source)
-    if CITY_MODE_COOK.strip() not in (runtime/'Config/DefaultGame.ini').read_bytes().splitlines():
+    if not city_mode_cooked(runtime/'Config/DefaultGame.ini'):
         print('! BP_VehicleAdvGameMode üçün paketləmə qaydası çatışmır. UE_Baki/OXU.md faylına bax.')
     changed = changes(runtime)
     if changed:
