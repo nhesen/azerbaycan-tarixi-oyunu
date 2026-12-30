@@ -374,6 +374,32 @@ class Install(unittest.TestCase):
         self.http.assert_not_called()
         self.install.assert_not_called()
 
+    def test_explicit_desktop_platforms(self):
+        self.stage_project()
+        self.prepare()
+        path = self.output / 'QalaQapisi.uproject'
+        original = path.read_bytes()
+        self.http.reset_mock()
+        for name in ('QalaQapisi', 'BakuDrive', 'ChaosVehiclesPlugin'):
+            cfg = json.loads(original)
+            entry = next(e for e in cfg['Modules'] + cfg['Plugins'] if e['Name'] == name)
+            entry['HasExplicitPlatforms'] = True
+            with self.subTest(name=name), redirect_stdout(io.StringIO()):
+                for fields in ({}, {'PlatformAllowList': []}):
+                    entry.update(fields)
+                    path.write_text(json.dumps(cfg))
+                    with self.subTest(fields=fields), self.assertRaisesRegex(ValueError, name):
+                        city.check(self.output)
+                entry['HasExplicitPlatforms'] = False
+                path.write_text(json.dumps(cfg))
+                city.check(self.output)
+                entry.update(HasExplicitPlatforms=True, PlatformAllowList=['Win64', 'Mac'])
+                if name == 'ChaosVehiclesPlugin':
+                    entry['SupportedTargetPlatforms'] = ['Win64', 'Mac']
+                path.write_text(json.dumps(cfg))
+                city.check(self.output)
+        self.http.assert_not_called()
+
     def test_game_modules_and_plugins(self):
         self.stage_project()
         self.prepare()

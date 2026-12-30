@@ -169,6 +169,11 @@ def _project_dependencies(cfg, merged=False):
                 allowed = _filter(item, 'Target' + suffix, allowed)
                 configs = _filter(item, 'TargetConfiguration' + suffix, configs)
                 platforms = _filter(item, 'Platform' + suffix, platforms)
+            # UE 5.8 module and plugin descriptors may defer all platforms
+            # to extensions. This combined project supplies no such extensions.
+            if item.get('HasExplicitPlatforms') is True and not item.get('PlatformAllowList'):
+                if group == 'Modules' or not item.get('SupportedTargetPlatforms'):
+                    raise ValueError(f'QalaQapisi.uproject — {name} HasExplicitPlatforms')
             platforms = _filter(item, 'SupportedTargetPlatforms', platforms)
             phase = item.get('LoadingPhase', 'Default')
             if ((group == 'Modules' and (item.get('Type') != 'Runtime' or
