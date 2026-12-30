@@ -126,10 +126,15 @@ def encode(glb, horse):
         name = clip['name'].lower().encode('ascii')
         check(0 < len(name) < 32 and name not in names, 'Invalid clip name')
         names.add(name)
-        duration = max(float(glb.read(s['input'])[-1, 0]) for s in clip['samplers'])
-        check(duration > 0., 'Invalid clip duration')
-        frames = max(2, 1 + round(duration * 24.))
-        skin = glb.sample(clip, np.linspace(0., duration, frames))
+        # QAN stores only a duration and a frame count. Preserve the authored
+        # grid rather than resampling fast swings and strides at 24 Hz.
+        keys = np.unique(np.concatenate([glb.read(s['input']).ravel()
+                                         for s in clip['samplers']])).astype(float)
+        duration, frames = keys[-1], len(keys)
+        check(np.isfinite(duration) and duration > 0. and frames >= 2
+              and np.allclose(keys, np.linspace(0., duration, frames), rtol=0., atol=1e-6),
+              'Expected evenly spaced animation keys from zero: ' + clip['name'])
+        skin = glb.sample(clip, keys)
         if horse:
             # Additional socket, never a skin influence. Includes the rider's lift.
             seat = skin[:, back:back+1] @ SADDLE
