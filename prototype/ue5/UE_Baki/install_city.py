@@ -2,7 +2,7 @@
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 import argparse, json, os, shutil, stat, sys, tempfile, time, urllib.request
-from adapter import base, check_content, check_data, lock, mirror_files, MOD, validate
+from adapter import base, check_content, check_data, lock, mirror_files, MOD, validate, vehicle_policy
 from connected import CITY_MODE_COOK, compose_files, connect, ground, templates
 from preflight import engine_inputs, project_inputs, runtime_inputs
 from readiness import inspect_city
@@ -148,6 +148,7 @@ def prepare(root,engine,cache,output,installer,code=developer_source,*,low_disk=
         if native_project.is_native(project):
             native_project.read_current(project)
         else:
+            vehicle_policy()
             code(cache,ue)
             preflight_source(project,ue)
         print('2/3  Yerli şəhər və model paketləri yoxlanır',flush=True)
@@ -254,6 +255,8 @@ def main(argv=None):
             if native_project.is_native(base.parent):
                 native_project.read_current(base.parent)
                 print('QalaQapisi və BakuDrive modulları, C++ faylları və konfiqurasiya yoxlandı.')
+            else:
+                vehicle_policy()
             if o.source:
                 count=preflight_source(base.parent,o.source)
                 print('Baku Drive:', count, 'mənbə faylı yoxlandı. QalaQapisi və BakuDrive modulları yaddaşda birləşdirildi.')

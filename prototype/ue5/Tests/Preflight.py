@@ -203,6 +203,23 @@ class BeforeDownload(unittest.TestCase):
             self.attempt()
         self.source.assert_not_called()
 
+    def test_enabled_population_rejected_without_upstream(self):
+        policy = self.root / 'QalaPolicy.h'
+        original = (PROJECT / 'UE_Baki/QalaPolicy.h').read_bytes()
+        with patch.object(city, 'base', self.root), patch('adapter.base', self.root):
+            policy.write_bytes(original)
+            city.main(['--preflight'])
+            for flag in (b'BusesEnabled', b'CiviliansEnabled'):
+                with self.subTest(flag=flag):
+                    policy.write_bytes(original.replace(flag + b'() { return false;',
+                                                        flag + b'() { return true;'))
+                    with self.assertRaises(SystemExit) as error:
+                        city.main(['--preflight'])
+                    self.assertEqual(error.exception.code, 1)
+                    with self.assertRaisesRegex(ValueError, 'QalaPolicy.h'):
+                        self.attempt()
+                    self.source.assert_not_called()
+
     def test_offline_assembly(self):
         # Simulate the upstream module boundary, not the local Qala code or
         # composition. Do not download a checkout, game or editor for this test.
