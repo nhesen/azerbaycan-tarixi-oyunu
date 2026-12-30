@@ -59,7 +59,7 @@ Hər girişə ayrıca jurnal və ən çox 600 saniyə ayrılır. UE jurnalında 
 
 Standart sınaqda zolaq və döngə sayları `traffic.bin` başlığı ilə, stansiya və cədvəldəki qatar sayları isə `metro.json` ilə tutuşdurulur. Başlanğıc nəqliyyat qeydində avtomobil növlərinin və yoldakı nəqliyyat vasitələrinin sayı sıfır olmalıdır. Bunlar küçədə müşahidəni əvəz etmir. Sınaq səsi söndürür. Adi açılışda səsi və hərəkəti də yoxla.
 
-Metro jurnalında stansiya indeksi sıfırdan başlayır. Məsələn, dörd stansiya yüklənibsə, yalnız 0–3 indeksləri mümkündür.
+Metro jurnalında stansiya indeksi sıfırdan başlayır. Məsələn, dörd stansiya yüklənibsə, yalnız 0–3 indeksləri mümkündür. Qatarın nömrəsi hər xidmət üçün sıfırdan başlayır. Görünən qatarın nömrəsi və xidmət adı yerli cədvələ uyğun olmalıdır. Küçədən qatar görünməyə bilər. `python3 -B Tests/CityMetroEvidence.py` təkrar görünməni, səhv nömrə və xidmətləri, uğursuz metro yoxlamalarını sınayır.
 
 CityRun əvvəlcə başlanğıc mövqeyi və baxış bucağını, sonra W ilə gedişin son mövqeyini tələb edir. Geri, yana və həddən artıq uzağa hərəkət uğursuz sayılır. CityRun eyni sınaqda uğurlu sətrin əvvəlində və ya ardınca gələn ziddiyyətli məlumatı da rədd edir. Nümunələrə sıfır qatar, yolda avtobus, çatışmayan zolaq məlumatı, oxunmayan metro məlumatı və çatışmayan metro hissəsi daxildir. Metro hissələrinin sayı və ayrıca stansiyanın yüklənməsi barədə qeydlər səhv sayılmır. Natamam və ziddiyyətli nəqliyyat sayğacları rədd edilir. Canlı oyunda metronun girişlərini, qatarın hərəkətini, oyunçunun vaqona minib düşməsini və şəhərdə avtobusların, minik avtomobillərinin və mülki insanların olmadığını yoxla.
 

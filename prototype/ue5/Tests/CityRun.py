@@ -67,7 +67,7 @@ def timestamp(line):
     return datetime.strptime(stamp[1], '%Y.%m.%d-%H.%M.%S:%f') if stamp else None
 
 
-def check_services(content, counts):
+def check_services(content, counts, seen_trains):
     # check(runtime) already validated the complete BTRF layout and metro schema.
     # Match the counters printed by the adapted UBakuTraffic and UBakuMetro.
     raw = _header(content/'City/Data/traffic.bin', TRAFFIC.size)
@@ -80,6 +80,15 @@ def check_services(content, counts):
     trains = sum(int(service['trains']) for service in rail['services'])
     if counts['metro'] != (len(rail['stations']), trains):
         raise ValueError('Station or scheduled train count differs from metro.json')
+    # BakuMetroTrain logs the name, not the service ID. A sighting must
+    # match at least one schedule with that name.
+    limits = {}
+    for service in rail['services']:
+        name = service['name']
+        limits[name] = max(limits.get(name, 0), int(service['trains']))
+    for name, index in seen_trains.items():
+        if index >= limits.get(name, 0):
+            raise ValueError('Unknown metro service or invalid train number: ' + name)
 
 
 PEOPLE = re.compile(r'People: (\d+) figures, (\d+) walks, (\d+) crossings to go over, nobody there')
@@ -123,6 +132,7 @@ def validate_log(log, code, site, pieces, *, require_time=False, content=None):
     service_times, counts = {}, {}
     crowd = []
     highest_station = -1
+    seen_trains = {}
     boundaries = set()
     event_times = {}
     for index, line in enumerate(log.splitlines()):
@@ -155,6 +165,9 @@ def validate_log(log, code, site, pieces, *, require_time=False, content=None):
         category, row = match.groups()
         warning = re.match(r'(?:Warning|Verbose|VeryVerbose):\s*(.*)', row)
         message = warning[1] if warning else row
+        if message.startswith(('METRO WAYS WRONG', 'METRO TEST WRONG',
+                               'METRO TEST METRO RIDE WRONG', 'METRO TEST METRO RIDE STOPPED')):
+            raise ValueError('Metro self-test failed: ' + row)
         if message.startswith(('QALA_PEOPLE_', 'QALA_METRO_CROWD', 'People:')):
             if (category != 'LogBakuDrive' or warning or 'traffic' not in services
                     or 'QALA_CITY_FOOT_READY' in events):
@@ -247,6 +260,14 @@ def validate_log(log, code, site, pieces, *, require_time=False, content=None):
             # startup count cannot excuse a later spawn or a street blockage.
             if message.startswith(('Traffic: hit a ', 'Traffic: a wreck at ')):
                 raise ValueError('Road vehicle in an empty city: ' + row)
+            # Drive() numbers each service from zero. Streaming may reload
+            # a train, or show none at all from the player's street.
+            if message.startswith('Metro: train '):
+                train = re.fullmatch(r'Metro: train ([0-9]+) of (.+) is seen', message)
+                if not train:
+                    raise ValueError('Invalid metro train sighting: ' + row)
+                seen_trains[train[2]] = max(seen_trains.get(train[2], -1), int(train[1]))
+                continue
             if METRO_FAILURE.match(message) or message.startswith('Traffic: traffic.bin is damaged'):
                 raise ValueError('City service failed: ' + row)
             for name, pattern in SERVICES.items():
@@ -271,6 +292,8 @@ def validate_log(log, code, site, pieces, *, require_time=False, content=None):
     missing = SERVICES.keys() - services.keys()
     if missing:
         raise ValueError('Missing evidence: ' + ', '.join(sorted(missing)))
+    if any(index >= counts['metro'][1] for index in seen_trains.values()):
+        raise ValueError('Metro train index exceeds the scheduled total')
     if highest_station >= counts['metro'][0]:
         raise ValueError('Metro station index exceeds the loaded station list')
     # Metro initialization is asynchronous. The other two precede possession.
@@ -289,7 +312,7 @@ def validate_log(log, code, site, pieces, *, require_time=False, content=None):
             raise ValueError('Inconsistent service timestamp: ' + name)
     check_crowd(crowd, content, service_times['traffic'], event_times['QALA_CITY_FOOT_READY'])
     if content is not None:
-        check_services(content, counts)
+        check_services(content, counts, seen_trains)
     return location
 
 
