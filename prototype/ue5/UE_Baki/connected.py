@@ -37,6 +37,12 @@ def compose_files(overlay, project):
     out[minimap] = span(out[minimap].decode('utf8'),
                         '\tconst UBakuTraffic* Traffic =',
                         '\t// The ways into the metro', '').encode('utf8')
+    # Here follows the motorcycle or walker, even after dismount. A reaction
+    # must never target the pawn that was moved under the original street.
+    crowd = MOD + 'BakuPeople.cpp'
+    people = once(out[crowd].decode('utf8'), 'Noise = Car->GetActorLocation();', 'Noise = Here;')
+    out[crowd] = once(people, 'One.Scolds_ > 0.0f ? Car->GetActorLocation() - One.At',
+                       'One.Scolds_ > 0.0f ? Here - One.At').encode('utf8')
     # Keep the original module name used by serialized city classes, redirects and materials.
     # Suppress the city's lighting clock and underground trains on the independent duel map.
     for name,world in [('BakuMetro','World'),('BakuLight','City'),('BakuNight','City')]:

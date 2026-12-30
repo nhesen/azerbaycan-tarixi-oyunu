@@ -504,7 +504,16 @@ class Install(unittest.TestCase):
             city.refresh(self.output)
         self.assertEqual(path.read_bytes(), edited)
         path.write_bytes(original)
+        people = 'BakuDrive/BakuPeople.cpp'
+        crowd = self.output / 'Source' / people
+        original_crowd = self.source['Source/' + people]
+        crowd.write_bytes(original_crowd + b'\n// local crowd edit\n')
+        with self.assertRaisesRegex(ValueError, 'BakuPeople.cpp'):
+            city.refresh(self.output)
+        crowd.write_bytes(original_crowd)
         backup = city.refresh(self.output)
+        self.assertIn(b'Noise = Here;', crowd.read_bytes())
+        self.assertEqual((backup / people).read_bytes(), original_crowd)
         self.assertEqual((backup / relative).read_bytes(), original)
         self.assertEqual(path.read_bytes(), fresh)
         self.assertIsNone(city.refresh(self.output))

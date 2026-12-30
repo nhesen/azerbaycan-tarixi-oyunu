@@ -75,7 +75,13 @@ with tempfile.TemporaryDirectory() as tmp:
     ok('GlobalDefaultGameMode=/Script/QalaQapisi.QalaGameMode' in config and 'GameDefaultMap=/Engine/Maps/Entry' in config,'start')
     ok('r.Shadow.Virtual.Enable=1' in config and '[CoreRedirects]' in config,'renderer')
     guards={'BakuNight.cpp','BakuLight.cpp','BakuMetro.cpp'}
-    ok(all((target/'Source/BakuDrive'/p.name).read_bytes()==p.read_bytes() for p in (project/'UE_Baki/visual').glob('*') if p.name not in guards | {'BakuMap.cpp'}),'unchanged visual sources')
+    ok(all((target/'Source/BakuDrive'/p.name).read_bytes()==p.read_bytes() for p in (project/'UE_Baki/visual').glob('*') if p.name not in guards | {'BakuMap.cpp', 'BakuPeople.cpp'}),'unchanged visual sources')
+    people = (target/'Source/BakuDrive/BakuPeople.cpp').read_text(encoding='utf8')
+    crowd = before[c.MOD+'BakuPeople.cpp'].decode('utf8')
+    ok('Noise = Here;' in people and 'One.Scolds_ > 0.0f ? Here - One.At' in people,
+       'pedestrian reaction tracks the current rider or walker')
+    ok('const AActor* Me = Car->Here();' in people and 'const FVector Here = Me->GetActorLocation(), Moves' in people
+       and people == crowd.replace('Car->GetActorLocation()', 'Here'), 'preserve all other crowd behaviour')
     # The hidden vehicle is still the component owner. Its XY must not
     # appear as a parked car while walking or riding a motorcycle.
     mini = (target/'Source/BakuDrive/BakuMap.cpp').read_text(encoding='utf8')

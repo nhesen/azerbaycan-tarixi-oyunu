@@ -145,7 +145,7 @@ class BeforeDownload(unittest.TestCase):
             city.MOD + 'BakuDrive.Build.cs': b'// synthetic module rules',
             city.MOD + 'BakuDrive.cpp': b'IMPLEMENT_PRIMARY_GAME_MODULE( FDefaultGameModuleImpl, BakuDrive, "BakuDrive" );'
         }
-        for name in ('BakuLight.cpp', 'BakuNight.cpp', 'BakuMetro.cpp', 'BakuMap.cpp'):
+        for name in ('BakuLight.cpp', 'BakuNight.cpp', 'BakuMetro.cpp', 'BakuMap.cpp', 'BakuPeople.cpp'):
             overlay[city.MOD + name] = (PROJECT / 'UE_Baki/visual' / name).read_bytes()
 
         self.source.side_effect = lambda cache, ue: city.mirror_files(ue, overlay)
