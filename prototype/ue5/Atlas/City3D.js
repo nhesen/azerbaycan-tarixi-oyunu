@@ -146,13 +146,32 @@ function treeAt(x,y){
    }
  return false
 }
+const wallClearance=.33,arrivalRadius=.5
+// An OSM pin can sit just inside the facade and still be reachable.
+// Warn only if one solid polygon, expanded by the player clearance,
+// covers the entire arrival circle. Passage openings remain walkable.
+function indoorMetro(point){
+ if(!point||transit.get(point).stop)return false
+ const [,x,y]=point
+ function enclosed(p){
+   if(!contains(p,x,y,0))return false
+   for(let i=0,j=p.length-2;i<p.length;j=i,i+=2){
+     const [a,b]=near(x,y,p[j],p[j+1],p[i],p[i+1])
+     if(hypot(x-a,y-b)+wallClearance<arrivalRadius)return false
+   }
+   return true
+ }
+ for(const f of around(x,y,0))
+   if(f.t>=8&&(f.gate?f.gate.sides.some(enclosed):enclosed(f.p)))return true
+ return false
+}
 function blocked(x,y){
  if(!Number.isFinite(x)||!Number.isFinite(y)||x < -7200||x>19800||y < -11700||y>5000||bakuLandmarkBlocked(x,y)||treeAt(x,y))return true
  for(const sign of metroSigns)
    if(abs(sign[1]-x)<.4&&sq(sign[1]-x)+sq(sign[2]-y)<.4**2)return true
  let sea=false,island=false
  for(const f of around(x,y,.35)){
-    if(f.t>=8&&(f.gate?f.gate.sides.some(p=>contains(p,x,y,.33)):contains(f.p,x,y,.33)))return true
+    if(f.t>=8&&(f.gate?f.gate.sides.some(p=>contains(p,x,y,wallClearance)):contains(f.p,x,y,wallClearance)))return true
     if(pool(f)){if(contains(f.p,x,y,.33))return true}
     else if(f.t==0&&contains(f.p,x,y,0))sea=true
     if(f.t==1&&contains(f.p,x,y,0))island=true
@@ -244,12 +263,12 @@ function street(x,y,view,aim=[x,y],metro=false){
    for(const p of points){
      if(p[2]>46)break // distance plus at most 6 m of road penalty
      const dx=x-p[0],dy=y-p[1],d=hypot(dx,dy)
-     if(d>40||d<.5)continue
+     if(d>40||d<arrivalRadius)continue
      const key=p[0]+','+p[1]
      if(tried.has(key))continue
      tried.add(key)
      const angle=atan2(dx,-dy)
-     if(!entryBlocked(p[0],p[1])&&clearApproach(p[0],p[1],angle,max(5,d-.5))){
+     if(!entryBlocked(p[0],p[1])&&clearApproach(p[0],p[1],angle,max(5,d-arrivalRadius))){
        p[3]=angle
        return p
      }
@@ -1153,13 +1172,13 @@ function guide(eye,flat,s,c,lens,aspect){
    const dx=destination[1]-focus[0],dy=destination[2]-focus[1],d=hypot(dx,dy)
    const angle=atan2(dx,-dy)-yaw
    const bar=$('bearing'),arrow=bar.firstElementChild
-   arrow.hidden=d<.5
+   arrow.hidden=d<arrivalRadius
    arrow.style.transform='rotate('+angle+'rad)'
-   const label=d<.5?'Nöqtədəsən':(d<10?d.toFixed(1).replace('.',','):Math.round(d))+' m · '+bearings[(Math.round(angle*4/PI)%8+8)%8]
+   const label=d<arrivalRadius?'Nöqtədəsən':(d<10?d.toFixed(1).replace('.',','):Math.round(d))+' m · '+bearings[(Math.round(angle*4/PI)%8+8)%8]
    if(bar.lastElementChild.textContent!==label)bar.lastElementChild.textContent=label
    const pin=$('targetPin')
    pin.hidden=true
-   if(d<.5||d>400)return
+   if(d<arrivalRadius||d>400)return
    const dz=land(destination[1],destination[2])+1.5-eye[2]
    const forward=dx*flat[0]+dy*flat[1],depth=forward*c+dz*s
    if(depth<=.18)return
@@ -1248,7 +1267,8 @@ function status(){
  $('bearing').hidden=!(walk&&destination)
  $('cityTitle').hidden=!$('bearing').hidden
  pane.dataset.mode=walk?'walk':'orbit'
- info.textContent=entryNote(destination)
+ info.textContent=entryNote(destination)||(indoorMetro(destination)?
+   'Nöqtə 3D xəritədə bina daxilindədir. Yalnız binaya qədər gedə bilərsən.':'')
 }
 function walking(){
  if(walk){
@@ -1272,7 +1292,7 @@ function walking(){
    // UE measures from the geographic pin. Only the sightline uses the facade.
    const anchor=sites[i]
    const metro=!view&&destination&&!transit.get(destination).stop&&
-     focus[0]===destination[1]&&focus[1]===destination[2]
+     focus[0]===destination[1]&&focus[1]===destination[2]&&!indoorMetro(destination)
    const p=court?view:street(anchor?anchor[1]:focus[0],anchor?anchor[2]:focus[1],view,aim,metro)
    if(!p){info.textContent='400 m məsafədə uyğun yol tapılmadı. Başqa nöqtə seç.';return}
    const dx=aim[0]-p[0],dy=aim[1]-p[1]

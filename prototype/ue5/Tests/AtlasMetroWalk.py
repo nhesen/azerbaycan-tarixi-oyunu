@@ -11,6 +11,8 @@ def run(browser):
         ('Koroğlu metro girişi 5', 5160776207, True),
         ('İnşaatçılar metro girişi 1', 5163514301, True),
         ('Dərnəgül metro girişi 2', 5165707433, False),
+        # Just inside the facade, with part of the arrival circle still on the street.
+        ('İçərişəhər metro girişi', 5158426525, True),
     ]:
         p.fill('#q', name)
         p.press('#q', 'Enter')
@@ -29,6 +31,7 @@ def run(browser):
         }""", direct)
         print(name, result)
         assert result.get('ok'), result
+        assert ('bina daxilində' in p.inner_text('#cityMsg')) == (not direct)
         p.keyboard.press('m')
     p.close()
 
