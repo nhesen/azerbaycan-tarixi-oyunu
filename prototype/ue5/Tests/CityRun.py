@@ -62,7 +62,7 @@ FAILURE = re.compile(
 
 def timestamp(line):
     stamp = UE_TIME.match(line.lstrip())
-    if stamp and not re.match(r'\s*(?:\[ *[0-9]+\]\s*)?(?:LogTemp|LogBakuDrive):', stamp.string[stamp.end():]):
+    if stamp and not re.match(r'\s*(?:\[ *[0-9]+\]\s*)?(?:LogTemp|LogBakuDrive|LogInit):', stamp.string[stamp.end():]):
         raise ValueError('Invalid frame or multiple timestamps')
     return datetime.strptime(stamp[1], '%Y.%m.%d-%H.%M.%S:%f') if stamp else None
 
@@ -135,7 +135,7 @@ def validate_log(log, code, site, pieces, *, require_time=False, content=None):
 
     events, services = {}, {}
     location = heading = previous_frame = None
-    previous_time = first_time = requested = returning = None
+    launch_time = previous_time = first_time = requested = returning = None
     service_times, counts = {}, {}
     crowd = []
     highest_station = -1
@@ -152,6 +152,7 @@ def validate_log(log, code, site, pieces, *, require_time=False, content=None):
                     (marker != 'Log file closed' and events)):
                 raise ValueError('Travel crossed engine sessions')
             if marker == 'Command Line':
+                launch_time = timestamp(line)
                 # Some builds omit the command line. Reject contradictory
                 # launch arguments when they are actually reported.
                 # Windows may quote the entire switch or just its value.
@@ -183,7 +184,11 @@ def validate_log(log, code, site, pieces, *, require_time=False, content=None):
             # or equating wall time with the simulated walk duration.
             current_time = timestamp(line)
             if not events:
-                first_time = current_time
+                if launch_time is not None and current_time is not None and current_time < launch_time:
+                    raise ValueError('Travel predates engine startup')
+                # A dated launch belongs to the same subprocess timeout.
+                # Undated engine banners remain valid.
+                first_time = (launch_time or current_time) if current_time else None
                 if require_time and first_time is None:
                     raise ValueError('Enable UE date and time in the log')
             if current_time and first_time and (current_time - first_time).total_seconds() > TIMEOUT:
@@ -372,6 +377,10 @@ def test():
         launch = 'LogInit: Command Line: -game -QalaCitySmoke '
         option = f'-QalaSmokeSite={site}'
         wrong = f'-QalaSmokeSite={site % 5 + 1}'
+        for stamp, ok in (('[2026.12.30-00.59.59:999]', True), (start, True),
+                          ('[2026.12.30-01.00.00:001]', False),
+                          ('[2026.12.30-00.49.59:999]', False)):
+            expect(stamp + '[  0]' + launch + option + '\n' + log, site, ok, live=True)
         for prefix in ('LogInit: Display: Command Line: ', 'LogInit: Log: Command Line:', 'LogInit: Command Line:'):
             expect(prefix + option + '\n' + log, site, True, live=True)
             expect(prefix + wrong + '\n' + log, site, live=True)
