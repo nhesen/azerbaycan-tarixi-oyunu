@@ -1177,6 +1177,12 @@ function paint(){
  gl.uniform2f(scene.u.originXY,origin[0],origin[1]);gl.uniform1i(scene.u.ground,0);gl.uniform1i(scene.u.depthMap,1)
  gl.drawArrays(gl.TRIANGLES,0,count)
  $('elev').textContent=(40.37-focus[1]/111041.75618990547).toFixed(5)+'° N   '+(49.8425+focus[0]/84931.2522986807).toFixed(5)+'° E'
+ // Track the point on the ground, even after walking away from a selected pin.
+ const notice=$('cityOutside'),inside=driveTiles.contains(...focus)
+ if(notice.hidden!==inside){
+   notice.hidden=inside
+   panelBounds=null
+ }
  if(walk&&destination)guide(eye,flat,s,c,lens,b/a)
  $('needle').style.transform='rotate('+(-yaw)+'rad)'
  pane.dataset.ready='yes'

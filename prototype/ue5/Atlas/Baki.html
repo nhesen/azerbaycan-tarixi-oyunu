@@ -51,6 +51,7 @@ body #status{bottom:var(--footer-gap,32px)}
 #targetPin.bus{background:#145287}
 #bearing b:not([hidden]){display:inline-block;margin-right:6px;font-size:17px;line-height:1}
 #bearing:not([hidden])~#district{font-size:17px;white-space:normal;overflow-wrap:anywhere;max-height:2.5em}
+#cityOutside:not([hidden]){display:block;color:#ffe0a6;font:600 12px/1.4 system-ui;margin-top:4px}
 #viewBar small{color:#ecc897;font-size:9px}
 #site3d{display:flex;gap:5px}#site3d button{width:30px;height:32px;border:1px solid #ffffff30;border-radius:6px;font-size:13px}
 #site3d button.chosen,#foot{background:#f3d29e;color:#243531}
@@ -112,7 +113,7 @@ body #status{bottom:var(--footer-gap,32px)}
 <button id="close">Bağla</button></dialog>
 <section id="city3d" hidden aria-label="Bakının 3D görünüşü">
 <canvas id="cityView" tabindex="0" aria-label="Baxışı dəyişmək üçün sürüklə. WASD ilə və ya piyada rejimində soldakı dairə ilə gəz."></canvas>
-<div id="viewBar"><div><small id="cityTitle">BAKI　/　3D XƏRİTƏ</small><span id="bearing" hidden><b aria-hidden="true">↑</b><span></span></span><span id="district" role="status" aria-atomic="true"></span></div><div id="site3d"></div></div>
+<div id="viewBar"><div><small id="cityTitle">BAKI　/　OFLAYN 3D</small><span id="bearing" hidden><b aria-hidden="true">↑</b><span></span></span><span id="district" role="status" aria-atomic="true"></span><span id="cityOutside" role="status" hidden>Baku Drive sərhədindən kənar</span></div><div id="site3d"></div></div>
 <div id="viewPin"><span id="needle" role="img" aria-label="Şimal">↑</span><span id="elev"></span></div>
 <span id="targetPin" aria-hidden="true" hidden></span>
 <div id="controls"><button id="leave3d" aria-keyshortcuts="M">← Xəritə</button><button id="foot" aria-keyshortcuts="F">Piyada gəz</button><span id="cityHint"></span></div>
