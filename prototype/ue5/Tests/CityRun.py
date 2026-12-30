@@ -52,7 +52,7 @@ METRO_FAILURE = re.compile(
 SUMMARY = re.compile(
     r'^(?:Ground:|Traffic:.*\b(?:lanes?|turns?|kinds? of cars?|on the road)\b'
     r'|Metro:.*\b(?:stations|trains)\b|Metro:.*\d+\s+(?:station|train)\b)')
-SESSION = re.compile(r'^(?:\[[^\]]*\]\s*)*(Log file (?:open|closed)\b|LogInit:\s+Command Line:)')
+SESSION = re.compile(r'^(?:\[[^\]]*\]\s*)*(Log file (?:open|closed)\b|LogInit:\s*(?:(?:Display|Log):\s*)?Command Line:)')
 # A handled ensure can leave a zero exit code and a complete travel sequence.
 FAILURE = re.compile(
     r'^(?:\[[^\]]*\]\s*)*\w+:\s*(?:Fatal:|Error:|'
@@ -146,18 +146,19 @@ def validate_log(log, code, site, pieces, *, require_time=False, content=None):
             raise ValueError('Engine error: ' + line)
         boundary = SESSION.match(line.strip())
         if boundary:
-            marker = ' '.join(boundary[1].split())
+            marker = 'Command Line' if boundary[1].startswith('LogInit:') else boundary[1]
             if (marker in boundaries or
                     (marker == 'Log file closed' and len(events) != len(STEPS)) or
                     (marker != 'Log file closed' and events)):
                 raise ValueError('Travel crossed engine sessions')
-            if marker == 'LogInit: Command Line:':
+            if marker == 'Command Line':
                 # Some builds omit the command line. Reject contradictory
                 # launch arguments when they are actually reported.
                 # Windows may quote the entire switch or just its value.
                 # Keep malformed tokens in the list so they cannot hide a
                 # conflicting site behind a second well-formed argument.
-                args = re.findall(r'(?i)(?<!\S)"?-QalaSmokeSite\b\S*', line)
+                command = boundary.string[boundary.end():]
+                args = re.findall(r'(?i)(?<!\S)"?-QalaSmokeSite\b\S*', command)
                 switch = '-qalasmokesite'
                 valid = {f'{switch}={site}', f'"{switch}={site}"', f'{switch}="{site}"'}
                 if args and (len(args) != 1 or args[0].lower() not in valid):
@@ -363,6 +364,10 @@ def test():
         launch = 'LogInit: Command Line: -game -QalaCitySmoke '
         option = f'-QalaSmokeSite={site}'
         wrong = f'-QalaSmokeSite={site % 5 + 1}'
+        for prefix in ('LogInit: Display: Command Line: ', 'LogInit: Log: Command Line:', 'LogInit: Command Line:'):
+            expect(prefix + option + '\n' + log, site, True, live=True)
+            expect(prefix + wrong + '\n' + log, site, live=True)
+            expect(launch + option + '\n' + prefix + option + '\n' + log, site, live=True)
         for args in (f'"{option}"', f'-QalaSmokeSite="{site}"'):
             expect(launch + args + '\n' + log, site, True, live=True)
         for args in (f'"{wrong}"', f'{option} "{wrong}"', f'"{option}" {option}',
