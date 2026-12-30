@@ -342,6 +342,22 @@ class Check(unittest.TestCase):
                 self.metro.write_text(json.dumps(data))
                 self.issue('metro.json')
 
+    def test_metro_internal_doors(self):
+        data = json.loads(self.metro.read_bytes())
+        inside = data['stations'][0]['inside']
+        street = inside['doors'][0]
+        platform = dict(street, name='platform', turn=90)
+        # The gate still points to the valid street door at index zero.
+        inside['doors'] = [street, platform]
+        self.metro.write_text(json.dumps(data))
+        self.assertEqual(inspect_city(self.content)['errors'], [])
+        for door in (None, [], dict(platform, name=None), dict(platform, x=False),
+                     dict(platform, turn=float('inf')), dict(platform, width=0)):
+            with self.subTest(door=door):
+                inside['doors'] = [street, door]
+                self.metro.write_text(json.dumps(data))
+                self.issue('metro.json')
+
     def test_metro_gate_availability(self):
         data = json.loads(self.metro.read_bytes())
         gate = data['gates'][0]

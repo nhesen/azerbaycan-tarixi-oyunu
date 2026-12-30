@@ -163,6 +163,16 @@ def _metro_gates(data):
     # The street entrance indexes the full Doors array of its own station.
     # WaysIn describes approaches, not the gates used by MetroRide::Enter.
     stations = data['stations']
+    # FBakuMetroData::Read visits every door before resolving street gates.
+    for station, row in enumerate(stations):
+        doors = row['inside'].get('doors', [])
+        if not isinstance(doors, list):
+            raise ValueError(f'stansiya {station} — qapı siyahısı yanlışdır')
+        for index, door in enumerate(doors):
+            if (not isinstance(door, dict) or not isinstance(door.get('name'), str)
+                    or not all(_number(door.get(k)) for k in ('x', 'y', 'z', 'turn', 'width'))
+                    or door['width'] <= 0):
+                raise ValueError(f'stansiya {station}, qapı {index} yanlışdır')
     gates = data.get('gates')
     if not isinstance(gates, list) or not gates:
         raise ValueError('metroya küçədən giriş yoxdur')
@@ -177,15 +187,11 @@ def _metro_gates(data):
                 or (gate.get('turn') is not None and not _number(gate['turn']))
                 or not _number(gate.get('wide', 0)) or gate.get('wide', 0) < 0):
             raise ValueError(f'metro girişi yanlışdır — {i}')
-        doors = stations[station]['inside'].get('doors')
+        doors = stations[station]['inside'].get('doors', [])
         index = gate.get('door')
-        if not isinstance(doors, list) or type(index) is not int or not 0 <= index < len(doors):
+        if type(index) is not int or not 0 <= index < len(doors):
             raise ValueError(f'metro girişi {i} — stansiya {station}, qapı indeksi yanlışdır')
-        door = doors[index]
-        if (not isinstance(door, dict) or not isinstance(door.get('name'), str)
-                or not door['name'].casefold().startswith('street')
-                or not all(_number(door.get(k)) for k in ('x', 'y', 'z', 'turn', 'width'))
-                or door['width'] <= 0):
+        if not doors[index]['name'].casefold().startswith('street'):
             raise ValueError(f'metro girişi {i} — stansiya {station}, qapı {index} yanlışdır')
         if not gate['shut'] and not stations[station].get('open', False):
             accessible.add(station)
