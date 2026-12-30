@@ -619,6 +619,34 @@ def check_generated(runtime):
             raise ValueError(f'{scene} — səhnə fərqlidir. Əvvəlcə öz dəyişikliklərini ayrıca saxla')
 
 
+def check_walker(content):
+    # ABakuWalker::Best and BeginPlay can silently leave an invisible native
+    # pawn. Check the selected package headers before accepting travel logs.
+    # Only UE can confirm the Blueprint class, skeleton and rendered pose.
+    def present(name):
+        path = content
+        for part in name.split('/'):
+            path = path / part
+            if install_city._redirected(path):
+                raise ValueError(f'Piyada paketinin yolunda keçid var: {path}')
+        if not path.exists():
+            return False
+        try:
+            _package(path)
+        except ValueError as exc:
+            raise ValueError(f'{path}: {exc}') from exc
+        return True
+
+    if install_city._redirected(content):
+        raise ValueError(f'Content keçid ola bilməz: {content}')
+    if present('Walking/BP_Walker.uasset'):
+        return
+    if not present('People/Player.uasset') and not present('Characters/Mannequins/Meshes/SKM_Manny_Simple.uasset'):
+        raise ValueError('Piyada modeli tapılmadı (People/Player və ya SKM_Manny_Simple). UE 5.8 şablonlarını yoxla.')
+    if not present('Characters/Mannequins/Anims/Unarmed/ABP_Unarmed.uasset'):
+        raise ValueError('Piyada animasiyası tapılmadı (ABP_Unarmed). UE 5.8 şablonlarını yoxla.')
+
+
 def check(runtime, *, project):
     # The upstream check also validates the schema and filenames of both indexes.
     install_city.check(runtime, project=project)
@@ -627,6 +655,7 @@ def check(runtime, *, project):
     except (ValueError, FileNotFoundError) as exc:
         error = FileNotFoundError if isinstance(exc, FileNotFoundError) else ValueError
         raise error(f"{exc}. Səhnə və teksturaları hazırla — {runtime / 'Baslat.cmd'} --prepare") from exc
+    check_walker(runtime / 'Content')
 
 
 def check_materials(runtime):
