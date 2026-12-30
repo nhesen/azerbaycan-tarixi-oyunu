@@ -510,10 +510,11 @@ class Check(unittest.TestCase):
             path.write_text(json.dumps({'people': [
                 {'name': 'Missing', 'clips': []}, {'name': 'Test', 'clips': clips}]}))
         # Older data reuses clip 0. Unloaded meshes and clips beyond ClipCount are skipped.
-        for clips in ([valid], [valid] * 10 + [None]):
+        for clips in ([valid], [[0, 12, 0, 0]], [valid] * 10 + [None]):
             write(clips)
             self.assertEqual(inspect_city(self.content), {'errors': [], 'warnings': []})
         for clips in (None, [], [None], [[0, 1, 30]], [valid, [0, 0, 24, 0]],
+                      [[0, 12, -24, 0]], [valid] * 4 + [[0, 12, -0.5, 0]],
                       [[0, 3, False, 0]], [valid]*9 + [[0, 1, float('nan'), 2]]):
             with self.subTest(clips=clips):
                 write(clips)

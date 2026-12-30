@@ -400,7 +400,9 @@ def _people(path):
         if not isinstance(clips, list) or not clips:
             raise _InvalidLayerData('piyada animasiyası yoxdur — ' + person['name'])
         for i, clip in enumerate(clips[:10]):
-            if not _vector(clip, 4) or clip[1] <= 0:
+            # BakuPeople floors fmod(time * fps, frames) for held props.
+            # Negative rows bypass its upper bound and index Hand before 0.
+            if not _vector(clip, 4) or clip[1] <= 0 or clip[2] < 0:
                 raise _InvalidLayerData(f"piyada animasiyası yanlışdır — {person['name']} [{i}]")
     if not matched:
         raise ValueError('uyğun piyada modelləri yoxdur')
