@@ -355,6 +355,35 @@ class Install(unittest.TestCase):
         with redirect_stdout(io.StringIO()):
             city.check(self.output)
 
+    def test_incomplete_project_cannot_replace_working_runtime(self):
+        self.stage_project()
+        self.prepare()
+        self.http.reset_mock()
+        self.install.reset_mock()
+        before = hashes(self.output)
+        for name, broken in [
+                ('QalaQapisi/QalaPlay.cpp', None),
+                ('QalaQapisiEditor.Target.cs', None),
+                ('QalaQapisi/QalaStage.h', b''),
+                ('QalaQapisi/QalaMesh.h', b'version https://git-lfs.github.com/spec/v1\n')]:
+            path = self.project / 'Source' / name
+            old = path.read_bytes()
+            with self.subTest(name=name):
+                try:
+                    if broken is None:
+                        path.unlink()
+                    else:
+                        path.write_bytes(broken)
+                    with self.assertRaisesRegex((FileNotFoundError, ValueError), path.name):
+                        city.refresh(self.output)
+                finally:
+                    path.write_bytes(old)
+                self.assertEqual(hashes(self.output), before)
+        self.assertFalse(list(self.root.glob('Qala-build-*')))
+        self.assertIsNone(city.refresh(self.output))
+        self.http.assert_not_called()
+        self.install.assert_not_called()
+
     def test_reject_changed_or_missing_city_code(self):
         self.stage_project()
         self.prepare()
@@ -397,6 +426,29 @@ class Install(unittest.TestCase):
         self.assertEqual((backup / 'BakuDrive/BakuHelp.cpp').read_bytes(), old)
         with redirect_stdout(io.StringIO()):
             city.check(self.output)
+        self.http.assert_not_called()
+
+    def test_legacy_map_upgrade_keeps_local_changes_safe(self):
+        self.stage_project()
+        self.prepare()
+        self.http.reset_mock()
+        (self.output / 'Source/Qala-code.json').unlink()
+        relative = 'BakuDrive/BakuMap.cpp'
+        path = self.output / 'Source' / relative
+        fresh = path.read_bytes()
+        original = self.source['Source/' + relative]
+        self.assertNotIn(b'Traffic->OwnCar()', fresh)
+        self.assertIn(b'Traffic->OwnCar()', original)
+        edited = original + b'\n// local map edit\n'
+        path.write_bytes(edited)
+        with self.assertRaisesRegex(ValueError, 'BakuMap.cpp'):
+            city.refresh(self.output)
+        self.assertEqual(path.read_bytes(), edited)
+        path.write_bytes(original)
+        backup = city.refresh(self.output)
+        self.assertEqual((backup / relative).read_bytes(), original)
+        self.assertEqual(path.read_bytes(), fresh)
+        self.assertIsNone(city.refresh(self.output))
         self.http.assert_not_called()
 
     def test_source_publish_failure(self):

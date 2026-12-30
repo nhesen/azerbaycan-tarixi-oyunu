@@ -62,16 +62,22 @@ def _textures(folder):
     return len(names)
 
 
-def project_inputs(project):
-    for name in ('Tools/Prepare.py', 'Tools/Scenes.py', 'Atlas/Baki.html', 'Atlas/Data.js',
-                 'Atlas/Landmarks.js', 'Atlas/Relief.js', 'Atlas/Trees.js', 'Atlas/City3D.js',
-                 'Source/QalaQapisi.Target.cs', 'Source/QalaQapisi/QalaQapisi.cpp',
+def source_inputs(project):
+    """Required Qala files for both a fresh build and an offline source refresh."""
+    for name in ('Source/QalaQapisi.Target.cs', 'Source/QalaQapisi/QalaQapisi.cpp',
                  'Source/QalaQapisi/QalaDuel.h', 'Source/QalaQapisi/QalaMesh.h',
                  'Source/QalaQapisi/QalaPlay.h', 'Source/QalaQapisi/QalaStage.h',
                  'Source/QalaQapisi/QalaVisual.h',
                  'Source/QalaQapisi/QalaPlay.cpp', 'Source/QalaQapisiEditor.Target.cs',
-                 'Source/QalaQapisi/QalaQapisi.Build.cs', 'Config/DefaultGame.ini',
-                 'Baslat.cmd', 'Baslat.command', 'Baslat-Brauzer.cmd'):
+                 'Source/QalaQapisi/QalaQapisi.Build.cs'):
+        _file(project / name)
+
+
+def project_inputs(project):
+    source_inputs(project)
+    for name in ('Tools/Prepare.py', 'Tools/Scenes.py', 'Atlas/Baki.html', 'Atlas/Data.js',
+                 'Atlas/Landmarks.js', 'Atlas/Relief.js', 'Atlas/Trees.js', 'Atlas/City3D.js',
+                 'Config/DefaultGame.ini', 'Baslat.cmd', 'Baslat.command', 'Baslat-Brauzer.cmd'):
         _file(project / name)
     # Older installed atlases predate this optional layer. Only require it
     # where the installed page actually loads it.

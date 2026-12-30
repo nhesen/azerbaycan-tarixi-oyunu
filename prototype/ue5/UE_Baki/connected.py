@@ -4,7 +4,7 @@ import json, os, re, shutil
 from readiness import inspect_city
 from preflight import runtime_inputs
 from runtime_source import stamp
-from adapter import base, once, mirror_files, MOD, lock, validate, check_content
+from adapter import base, once, span, mirror_files, MOD, lock, validate, check_content
 
 def replace_ini(source, edits):
     # Only replace named keys within their own section. Never reserialize repeated UE array entries.
@@ -27,6 +27,12 @@ def compose_files(overlay, project):
     out[code]=once(out[code].decode('utf-8'),
         'IMPLEMENT_PRIMARY_GAME_MODULE( FDefaultGameModuleImpl, BakuDrive, "BakuDrive" );',
         'IMPLEMENT_GAME_MODULE(FDefaultGameModuleImpl, BakuDrive);').encode()
+    # The hidden host is still present below the street. Its XY location
+    # must not appear as a parked car. Keep the optional marker unset.
+    minimap = MOD + 'BakuMap.cpp'
+    out[minimap] = span(out[minimap].decode('utf8'),
+                        '\tconst UBakuTraffic* Traffic =',
+                        '\t// The ways into the metro', '').encode('utf8')
     # Keep the original module name used by serialized city classes, redirects and materials.
     # Suppress the city's lighting clock and underground trains on the independent duel map.
     for name,world in [('BakuMetro','World'),('BakuLight','City'),('BakuNight','City')]:

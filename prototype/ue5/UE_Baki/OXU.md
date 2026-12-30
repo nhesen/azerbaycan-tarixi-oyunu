@@ -77,7 +77,7 @@ Baslat.cmd birləşdirilmiş layihəni yığır. Mac üçün Runtime daxilində 
 
 Mənbə qovluğuna yazılmır. Mövcud Runtime qovluğu da əvəz edilmir. Yeniləmədən əvvəl onu ayrı yerdə saxla. Runtime və müvəqqəti Combined qovluqlarını GitHub-a göndərmə.
 
-Skript 171 giriş faylını yoxlayır. Altı fayla tətbiq olunan düzəlişlər avtomobilləri süzgəcdən keçirmək və piyada başlamaq üçündür. Avtobus, metro və motosiklet saxlanır. Birləşmə zamanı BakuDrive.cpp əlavə oyun modulu kimi qeyd olunur. QalaQapisi əsas moduldur. Metro, işıq və gecə sistemi yalnız Bakı səviyyəsində başlayır. Birləşmiş nüsxədə bu üç mənbəyə ayrıca səviyyə yoxlaması əlavə edilir. Xəritə faylları olduğu kimi köçürülür. [Sınaqlar](../Tests/OXU.md) qovluq quruluşu, giriş faylları və filtri yoxlayır. Real şəhərin görüntüsü, keçid və avtomobillərin faktiki yoxluğu mühərrikdə təsdiqlənməyib.
+Skript 171 giriş faylını yoxlayır. Altı fayla tətbiq olunan düzəlişlər avtomobilləri süzgəcdən keçirmək və piyada başlamaq üçündür. Avtobus, metro və motosiklet saxlanır. Birləşmə zamanı BakuDrive.cpp əlavə oyun modulu kimi qeyd olunur. QalaQapisi əsas moduldur. Metro, işıq və gecə sistemi yalnız Bakı səviyyəsində başlayır. Birləşmiş nüsxədə bu üç mənbəyə ayrıca səviyyə yoxlaması əlavə edilir. Kiçik xəritədə gizli minik avtomobilinin nişanı çıxarılır. Piyadanın mövqeyi, küçə adı, metro girişləri, hədəf və marşrut saxlanır. Şəhərin xəritə məlumatları olduğu kimi köçürülür. [Sınaqlar](../Tests/OXU.md) qovluq quruluşu, giriş faylları və filtri yoxlayır. Real şəhərin görüntüsü, keçid və avtomobillərin faktiki yoxluğu mühərrikdə təsdiqlənməyib.
 
 Baku Drive by orzazade, https://github.com/orzazade/baku-drive
 

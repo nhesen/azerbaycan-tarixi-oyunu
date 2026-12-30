@@ -75,7 +75,18 @@ with tempfile.TemporaryDirectory() as tmp:
     ok('GlobalDefaultGameMode=/Script/QalaQapisi.QalaGameMode' in config and 'GameDefaultMap=/Engine/Maps/Entry' in config,'start')
     ok('r.Shadow.Virtual.Enable=1' in config and '[CoreRedirects]' in config,'renderer')
     guards={'BakuNight.cpp','BakuLight.cpp','BakuMetro.cpp'}
-    ok(all((target/'Source/BakuDrive'/p.name).read_bytes()==p.read_bytes() for p in (project/'UE_Baki/visual').glob('*') if p.name not in guards),'unchanged visual sources')
+    ok(all((target/'Source/BakuDrive'/p.name).read_bytes()==p.read_bytes() for p in (project/'UE_Baki/visual').glob('*') if p.name not in guards | {'BakuMap.cpp'}),'unchanged visual sources')
+    # The hidden vehicle is still the component owner. Its XY must not
+    # appear as a parked car while walking or riding a motorcycle.
+    mini = (target/'Source/BakuDrive/BakuMap.cpp').read_text(encoding='utf8')
+    original = before[c.MOD+'BakuMap.cpp'].decode('utf8')
+    begin = original.index('\tconst UBakuTraffic* Traffic =')
+    end = original.index('\t// The ways into the metro', begin)
+    ok(mini == original[:begin] + original[end:], 'only the parked car indicator is removed')
+    ok('OwnCar()' not in mini and 'His->GetActorLocation()' not in mini
+       and 'TOptional<FVector2D> Own;' in mini, 'no marker for the invisible vehicle')
+    ok('Metro->Data()->WaysIn' in mini and 'Own, Goal, MoveTemp(Signs), &Route' in mini
+       and 'Ride->Place()' in mini and 'StreetAt(At, Way)' in mini, 'keep metro, route, goal and street')
     ok(all(b'UWorld::RemovePIEPrefix(' in (target/'Source/BakuDrive'/name).read_bytes() for name in guards),'environment isolation')
     ok((target/'Source/BakuDrive/BakuNight.cpp').read_bytes().count(b'UWorld::RemovePIEPrefix(')==2,'night update isolation')
     ok('-BakuNoRest' in (target/'Baslat-Brauzer.cmd').read_text(),'browser keeps city running')
