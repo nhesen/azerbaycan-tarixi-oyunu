@@ -104,6 +104,11 @@ async function showCity(){
        #city3d[data-mode=walk] #controls{left:auto;right:10px;bottom:24px;gap:2px;padding:4px;max-width:calc(100% - 126px)}
        #city3d[data-mode=walk] #cityHint{display:none}
        #city3d[data-mode=walk] #cityMsg{bottom:132px}
+       @media(max-height:340px){
+         #city3d[data-mode=walk]:has(#cityMsg:not(:empty)) #viewBar{top:2px;padding:2px}
+         #city3d[data-mode=walk]:has(#cityMsg:not(:empty)) #district{font-size:14px;line-height:1.05}
+         #city3d[data-mode=walk] #cityMsg:not(:empty){left:10px;right:10px;bottom:127px;font-size:12px;line-height:14px;padding:2px 4px}
+       }
        @media(max-width:389px){#city3d[data-mode=walk] #controls{flex-direction:column;align-items:stretch}}
      `
      doc.head.append(layout)

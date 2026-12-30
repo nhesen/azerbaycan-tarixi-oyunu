@@ -88,12 +88,14 @@ python3 -B Tests/CityPlaces.py
 python3 -B Tests/Square.py --shot "$WORK/Baki_Fevvare_Chromium.jpg"
 python3 -B Tools/JoinWeb.py "$WORK/Qala_Qapisi_3D_Web.html" "$QALA_ATLAS" "$WORK/Qala_Qapisi_Baki_Seher.html"
 python3 -B Tests/JoinedTouch.py "$WORK/Qala_Qapisi_Baki_Seher.html"
+python3 -B Tests/JoinedNotice.py "$WORK/Qala_Qapisi_Baki_Seher.html"
 python3 -B Tests/WebGame.py "$WORK/Qala_Qapisi_Baki_Seher.html" --stress --districts --shots "$WORK/kadrlar"
 ```
 
 - City3D keçdi. Beş məkan, piyada maneələri, İstiqlaliyyətdə yolun istiqaməti, yerli yol teksturasının mövqeyi, WebGL obyektlərinin silinməsi, məcburi kontekst itkisi, bərpa və WebGL 2 olmadan plan yoxlandı.
 - CityPlaces keçdi. Kod menyudakı nişanları oxumadan model təpələrinə, məhəllədəki tikililərə, yola və hovuzlara baxır. Yeddi istinadın hamısı uyğun gəldi. Şimal və cənubu dəyişdirilən yeddi mövqe rədd edildi. Bu, geodeziya ölçüsü deyil.
 - JoinedTouch 320×320, 320×364, 560×364 və 390×844 ölçülərində 44 piksel menyu sətrinin altındakı xəritəni yoxlayır. Sərhəd xəbərdarlığı açıq olanda beş məkan, hərəkət dairəsi və iki idarəetmə düyməsi əlçatan qalmalıdır.
+- JoinedNotice 320×320 və 320×364 ölçülərində metro girişinin təmir qeydi, xəritənin müəllif sətri və səkkiz toxunma sahəsinin bir-birini örtmədiyini yoxlayır.
 - WebGame keçdi. Chromium və SwiftShader ilə yerli fayldan iki piyada baxışı, K ilə plan, U ilə təkrar giriş, düymə və F10 ilə üç qayıdış, döyüş, pauza və davam yoxlandı. Xarici sorğu, JavaScript xətası və ya döyüş zamanı xəritəyə icazəsiz keçid qeydə alınmadı.
 - WebGame ilə ayrıca `--districts` yoxlaması keçdi. Gəzintidən menyuya qayıtdıqdan sonra eyni mühərrik sessiyasında V → OLD → Esc → INTRO → B → BAKI → Esc → INTRO → Enter → PLAY → P → PAUSE → P → PLAY yoxlandı. Hər iki məhəllədə atlasın çağırılması bloklandı. Təkrar üçün yuxarıdakı əmrdə `--stress` yerinə `--districts` və ayrı kadr qovluğu seç.
 
