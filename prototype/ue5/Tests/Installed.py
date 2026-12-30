@@ -481,6 +481,43 @@ class Install(unittest.TestCase):
         self.assertEqual(path.read_bytes(), modified)
         self.http.assert_not_called()
 
+    def test_redirected_runtime_marker(self):
+        self.stage_project()
+        self.prepare()
+        marker = self.output / 'Qala.source'
+        external = self.root / 'external'
+        try:
+            external.symlink_to(marker)
+        except OSError as error:
+            self.skipTest(str(error))
+        external.unlink()
+        marker.rename(external)
+        marker.symlink_to(external)
+        before = hashes(self.output)
+        for action in (city.check, city.refresh, city.refresh_atlas, city.refresh_packaging):
+            with self.subTest(action=action.__name__), self.assertRaises(ValueError):
+                action(self.output)
+        self.assertEqual(hashes(self.output), before)
+
+    def test_marker_changed_during_refresh(self):
+        self.stage_project()
+        self.prepare()
+        marker = self.output / 'Qala.source'
+        for module, action, relative in (
+                ('runtime_source', city.refresh, 'Source/QalaQapisi/QalaPlay.cpp'),
+                ('runtime_atlas', city.refresh_atlas, 'Atlas/City3D.js')):
+            path = self.project / relative
+            path.write_bytes(path.read_bytes() + b'\n// update\n')
+            before = hashes(self.output / relative.split('/')[0])
+            def change_pin(*args):
+                city.mirror_files(*args)
+                marker.write_bytes(b'other version')
+            with self.subTest(module=module), patch(module + '.mirror_files', side_effect=change_pin):
+                with self.assertRaises(ValueError):
+                    action(self.output)
+                self.assertEqual(hashes(self.output / relative.split('/')[0]), before)
+            marker.write_text(city.lock['commit'], encoding='ascii')
+
     def test_source_refresh_offline(self):
         self.stage_project()
         self.prepare()

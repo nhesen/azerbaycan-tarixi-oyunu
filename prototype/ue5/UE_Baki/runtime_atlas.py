@@ -2,9 +2,9 @@
 from pathlib import Path
 import tempfile
 
-from adapter import lock, mirror_files
+from adapter import mirror_files
 from preflight import _file
-from runtime_source import linked
+from runtime_source import check_marker, linked
 
 SCRIPTS = ('Data.js', 'Passages.js', 'Relief.js', 'Trees.js', 'Landmarks.js', 'City3D.js')
 FILES = ('Baki.html', 'ODbL.md', *SCRIPTS)
@@ -37,8 +37,7 @@ def _read(folder, fresh):
 
 
 def refresh_atlas(runtime, *, project=None):
-    if linked(runtime) or _file(runtime / 'Qala.source').read_text('ascii') != lock['commit']:
-        raise ValueError('Runtime mənbəyi fərqlidir')
+    check_marker(runtime)
     source = (project or runtime.parent.parent) / 'Atlas'
     folder = runtime / 'Atlas'
     files = _read(source, True)
@@ -50,6 +49,7 @@ def refresh_atlas(runtime, *, project=None):
         mirror_files(staged, files)
         if _read(staged, True) != files or _read(source, True) != files or _read(folder, False) != previous:
             raise ValueError('Yeniləmə zamanı Atlas dəyişdi')
+        check_marker(runtime)
         backup = Path(tempfile.mkdtemp(prefix='Qala-map-', dir=runtime.parent)) / 'Atlas'
         folder.rename(backup)
         try:

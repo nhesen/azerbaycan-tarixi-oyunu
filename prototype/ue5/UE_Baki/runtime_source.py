@@ -50,6 +50,13 @@ def linked(path):
     return path.is_symlink() or getattr(path, 'is_junction', lambda: False)()
 
 
+def check_marker(runtime):
+    marker = runtime / 'Qala.source'
+    if (linked(runtime) or linked(marker) or not marker.is_file()
+            or marker.read_text('ascii') != lock['commit']):
+        raise ValueError('Runtime mənbəyi fərqlidir')
+
+
 def snapshot(folder):
     if linked(folder) or not folder.is_dir():
         raise ValueError(str(folder))
@@ -121,8 +128,7 @@ def check_source(runtime, source=None, *, project=None):
 
 def refresh(runtime, source=None, *, project=None):
     """Explicit action only. Keep the previous tree outside UE's compilation paths."""
-    if linked(runtime) or (runtime / 'Qala.source').read_text('ascii') != lock['commit']:
-        raise ValueError('Runtime mənbəyi fərqlidir')
+    check_marker(runtime)
     source_inputs(project or runtime.parent.parent)
     files = expected(runtime, source, project=project)
     wanted = json.loads(files[STAMP])['files']
@@ -167,6 +173,7 @@ def refresh(runtime, source=None, *, project=None):
         compare(snapshot(staged), wanted)
         if snapshot(folder) != previous or recorded(folder) != record:
             raise ValueError('Yeniləmə zamanı Runtime dəyişdi')
+        check_marker(runtime)
         backup = Path(tempfile.mkdtemp(prefix='Qala-build-', dir=runtime.parent)) / 'Source'
         folder.rename(backup)
         try:

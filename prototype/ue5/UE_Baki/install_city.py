@@ -8,7 +8,7 @@ from preflight import engine_inputs, project_inputs, runtime_inputs
 from readiness import inspect_city
 import packs
 import native_project
-from runtime_source import check_source, digest, linked, refresh
+from runtime_source import check_marker, check_source, digest, linked, refresh
 from runtime_atlas import changes, refresh_atlas
 
 GIB=1024**3
@@ -182,10 +182,9 @@ def city_mode_cooked(path):
 def refresh_packaging(runtime):
     """Upgrade only the known pre-Blueprint configuration, even without a cache."""
     path = runtime / 'Config/DefaultGame.ini'
-    marker = runtime / 'Qala.source'
     def read_current():
-        if (any(linked(p) for p in (runtime, marker, path.parent, path))
-                or marker.read_text('ascii') != lock['commit']):
+        check_marker(runtime)
+        if linked(path.parent) or linked(path):
             raise ValueError('Runtime mənbəyi fərqlidir')
         return path.read_bytes()
 
@@ -210,7 +209,7 @@ def refresh_packaging(runtime):
 
 
 def check(runtime, source=None, *, project=None):
-    if (runtime/'Qala.source').read_text('ascii')!=lock['commit']:raise ValueError('Şəhər mənbəyi fərqlidir')
+    check_marker(runtime)
     runtime_inputs(runtime)
     check_source(runtime, source, project=project)
     if not city_mode_cooked(runtime/'Config/DefaultGame.ini'):
