@@ -37,6 +37,10 @@ def check():
                        check=True)
         actual = json.loads((tools / 'SourceArt/materials.json').read_bytes())
         assert actual[38]['r'] == .41, 'field_mount.gd glint roughness lost'
+        hair, cloth = actual[30], actual[45]
+        assert hair['normal'] == cloth['normal'] == 'n032.png'
+        assert hair.get('normal_scale', 1.) == .67, 'Copper bay normal scale lost'
+        assert cloth.get('normal_scale', 1.) == 1., 'hair scale leaked to saddle cloth'
         assert actual == rows, 'generated material slots differ from the active table'
         for actor in ('horse.qgm', 'rider.qgm', 'enemy.qgm'):
             def digest(path):

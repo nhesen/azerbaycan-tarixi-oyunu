@@ -29,10 +29,11 @@ def texture(b,slot):
         (art/name).write_bytes(b)
         files[key]=name
     return files[key]
-def material(base,normal,orm,r,m,role=None):
+def material(base,normal,orm,r,m,role=None,normal_scale=1.):
     d=dict(base=texture(base,'d'),normal=texture(normal,'n'),orm=texture(orm,'o'),r=round(r,5),m=round(m,5))
     # Keep an actor override independent of matching environment factors.
     if role:d['role']=role
+    if normal and normal_scale!=1.:d['normal_scale']=round(normal_scale,5)
     if d not in materials:materials.append(d)
     return materials.index(d)
 def unit(v,default):
@@ -136,7 +137,8 @@ def actor(name):
             glint=name=='horse' and mat['name']=='Eye reflection'
             if glint:rough=.41
             mid=material(tex(a.get('baseColorTexture')),tex(mat.get('normalTexture')),tex(a.get('metallicRoughnessTexture')),rough,a.get('metallicFactor',1.),
-                         'horse_eye_reflection' if glint else None)
+                         'horse_eye_reflection' if glint else None,
+                         normal_scale=mat.get('normalTexture',{}).get('scale',1.))
             meta=prim['attributes']; q=lambda k:attr(meta[k])
             if 'COLOR_0'in meta:
                 c=q('COLOR_0')

@@ -15,7 +15,7 @@ STAMP = HERE.parent / "Saved" / "QalaMaterials.ok"
 DIRECTORY = "/Game/Qala"
 FALLBACK = {"base": "white.png", "normal": "flat.png", "orm": "orm.png"}
 SLOTS = {"base": "BaseMap", "normal": "NormalMap", "orm": "OrmMap"}
-FACTORS = {"r": "RoughScale", "m": "MetalScale"}
+FACTORS = {"r": "RoughScale", "m": "MetalScale", "normal_scale": "NormalScale"}
 M = ue.MaterialEditingLibrary
 TOOLS = ue.AssetToolsHelpers.get_asset_tools()
 ASSETS = ue.get_editor_subsystem(ue.EditorAssetSubsystem) or ue.EditorAssetLibrary
@@ -38,6 +38,7 @@ def read_inputs():
             require(re.fullmatch(r"[a-zA-Z0-9_]+\.(?:png|jpg|jpeg)", name, re.I),
                     f"invalid file name in row {index}: {name}")
             needed.add((role, name))
+        row.setdefault("normal_scale", 1.0)
         for key in FACTORS:
             value = row[key]
             require(type(value) in (float, int) and math.isfinite(value) and 0 <= value <= 1,
@@ -145,7 +146,25 @@ def master(maps):
     link(tint, "", base, "B")
     output(base, "", prop.MP_BASE_COLOR)
     output(sample["base"], "A", prop.MP_OPACITY_MASK)
-    output(sample["normal"], "", prop.MP_NORMAL)
+    # glTF normalTexture.scale affects tangent X and Y only. The same
+    # texture can be shared by the horse coat and a full-strength cloth.
+    strength = node(ue.MaterialExpressionScalarParameter, -1150, 980)
+    strength.set_editor_property("parameter_name", FACTORS["normal_scale"])
+    strength.set_editor_property("default_value", 1.0)
+    xy = node(ue.MaterialExpressionAppendVector, -910, 980)
+    link(strength, "", xy, "A")
+    link(strength, "", xy, "B")
+    one = node(ue.MaterialExpressionConstant, -910, 1140)
+    one.set_editor_property("r", 1.0)
+    xyz = node(ue.MaterialExpressionAppendVector, -710, 980)
+    link(xy, "", xyz, "A")
+    link(one, "", xyz, "B")
+    scaled = node(ue.MaterialExpressionMultiply, -490, 760)
+    link(sample["normal"], "", scaled, "A")
+    link(xyz, "", scaled, "B")
+    normal = node(ue.MaterialExpressionNormalize, -240, 760)
+    link(scaled, "", normal, "")
+    output(normal, "", prop.MP_NORMAL)
     output(sample["orm"], "R", prop.MP_AMBIENT_OCCLUSION)
     for key, channel, y, destination in (("r", "G", 70, prop.MP_ROUGHNESS),
                                          ("m", "B", 350, prop.MP_METALLIC)):
