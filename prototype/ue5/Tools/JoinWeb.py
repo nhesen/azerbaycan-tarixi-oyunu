@@ -93,6 +93,20 @@ async function showCity(){
    frame.onload=()=>{
      const doc=frame.contentDocument
      if(!doc?.getElementById('show3d'))return
+     // The game header removes 44 px of usable height. In the embedded
+     // walk view keep the stick and action buttons on opposite sides.
+     const layout=doc.createElement('style')
+     layout.media='(any-pointer:coarse) and (max-height:380px)'
+     layout.textContent=`
+       #city3d[data-mode=walk] #viewBar{top:6px;gap:3px;padding:4px}
+       #city3d[data-mode=walk] #site3d{gap:4px}
+       #city3d[data-mode=walk] #stick{left:12px;bottom:26px}
+       #city3d[data-mode=walk] #controls{left:auto;right:10px;bottom:24px;gap:2px;padding:4px;max-width:calc(100% - 126px)}
+       #city3d[data-mode=walk] #cityHint{display:none}
+       #city3d[data-mode=walk] #cityMsg{bottom:132px}
+       @media(max-width:389px){#city3d[data-mode=walk] #controls{flex-direction:column;align-items:stretch}}
+     `
+     doc.head.append(layout)
      frame.contentWindow.addEventListener('keydown',shortcut,true)
      const ready=()=>{
        if(doc.getElementById('load'))return
