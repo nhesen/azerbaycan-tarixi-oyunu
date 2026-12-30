@@ -1030,7 +1030,8 @@ function paint(){
  const a=max(1,Math.round(innerWidth*ratio)),b=max(1,Math.round(innerHeight*ratio))
  if(cv.width!==a||cv.height!==b){cv.width=a;cv.height=b}
  const flat=[sin(yaw),-cos(yaw)],s=sin(pitch),c=cos(pitch)
- const lens=walk?1.68:1.91
+ // Keep the horizontal walk view at least as wide as on a 0.84 aspect screen.
+ const lens=walk?1.68*min(1,a/(b*.84)):1.91
  const eye=walk?[...focus,land(...focus)+bakuPalaceStep(...focus)+1.72]:[focus[0]-flat[0]*c*distance,focus[1]-flat[1]*c*distance,land(...focus)+rise-s*distance]
  position=eye
  gl.viewport(0,0,a,b);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT)

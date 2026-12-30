@@ -40,11 +40,13 @@ PROBE = """()=>{
  const gaps=Array.from({length:7},(_,i)=>glazing(i-3))
  const {position:[x,y,z],yaw,pitch}=baku3D.state()
  const foot=baku3D.land(-928,650)
+ const gl=$('cityView').getContext('webgl2'),pg=gl.getParameter(gl.CURRENT_PROGRAM)
+ const [sxScale,syScale]=gl.getUniform(pg,gl.getUniformLocation(pg,'scale'))
  const projected=Array.from(tips.values(),([u,v,h])=>{
    const f=(u-x)*sin(yaw)-(v-y)*cos(yaw),dz=foot+h-z
    const depth=f*cos(pitch)+dz*sin(pitch)
-   const sx=1.68*((u-x)*cos(yaw)+(v-y)*sin(yaw))/depth*innerHeight/innerWidth
-   const sy=1.68*(dz*cos(pitch)-f*sin(pitch))/depth
+   const sx=sxScale*((u-x)*cos(yaw)+(v-y)*sin(yaw))/depth
+   const sy=syScale*(dz*cos(pitch)-f*sin(pitch))/depth
    return [sx,sy,depth]
  })
  let distance=0
