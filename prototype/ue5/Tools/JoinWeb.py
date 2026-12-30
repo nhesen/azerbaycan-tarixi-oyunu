@@ -60,7 +60,7 @@ window.addEventListener('keydown',e=>{
  if($('notice').open){e.stopImmediatePropagation();return}
  if(document.body.dataset.mode==='INTRO' && (e.code==='KeyU'||e.code==='KeyK')){
     e.stopImmediatePropagation()
-    if(e.metaKey||e.ctrlKey||e.altKey||e.shiftKey)return
+    if(e.isComposing||e.metaKey||e.ctrlKey||e.altKey||e.shiftKey)return
     e.preventDefault()
     if(!e.repeat)window.qalaAtlas(e.code==='KeyU')
  }
@@ -79,7 +79,7 @@ async function showCity(){
    navigate('oyun')
  }
  function shortcut(e){
-   if(e.code!=='F10'||e.repeat||e.shiftKey||e.ctrlKey||e.altKey||e.metaKey)return
+   if(e.code!=='F10'||e.isComposing||e.repeat||e.shiftKey||e.ctrlKey||e.altKey||e.metaKey)return
    e.preventDefault();$('back').click()
  }
  window.addEventListener('keydown',shortcut,true)

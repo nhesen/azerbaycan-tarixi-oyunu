@@ -87,7 +87,7 @@ def run(browser, path, stress, shots, districts=False):
         # Shift+F10 belongs to the browser context menu. Neither the
         # document nor the focused atlas should consume modified shortcuts.
         for context in (page, old):
-            assert context.evaluate('''() => ['shiftKey','altKey','ctrlKey','metaKey','repeat'].every(
+            assert context.evaluate('''() => ['shiftKey','altKey','ctrlKey','metaKey','repeat','isComposing'].every(
                 key => window.dispatchEvent(new KeyboardEvent('keydown',
                     {code:'F10',cancelable:true,[key]:true})))''')
         assert page.evaluate("document.body.dataset.mode==='CITY' && !leaving")
@@ -108,6 +108,9 @@ def run(browser, path, stress, shots, districts=False):
         assert len(releases) == previous + int(is3d), 'Atlas did not release its 3D scene before return'
         mode('INTRO')
         page.wait_for_selector('#splash', state='detached')
+        assert page.evaluate("""document.activeElement === document.querySelector('canvas#canvas') &&
+            !!document.activeElement && document.getElementById('map').hidden &&
+            !document.querySelector('#notice[open]')"""), 'Keyboard focus did not return to Godot'
         assert old.is_detached() and len(page.frames) == 1 and len(starts) == n+1
         assert page.evaluate("!document.getElementById('city')")
 
@@ -130,7 +133,7 @@ def run(browser, path, stress, shots, districts=False):
             const record=()=>leaked++
             window.addEventListener('keydown',record)
             for(const code of ['KeyK','KeyU']){
-              for(const flag of ['ctrlKey','metaKey','altKey','shiftKey','repeat']){
+              for(const flag of ['ctrlKey','metaKey','altKey','shiftKey','repeat','isComposing']){
                 window.dispatchEvent(new KeyboardEvent('keydown',{code,[flag]:true,cancelable:true}))
               }
             }
