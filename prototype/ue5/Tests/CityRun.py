@@ -105,6 +105,12 @@ def check_crowd(records, content, start, end):
                 isinstance(person, dict) and isinstance(person.get('name'), str)
                 and person['name'].casefold() in models for person in people):
             raise ValueError('More figures than installed pedestrian models')
+    # UBakuPeople reads paths before deciding whether to spawn a crowd.
+    # In unattended mode "nobody there" can still report loaded walks.
+    if content is not None and walks:
+        header = _header(content/'City/Data/walks.bin', 8)
+        if len(header) != 8 or int.from_bytes(header[:4], 'little') != walks:
+            raise ValueError('Pedestrian path count differs from walks.bin')
     if summary[4] == 'nobody there':
         if len(records) != 1:
             raise ValueError('Unexpected disabled crowd count')
@@ -112,10 +118,6 @@ def check_crowd(records, content, start, end):
     initial = INITIAL.fullmatch(records[1][0]) if len(records) == 2 else None
     if not initial or int(initial[1]) > 200 or min(figures, walks) < 1:
         raise ValueError('Invalid QALA_PEOPLE_INITIAL or pedestrian data')
-    if content is not None:
-        header = _header(content/'City/Data/walks.bin', 8)
-        if len(header) != 8 or int.from_bytes(header[:4], 'little') != walks:
-            raise ValueError('Pedestrian path count differs from walks.bin')
 
 
 def validate_log(log, code, site, pieces, *, require_time=False, content=None):
