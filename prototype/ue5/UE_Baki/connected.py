@@ -2,7 +2,7 @@
 from pathlib import Path
 import json, os, re, shutil
 from readiness import inspect_city
-from preflight import runtime_inputs
+from preflight import game_dependencies, runtime_inputs
 from runtime_source import stamp
 from adapter import base, once, span, mirror_files, MOD, lock, validate, check_content
 
@@ -65,6 +65,7 @@ def compose_files(overlay, project):
     for p in external['Plugins']:
         if p['Name'] not in used and p['Name'] not in ('ModelContextProtocol','EditorToolset'):
             game['Plugins'].append(p)
+    game_dependencies(game)
     out['QalaQapisi.uproject']=(json.dumps(game,indent=2)+'\n').encode()
     for path in sorted((project/'Source').rglob('*')):
         if path.is_file():

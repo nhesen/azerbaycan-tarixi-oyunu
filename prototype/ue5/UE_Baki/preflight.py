@@ -119,11 +119,32 @@ def _startup_maps(path):
             raise ValueError(f'{path} — {key}={value} bir dəfə göstərilməlidir')
 
 
+def game_dependencies(cfg):
+    """Both modules and their required plugins must run in Game and Editor."""
+    for group, names in [('Modules', ('QalaQapisi', 'BakuDrive')),
+                         ('Plugins', ('ProceduralMeshComponent', 'ChaosVehiclesPlugin'))]:
+        entries = cfg.get(group)
+        if not isinstance(entries, list) or not all(isinstance(e, dict) for e in entries):
+            raise ValueError('QalaQapisi.uproject — ' + group)
+        for name in names:
+            matches = [e for e in entries if e.get('Name') == name]
+            if len(matches) != 1:
+                raise ValueError('QalaQapisi.uproject — ' + name)
+            item = matches[0]
+            allow = item.get('TargetAllowList', [])
+            deny = item.get('TargetDenyList', [])
+            required = {'Game', 'Editor'}
+            if ((group == 'Modules' and item.get('Type') != 'Runtime')
+                    or (group == 'Plugins' and item.get('Enabled') is not True)
+                    or not isinstance(allow, list) or not isinstance(deny, list)
+                    or any(t in deny or (allow and t not in allow) for t in required)):
+                raise ValueError(f'QalaQapisi.uproject — {name} (Game, Editor)')
+
+
 def runtime_inputs(project):
     project_inputs(project)
     cfg = json.loads((project / 'QalaQapisi.uproject').read_text(encoding='utf-8-sig'))
-    if sum(isinstance(m, dict) and m.get('Name') == 'BakuDrive' for m in cfg['Modules']) != 1:
-        raise ValueError('QalaQapisi.uproject — BakuDrive')
+    game_dependencies(cfg)
     for name in ('Config/DefaultEngine.ini', 'Source/BakuDrive/BakuDrive.cpp',
                  'Source/BakuDrive/BakuDrive.Build.cs'):
         _file(project / name)

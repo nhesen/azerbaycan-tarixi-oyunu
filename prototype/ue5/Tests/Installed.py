@@ -350,6 +350,34 @@ class Install(unittest.TestCase):
         self.http.assert_not_called()
         self.install.assert_not_called()
 
+    def test_game_modules_and_plugins(self):
+        self.stage_project()
+        self.prepare()
+        self.http.reset_mock()
+        for folder, check in [(self.project, lambda: city.preflight_source(self.project, REFERENCE)),
+                              (self.output, lambda: city.check(self.output))]:
+            path = folder / 'QalaQapisi.uproject'
+            original = path.read_bytes()
+            for name, field, value in [
+                ('QalaQapisi', 'Type', 'Editor'),
+                ('BakuDrive', 'Type', 'Editor'),
+                ('ProceduralMeshComponent', 'Enabled', False),
+                ('ChaosVehiclesPlugin', 'Enabled', False),
+                ('ChaosVehiclesPlugin', 'TargetAllowList', ['Editor']),
+            ]:
+                cfg = json.loads(original)
+                entries = cfg['Modules'] if field == 'Type' else cfg['Plugins']
+                entry = next((item for item in entries if item['Name'] == name), None)
+                if entry is None:
+                    entry = {'Name': name, 'Enabled': True}
+                    entries.append(entry)
+                entry[field] = value
+                path.write_text(json.dumps(cfg))
+                with self.subTest(folder=folder, name=name, field=field), self.assertRaisesRegex(ValueError, name):
+                    check()
+                path.write_bytes(original)
+        self.http.assert_not_called()
+
     def test_city_packaging_section_boundary(self):
         self.stage_project()
         path = self.project / 'Config/DefaultGame.ini'
