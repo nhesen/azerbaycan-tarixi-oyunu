@@ -7,6 +7,7 @@ from connected import compose_files, connect, ground, templates
 from preflight import engine_inputs, project_inputs, runtime_inputs
 from readiness import inspect_city
 import packs
+from runtime_source import check_source, refresh
 
 GIB=1024**3
 
@@ -96,9 +97,10 @@ def prepare(root,engine,cache,output,installer,code=developer_source,*,low_disk=
         print('3/3  Qala və Bakı birləşdirilir',flush=True)
         return connect(dev,output,root.parent,engine,private_stage=True)
 
-def check(runtime):
+def check(runtime, source=None):
     if (runtime/'Qala.source').read_text('ascii')!=lock['commit']:raise ValueError('Şəhər mənbəyi fərqlidir')
     runtime_inputs(runtime)
+    check_source(runtime, source)
     content=runtime/'Content'
     check_content(content)
     print(ground(content),'Ground')
@@ -110,11 +112,14 @@ if __name__=='__main__':
     args=argparse.ArgumentParser()
     args.add_argument('--engine',type=Path)
     args.add_argument('--check',action='store_true')
+    args.add_argument('--refresh-source',action='store_true',help='offline C++ refresh with backup')
+    args.add_argument('--source',type=Path,help='local pinned developer source instead of cache')
     args.add_argument('--preflight',action='store_true',help='offline project and optional template checks')
     args.add_argument('--download',action='store_true',help='download the pinned developer packs, about 19.6 GB')
     args.add_argument('--low-disk',action='store_true',help='verify then consume one temporary part at a time. New downloads are not retained for restart.')
     o=args.parse_args()
-    if sum((o.download,o.check,o.preflight)) != 1:args.error('Select one action')
+    if sum((o.download,o.check,o.preflight,o.refresh_source)) != 1:args.error('Select one action')
+    if o.source and not (o.check or o.refresh_source):args.error("Use --source with --check or --refresh-source")
     if o.low_disk and (not o.download or o.check):args.error('--low-disk requires --download')
     if hasattr(sys.stdout,'reconfigure'):sys.stdout.reconfigure(errors='replace')
     try:
@@ -126,7 +131,11 @@ if __name__=='__main__':
                 print('UE şablonları:',len(engine_inputs(o.engine)))
             else:
                 print('UE şablonları yoxlanmadı. --engine ilə mühərrik yolunu ver.')
-        elif o.check:check(runtime)
+        elif o.check:check(runtime,o.source)
+        elif o.refresh_source:
+            backup=refresh(runtime,o.source)
+            if backup:print('Əvvəlki kod saxlanıldı:',backup)
+            else:print('Kod aktualdır.')
         elif o.download and o.engine:
             n=prepare(base,o.engine,base/'.cache-city',runtime,packs.install,low_disk=o.low_disk)
             print('Ground:',n)

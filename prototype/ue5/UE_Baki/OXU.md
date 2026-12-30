@@ -8,7 +8,20 @@
 
 Y və S quraşdırması bu girişləri avtomatik yoxlayır. Kod və konfiqurasiya birləşmədikdə böyük paketlərin endirilməsi başlamır. Keşdə çatışmayan hissədən sonrakı fayl zədələnibsə, ondan əvvəlki hissələr yenidən endirilmir. Zədələnən faylın yolunu oxu, həmin faylı kənara köçür və quraşdırmanı yenidən başlat. Qalan keş saxlanılır.
 
-Hazır qovluğu ayrıca yoxlamaq üçün `python -B UE_Baki/install_city.py --check` işlət. Yoxlama həm Qala, həm də Bakı modulunu, hər iki yığma hədəfini, səhnə fayllarını, şəhər qovluqlarını və nəqliyyat məlumatlarını oxuyur. Yeni quraşdırmada müvəqqəti nüsxənin zəruri faylları Runtime adı verilməzdən əvvəl yoxlanır. Əvvəldən hazır Runtime birbaşa açıldıqda bu əlavə əmri əl ilə işlətmək olur. Bu yoxlamalar kompilyasiyanı və UE səhnəsində gəzintini təsdiqləmir.
+Hazır qovluğu ayrıca yoxlamaq üçün `python -B UE_Baki/install_city.py --check` işlət. Yoxlama həm Qala, həm də Bakı modulunu, hər iki yığma hədəfini, səhnə fayllarını, şəhər qovluqlarını və nəqliyyat məlumatlarını oxuyur. Yeni quraşdırmada müvəqqəti nüsxənin zəruri faylları Runtime adı verilməzdən əvvəl yoxlanır. Baki-Qos.cmd hazır Runtime tapdıqda onu işə salmazdan əvvəl yoxlayır. Runtime daxilində Baslat.cmd birbaşa açıldıqda bu yoxlama işləmir. Bu yoxlamalar kompilyasiyanı və UE səhnəsində gəzintini təsdiqləmir.
+
+## Şəhəri endirmədən C++ kodunu yeniləmək
+
+UE redaktorunu və oyunu bağla. Layihənin `prototype/ue5` qovluğunda bu əmrləri ardıcıllıqla işlət.
+
+```powershell
+python -B UE_Baki/install_city.py --refresh-source
+python -B UE_Baki/install_city.py --check
+```
+
+Yalnız hər iki əmr uğurlu olsa Baki-Qos.cmd ilə yenidən yığ. Bu əmrlər internetə çıxmır. Kod keşi yoxdursa, əvvəlki əl ilə quraşdırmanın təsdiqlənmiş tərtibatçı mənbəyini hər iki əmrə `--source "D:\baku-drive"` ilə göstər.
+
+Yalnız Runtime/Source yenilənir. Əvvəlki Source qovluğu UE_Baki/Qala-build-… altında saxlanır. Content, şəhər paketləri, Atlas, mühərrik şablonları və konfiqurasiya dəyişmir. Source daxilində yerli dəyişiklik, uyğun gəlməyən konfiqurasiya və ya tanınmayan köhnə kod varsa yeniləmə dayandırılır. Kod siyahısı olmayan köhnə nüsxələrdən yalnız eyni mənbə və əvvəlki 1 metrlik piyada yoxlaması olan `238d0f19` və `ac025461` birbaşa tanınır. Başqa nüsxəni ayrıca saxla və təmiz quraşdırma et.
 
 ## Windows-da ilk açılış
 

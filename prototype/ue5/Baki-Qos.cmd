@@ -1,7 +1,6 @@
 @echo off
 setlocal EnableExtensions DisableDelayedExpansion
 set "ROOT=%~dp0"
-if exist "%ROOT%UE_Baki\Runtime\Qala.source" goto existing
 set "UE=%QALA_UE_ROOT%"
 if defined UE goto found
 for /f "tokens=2,*" %%I in ('reg.exe query "HKLM\SOFTWARE\EpicGames\Unreal Engine\5.8" /v InstalledDirectory /reg:64 2^>nul') do if /I "%%I"=="REG_SZ" if exist "%%J\Engine\Binaries\Win64\UnrealEditor.exe" set "UE=%%J"
@@ -15,6 +14,7 @@ set "PY=python.exe"
 where.exe python.exe >nul 2>&1
 if errorlevel 1 goto nopy
 :ready
+if exist "%ROOT%UE_Baki\Runtime\Qala.source" goto verify
 echo Baku Drive by orzazade, https://github.com/orzazade/baku-drive
 echo Map data ODbL, models CC BY 4.0. UE_Baki\OXU.md
 echo About 19.6 GB of downloads. Allow extra space for the UE shader cache.
@@ -27,6 +27,10 @@ if errorlevel 3 exit /b 1
 if not errorlevel 1 exit /b 1
 if errorlevel 2 set "MODE=--low-disk"
 "%PY%" -B "%ROOT%UE_Baki\install_city.py" --download --engine "%UE%" %MODE%
+if errorlevel 1 goto failed
+goto existing
+:verify
+"%PY%" -B "%ROOT%UE_Baki\install_city.py" --check
 if errorlevel 1 goto failed
 :existing
 if not exist "%ROOT%UE_Baki\Runtime\Baslat.cmd" goto failed

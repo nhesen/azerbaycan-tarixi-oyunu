@@ -79,3 +79,9 @@ WebGame --stress birləşdirilmiş HTML-də K, U, F10, menyu, döyüş, pauza v�
 `ac025461` üzərindəki süni sınaqda 1 m aralıqlı yoxlama 60 sm-lik dayaq boşluğunu buraxdı. Beş giriş və R üçün indi 2 m boyunca 25 sm aralıqla dayaq axtarılır. Hər metrdə kapsulun maneə yoxlaması saxlanıb. Quraşdırıcı istiqaməti sıfıra düşən küçəni uyğun giriş saymır. Oxuna bilən walks.bin daxilində səhv indeks, NaN və ya həddən kənar koordinat olan sınaq paketi qəbul edilmir. Son nöqtəsi NaN olan paketdən Runtime yaranmadı.
 
 Foot 24/24, Readiness 37/37, Connected 37/37, Installed 11/11 keçdi. Adapterin 171 mənbəsi tutuşduruldu. Səth, şəhər paketi və mühərrik şablonları sünidir. UE 5.8 və tam şəhər paketi burada yoxdur. Real hərəkət və nəqliyyat sınaqları açıqdır. Oflayn oyun faylı dəyişməyib.
+
+## Hazır UE şəhərinin kod yeniləməsi
+
+`6cb11499` üzərində əvvəlki `238d0f19` piyada axtarışı olan BakuHelp.cpp faylı --check yoxlamasından səhvən keçirdi. Qala.source şəhərin ilkin mənbəyini göstərirdi, birləşdirilmiş kodu yoxlamırdı. İndi Baki-Qos.cmd əvvəlcədən qurulmuş Runtime üçün yoxlamanı çağırır. `--refresh-source` kodu təsdiqlənmiş yerli mənbədən hazırlayır və köhnə Source qovluğunu ayrıca saxlayır. İstifadə qaydası UE_Baki/OXU.md faylındadır.
+
+Köhnə 1 m versiyalı sınaq qovluğunda yoxlama xətanı tapdı, şəbəkəsiz yeniləmədən sonra 25 sm versiyası təsdiqləndi. Installed 15/15, Preflight 7/7, Connected 37/37 keçdi. Lokal dəyişiklik, silinmiş fayl, bağlı fayl zamanı geri qaytarma və keşsiz əl ilə mənbə seçimi də yoxlandı. Şəhər və şablonlar sünidir. Windows əmrləri statik oxundu. UE 5.8 yığması və canlı şəhər sınağı aparılmayıb.

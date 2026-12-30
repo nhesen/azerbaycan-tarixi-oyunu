@@ -1,0 +1,127 @@
+"""Check and renew generated UE source locally. Never copy, link or fetch Content."""
+import hashlib
+import json
+from pathlib import Path
+import tempfile
+
+from adapter import base, lock, mirror_files, validate
+
+STAMP = 'Qala-code.json'
+# Last pre-stamp generator (238d0f19 / ac025461), with the 1 m footing probe.
+OLD_HELP = '0046714e87eba1017d36e623ee416b7829243e6d9d005857d9e3451e651c48df'
+
+
+def digest(data):
+    return hashlib.sha256(data.replace(b'\r\n', b'\n')).hexdigest()
+
+
+def inputs(project):
+    paths = [base / key for key in ('adapter.py', 'connected.py', 'QalaFoot.inl', 'QalaPolicy.h')]
+    values = {p.name: digest(p.read_bytes()) for p in paths}
+    for path in (project / 'Source').rglob('*'):
+        if path.is_file():
+            values[path.relative_to(project).as_posix()] = digest(path.read_bytes())
+    return values
+
+
+def stamp(files, project):
+    hashes = {k[7:]: digest(v) for k, v in files.items() if k.startswith('Source/')}
+    files['Source/' + STAMP] = json.dumps(
+        dict(files=hashes, inputs=inputs(project)), sort_keys=True, indent=2).encode()
+
+
+def linked(path):
+    return path.is_symlink() or getattr(path, 'is_junction', lambda: False)()
+
+
+def snapshot(folder):
+    if linked(folder) or not folder.is_dir():
+        raise ValueError(str(folder))
+    result = {}
+    for path in folder.rglob('*'):
+        if linked(path):
+            raise ValueError(str(path))
+        if path.is_file() and path != folder / STAMP:
+            result[path.relative_to(folder).as_posix()] = digest(path.read_bytes())
+    return result
+
+
+def compare(actual, expected):
+    if not isinstance(expected, dict):
+        raise ValueError(STAMP)
+    for name in sorted(actual.keys() | expected.keys()):
+        if actual.get(name) != expected.get(name):
+            raise ValueError('Runtime kodu fərqlidir: ' + name + '. UE_Baki/OXU.md faylına bax.')
+
+
+def recorded(folder):
+    path = folder / STAMP
+    if linked(path):
+        raise ValueError(str(path))
+    if not path.exists():
+        return None
+    data = json.loads(path.read_bytes())
+    if not isinstance(data, dict) or not all(isinstance(data.get(k), dict) for k in ('files', 'inputs')):
+        raise ValueError(str(path))
+    return data
+
+
+def expected(runtime, source=None):
+    from connected import compose_files
+    if source is None:
+        source = runtime.parent / '.cache-city' / lock['commit']
+    if (source / 'unreal/BakuDrive.uproject').is_file():
+        source = source / 'unreal'
+    _, overlay = validate(source)
+    files = compose_files(overlay, runtime.parent.parent)
+    for key, value in files.items():
+        if key.startswith('Config/') or key == 'QalaQapisi.uproject':
+            if digest((runtime / key).read_bytes()) != digest(value):
+                raise ValueError('Konfiqurasiya fərqlidir: ' + key)
+    return {k[7:]: v for k, v in files.items() if k.startswith('Source/')}
+
+
+def check_source(runtime, source=None):
+    folder = runtime / 'Source'
+    record = recorded(folder)
+    if record is None:
+        # Legacy installations can still be checked without changing them.
+        files = expected(runtime, source)
+        record = json.loads(files[STAMP])
+    compare(snapshot(folder), record['files'])
+    compare(inputs(runtime.parent.parent), record['inputs'])
+
+
+def refresh(runtime, source=None):
+    """Explicit action only. Keep the previous tree outside UE's compilation paths."""
+    if linked(runtime) or (runtime / 'Qala.source').read_text('ascii') != lock['commit']:
+        raise ValueError('Runtime mənbəyi fərqlidir')
+    files = expected(runtime, source)
+    wanted = json.loads(files[STAMP])['files']
+    folder = runtime / 'Source'
+    previous = snapshot(folder)
+    record = recorded(folder)
+    if record is None:
+        # No record of local edits. Migrate only the known pre-stamp build.
+        baseline = wanted.copy()
+        if previous.get('BakuDrive/BakuHelp.cpp') == OLD_HELP:
+            baseline['BakuDrive/BakuHelp.cpp'] = OLD_HELP
+        compare(previous, baseline)
+    else:
+        compare(previous, record['files'])
+        if previous == wanted and record['inputs'] == inputs(runtime.parent.parent):
+            return None
+    with tempfile.TemporaryDirectory(prefix='Combined-', dir=runtime.parent) as tmp:
+        staged = Path(tmp) / 'Source'
+        mirror_files(staged, files)
+        compare(snapshot(staged), wanted)
+        if snapshot(folder) != previous or recorded(folder) != record:
+            raise ValueError('Yeniləmə zamanı Runtime dəyişdi')
+        backup = Path(tempfile.mkdtemp(prefix='Qala-build-', dir=runtime.parent)) / 'Source'
+        folder.rename(backup)
+        try:
+            staged.rename(folder)
+        except OSError:
+            backup.rename(folder)
+            raise
+        return backup

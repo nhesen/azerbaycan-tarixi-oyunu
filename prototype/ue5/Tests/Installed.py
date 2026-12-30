@@ -234,6 +234,89 @@ class Install(unittest.TestCase):
         from Preflight import stage_inputs
         stage_inputs(self.project)
 
+    def test_source_refresh_offline(self):
+        self.stage_project()
+        self.prepare()
+        self.http.reset_mock()
+        self.install.reset_mock()
+        before = hashes(self.output / 'Content')
+        old = hashes(self.output / 'Source')
+        src = 'Source/QalaQapisi/QalaPlay.cpp'
+        path = self.project / src
+        path.write_bytes(path.read_bytes() + b'\n// local project update\n')
+        with self.assertRaisesRegex(ValueError, 'QalaPlay.cpp'):
+            city.check(self.output)
+        backup = city.refresh(self.output)
+        self.assertEqual(hashes(backup), old)
+        self.assertEqual((self.output / src).read_bytes(), path.read_bytes())
+        self.assertEqual(hashes(self.output / 'Content'), before)
+        self.assertIsNone(city.refresh(self.output))
+        self.http.assert_not_called()
+        self.install.assert_not_called()
+        with redirect_stdout(io.StringIO()):
+            city.check(self.output)
+
+    def test_reject_changed_or_missing_city_code(self):
+        self.stage_project()
+        self.prepare()
+        for name in ('BakuHelp.cpp', 'BakuDrivePawn.cpp', 'BakuWalker.cpp', 'BakuTraffic.cpp'):
+            path = self.output / 'Source/BakuDrive' / name
+            old = path.read_bytes()
+            for bad in (b'// local changes', None):
+                with self.subTest(name=name, broken=bad):
+                    if bad:
+                        path.write_bytes(bad)
+                    else:
+                        path.unlink()
+                    with self.assertRaisesRegex(ValueError, name):
+                        city.check(self.output)
+                    with self.assertRaisesRegex(ValueError, name):
+                        city.refresh(self.output)
+                    self.assertEqual(path.read_bytes() if path.exists() else None, bad)
+                    path.write_bytes(old)
+        self.assertFalse(list(self.root.glob('Qala-build-*')))
+
+    def test_legacy_source_guard(self):
+        self.stage_project()
+        self.prepare()
+        (self.output / 'Source/Qala-code.json').unlink()
+        self.http.reset_mock()
+        with redirect_stdout(io.StringIO()):
+            city.check(self.output)
+        path = self.output / 'Source/BakuDrive/BakuHelp.cpp'
+        old = path.read_bytes()
+        path.write_bytes(old + b'\n// user changes')
+        with self.assertRaisesRegex(ValueError, 'BakuHelp.cpp'):
+            city.check(self.output)
+        with self.assertRaisesRegex(ValueError, 'BakuHelp.cpp'):
+            city.refresh(self.output)
+        path.write_bytes(old)
+        shutil.rmtree(self.pinned)
+        with self.assertRaises(FileNotFoundError):
+            city.refresh(self.output)
+        backup = city.refresh(self.output, REFERENCE)
+        self.assertEqual((backup / 'BakuDrive/BakuHelp.cpp').read_bytes(), old)
+        with redirect_stdout(io.StringIO()):
+            city.check(self.output)
+        self.http.assert_not_called()
+
+    def test_source_publish_failure(self):
+        self.stage_project()
+        self.prepare()
+        prior = hashes(self.output)
+        src = self.project / 'Source/QalaQapisi/QalaStage.h'
+        src.write_bytes(src.read_bytes() + b'\n// new\n')
+        rename = Path.rename
+
+        def busy(path, target):
+            if path.parent.name.startswith('Combined-'):
+                raise OSError('simulated lock')
+            return rename(path, target)
+
+        with patch.object(Path, 'rename', busy), self.assertRaisesRegex(OSError, 'simulated lock'):
+            city.refresh(self.output)
+        self.assertEqual(hashes(self.output), prior)
+
     def test_assembly(self):
         self.stage_project()
         # Fail after one link. A partial project must not survive, and the verified

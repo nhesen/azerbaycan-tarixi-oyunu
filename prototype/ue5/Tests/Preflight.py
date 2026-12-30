@@ -181,6 +181,12 @@ class BeforeDownload(unittest.TestCase):
         self.assertEqual((target / 'Qala.source').read_text(), city.lock['commit'])
         self.assertEqual(city.project_inputs(target), (3, 3))
         self.assertIn('BakuDrive', (target / 'Source/QalaQapisiEditor.Target.cs').read_text())
+        # The installed files alone remain complete, but the working project
+        # lost QalaVisual.h during the failed second composition.
+        with self.assertRaisesRegex(ValueError, 'QalaVisual.h'):
+            city.check(target)
+        shutil.copyfile(PROJECT / 'Source/QalaQapisi/QalaVisual.h',
+                        self.project / 'Source/QalaQapisi/QalaVisual.h')
         city.check(target)
         for name in ('Source/BakuDrive/BakuDrive.cpp', 'Content/Scene/horse.anim',
                      'Source/QalaQapisi/QalaVisual.h', 'Config/DefaultEngine.ini'):

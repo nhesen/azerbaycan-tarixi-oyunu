@@ -3,6 +3,7 @@ from pathlib import Path
 import json, os, re, shutil
 from readiness import inspect_city
 from preflight import runtime_inputs
+from runtime_source import stamp
 from adapter import base, once, mirror_files, MOD, lock, validate, check_content
 
 def replace_ini(source, edits):
@@ -74,6 +75,7 @@ def compose_files(overlay, project):
     for file in ('Baslat.cmd','Baslat.command','BASLAT.md','Baslat-Brauzer.cmd','Brauzer.md','OXU.txt','README.md'):
         out[file]=(project/file).read_bytes()
     out['.gitignore']=b'*\n'
+    stamp(out,project)
     return out
 
 def valid_package(p):
