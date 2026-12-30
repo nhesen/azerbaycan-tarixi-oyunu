@@ -221,6 +221,12 @@ def validate_log(log, code, site, pieces, *, require_time=False, content=None):
                     and current_time is not None and current_time == previous_time
                     and (frame is None or previous_frame is None or frame == previous_frame)):
                 raise ValueError('Missing evidence of a later tick: ' + token)
+            # MOUNTED and RETURN_OK are consecutive log calls. Allow the
+            # adjacent counter used by existing captures, including wrap,
+            # but no intervening frames between the two confirmations.
+            if (token == 'QALA_CITY_RETURN_OK' and frame is not None and previous_frame is not None
+                    and (frame - previous_frame) % 1000 > 1):
+                raise ValueError('Frame gap after mounting the horse')
             previous_frame = frame
             previous_time = current_time
             if token == 'QALA_CITY_REQUEST':
@@ -399,6 +405,10 @@ def test():
                 expect(log.replace(key, duplicate + rows[i]), site, live=True)
             expect(log.replace(f'[{i-1:3d}]' + rows[i-1], rows[i-1]), site, live=True)
         expect(log.replace(f'[{done:3d}]', f'[{mounted:3d}]'), site, True, live=True)
+        for delayed in ('[ 14]', '[999]', '[  3]'):
+            expect(log.replace(f'[{done:3d}]', delayed), site, live=True)
+        expect(log.replace(f'[{mounted:3d}]', '[999]').replace(f'[{done:3d}]', '[  0]'),
+               site, True, live=True)
         expect(log.replace(f'[{standing:3d}]', '[999]').replace(f'[{walked:3d}]', '[  0]'), site, True, live=True)
         expect(log, site, True, live=True)
         launch = 'LogInit: Command Line: -game -QalaCitySmoke '
