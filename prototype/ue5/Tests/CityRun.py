@@ -55,6 +55,7 @@ SUMMARY = re.compile(
     r'^(?:Ground:|Traffic:.*\b(?:lanes?|turns?|kinds? of cars?|on the road)\b'
     r'|Metro:.*\b(?:stations|trains)\b|Metro:.*\d+\s+(?:station|train)\b)')
 ENGINE = re.compile(r'^(?:\[[^\]]*\]\s*)*LogInit:\s*(?:(?:Display|Log):\s*)?Engine Version:\s*(.*)$')
+LOAD_MAP = re.compile(r'^(?:\[[^\]]*\]\s*)*LogLoad:\s*(?:(?:Display|Log):\s*)?LoadMap:\s*(\S+)')
 SESSION = re.compile(r'^(?:\[[^\]]*\]\s*)*(Log file (?:open|closed)\b|LogInit:\s*(?:(?:Display|Log):\s*)?Command Line:)')
 # A handled ensure can leave a zero exit code and a complete travel sequence.
 FAILURE = re.compile(
@@ -120,6 +121,28 @@ def check_crowd(records, content, start, end):
             raise ValueError('More figures than installed player models')
 
 
+def check_destination(url, site, returning):
+    # QalaPlay passes the map and optional URL arguments separately to OpenLevel.
+    # LogLoad may omit the options or the entire line on some editor builds.
+    path, *options = url.split('?')
+    if returning:
+        expected = '/Engine/Maps/Entry'
+        mode = '/Script/QalaQapisi.QalaGameMode'
+        key = 'qalareturned'
+    else:
+        expected = '/Game/City/Baku'
+        mode = '/Game/VehicleTemplate/Blueprints/BP_VehicleAdvGameMode.BP_VehicleAdvGameMode_C'
+        key = 'qalasite'
+    if path.casefold() != expected.casefold():
+        raise ValueError(f'Unexpected travel map {path}, expected {expected}')
+    valid = {key: str(site), 'game': mode.casefold()}
+    for option in options:
+        name, _, value = option.partition('=')
+        name = name.casefold()
+        if name in ('game', 'qalasite', 'qalareturned') and valid.pop(name, None) != value.casefold():
+            raise ValueError('Unexpected or repeated travel option: ' + option)
+
+
 def validate_log(log, code, site, pieces, *, require_time=False, content=None):
     if code != 0:
         raise ValueError('Unreal exit ' + str(code))
@@ -141,6 +164,11 @@ def validate_log(log, code, site, pieces, *, require_time=False, content=None):
     for index, line in enumerate(log.splitlines()):
         if FAILURE.match(line.strip()):
             raise ValueError('Engine error: ' + line)
+        # Ignore the initial editor map. Only inspect the two commanded trips.
+        if 'QALA_CITY_REQUEST' in events and 'QALA_CITY_RETURN_OK' not in events:
+            load = LOAD_MAP.match(line.strip())
+            if load:
+                check_destination(load[1], site, 'QALA_CITY_F10' in events)
         # Installed builds may omit the banner. Only the actual engine
         # version identifies the editor, not its compatibility baseline.
         version = ENGINE.match(line.strip())
