@@ -33,7 +33,11 @@ def make_fixture(content):
     put('City/Data/city.json', json.dumps({'streets': [
         {'kind': 'residential', 'width': 5, 'line': [[x, y, 0], [x+15, y, 0]]}
         for x, y in starts]}).encode())
-    for name in ['map.png', 'map.json', 'FiraSans-Bold.ttf']:
+    put('City/Data/map.json', json.dumps({
+        'metres': 1.5, 'west': -20, 'north': 40, 'width': 100, 'height': 80,
+        'streets': [{'name': 'Sahil', 'line': [[-1.5, 2], [3, 4]]}],
+    }).encode())
+    for name in ['map.png', 'FiraSans-Bold.ttf']:
         put('City/Data/' + name, b'{}')
     rail = {'points': [[0, 0, 0, 0], [30, 0, 0, 30]]}
     train = {'HeadCar': {}, 'MiddleCar': {}}
@@ -213,6 +217,52 @@ class Check(unittest.TestCase):
                 self.metro.write_text(json.dumps(data))
                 self.issue('metro.json')
 
+    def test_metro_auxiliary_points(self):
+        data = json.loads(self.metro.read_bytes())
+        inside = data['stations'][0]['inside']
+        data['parts']['Stair'] = {'path': [[0, 0], [4.33, 2.5]]}
+        # FBakuMetroData::Read uses 3D points, except for the 2D step path.
+        fields = [(data, 'signs', ('from', 'to')), (data, 'plates', ('at',)),
+                  (data, 'fronts', ('at',)), (inside, 'waiting', ('at',)),
+                  (inside, 'benches', ('at',)), (inside, 'escalators', ('start',)),
+                  (data['parts']['Stair'], 'lights', ('at',))]
+        for car in data['train']['cars'].values():
+            fields.append((car, 'doors', ('at', 'out', 'slide')))
+            fields.extend((car, key, ('at',)) for key in ('bogies', 'wheels', 'sit', 'stand'))
+        for parent, key, names in fields:
+            parent[key] = [{name: [1, -2, 0.3] for name in names}]
+        inside['escalators'][0]['pieces'] = ['Stair']
+        self.metro.write_text(json.dumps(data))
+        self.assertEqual(inspect_city(self.content)['errors'], [])
+        for parent, key, names in fields:
+            for name in names:
+                with self.subTest(layer=key, field=name):
+                    point = parent[key][0][name]
+                    parent[key][0][name] = [1, 2]
+                    self.metro.write_text(json.dumps(data))
+                    self.issue('metro.json')
+                    parent[key][0][name] = point
+        data['parts']['Stair']['path'][1] = [4.33]
+        self.metro.write_text(json.dumps(data))
+        self.issue('metro.json')
+
+    def test_metro_own_and_bad_rows(self):
+        data = json.loads(self.metro.read_bytes())
+        data['own'] = [['Bank', [1, -2, 3], 90]]
+        self.metro.write_text(json.dumps(data))
+        self.assertEqual(inspect_city(self.content)['errors'], [])
+        for row in (None, ['Hall', []], ['Hall', [0, 1, 2]], ['Bank', [0, False, 0], 90]):
+            with self.subTest(row=row):
+                data['own'] = [row]
+                self.metro.write_text(json.dumps(data))
+                self.issue('metro.json')
+        data['own'] = []
+        for value in ([None], [{'from': [], 'to': [0, 0, 0]}], [{'from': [0, 0, 0]}]):
+            with self.subTest(signs=value):
+                data['signs'] = value
+                self.metro.write_text(json.dumps(data))
+                self.issue('metro.json')
+
     def test_metro_geometry(self):
         data = json.loads(self.metro.read_bytes())
         station = data['stations'][0]['inside']
@@ -320,6 +370,26 @@ class Check(unittest.TestCase):
     def test_optional_map(self):
         (self.content / 'City/Data/map.png').unlink()
         self.issue('map.png', 'warnings')
+
+    def test_missing_map_streets(self):
+        path = self.content / 'City/Data/map.json'
+        path.unlink()
+        self.issue('map.json', 'warnings')
+        path.write_bytes(b'{')
+        self.issue('map.json', 'warnings')
+
+    def test_invalid_map_streets(self):
+        path = self.content / 'City/Data/map.json'
+        data = json.loads(path.read_bytes())
+        street = data['streets'][0]
+        for line in ([[1], [2, 3]], [None, [2, 3]], [[1, 2], [3, False]],
+                     [[1, 2], [3, float('inf')]], None, 'bad'):
+            with self.subTest(line=line):
+                street['line'] = line
+                path.write_text(json.dumps(data))
+                self.issue('map.json')
+        path.write_bytes(b'{"streets":[null]}')
+        self.issue('map.json')
 
     def test_optional_crowd(self):
         (self.content / 'People/Test.uasset').unlink()

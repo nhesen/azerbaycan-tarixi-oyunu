@@ -194,26 +194,62 @@ def _metro_gates(data):
     return accessible
 
 
+def _metro_points(parent, layer, *fields):
+    # Missing optional layers are fine. Every record the engine visits needs
+    # full XYZ arrays for Point(), including train-door displacement vectors.
+    rows = parent.get(layer, [])
+    if not isinstance(rows, list):
+        raise ValueError(f'metro siyahısı yanlışdır — {layer}')
+    for i, row in enumerate(rows):
+        for field in fields:
+            if not isinstance(row, dict) or not _vector(row.get(field)):
+                raise ValueError(f'metro koordinatı yanlışdır — {layer}[{i}].{field}')
+    return rows
+
+
 def _metro(path):
     # FBakuMetroData::Read, FService::When and the stop indices used in MetroRide.
     data = _json(path)
     for key in ('stations', 'lines', 'services'):
         if not isinstance(data.get(key), list) or not data[key]:
             raise ValueError('metro siyahısı çatışmır — ' + key)
+    parts = data['parts']
+    if not isinstance(parts, dict) or not all(isinstance(p, dict) for p in parts.values()):
+        raise ValueError('metro hissələrinin siyahısı yanlışdır')
+    for part in parts.values():
+        _metro_points(part, 'lights', 'at')
     for name in ('HeadCar', 'MiddleCar'):
-        if not isinstance(data['parts'][name], dict) or not isinstance(data['train']['cars'][name], dict):
+        car = data['train']['cars'][name]
+        if name not in parts or not isinstance(car, dict):
             raise ValueError('vaqon məlumatı yanlışdır — ' + name)
+        _metro_points(car, 'doors', 'at', 'out', 'slide')
+        for layer in ('bogies', 'wheels', 'sit', 'stand'):
+            _metro_points(car, layer, 'at')
     # Point() and the station/tunnel readers index JSON arrays without bounds checks.
     for station in data['stations']:
         inside = station['inside']
         if not isinstance(inside, dict) or not _vector(station['at']):
             raise ValueError('stansiya məlumatı yanlışdır')
+        for layer in ('waiting', 'benches'):
+            _metro_points(inside, layer, 'at')
+        for stairs in _metro_points(inside, 'escalators', 'start'):
+            # Only referenced parts are read as 2D paths by FBakuMetroData.
+            for name in stairs.get('pieces', []):
+                if any(not _vector(p, 2) for p in parts.get(name, {}).get('path', [])):
+                    raise ValueError(f'eskalatorun yolu yanlışdır — {name}')
         for piece in inside.get('pieces', []):
             if not _vector(piece, 4, 1) or not isinstance(piece[0], str):
                 raise ValueError('stansiya hissəsi natamamdır')
     for piece in data.get('pieces', []):
         if not _vector(piece, 6, 2) or not all(isinstance(v, str) for v in piece[:2]):
             raise ValueError('tunel hissəsi natamamdır')
+    _metro_points(data, 'signs', 'from', 'to')
+    for layer in ('plates', 'fronts'):
+        _metro_points(data, layer, 'at')
+    for piece in data.get('own', []):
+        if (not isinstance(piece, list) or len(piece) < 3 or not isinstance(piece[0], str)
+                or not _vector(piece[1]) or not _number(piece[2])):
+            raise ValueError('metro hissəsinin mövqeyi yanlışdır — own')
     entrances = _metro_gates(data)
     for entrance in data.get('ways_in', []):
         index = entrance['station']
@@ -252,8 +288,21 @@ def _metro(path):
         raise ValueError('açıq metro girişlərinin heç birində qatar dayanmır')
 
 
-class _InvalidWalkData(ValueError):
+class _InvalidLayerData(ValueError):
     """The optional layer is present and will be consumed by the engine."""
+
+
+def _map_streets(path):
+    # UBakuMap::ReadStreets can skip a missing or unreadable map. Once parsed,
+    # it indexes both coordinates of every point even with no map.png.
+    data = _json(path)
+    streets = data.get('streets')
+    if not isinstance(streets, list) or not streets:
+        raise ValueError('kiçik xəritədə küçə siyahısı yoxdur')
+    for i, street in enumerate(streets):
+        line = street.get('line') if isinstance(street, dict) else None
+        if not isinstance(line, list) or any(not _vector(p, 2) for p in line):
+            raise _InvalidLayerData(f'kiçik xəritədə küçə xətti yanlışdır — {i}')
 
 
 def _walks(path):
@@ -268,12 +317,12 @@ def _walks(path):
         f.seek(head.size)
         for first, n, busy, _, _ in _records(f, WALK, num):
             if first < 0 or n < 2 or first + n > total or not math.isfinite(busy):
-                raise _InvalidWalkData('piyada yolu yanlışdır')
+                raise _InvalidLayerData('piyada yolu yanlışdır')
         # The reader indexes all declared segments and converts metres to
         # single-precision centimetres before adding them to the spatial grid.
         for xyz in _records(f, Struct('<3f'), total):
             if not all(abs(v) < 100000 for v in xyz):
-                raise _InvalidWalkData('piyada koordinatı yanlışdır')
+                raise _InvalidLayerData('piyada koordinatı yanlışdır')
 
 
 def _people(path):
@@ -293,7 +342,7 @@ def inspect_city(content: Path) -> dict:
     def check(key, test, optional=False):
         try:
             test(content / key)
-        except _InvalidWalkData as exc:
+        except _InvalidLayerData as exc:
             result['errors'].append(f'{key} — {exc}')
         except (OSError, ValueError, TypeError, KeyError, IndexError, OverflowError, RecursionError) as exc:
             result['warnings' if optional else 'errors'].append(f'{key} — {exc}')
@@ -306,7 +355,8 @@ def inspect_city(content: Path) -> dict:
         check('Metro/' + name + '.uasset', _package)
     check('City/Data/walks.bin', _walks, True)
     check('City/Data/people.json', _people, True)
-    for name in ('map.json', 'map.png', 'FiraSans-Bold.ttf'):
+    check('City/Data/map.json', _map_streets, True)
+    for name in ('map.png', 'FiraSans-Bold.ttf'):
         check('City/Data/' + name, _header, True)
     for path in ('Night/M_Lamps', 'Bike/Rough', 'Metro/Paint/M_MetroSign'):
         check(path + '.uasset', _package, True)
