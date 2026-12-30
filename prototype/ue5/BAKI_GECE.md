@@ -111,3 +111,21 @@ CityPlaces 7 yer və 7 mənfi nümunə, City3D 5 giriş və kontekst bərpası, 
 - Qala_Qapisi_Baki_Filarmoniya.html — SHA-256 `a37c0c1e6cb24a5c79fd727c714460a4d0719ea7d104e290195c2d6eb1e71bad`
 - Baki_3D_Filarmoniya.html — SHA-256 `25000357c4207f8febde7f589af27c54d8e59c5aefbffd9e4fa5ab18be5e819f`
 - Baki_Filarmoniya_Chromium.jpg — oyundan 1440 × 944 piyada kadrı.
+
+## Sarayın həyəti, WebGL yaddaşı və UE girişləri · 3dd0514a üzərində
+
+**Oflayn oyun.** 2 → F sarayın həyətini açır. Əvvəl yan divar görünürdü. [Saray kompleksi](https://icherisheher.gov.az/en/monuments/show/sirvansahlar-sarayi-kompleksi) və yerli OSM planı istinad götürüldü. Tağ, qapı, pillələr, pəncərə şəbəkələri, hovuz, sərv və daşlar orijinal şərti modellərdir. Piyada hovuzun yanından keçərək yeddi pillə ilə 1,19 m qalxdı, bağlı qapıda dayandı və geri endi. Sarayın içərisi açıq deyil. Altı seçilmiş plan nöqtəsinin modelin alt təpələrinə ən böyük məsafəsi 0,10 m, 10 m sürüşdürülmüş nümunədə 10,07 m oldu. Bu yalnız planın həmin nöqtələrini ölçür.
+
+**Chromium və SwiftShader.** Əvvəl WebGL 1281 xətası zamanı görünüş hazır sayılırdı. İndi bufer və yol teksturası xətalarında plan açıldı, bufer buraxıldı və 3D yenidən işlədi. Rəng üçün üç float əvəzinə dörd bayt ayrılır. Sarayda 233 695 üçbucaq üçün əvvəlki 36 baytlıq düzülüşlə hesablanan 25 239 060 baytın yerinə WebGL-dən 19 630 380 bayt oxundu. Bu yalnız təpə buferinin ölçüsüdür. Ümumi VRAM, RAM və FPS ölçülməyib.
+
+Palace, AtlasMemory, City3D və WebGame `--stress --districts` keçdi. Beş məkan, qrafik kontekstin bərpası, K, U, F10, hər iki Godot məhəlləsindən çıxış, döyüş, pauza və davam yoxlandı. Xəritə ayrıca HTML ilə eynidir. index.wasm və index.pck ilkin ixracla bayt səviyyəsində tutuşduruldu.
+
+**UE üçün kod.** Yarım metrdə 64 sm eniş-yoxuş əvvəl qəbul edilirdi. İndi 25 sm aralı nümunələrin hər sürüşən metr daxilindəki fərqləri yoxlanır. R zamanı minimum məsafəyə yan mövqedən də çata bilməyən yaxın yollar 256 namizədlik yeri tutmur. Köhnə 6cb1149 piyada kodunun şəbəkəsiz yenilənməsi ehtiyat nüsxə ilə keçdi. Metroda səhv stansiya qapısı və bütün girişlərin bağlı olması, avtobusda isə üfüqi uzunluğu 8 m-dən çox olan uyğun yolun olmaması quraşdırmada aşkarlanır. Əvvəl bu hallar yoxlamadan keçirdi.
+
+Foot 29/29, Readiness 44/44, Installed 19/19, Connected 37/37, Preflight 7/7. Adapter 171 mənbəni tutuşdurdu. Bunlar C++ axtarışı və süni paketlər üzərində sınaqlardır. Bu mühitdə UE 5.8, icazəli tam şəhər paketi və kifayət qədər disk yoxdur. Real UE yığması, beş giriş, avtomobilsiz gəzinti, avtobus, metro və F10 hələ açıqdır. Tam 1:1 qəbul yoxdur.
+
+Şəxsi Kitabxana
+
+- Qala_Qapisi_Baki_Saray.html — SHA-256 `71cc4912ed384cb8f23defc2edebf963c4396b60497108ff1677a4e0cae44d31`
+- Baki_3D_Saray.html — SHA-256 `b95f5a1f5abb366ffde4d5387309d02f73126b761671a4a0fefff05c513467e9`
+- Baki_Saray_Chromium.jpg — birləşdirilmiş oyundan 1440 × 944 kadr.

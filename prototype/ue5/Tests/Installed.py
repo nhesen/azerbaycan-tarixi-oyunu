@@ -211,6 +211,21 @@ class Install(unittest.TestCase):
             self.prepare()
         self.assertFalse(self.output.exists())
 
+    def test_invalid_local_metro_door(self):
+        self.stage_project()
+
+        def bad_gate(cache, dev):
+            self.fixture(cache, dev)
+            path = self.stage / 'Metro/Data/metro.json'
+            data = json.loads(path.read_bytes())
+            data['gates'][0]['door'] = len(data['stations'][0]['inside']['doors'])
+            path.write_text(json.dumps(data))
+
+        self.install.side_effect = bad_gate
+        with self.assertRaisesRegex(ValueError, 'qapı indeksi'):
+            self.prepare()
+        self.assertFalse(self.output.exists())
+
     def test_bad_dependency(self):
         self.stage_project()
         def incomplete(cache, dev):

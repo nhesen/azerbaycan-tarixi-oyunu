@@ -38,7 +38,9 @@ def make_fixture(content):
     rail = {'points': [[0, 0, 0, 0], [30, 0, 0, 30]]}
     train = {'HeadCar': {}, 'MiddleCar': {}}
     put('Metro/Data/metro.json', json.dumps({
-        'stations': [{'at': [0, 0, 0], 'inside': {}}],
+        'stations': [{'at': [0, 0, 0], 'inside': {'doors': [
+            {'name': 'street', 'x': 1, 'y': 2, 'z': 3, 'turn': 180, 'width': 2}]}}],
+        'gates': [{'station': 0, 'door': 0, 'at': [1, 2, 3], 'shut': False}],
         'lines': [{'name': 'X', 'there': rail, 'back': rail}],
         'parts': train, 'train': {'cars': train},
         'services': [{'name': 'X', 'loop': 10, 'trains': 1, 'tick': 0.1, 'places': [0, 1],
@@ -134,6 +136,32 @@ class Check(unittest.TestCase):
         (self.content / 'City/Kits/Cars/CityBus.uasset').unlink()
         self.issue('CityBus')
 
+    def test_bus_needs_horizontal_room(self):
+        original = self.traffic.read_bytes()
+        for dx, dy, dz in [(0, 0, 30), (8, 0, 1), (1, 1, 100), (0, 0, 0)]:
+            with self.subTest(end=(dx, dy, dz)):
+                raw = bytearray(original)
+                struct.pack_into('<3f', raw, 92, dx, dy, dz)
+                self.traffic.write_bytes(raw)
+                self.issue('traffic.bin')
+
+    def test_bus_turns_and_offsets(self):
+        # A long minor lane and short major lane cannot provide a bus spot.
+        # A bend on the next eligible lane exceeds 8 m only along the polyline.
+        def write(rank, length):
+            header = struct.pack('<4s6I2f', b'BTRF', 2, 3, 7, 0, 0, 3, 30, 2)
+            def lane(first, n, category):
+                return struct.pack('<7i4f', first, n, 0, 0, 0, 0, category, 10, 1, 0, 2)
+            points = struct.pack('<21f', 0, 0, 0, 50, 0, 0, 0, 0, 0, 2, 0, 0,
+                                 10, 10, 0, 14, 10, 0, 14, 10 + length, 0)
+            self.traffic.write_bytes(header + lane(0, 2, 1) + lane(2, 2, 4) + lane(4, 3, rank) + points)
+        write(2, 5)
+        self.issue('traffic.bin')
+        write(3, 4)
+        self.issue('traffic.bin')
+        write(3, 4.1)
+        self.assertEqual(inspect_city(self.content)['errors'], [])
+
     def test_traffic_truncated(self):
         self.traffic.write_bytes(self.traffic.read_bytes()[:-1])
         self.issue('traffic.bin')
@@ -190,7 +218,6 @@ class Check(unittest.TestCase):
         station = data['stations'][0]['inside']
         station['pieces'] = [['hall', 1, 2, 3, -90]]
         data['pieces'] = [['', 'rail', 1, 2, 3, 0, 0, 1]]
-        data['gates'] = [{'station': 0, 'at': [1, 2, 3]}]
         self.metro.write_text(json.dumps(data))
         self.assertEqual(inspect_city(self.content)['errors'], [])
         for layer in (station, data):
@@ -200,6 +227,62 @@ class Check(unittest.TestCase):
             self.issue('metro.json')
             piece.append(last)
         data['gates'][0]['station'] = -1
+        self.metro.write_text(json.dumps(data))
+        self.issue('metro.json')
+
+    def test_metro_gate_door(self):
+        data = json.loads(self.metro.read_bytes())
+        gate = data['gates'][0]
+        for index in (1, -1, True, 0.5, None):
+            with self.subTest(door=index):
+                gate['door'] = index
+                self.metro.write_text(json.dumps(data))
+                self.issue('metro.json')
+        del gate['door']
+        self.metro.write_text(json.dumps(data))
+        self.issue('metro.json')
+
+    def test_metro_invalid_destination(self):
+        data = json.loads(self.metro.read_bytes())
+        station = data['stations'][0]
+        original = station['inside']['doors'][0]
+        for door in (None, dict(original, x=float('inf')), dict(original, width=0),
+                     dict(original, turn='north'), dict(original, name='platform')):
+            with self.subTest(door=door):
+                station['inside']['doors'] = [door]
+                self.metro.write_text(json.dumps(data))
+                self.issue('metro.json')
+
+    def test_metro_gate_availability(self):
+        data = json.loads(self.metro.read_bytes())
+        gate = data['gates'][0]
+        for gates in ([], [dict(gate, shut=True)], [dict(gate, shut='false')],
+                      [dict(gate, wide=-1)], [dict(gate, turn='north')]):
+            with self.subTest(gates=gates):
+                data['gates'] = gates
+                self.metro.write_text(json.dumps(data))
+                self.issue('metro.json')
+        # Spare street access, no bearing, and a separate open-air station.
+        data['gates'] = [dict(gate, shut=True), dict(gate, spare=True, turn=None)]
+        data['stations'].append({'open': True, 'at': [4, 5, 0], 'inside': {'doors': []}})
+        self.metro.write_text(json.dumps(data))
+        self.assertEqual(inspect_city(self.content)['errors'], [])
+        data.pop('gates')
+        self.metro.write_text(json.dumps(data))
+        self.issue('metro.json')
+
+    def test_metro_gate_wrong_station(self):
+        data = json.loads(self.metro.read_bytes())
+        # Door zero exists only at the other station.
+        data['stations'].append({'at': [4, 5, 0], 'inside': {'doors': []}})
+        data['gates'][0]['station'] = 1
+        self.metro.write_text(json.dumps(data))
+        self.issue('metro.json')
+
+    def test_metro_unserved_gate(self):
+        data = json.loads(self.metro.read_bytes())
+        data['stations'].append(data['stations'][0])
+        data['services'][0]['stops'][0]['station'] = 1
         self.metro.write_text(json.dumps(data))
         self.issue('metro.json')
 

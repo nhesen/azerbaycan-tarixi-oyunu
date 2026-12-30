@@ -136,5 +136,33 @@ int main(){
     h.host.world.expected=&walking;
     h.host.ground=[](FVector& p){return p.Y>500 || std::abs(p.X)!=150;};
     check(h.QalaFootNear({},out,&walking) && out.at.Y==650);
+    // An intermediate dip and rise can each be <45 cm from their own
+    // endpoints but together exceed the allowed variation in half a metre.
+    h.host={};
+    h.Lanes={{{0,0,0}}};
+    h.host.ground=[](FVector& p){
+        if(std::abs(p.X)==75)p.Z-=32;
+        if(std::abs(p.X)==125)p.Z+=32;
+        return true;
+    };
+    check(!find());
+    h.host.ground=[](FVector& p){
+        if(p.X==75)p.Z-=32;
+        if(p.X==125)p.Z+=32;
+        return true;
+    };
+    check(find() && out.facing.x==-1);
+    h.host.ground=[](FVector& p){p.Z+=.45*p.X;return true;};
+    check(find()); // Exactly the inclusive 45 cm limit.
+    h.host={};
+    h.host.world.expected=&walking;
+    // More than 256 lane starts inside the exclusion circle cannot
+    // exhaust the rescue search. A valid lateral offset still counts.
+    h.Lanes.clear();
+    for(int i=1;i<=270;i++)h.Lanes.push_back({{double(i),0,0},{1,0,0},100});
+    h.Lanes.push_back({{550,0,0}});
+    check(h.QalaFootNear({},out,&walking) && out.at.X==550);
+    h.Lanes.push_back({{0,300,0},{1,0,0},100});
+    check(h.QalaFootNear({},out,&walking) && out.at.Y==400);
     std::cout<<count<<" synthetic pedestrian search checks passed. No engine run.\n";
 }

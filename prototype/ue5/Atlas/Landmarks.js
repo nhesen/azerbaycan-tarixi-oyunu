@@ -17,6 +17,7 @@ function bakuLandmarkFootprint(x,y) {
 // Courtyard details use the same coordinates for their mesh and collision.
 // Ordinary structures are still blocked by their original OSM polygons.
 const bakuPalacePlan={
+  gate:{first:-781.15,back:-777,mid:415.66,half:1.74,run:.38,rise:.17,count:7},
   walls:[
     [-811.5,443.5,-824.9,443.25,2.68],
     [-824.9,443.25,-828.55,437.07,2.68],
@@ -32,6 +33,11 @@ const bakuPalacePlan={
     ...Array.from({length:4},(_,i)=>[-793.6,406.5+4.38*i,6.7+1.1*(i%2),1.12]),
     ...Array.from({length:3},(_,i)=>[-788.5+4.88*i,406.75,4.9+i,.89])
   ]
+}
+function bakuPalaceStep(x,y){
+  const {first,back,mid,half,run,rise,count}=bakuPalacePlan.gate
+  if(x<first||x>back||Math.abs(y-mid)>half)return 0
+  return Math.min(count,1+Math.floor((x-first)/run))*rise
 }
 const maidenGate={angle:.297+7*Math.PI/12,first:8.42,run:.41,count:4,width:2.64,depth:.44}
 function bakuLandmarkBlocked(x,y) {
@@ -73,10 +79,15 @@ function bakuLandmarkBlocked(x,y) {
     if((x-a-t*u)**2+(y-b-t*v)**2<.79**2)return true
   }
   if((x+785)**2+(y-415.28)**2<2.78**2)return true
-  for(const [a,b,,r] of bakuPalacePlan.trees)if((x-a)**2+(y-b)**2<(r+.06)**2)return true
+  for(const [a,b,,r] of bakuPalacePlan.trees)if((x-a)**2+(y-b)**2<(r*.84+.12)**2)return true
+  const {first,mid,half}=bakuPalacePlan.gate
+  const lateral=Math.abs(y-mid)
+  // Side curbs stop lateral entry onto a high tread. Leave a clear exit downhill.
+  if(x>=first-.33&&x<-776.99&&lateral>=half-.33&&lateral<half+.61)return true
   // The square roof of the residence and rectangle of the mosque overhang
   // small recesses in the plan, the west entrance extends beyond the wall.
-  return (x>=-779 && x<-776 && y>=411.55 && y<=419.77) ||
+  return (x>=-779.24 && x<-776 && lateral<=4.13 && lateral>=half-.33) ||
+    (x>=-777.63 && x<-776 && lateral<half) ||
     (x>=-811.6 && x< -800.55 && y>=429.56 && y<=442.87) ||
     (x+801.76)**2+(y-430.75)**2<2.04**2 ||
     (x>=-777.3 && x<=-752.7 && y>=404.7 && y<=427.2) ||
@@ -222,17 +233,71 @@ function bakuLandmarks(tri) {
     wing(-768.35,435.15,17.42,5.9,8.56)
     wing(-770.91,440.05,12.18,4.04,7.65)
     wing(-783.18,430.61,12.5,7.82,8.04)
-    // Tall arched entrance framed by a carved limestone surround on the west wall.
-    box(-777.83,415.66,1.7,7.6,0,13.5,0xbfa27e)
-    box(-777.83,415.66,2.13,8.04,13.5,.35,edge)
-    for(const [j,w,h,m] of [[0,6.1,12.5,edge],[1,5.45,11.95,shade],
-        [2,4.65,10.8,0x6d513d],[3,2.1,5.1,0x3a3026]]) {
-      lancet(-778.72-.025*j,415.66,.04,w,h,PI/2,m)
+    // West portal. Jambs and vault enclose a walkable recess, with a closed
+    // door on the original west wall. Heights and stone detailing are artistic.
+    const {first,back,mid,half,run,rise,count}=bakuPalacePlan.gate
+    const front=-778.69,ledge=rise*count
+    const border=0xdcc5a0,umber=0x76583c,slab=0xc3af91
+    for(let i=0;i<count;i++){
+      const start=first+i*run,stop=i===count-1?back:start+run
+      box((start+stop)/2,mid,stop-start,half*2,0,(i+1)*rise,0x9a8264,slab)
     }
-    for(const X of [-753,-777])for(let j=0;j<6;++j){
-      if (X===-777 && (j===2||j===3))continue
-      for(const z of [2.2,7.7])lancet(X+(X===-753?.1:-.1),407.18+j*3.49,z,1.42,3.23,PI/2,glass)
+    for(const s of [-1,1]){
+      const y=mid+s*(half+.14)
+      for(let i=0;i<count;i++){
+        const start=first+i*run,stop=i===count-1?front:start+run
+        box((start+stop)/2,y,stop-start,.28,0,(i+1)*rise+.28,stone,border)
+      }
+      box((front-777)/2,mid+s*(3.8+half)/2,-777-front,3.8-half,0,13.5,stone)
+      box(front-.04,mid+s*3.27,.13,.15,0,12.71,shade)
+      box(front-.07,mid+s*3.16,.16,.1,0,12.63,border)
+      box(front-.04,mid+s*2.22,.13,.12,ledge,10.57,shade)
+      box(front-.12,mid+s*2.34,.19,.09,ledge,10.65,edge)
+      box(front-.1,mid+s*(half+.1),.22,.2,ledge,7.62,border)
+      box(front-.11,mid+s*2.77,.26,2.06,0,.61,shade,edge)
     }
+    box(front-.05,mid,.15,6.64,12.63,.13,shade)
+    box(front-.05,mid,.15,4.56,11.73,.12,shade)
+    box(-777.83,mid,2.13,8.04,13.5,.35,edge)
+    // Pointed vault, carved voussoirs and deep soffit.
+    const arch=(x,s,i,r)=>{
+      const a=i*PI/20
+      return [x,mid+s*r*cos(a),8.81+r*(1.04*sin(a)+.42*(1-cos(a)))]
+    }
+    for(const s of [-1,1])for(let i=0;i<10;i++){
+      const A=arch(front,s,i,half),B=arch(front,s,i+1,half)
+      quad(A,B,arch(-777,s,i+1,half),arch(-777,s,i,half),i%2?slab:stone)
+      quad(A,B,shift(B,13.5),shift(A,13.5),stone)
+      quad(arch(front-.06,s,i,half),arch(front-.06,s,i+1,half),
+        arch(front-.06,s,i+1,half+.25),arch(front-.06,s,i,half+.25),i%2?border:edge)
+    }
+    // Walnut double doors with metal studs, a recessed lintel and a grille.
+    box(-777.04,mid,.09,2.64,ledge,4.34,edge)
+    box(-777.11,mid,.1,2.25,ledge,4.06,shade)
+    box(-777.18,mid,.08,1.95,ledge,3.72,0x36261b)
+    for(const s of [-1,1]){
+      const y=mid+s*.471
+      for(let i=-2;i<=2;i++)
+        box(-777.23,y+i*.18,.04,.17,ledge,3.66,i%2?0x654328:0x714c31)
+      for(const z of [1.51,2.3,3.87,4.58]){
+        box(-777.26,y,.04,.88,z,.081,0x32261d)
+        for(const u of [-.32,0,.32])box(-777.29,y+u,.04,.046,z+.017,.046,bronze)
+      }
+      box(-777.29,mid+s*.185,.07,.096,2.65,.31,bronze)
+    }
+    function grille(y,z,w,h){
+      box(-777.05,y,.12,w+.26,z-.13,h+.26,edge)
+      box(-777.13,y,.07,w,z,h,0x393125)
+      for(let i=1;i<7;i++)box(-777.18,y-w/2+w*i/7,.04,.04,z,h,umber)
+      for(let i=1;i<13;i++)box(-777.18,y,.04,w,z+h*i/13,.043,slab)
+    }
+    grille(mid,6.49,.8,1.58)
+    for(const y of [407.04,409.76,421.57,424.52]){
+      for(const z of [1.05,6.62])grille(y,z,1.03,2.56)
+      box(-777.18,y,.38,1.65,6.21,.23,edge)
+    }
+    for(let j=0;j<6;++j)for(const z of [2.2,7.7])
+      lancet(-752.9,407.18+j*3.49,z,1.42,3.23,PI/2,glass)
     for(let j=0;j<6;++j)for(const z of [2,7.8])lancet(-775+j*3.98,404.9,z,1.48,3.15,0,glass)
     for(let j=0;j<4;++j)lancet(-775.3+j*2.92,442.16,2,1.36,3.08,0,glass)
     for(const y of [411.27,421.37])dome(-765.5,y,12.93,4.18,2.95,8)
@@ -246,13 +311,46 @@ function bakuLandmarks(tri) {
       lancet(-787.1+j*3.86,426.66,2.38,1.41,3.19,0,glass)
     }
     // Palace courtyard fountain at OSM 299450759 and cypresses in the green strip.
-    profile(-785,415.28,16,0,[[0,2.44],[.42,2.44,shade],[.49,2.51,edge],[.61,2.51,stone],
-      [.61,2.12,edge],[.47,2.12,shade],[.47,0,0x5e9d9a]])
-    profile(-785,415.28,10,0,[[.47,.38],[1.01,.24,stone],[1.15,.92,shade],[1.32,.94,edge],
-      [1.32,.15,0x75b3ac],[1.96,.12,bronze],[2.04,0,edge]])
+    // Low octagonal basin and four planted corners inside the existing footprint.
+    profile(-785,415.28,8,PI/8,[[0,2.14],[.28,2.14,shade],[.32,2.2,edge],
+      [.42,2.2,stone],[.42,1.91,border],[.33,1.91,shade],[.33,0,0x518f88]])
+    for(let i=0;i<4;i++){
+      const q=PI/4+i*PI/2
+      for(let j=-3;j<=3;j++){
+        const [x,y]=point(-785,415.28,0,2.31,q+j*.112)
+        const h=.39+.13*sin(i*3.55+j*7)
+        profile(x,y,6,q,[[0,.16],[h*.74,.23,0x40542c],[h,0,0x789044]])
+        if(j%2===0)profile(x,y,5,0,[[h-.08,.062],[h+.032,0,0xb74633]])
+      }
+    }
+    // Irregular leaf clusters grow out of a continuous tapered core.
     const cypress=(x,y,h,r)=>{
-      profile(x,y,7,0,[[0,.18],[h*.13,.18,0x694a38],[h*.19,r*.8,0x294739],
-        [h*.37,r,0x31563e],[h*.73,r*.61,0x406748],[h,0,0x57764b]])
+      profile(x,y,7,0,[[0,.17],[h*.44,.10,0x694a38],[h,0,0x40563b]])
+      const radius=t=>r*.72*Math.sqrt(Math.max(0,1-t*t))
+      const seed=x*5+y*13
+      const sample=i=>.5+.5*sin(i*73.19+seed)
+      const ring=(i,j)=>{
+        const t=i/11,q=tau*(j%13)/13+i*.28
+        return point(x,y,h*(.18+.82*t+.031*sample(i*33+j%13)),
+          radius(t)*(.72+.22*sample(i*13+j%13)),q)
+      }
+      for(let i=0;i<11;i++){
+        for(let j=0;j<13;j++){
+          const a=ring(i,j),b=ring(i,j+1)
+          if(i===10)tri(a,b,[x,y,h],0x476635)
+          else quad(a,b,ring(i+1,j+1),ring(i+1,j),0x365133)
+          if(!i)tri(a,b,[x,y,h*.26],0x263c26)
+        }
+      }
+      for(let i=0;i<420;i++){
+        const t=i/420,q=2.39996*i+seed,w=radius(t)
+        const z=h*(.18+.77*t),size=w*(.83+.32*sample(i)),H=.29+.67*sample(i+7)
+        const base=point(x,y,z,w*.58,q)
+        const top=point(x,y,Math.min(h,z+H),size,q)
+        const left=point(x,y,z+H*.27,size,q-.17),right=point(x,y,z+H*.32,size,q+.17)
+        const color=[0x3b592f,0x3e6033,0x4b6b35,0x34522e,0x3c582c][i%5]
+        tri(base,left,top,color);tri(left,right,top,color);tri(right,base,top,0x395635)
+      }
     }
     for(const spec of bakuPalacePlan.trees)cypress(...spec)
     // Divanxana's U arcade and octagonal pavilion.

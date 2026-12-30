@@ -19,8 +19,13 @@ bool UBakuHelp::QalaFootNear(const FVector& Origin, FTransform& Result, const AA
         const auto& Segment = Lanes[Index];
         const double Range = FVector::Dist(Origin, Segment.At);
         const double Norm = Segment.Way.X * Segment.Way.X + Segment.Way.Y * Segment.Way.Y;
-        if (Range < Radius && Norm > .999 && Norm < 1.001)
-            Options.push_back({Range, Index});
+        if (!(Range < Radius && Norm > .999 && Norm < 1.001)) continue;
+        // Discard impossible rescues before truncating the sorted candidates.
+        // RoomBeside traces vertically. Its XY is the centre or one of the
+        // two lateral positions, never farther than this triangle bound.
+        if (Pedestrian && FVector::Dist2D(Origin, Segment.At) +
+            std::abs(Segment.Aside) * std::sqrt(Norm) < Skip) continue;
+        Options.push_back({Range, Index});
     }
     const auto Count = std::min(Options.size(), std::size_t(256));
     std::partial_sort(Options.begin(), Options.begin()+Count, Options.end(),
@@ -59,13 +64,22 @@ bool UBakuHelp::QalaFootNear(const FVector& Origin, FTransform& Result, const AA
                 {
                     const double Step = Probe * 25.0;
                     FVector Next;
-                    if (!Host->RoomBeside(Frame, FVector(Direction*Step,0,0), Next, Pedestrian) ||
-                        std::abs(Next.Z-Heights[Probe-1]) > 45.0 ||
-                        std::abs(Next.Z-Heights[Probe > 4 ? Probe-4 : 0]) > 45.0)
+                    if (!Host->RoomBeside(Frame, FVector(Direction*Step,0,0), Next, Pedestrian))
                     {
                         Clear = false;
                         break;
                     }
+                    // Check every pair in the last metre. A trough followed
+                    // by a crest can pass both the 25 cm and 1 m comparisons.
+                    for (int32 Prior = Probe > 4 ? Probe-4 : 0; Prior < Probe; ++Prior)
+                    {
+                        if (!(std::abs(Next.Z-Heights[Prior]) <= 45.0))
+                        {
+                            Clear = false;
+                            break;
+                        }
+                    }
+                    if (!Clear) break;
                     Heights[Probe] = Next.Z;
                     // Keep a continuous capsule sweep across each whole metre.
                     if (Probe % 4 == 0)

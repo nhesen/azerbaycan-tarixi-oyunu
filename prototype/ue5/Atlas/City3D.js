@@ -5,7 +5,7 @@ const {sin,cos,hypot,max,min,abs,floor,PI,atan2}=Math
 const clamp=(v,a,b)=>max(a,min(b,v)), sq=x=>x*x, mix=(a,b,t)=>a+(b-a)*t
 const marker=[[-448,428,17],[-783,422,47],[6542.34,-6660.5,155],[-928,650,51]]
 const west=[-509.875,-88.5]
-const streetView=[[-418,459,15.7],[-789,461,7],[-518,-79,1.52],[-982,619,13.8],[6660,-6500,23]]
+const streetView=[[-418,459,15.7],[-798,417.6,5.95],[-518,-79,1.52],[-982,619,13.8],[6660,-6500,23]]
 const cv=$('cityView'), pane=$('city3d'), zone=$('district'), info=$('cityMsg')
 let elevation,gl,scene,sky,shadow,vao,vbo,depth,lightTarget,surface,localRoads,roadCentre,count=0
 let on=false,loading=false,unavailable=false,walk=false,origin,frameId,keys=new Set(),finger,prev,serial=0
@@ -322,6 +322,22 @@ void main(){
       spec=pow(max(0.,dot(reflect(d,N),sun)),12.)*smoothstep(.6,1.25,waves)*.6;
     } else {
       paving=smoothstep(.042,.101,ink.r-ink.b);
+      vec2 court=coord-vec2(-785.,415.28);
+      if(abs(court.x)<8. && abs(court.y)<9.6 && r<66.){
+        // Flagstones around the courtyard pool. Keep the planting strip to the west.
+        vec2 uv=court*vec2(1.14,1.73);
+        uv.x+=.5*mod(floor(uv.y),2.);
+        vec2 cell=abs(fract(uv)-.5);
+        float edgeDist=min((.5-cell.x)*1.5,.5-cell.y);
+        float border=max(abs(court.x),abs(court.y));
+        float stone=.88+.12*hash(floor(uv))+.04*noise(court*8.);
+        if(abs(border-2.74)<.15)stone*=.64;
+        stone*=mix(.69,1.,smoothstep(.007,.039+.002*r,edgeDist));
+        float blend=1.-smoothstep(42.,66.,r);
+        blend*=1.-smoothstep(.92,1.,max(abs(court.x)/8.,abs(court.y)/9.6));
+        ink=mix(ink,vec3(.83,.77,.67)*stone,blend);
+        paving*=1.-blend;
+      }
       vec2 rel=coord-basin;
       float radial=length(rel);
       if(radial<9.4&&r<40.){
@@ -392,11 +408,26 @@ void main(){
     }
  } else if(kind<2.5){
     m*=.88+.135*noise(coord*.18)+.06*noise(coord*2.4);
- } else if(kind<3.05){
+ } else if(kind<2.95){
     vec2 b=vec2((abs(N.x)>.7?coord.y:coord.x)*1.37,world.z*3.1);
     b.x+=mod(floor(b.y),2.)*.5;
     m*=1.+(hash(floor(b))-.5)*.118*details;
     m*=1.-.085*details*(1.-smoothstep(.005,.07,min(fract(b.x),fract(b.y))));
+ } else if(kind<3.05){
+    // Dressed limestone. Anchor courses to local height across tile rebuilds.
+    if(m.r>.57){
+      vec2 face=abs(N.z)>.82?coord:vec2(abs(N.x)>.7?coord.y:coord.x,attr.x);
+      float stain=.54*noise(face*.52)+.46*noise(face*2.1);
+      float grain=noise(face*23.);
+      vec2 b=face*vec2(1.49,2.82)+.035*(grain-.5);
+      b.x+=hash(vec2(floor(b.y),18.));
+      vec2 uv=fract(b);
+      float joint=min(min(uv.x,1.-uv.x)*1.86,min(uv.y,1.-uv.y));
+      float tone=.69+.22*hash(floor(b))+.33*stain+.09*(grain-.5);
+      tone-=.19*(1.-smoothstep(.008,.045+.002*r,joint))*(1.-smoothstep(32.,86.,r));
+      tone*=.78+.22*smoothstep(.0,3.2,attr.x+stain);
+      m*=mix(1.,tone,details);
+    }
  } else if(kind<3.125){
     // Philharmonic stucco and glazing. Keep the reflection in world space.
     if(m.r<.33 && m.b>m.r){
@@ -481,10 +512,20 @@ void main(){
  c=mix(c,atmosphere(d),mist);
  color=vec4(c,1.);
 }`
+// Keep positions and material parameters in float precision. RGB comes
+// from integer palette entries, so normalized bytes preserve every colour.
+const words=7,stride=words*4
+function gpuCheck(){
+ // Check allocations, never poll the driver on ordinary walk frames.
+ const error=gl.getError()
+ if(error!==gl.NO_ERROR)throw Error('WebGL '+error)
+}
 function program(a,b){
  const p=gl.createProgram()
+ if(!p)throw Error("WebGL program")
  for(const [tag,src] of [[gl.VERTEX_SHADER,a],[gl.FRAGMENT_SHADER,b]]){
    const obj=gl.createShader(tag)
+   if(!obj){gl.deleteProgram(p);throw Error("WebGL shader")}
    gl.shaderSource(obj,src);gl.compileShader(obj)
    if(!gl.getShaderParameter(obj,gl.COMPILE_STATUS)){
      const error=gl.getShaderInfoLog(obj)
@@ -502,7 +543,8 @@ function program(a,b){
  return {p,u}
 }
 function texture(unit){
- let t=gl.createTexture()
+ const t=gl.createTexture()
+ if(!t)throw Error("WebGL texture")
  gl.activeTexture(gl.TEXTURE0+unit);gl.bindTexture(gl.TEXTURE_2D,t)
  for(const param of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D,param,gl.CLAMP_TO_EDGE)
  for(const param of [gl.TEXTURE_MIN_FILTER,gl.TEXTURE_MAG_FILTER])gl.texParameteri(gl.TEXTURE_2D,param,gl.LINEAR)
@@ -514,18 +556,23 @@ function init(){
  scene=program(vertex,fragment);sky=program(skyline,clouds)
  shadow=program(sv,'#version 300 es\nprecision highp float;void main(){}')
  vao=gl.createVertexArray();vbo=gl.createBuffer()
+ if(!vao||!vbo)throw Error("WebGL buffer")
  gl.bindVertexArray(vao);gl.bindBuffer(gl.ARRAY_BUFFER,vbo)
- for(let i=0;i<3;i++){
-   gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,3,gl.FLOAT,false,36,i*12)
- }
+ for(let i=0;i<3;i++)gl.enableVertexAttribArray(i)
+ gl.vertexAttribPointer(0,3,gl.FLOAT,false,stride,0)
+ gl.vertexAttribPointer(1,3,gl.UNSIGNED_BYTE,true,stride,12)
+ gl.vertexAttribPointer(2,3,gl.FLOAT,false,stride,16)
  surface=texture(0);localRoads=texture(2);depth=texture(1)
  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_COMPARE_MODE,gl.COMPARE_REF_TO_TEXTURE)
  gl.texImage2D(gl.TEXTURE_2D,0,gl.DEPTH_COMPONENT24,shadowSize,shadowSize,0,gl.DEPTH_COMPONENT,gl.UNSIGNED_INT,null)
- lightTarget=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,lightTarget)
+ lightTarget=gl.createFramebuffer()
+ if(!lightTarget)throw Error("WebGL framebuffer")
+ gl.bindFramebuffer(gl.FRAMEBUFFER,lightTarget)
  gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.TEXTURE_2D,depth,0)
  gl.drawBuffers([gl.NONE]);gl.readBuffer(gl.NONE)
  if(gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE)throw Error('Kölgə xəritəsi açılmadı.')
  gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.enable(gl.DEPTH_TEST)
+ gpuCheck()
 }
 function roads(bins,x,y,local=false){
  // Limit the texture budget on embedded maps.
@@ -553,6 +600,7 @@ function roads(bins,x,y,local=false){
  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,c)
  gl.generateMipmap(gl.TEXTURE_2D)
  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR)
+ gpuCheck()
  if(local)return
  return (a,b)=>ctx.getImageData(clamp(floor((a-x)*k+size*.5),0,size-1),clamp(floor((b-y)*k+size*.5),0,size-1),1,1).data
 }
@@ -735,11 +783,17 @@ function generate(x,y){
  const sample=roads(bins,x,y)
  const base=land(x,y)
  origin=[x,y,base]
- let arr=new Float32Array(2700000),o=0
+ let arr=new Float32Array(words*300000),rgb=new Uint8Array(arr.buffer),o=0
  function point(a,b,c,col,u,v,tag){
-   if(o+9>arr.length){let more=new Float32Array(Math.ceil(arr.length*1.5));more.set(arr);arr=more}
+   if(o+words>arr.length){
+     // Copy raw bytes. A packed colour can be a NaN if interpreted as a float.
+     const more=new Float32Array(Math.ceil(arr.length*1.5))
+     const bytes=new Uint8Array(more.buffer)
+     bytes.set(rgb);arr=more;rgb=bytes
+   }
    arr[o++]=a-x;arr[o++]=b-y;arr[o++]=c-base
-   arr[o++]=(col>>16&255)/255;arr[o++]=(col>>8&255)/255;arr[o++]=(col&255)/255
+   const i=o++*4
+   rgb[i]=col>>16;rgb[i+1]=col>>8;rgb[i+2]=col;rgb[i+3]=255
    arr[o++]=u;arr[o++]=v;arr[o++]=tag
  }
  const basic=(a,b,c,k)=>point(a,b,c,k,0,0,0)
@@ -755,10 +809,12 @@ function generate(x,y){
  bakuLandmarks((a,b,c,col)=>{
    if(abs(a[0]-x)>range+15||abs(a[1]-y)>range+15)return
    const region=a[0]>0?2:a[0]<-860&&a[1]>550?3:a[0]<-610?1:0
+   const material=region===0?3.25:region===3?3.1:region===2?2.9:
+     col===0x518f88?5:(col>>8&255)>(col>>16&255)?4:3
    for(let q of [a,b,c]){
      const foot=pinHeight[region]
      const z=q[2]<.01&&region!==2?min(foot,land(q[0],q[1])-.8):foot+q[2]
-     point(q[0],q[1],z,col,q[2],0,region===0?3.25:region===3?3.1:3)
+     point(q[0],q[1],z,col,material===4?q[2]/7:q[2],0,material)
    }
  })
  for(let type of [8,9])for(const f of bins[type]){
@@ -912,9 +968,10 @@ function generate(x,y){
      tree(a,b);trees++
    }
  }
- count=o/9;triangles=count/3
+ count=o/words;triangles=count/3
  gl.bindVertexArray(vao);gl.bindBuffer(gl.ARRAY_BUFFER,vbo)
- gl.bufferData(gl.ARRAY_BUFFER,arr.subarray(0,o),gl.STATIC_DRAW)
+ gl.bufferData(gl.ARRAY_BUFFER,rgb.subarray(0,o*4),gl.STATIC_DRAW)
+ gpuCheck()
  gl.bindFramebuffer(gl.FRAMEBUFFER,lightTarget);gl.viewport(0,0,shadowSize,shadowSize)
  gl.useProgram(shadow.p);gl.clear(gl.DEPTH_BUFFER_BIT)
  gl.drawArrays(gl.TRIANGLES,0,count)
@@ -943,7 +1000,7 @@ function paint(){
  if(cv.width!==a||cv.height!==b){cv.width=a;cv.height=b}
  const flat=[sin(yaw),-cos(yaw)],s=sin(pitch),c=cos(pitch)
  const lens=walk?1.68:1.91
- const eye=walk?[...focus,land(...focus)+1.72]:[focus[0]-flat[0]*c*distance,focus[1]-flat[1]*c*distance,land(...focus)+rise-s*distance]
+ const eye=walk?[...focus,land(...focus)+bakuPalaceStep(...focus)+1.72]:[focus[0]-flat[0]*c*distance,focus[1]-flat[1]*c*distance,land(...focus)+rise-s*distance]
  position=eye
  gl.viewport(0,0,a,b);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT)
  const camera=({p,u})=>{
@@ -966,6 +1023,9 @@ function paint(){
 }
 function frame(t){
  frameId=0
+ try{renderFrame(t)}catch(e){fallback(e)}
+}
+function renderFrame(t){
  if(!on)return
  let dt=clamp((t-prev)/1000,0,.075);prev=t
  const held=(a,b)=>Number(keys.has(a))-Number(keys.has(b))
@@ -1003,8 +1063,15 @@ function walking(){
  } else {
    const i=sites.findIndex(q=>hypot(q[1]-focus[0],q[2]-focus[1])<2)
    const view=streetView[i]
-   const aim=i===2?west:i===3?[-943,649]:focus
-   let p=street(...aim,view)
+   const aim=i===1?[-778,415.66]:i===2?west:i===3?[-943,649]:focus
+   // The palace pin opens on foot in the mapped courtyard, not a service road.
+   const court=i===1&&(()=>{
+     const dx=aim[0]-view[0],dy=aim[1]-view[1],length=hypot(dx,dy)
+     for(let d=0;d<=5;d+=.125)
+       if(blocked(view[0]+dx*d/length,view[1]+dy*d/length))return false
+     return true
+   })()
+   let p=court?view:street(...aim,view)
    if(!p){info.textContent='400 m məsafədə uyğun yol tapılmadı. Başqa nöqtə seç.';return}
    const dx=aim[0]-p[0],dy=aim[1]-p[1]
    yaw=view?atan2(dx,-dy):p[3]
@@ -1039,6 +1106,18 @@ function release(){
  triangles=count=0;position=[];trunks.clear()
  walk=false
 }
+function fallback(error){
+ // Async road uploads and district changes run outside enter()'s try block.
+ // Release their partial resources as well, keeping 2D navigation responsive.
+ if(on&&origin){
+   leave()
+   // A failed district upload may still have the previous tile origin.
+   savedView.centre=focus.slice(0,2)
+ }
+ else{on=false;pane.hidden=true;pane.dataset.ready='idle';release()}
+ $('viewError').textContent='3D görünüş açıla bilmədi. Plan işləyir. WebGL 2 dəstəyini və boş yaddaşı yoxla.'
+ console.error(error)
+}
 function leave(){
  if(!on)return
  // Retain only camera coordinates, never the GPU objects or generated mesh.
@@ -1072,13 +1151,13 @@ async function enter(){
    else locate(['Xəritənin mərkəzi',clamp(X,-7199,19799),clamp(Y,-11699,4999)])
    cv.focus()
  }catch(e){
-    on=false;pane.hidden=true;pane.dataset.ready='idle';release()
-    $('viewError').textContent='3D açılmadı. WebGL 2 dəstəyini yoxla.'
-    console.error(e)
+    fallback(e)
  }finally{loading=false;$('show3d').disabled=unavailable}
 }
 $('show3d').onclick=enter;$('leave3d').onclick=leave;$('foot').onclick=walking
-function go(i){chosen=sites[i];locate(chosen);cv.focus()}
+function go(i){
+ try{chosen=sites[i];locate(chosen);cv.focus()}catch(e){fallback(e)}
+}
 for(const [i,p] of sites.entries()){
  const b=document.createElement('button');b.textContent=String(i+1);b.title=p[0];b.setAttribute('aria-label',p[0]);b.onclick=()=>go(i)
  $('site3d').append(b)

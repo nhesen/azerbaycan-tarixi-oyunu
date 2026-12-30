@@ -82,3 +82,6 @@ Məkanlar üçün açıq istinadlar — [Qız qalası](https://en.wikipedia.org/
 - `python3 -B Tests/Tower.py /yol/Qala_Qapisi_Baki_QizQalasi.html --shot /yol/Qala.jpg` birləşdirilmiş HTML-də 1 və F ilə Qız qalasını açır. OSM 299418016 planı, sürüşdürülmüş mənfi nümunə, kamera, giriş pillələrinin ön və yan sərhədləri yoxlanır.
 
 - `python3 -B Tests/Philharmonic.py /yol/Qala_Qapisi_Baki_Filarmoniya.html --shot /yol/Filarmoniya.jpg` Chromium-da 4 və F ilə piyada görünüşünü açır. Yeddi şüa həndəsənin özündən şüşə ilə divar arasındakı məsafəni ölçür. Hər iki qüllənin kadra düşməsi, alt təpələrin toqquşma sərhədində qalması və W ilə hərəkət ayrıca yoxlanır.
+
+- `python3 -B Tests/Palace.py /yol/Qala_Qapisi_Baki_Saray.html --shot /yol/Saray.jpg` oyunda 2 və F düymələri ilə sarayın həyətini açır. Siçanla dönüb W, D, A, S vasitəsilə hovuzun ətrafından keçir, yeddi pilləni qalxır, bağlı qapıda dayanır və geri enir. OSM planının altı nöqtəsi və 10 m sürüşdürülmüş nümunə də yoxlanır.
+- `QALA_ATLAS` dəyişənində oflayn xəritəni göstər və `python3 -B Tests/AtlasMemory.py` işlət. Sınaq bufer ölçüsünü və hovuz rəngini WebGL-dən oxuyur. Yanlış ölçülü bufer sorğusu və yol teksturasının süni yükləmə xətası zamanı plana qayıdışı, resursun buraxılmasını və yenidən açılışı yoxlayır. Kompüterin bütün yaddaşını doldurmur.

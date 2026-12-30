@@ -7,8 +7,9 @@ import tempfile
 from adapter import base, lock, mirror_files, validate
 
 STAMP = 'Qala-code.json'
-# Last pre-stamp generator (238d0f19 / ac025461), with the 1 m footing probe.
+# Known pre-stamp generators. Preserve offline migration across footing changes.
 OLD_HELP = '0046714e87eba1017d36e623ee416b7829243e6d9d005857d9e3451e651c48df'
+OLD_QUARTER_HELP = '23d9ed135d945cb9182a80836c3982b07468609c1d059d8fee1964e6639d0af8'
 
 
 def digest(data):
@@ -104,8 +105,9 @@ def refresh(runtime, source=None):
     if record is None:
         # No record of local edits. Migrate only the known pre-stamp build.
         baseline = wanted.copy()
-        if previous.get('BakuDrive/BakuHelp.cpp') == OLD_HELP:
-            baseline['BakuDrive/BakuHelp.cpp'] = OLD_HELP
+        helper = previous.get('BakuDrive/BakuHelp.cpp')
+        if helper in (OLD_HELP, OLD_QUARTER_HELP):
+            baseline['BakuDrive/BakuHelp.cpp'] = helper
         compare(previous, baseline)
     else:
         compare(previous, record['files'])

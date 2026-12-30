@@ -91,6 +91,32 @@ def _records(f, fmt, count):
         count -= batch
 
 
+def _bus_space(stream, offset, count):
+    # UBakuTraffic::Read places the first candidate 4 m along a lane and
+    # strictly more than 4 m from the end. Match its horizontal float run.
+    xyz = Struct('<3f')
+    scalar = Struct('<f')
+
+    def single(value):
+        return scalar.unpack(scalar.pack(value))[0]
+
+    stream.seek(offset)
+    previous = None
+    length = 0.0
+    for x, y, _ in _records(stream, xyz, count):
+        if not (abs(x) < 100000 and abs(y) < 100000):
+            return False
+        x, y = single(x * 100), single(y * 100)
+        if previous is not None:
+            dx, dy = single(x - previous[0]), single(y - previous[1])
+            cm = single(math.sqrt(single(single(dx * dx) + single(dy * dy))))
+            length = single(length + single(cm / 100))
+            if length > 8:
+                return True
+        previous = x, y
+    return False
+
+
 def _traffic(path):
     # UBakuTraffic::Read and the bus rank check in UBakuTraffic::Add.
     raw = _header(path, TRAFFIC.size)
@@ -104,7 +130,8 @@ def _traffic(path):
     if not (0 < lanes <= paths and math.isfinite(cycle) and cycle > 1 and math.isfinite(amber) and amber >= 0):
         raise ValueError('yol və işıqfor göstəriciləri yanlışdır')
     bus_lane = False
-    with path.open('rb') as f:
+    point_offset = TRAFFIC.size + paths * PATH.size
+    with path.open('rb') as f, path.open('rb') as probe:
         f.seek(TRAFFIC.size)
         for i, row in enumerate(_records(f, PATH, paths)):
             start, n, link, k, crossing, m, rank, speed, wait, shift, green = row
@@ -112,7 +139,8 @@ def _traffic(path):
                     or link + k > nexts or crossing + m > clash or speed <= 0
                     or not all(map(math.isfinite, (speed, wait, shift, green)))):
                 raise ValueError('yanlış yol qeydi ' + str(i))
-            bus_lane |= i < lanes and rank >= 3
+            if not bus_lane and i < lanes and rank >= 3:
+                bus_lane = _bus_space(probe, point_offset + 12 * start, n)
         if not bus_lane:
             raise ValueError('avtobus üçün uyğun yol yoxdur')
         for xyz in _records(f, Struct('<3f'), points):
@@ -129,6 +157,41 @@ def _traffic(path):
 def _vector(row, size=3, start=0):
     return (isinstance(row, list) and len(row) >= start + size
             and all(map(_number, row[start:start + size])))
+
+
+def _metro_gates(data):
+    # The street entrance indexes the full Doors array of its own station.
+    # WaysIn describes approaches, not the gates used by MetroRide::Enter.
+    stations = data['stations']
+    gates = data.get('gates')
+    if not isinstance(gates, list) or not gates:
+        raise ValueError('metroya küçədən giriş yoxdur')
+    accessible = set()
+    for i, gate in enumerate(gates):
+        if not isinstance(gate, dict):
+            raise ValueError(f'metro girişi yanlışdır — {i}')
+        station = gate.get('station')
+        if (type(station) is not int or not 0 <= station < len(stations)
+                or not _vector(gate.get('at')) or type(gate.get('shut')) is not bool
+                or type(gate.get('spare', False)) is not bool
+                or (gate.get('turn') is not None and not _number(gate['turn']))
+                or not _number(gate.get('wide', 0)) or gate.get('wide', 0) < 0):
+            raise ValueError(f'metro girişi yanlışdır — {i}')
+        doors = stations[station]['inside'].get('doors')
+        index = gate.get('door')
+        if not isinstance(doors, list) or type(index) is not int or not 0 <= index < len(doors):
+            raise ValueError(f'metro girişi {i} — stansiya {station}, qapı indeksi yanlışdır')
+        door = doors[index]
+        if (not isinstance(door, dict) or not isinstance(door.get('name'), str)
+                or not door['name'].casefold().startswith('street')
+                or not all(_number(door.get(k)) for k in ('x', 'y', 'z', 'turn', 'width'))
+                or door['width'] <= 0):
+            raise ValueError(f'metro girişi {i} — stansiya {station}, qapı {index} yanlışdır')
+        if not gate['shut'] and not stations[station].get('open', False):
+            accessible.add(station)
+    if not accessible:
+        raise ValueError('metroda açıq yeraltı giriş yoxdur')
+    return accessible
 
 
 def _metro(path):
@@ -151,12 +214,13 @@ def _metro(path):
     for piece in data.get('pieces', []):
         if not _vector(piece, 6, 2) or not all(isinstance(v, str) for v in piece[:2]):
             raise ValueError('tunel hissəsi natamamdır')
-    for key in ('gates', 'ways_in'):
-        for entrance in data.get(key, []):
-            index = entrance['station']
-            if (type(index) is not int or not 0 <= index < len(data['stations'])
-                    or not _vector(entrance['at'])):
-                raise ValueError('metro girişi yanlışdır — ' + key)
+    entrances = _metro_gates(data)
+    for entrance in data.get('ways_in', []):
+        index = entrance['station']
+        if (type(index) is not int or not 0 <= index < len(data['stations'])
+                or not _vector(entrance['at'])):
+            raise ValueError('metro girişi yanlışdır — ways_in')
+    served = set()
     lines = {line['name']: line for line in data['lines']}
     if len(lines) != len(data['lines']):
         raise ValueError('metro xəttinin adı təkrarlanır')
@@ -183,6 +247,9 @@ def _metro(path):
             if (type(i) is not int or not 0 <= i < len(data['stations'])
                     or type(way) is not int or way not in (0, 1)):
                 raise ValueError('metro dayanacağı yanlışdır')
+            served.add(i)
+    if not entrances.intersection(served):
+        raise ValueError('açıq metro girişlərinin heç birində qatar dayanmır')
 
 
 class _InvalidWalkData(ValueError):
