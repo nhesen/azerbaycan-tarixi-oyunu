@@ -41,14 +41,16 @@ def make_fixture(content):
         put('City/Data/' + name, b'{}')
     rail = {'points': [[0, 0, 0, 0], [30, 0, 0, 30]]}
     train = {'HeadCar': {}, 'MiddleCar': {}}
+    stop = {'station': 0, 'way': 0, 'arrive': 0, 'open': 0.8, 'shut': 26.4,
+            'leave': 30, 'move': 2.4, 'doors': 'left'}
     put('Metro/Data/metro.json', json.dumps({
         'stations': [{'at': [0, 0, 0], 'inside': {'doors': [
             {'name': 'street', 'x': 1, 'y': 2, 'z': 3, 'turn': 180, 'width': 2}]}}],
         'gates': [{'station': 0, 'door': 0, 'at': [1, 2, 3], 'shut': False}],
         'lines': [{'name': 'X', 'there': rail, 'back': rail}],
         'parts': train, 'train': {'cars': train},
-        'services': [{'name': 'X', 'loop': 10, 'trains': 1, 'tick': 0.1, 'places': [0, 1],
-                      'speeds': [1, 1], 'stops': [{'station': 0, 'way': 0}]}],
+        'services': [{'name': 'X', 'loop': 80, 'every': 80, 'first': 0, 'turn': 40, 'trains': 1,
+                      'tick': 0.5, 'places': [0]*160, 'speeds': [0]*160, 'stops': [stop]}],
     }).encode('ascii'))
 
 
@@ -201,7 +203,8 @@ class Check(unittest.TestCase):
         self.issue('HeadCar')
 
     def test_metro_stop(self):
-        self.patch_service(stops=[{'station': 1, 'way': 0}])
+        stop = json.loads(self.metro.read_bytes())['services'][0]['stops'][0]
+        self.patch_service(stops=[dict(stop, station=1)])
 
     def test_metro_line(self):
         self.patch_service(name='Y')
@@ -344,13 +347,14 @@ class Check(unittest.TestCase):
     def test_metro_sample_values(self):
         original = self.metro.read_bytes()
         for name in ('speeds', 'places'):
-            for values in ('01', [1, None], [0, float('nan')], [1, 'bad']):
+            for values in ('01', [1, None]*80, [0, float('nan')]*80, [1, 'bad']*80):
                 with self.subTest(key=name, values=values):
                     self.metro.write_bytes(original)
                     self.patch_service(**{name: values})
 
     def test_metro_direction(self):
-        self.patch_service(stops=[{'station': 0, 'way': True}])
+        stop = json.loads(self.metro.read_bytes())['services'][0]['stops'][0]
+        self.patch_service(stops=[dict(stop, way=True)])
 
     def test_metro_rail_order(self):
         data = json.loads(self.metro.read_bytes())
@@ -363,6 +367,30 @@ class Check(unittest.TestCase):
         data['lines'] *= 2
         self.metro.write_text(json.dumps(data))
         self.issue('metro.json')
+
+    def test_metro_clock_alignment(self):
+        original = self.metro.read_bytes()
+        for fields in ({'tick': 0.4}, {'loop': 79}, {'every': 0}, {'first': None},
+                       {'turn': 80}, {'turn': -1}, {'trains': 2}, {'places': [0], 'speeds': [0]}):
+            with self.subTest(fields=fields):
+                self.metro.write_bytes(original)
+                self.patch_service(**fields)
+        self.metro.write_bytes(original)
+        self.patch_service(tick=1e-200)
+
+    def test_metro_door_times(self):
+        data = json.loads(self.metro.read_bytes())
+        service = data['services'][0]
+        stop = service['stops'][0]
+        other = dict(stop, way=1, doors='right', arrive=40, open=40.8, shut=66.4, leave=70)
+        service['stops'].append(other)
+        self.metro.write_text(json.dumps(data))
+        self.assertEqual(inspect_city(self.content)['errors'], [])
+        for bad in ({'move': 0}, {'move': -1}, {'open': None}, {'shut': 41}, {'leave': 68},
+                    {'arrive': 29}, {'leave': 81}, {'doors': 'front'}, {'move': float('nan')}):
+            with self.subTest(bad=bad):
+                self.patch_service(stops=[stop, dict(other, **bad)])
+        self.patch_service(stops=[stop, {k: v for k, v in other.items() if k != 'move'}])
 
     def test_metro_clock(self):
         self.patch_service(tick=0)

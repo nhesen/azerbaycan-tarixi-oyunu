@@ -278,11 +278,29 @@ def _metro(path):
                 or len(service['places']) != len(service['speeds'])
                 or not isinstance(service['stops'], list) or not service['stops']):
             raise ValueError('metro cədvəli yanlışdır')
+        # citygen/metro/clock.rs emits exactly one sample per tick and one
+        # train per headway. FService::When clamps the index but not the
+        # interpolation fraction if both sample arrays are truncated.
+        loop = service['loop']
+        if (not all(_number(service.get(k)) for k in ('turn', 'first', 'every'))
+                or not 0 < service['turn'] < loop or service['every'] <= 0
+                or not math.isclose(loop, len(service['places']) * service['tick'])
+                or not math.isclose(loop, trains * service['every'])):
+            raise ValueError('metro cədvəli dövrə uyğun deyil')
+        previous_leave = 0
         for stop in service['stops']:
             i, way = stop['station'], stop['way']
             if (type(i) is not int or not 0 <= i < len(data['stations'])
                     or type(way) is not int or way not in (0, 1)):
                 raise ValueError('metro dayanacağı yanlışdır')
+            # Both BakuMetroTrain and BakuMetroCrowd divide by Move.
+            if (not all(_number(stop.get(k)) for k in ('arrive', 'open', 'shut', 'move', 'leave'))
+                    or stop['move'] <= 0 or stop.get('doors') not in ('left', 'right')
+                    or not previous_leave <= stop['arrive'] <= stop['open']
+                    or not stop['open'] + stop['move'] <= stop['shut']
+                    or not stop['shut'] + stop['move'] <= stop['leave'] <= loop):
+                raise ValueError(f'metro qapılarının vaxtı və ya tərəfi yanlışdır — stansiya {i}')
+            previous_leave = stop['leave']
             served.add(i)
     if not entrances.intersection(served):
         raise ValueError('açıq metro girişlərinin heç birində qatar dayanmır')
