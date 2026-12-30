@@ -26,6 +26,14 @@ int main() {
     d.reset(); c={}; c.forward=1;
     run(d,c,150); check(d.player.x>1,"through gate");
     d.reset(); d.player.y=9; run(d,c,175); check(d.player.x<=-1.39,"gate wall");
+    d.reset(); d.player.y=9; c.run=true; run(d,c,150);
+    const double wallX=d.player.x;
+    check(d.player.speed==0 && wallX<=-1.39,"sprint stopped by gate wall");
+    c.forward=-1; d.tick(c);
+    check(d.player.x<wallX,"reverse immediately after sprinting into wall");
+    d.reset(); d.player={-1.391,9}; c.forward=c.right=1; run(d,c,20);
+    check(d.player.x<=-1.39 && d.player.y>9 && d.player.speed>0,"wall slide keeps tangential foot motion");
+    c={};
     check(!Duel::clear(-.536,5.163,.39) && Duel::clear(0,1.2,.39) &&
           !Duel::clear(0,1.3,.39) && !Duel::clear(17.9,0,.39),"arena bounds");
     d.reset(); run(d,{},700); check(d.result==2 && !d.hp,"guard wins");

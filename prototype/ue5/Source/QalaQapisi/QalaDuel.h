@@ -180,7 +180,14 @@ private:
         if (player.z<0) player.z=vz=0;
         // Keep the rider below the underside of the gate during a jump.
         const Body prior=player;
-        if (!slide(player,vx*step,vy*step,true) && mounted) player.speed=vx=vy=0;
+        if (!slide(player,vx*step,vy*step,true)) {
+            if (mounted) player.speed=vx=vy=0;
+            else {
+                // Discard blocked momentum without stopping a slide along the wall.
+                if (player.x==prior.x) vx=0;
+                if (player.y==prior.y) vy=0;
+            }
+        }
         if (std::abs(player.x)<1.5 && player.z>(mounted?.65:1.2)) {
             player.z=mounted?.65:1.2; vz=0;
         }
