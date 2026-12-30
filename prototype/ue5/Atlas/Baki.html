@@ -31,8 +31,9 @@ input{border:0;background:none;width:100%;padding:12px 0;font-size:14px}
 #status{left:22px;bottom:26px;padding:12px 15px;font:12px system-ui;max-width:75vw}#bar{display:inline-block;border:solid currentColor;border-width:0 2px 2px;height:8px;margin:0 6px 0 0}
 #credit{position:fixed;right:0;bottom:0;font-size:11px;padding:4px 8px;background:#fcfaf2ec;border-radius:5px 0 0}
 dialog{padding:26px;max-width:min(450px,90vw);line-height:1.65;color:inherit}dialog::backdrop{background:#09242e70}a{color:#1f6666}dialog button{background:#203f41;color:#fff;border-radius:5px;padding:9px 18px}dialog button:hover{background:#326365}
-body:has(#outside:not([hidden])) .panel{max-height:calc(100dvh - 150px)}
-#outside:not([hidden]){display:block;margin-top:4px;color:#803315;font-weight:600}
+body .panel{max-height:max(74px,calc(100dvh - var(--status-height,60px) - var(--footer-gap,32px) - 32px))}
+body #status{bottom:var(--footer-gap,32px)}
+#entryNote:not(:empty),#outside:not([hidden]){display:block;margin-top:4px;color:#803315;font-weight:600}
 #load{position:fixed;inset:0;display:grid;place-items:center;background:#f6f3e8;font:24px Georgia;z-index:5}#pick{font-weight:650}
 @media(max-width:730px),(max-height:560px){.panel{top:10px;left:10px;width:min(255px,75vw);padding:12px}#tools{top:10px;right:10px}header{margin:0}#inside{margin-top:14px}h1{font-size:24px}#status{bottom:32px;left:10px}#credit{font-size:10px}}
 
@@ -97,7 +98,7 @@ body:has(#outside:not([hidden])) .panel{max-height:calc(100dvh - 150px)}
 <button id="depth" title="Binaların hündürlüyü" class="on" aria-label="Binaların hündürlüyü"><svg viewBox="0 0 24 24"><path d="m2 7 10-5 10 5-10 5zM2 7v10l10 5 10-5V7M12 12v10"/></svg></button>
 <button id="measure" title="İki nöqtə arasındakı məsafə" aria-label="Məsafə ölç" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="m2 16 14-14 6 6-14 14zM6 12l2 2m2-6 2 2m2-6 2 2"/></svg></button>
 </div>
-<div id="status"><span id="bar"></span><span id="scale"></span>　<span id="pick"></span><span id="outside" hidden>Xəritənin mərkəzi Baku Drive sərhədindən kənardadır</span></div>
+<div id="status"><span id="bar"></span><span id="scale"></span>　<span id="pick"></span><span id="outside" hidden>Xəritənin mərkəzi Baku Drive sərhədindən kənardadır</span><span id="entryNote"></span></div>
 <span id="searchNote" role="status" aria-atomic="true"></span>
 <span id="measureNote" role="status"></span>
 <button id="credit">© OpenStreetMap contributors · Overture Maps · Microsoft · ODbL</button>
@@ -341,6 +342,16 @@ async function load(){
  $('details').textContent=meta.stats.buildings.toLocaleString('az')+' bina konturu, '+meta.stats.roads.toLocaleString('az')+' yol hissəsi, '+streets.length+' axtarılan küçə adı. Bakı mərkəzi, ətraf ərazilər və hava limanına gedən dəhliz əhatə olunur.'
  $('load').remove();if(compactLayout.matches)fold();resize();select(chosen);renderList()
 }
+// Credits can wrap on phones. Reserve the actual heights of both footers
+// so a dated entrance notice never covers a result or its attribution.
+const footerObserver=new ResizeObserver(()=>{
+ const style=document.documentElement.style
+ const gap=$('credit').offsetHeight+6,height=$('status').offsetHeight
+ style.setProperty('--footer-gap',gap+'px')
+ style.setProperty('--status-height',height+'px')
+})
+footerObserver.observe($('credit'))
+footerObserver.observe($('status'))
 function resize(){
  let r=Math.min(2,devicePixelRatio);w=innerWidth;h=innerHeight;map.width=w*r;map.height=h*r;ctx.setTransform(r,0,0,r,0,0)
  ax=w/2+(!$('inside').hidden&&!compactLayout.matches?118:0);ay=h*.505;draw()
@@ -353,16 +364,23 @@ function fold(){
  if(inside.hidden&&document.activeElement!==document.body)button.focus({preventScroll:true})
  resize()
 }
+// Dated snapshot from Baku Drive stations.json. Keep the point selectable.
+function entryNote(point){
+ return transit.has(point)&&point[3]===4601731342?
+   '26.12.2026 məlumatına görə, 3-cü giriş iyulun 20-dən təmirə bağlanıb.':''
+}
 let resultLimit=6
 function select(point){
  chosen=point;X=point[1];Y=point[2]
  z=transit.has(point)?Math.max(1.8,z||0):Math.max(.48,Math.min(w/1490,h/940)*.92)
  if(compactLayout.matches&&!$('inside').hidden){fold();$('fold').focus({preventScroll:true})}
  draw();renderList()
+ const note=entryNote(point)
  const warning=!ruler&&!driveTiles.contains(X,Y)?' · '+$('outside').textContent:''
- $('searchNote').textContent='Seçildi · '+point[0]+warning
+ $('searchNote').textContent='Seçildi · '+point[0]+warning+(note?' · '+note:'')
 }
 function renderList(){
+ $('entryNote').textContent=entryNote(chosen)
  const q=byName($('q').value.trim())
  const found=q?[...sites,...(q.includes("kecid")?gateEntries:[]),...metroSigns,...streets].filter(s=>byName(s[0]).includes(q)):sites
  if(q){
@@ -381,7 +399,11 @@ function renderList(){
    n.setAttribute('aria-hidden','true')
    b.className='row'+(chosen===s?' active':'')
    if(chosen===s)b.setAttribute('aria-current','true')
-   b.append(n,document.createTextNode(s[0]));b.onclick=()=>select(s)
+   const label=document.createElement('span')
+   label.textContent=s[0]
+   const note=entryNote(s)
+   if(note)label.append(document.createElement('br'),note)
+   b.append(n,label);b.onclick=()=>select(s)
    return b
  }))
  $('nextResults').hidden=shown.length===found.length
