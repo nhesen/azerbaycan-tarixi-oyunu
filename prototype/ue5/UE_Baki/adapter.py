@@ -105,6 +105,30 @@ def edit(key,s):
         s=once(s,'bOn = bRead &&', 'bOn = QalaCity::CiviliansEnabled() && bRead &&')
         s=once(s,'void UBakuPeople::Fill()\n{','void UBakuPeople::Fill()\n{\n\tif (!bOn) { return; }')
     elif key=='BakuMetroTester.cpp':
+        # Entry has no metro. Start timing only after U has opened the city.
+        s=once(s,'#include "Engine/World.h"', '#include "Engine/World.h"\n#include "UObject/Package.h"')
+        s=once(s,'Super::Tick(Delta);','''Super::Tick(Delta);
+	if (UWorld::RemovePIEPrefix(GetWorld()->GetOutermost()->GetName()) != TEXT("/Game/City/Baku")) { return; }''')
+        s=once(s,'// In the city he gets out of his car beside the gate, on an empty map he is made behind it.',
+               '// Use the walker already possessed by the player in Baku.')
+        s=span(s,'const int32 Gate = All.Gates.IndexOfByPredicate', '\t\tif (FParse::Param(FCommandLine::Get(), TEXT("BakuMetroWalls"))', '''const int32 Gate = All.Gates.IndexOfByPredicate([&](const auto& G) { return G.Station == From && Ride->Opens(static_cast<int32>(&G - All.Gates.GetData())); });
+		if (Gate < 0) { Check(false, TEXT("no gate of this station leads into the street")); Finish(); return; }
+		const auto& G = All.Gates[Gate];
+		const FVector At = G.At - (G.bSide ? FRotator(0.0, G.Yaw, 0.0).Vector() * 170.0 : FVector::ZeroVector);
+		ABakuWalker* QalaWalker = Cast<ABakuWalker>(Hand->GetPawn());
+		if (!QalaWalker)
+		{
+			if (Clock < 60.0f) { return; }
+			Check(false, TEXT("city walker not ready")); Finish(); return;
+		}
+		if (!QalaWalker->SetActorLocation(At + FVector(0.0, 0.0, 110.0), false, nullptr, ETeleportType::TeleportPhysics))
+		{
+			Check(false, TEXT("cannot place the walker at the street gate")); Finish(); return;
+		}
+		QalaWalker->GetCharacterMovement()->StopMovementImmediately();
+		He = QalaWalker;
+		bCity = true;
+''')
         # The ride and door checks still apply without a passenger subsystem.
         s=span(s,'Check(Crowd && Crowd->MostSeen', '\n',
                'Check(!Crowd, TEXT("passenger subsystem is disabled"));')

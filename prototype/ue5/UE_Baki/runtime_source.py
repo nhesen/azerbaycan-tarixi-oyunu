@@ -9,6 +9,7 @@ from preflight import source_inputs
 
 STAMP = 'Qala-code.json'
 # Known pre-stamp generators. Preserve offline migration across footing changes.
+PRE_WALKER_METRO = '8462925cfd0fc6e557a3225de698fb86cf232fa8310fdac897865652d26c617d'
 PRE_REPORT_PAWN = 'f6c6bfa0c973a4bd3a44f92a63df5f743b58c93f8418fa1576d8aa900f4dc409'
 PRE_REPORT_HEADER = '05db4a6ce5e66c03ab21f3f07b9103419842d7e5c3c9161de1504d7ea20fae6a'
 PRE_SLOPE_PAWN = '428b947472852a6e04c721808a8700663570a0ad8bec8846990805816e985bf0'
@@ -157,6 +158,8 @@ def refresh(runtime, source=None, *, project=None):
         for name, known in PRE_EMPTY_STREETS.items():
             if name in wanted and previous.get(name) == known:
                 baseline[name] = known
+        if previous.get('BakuDrive/BakuMetroTester.cpp') == PRE_WALKER_METRO:
+            baseline['BakuDrive/BakuMetroTester.cpp'] = PRE_WALKER_METRO
         if previous.get('BakuDrive/BakuCarSound.cpp') == OLD_CAR_SOUND:
             baseline['BakuDrive/BakuCarSound.cpp'] = OLD_CAR_SOUND
         if previous.get('QalaQapisi/QalaQapisi.Build.cs') == OLD_BUILD:

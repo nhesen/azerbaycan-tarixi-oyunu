@@ -26,10 +26,19 @@ def check(source):
         'ABakuWalker* Foot = PutOut(Hand, Safe, Facing, Facing);', 1)[0]
     start = pawn.find('static bool QalaAnchor(')
     helper = pawn[start:pawn.index('ABakuDrivePawn::ABakuDrivePawn')] if start >= 0 else ''
+    metro = overlay[MOD + 'BakuMetroTester.cpp'].decode()
+    assert 'SpawnActor<ABakuWalker>' not in metro and 'Mine->PutOut' not in metro
+    assert metro.index('UWorld::RemovePIEPrefix') < metro.index('Whole += Delta;')
+    assert 'G.Station == From && Ride->Opens(' in metro
+    assert 'bCity ? UBakuMetroRide::Use(' in metro and 'R in the hall takes him up' in metro
+    begin = metro.index('ABakuWalker* QalaWalker =')
+    end = metro.index('if (FParse::Param(FCommandLine::Get(), TEXT("BakuMetroWalls"))', begin)
+    place = metro[begin:end]
     cases = ','.join('{%r,%r,0}' % (x*100, y*100) for x, y in SITES)
     code = r'''
 #include <cassert>
 #include <cmath>
+#include <initializer_list>
 using int32 = int;
 namespace FMath {
     float DegreesToRadians(float degrees){return degrees*3.14159265f/180.f;}
@@ -74,7 +83,48 @@ struct Pawn {
         return false;
     }
 };
+enum class ETeleportType { TeleportPhysics };
+#define TEXT(x) x
+struct ABakuWalker {
+    bool movable = true, stopped = false;
+    ABakuWalker* GetCharacterMovement(){return this;}
+    void StopMovementImmediately(){stopped=true;}
+    bool SetActorLocation(FVector where,bool,void*,ETeleportType){
+        assert(where.Z==120.0);
+        return movable;
+    }
+};
+FVector operator+(FVector a, FVector b){return {a.X+b.X,a.Y+b.Y,a.Z+b.Z};}
+template<class T> T* Cast(ABakuWalker* who){return who;}
+struct MetroTest {
+    ABakuWalker *controlled=nullptr, *He=nullptr;
+    bool bCity=false, failed=false, done=false;
+    float Clock=8;
+    ABakuWalker* GetPawn(){return controlled;}
+    void Check(bool ok,const char*){failed |= !ok;}
+    void Finish(){done=true;}
+    void placeWalker(){
+        auto* Hand=this;
+        const FVector At{1,2,10};
+''' + place + r'''
+    }
+};
 int main(){
+    MetroTest m;
+    m.placeWalker();
+    assert(!m.done && !m.He);
+    m.Clock=60;
+    m.placeWalker();
+    assert(m.done && m.failed);
+    ABakuWalker walker;
+    for(bool movable : {false,true}){
+        MetroTest city;
+        city.controlled=&walker;
+        walker.movable=movable;
+        city.placeWalker();
+        assert(city.failed==!movable && city.done==!movable);
+        if(movable) assert(city.bCity && city.He==&walker && walker.stopped);
+    }
     ABakuDrivePawn probe;
     FVector place{};
     auto rejected = [&](double z, bool foot){
@@ -112,7 +162,7 @@ int main(){
         subprocess.run([os.getenv('CXX', 'c++'), '-std=c++20', '-Wall', '-Wextra', '-Werror',
                         '-x', 'c++', '-', '-o', str(binary)], input=code, text=True, check=True)
         subprocess.run([str(binary)], cwd=tmp, check=True)
-    print('5 sites passed floor angle, spawn radius and capsule checks with simulated obstacles.')
+    print('Metro walker reuse, timeout, blocked placement and 5 sites passed floor angle, spawn radius and capsule checks with simulated obstacles.')
 
 
 if __name__ == '__main__':
