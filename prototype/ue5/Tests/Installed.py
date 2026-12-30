@@ -426,6 +426,40 @@ class Install(unittest.TestCase):
             city.check(self.output)
         self.http.assert_not_called()
 
+    def test_vehicle_blueprint_redirects(self):
+        self.stage_project()
+        self.prepare()
+        path = self.output / 'Config/DefaultEngine.ini'
+        original = path.read_text(encoding='utf8')
+        rows = [s for s in original.splitlines() if s.startswith('+') and '/Script/TP_VehicleAdv' in s]
+        self.assertEqual(len(rows), 10)
+        self.http.reset_mock()
+        shutil.rmtree(self.pinned)
+        # A stamped installation should detect a broken parent reference even
+        # if the local Baku Drive checkout and source cache have been removed.
+        with redirect_stdout(io.StringIO()):
+            for row in rows:
+                key, value = row[1:].split('=', 1)
+                wrong = row.replace('/Script/BakuDrive', '/Script/Missing')
+                for defect in (';' + row, wrong, row + '\n' + wrong,
+                               row.replace(',NewName', ' NewName'),
+                               row.replace(',NewName', ',NewName="Other",NewName'),
+                               row + '\n-' + key + '=' + value, row + '\n!' + key + '=ClearArray'):
+                    with self.subTest(row=row, defect=defect):
+                        text = original.replace(row, defect)
+                        path.write_text(text, encoding='utf8')
+                        with self.assertRaisesRegex(ValueError, 'CoreRedirects'):
+                            city.check(self.output)
+                        self.assertEqual(path.read_text(encoding='utf8'), text)
+            path.write_text(original.replace('[CoreRedirects]', '[Elsewhere]'), encoding='utf8')
+            with self.assertRaisesRegex(ValueError, 'CoreRedirects'):
+                city.check(self.output)
+            extra = '\n[CoreRedirects]\n+ClassRedirects=(OldName="A",NewName="B")\n'
+            valid = original.replace('NewName=', ' NewName = ') + extra + '[Elsewhere]\n!ClassRedirects=ClearArray\n'
+            path.write_bytes(valid.replace('\n', '\r\n').encode('utf-8-sig'))
+            city.check(self.output)
+        self.http.assert_not_called()
+
     def test_local_code_preflight_without_packages(self):
         self.stage_project()
         local = self.root / 'Baku Drive'

@@ -230,7 +230,12 @@ class BeforeDownload(unittest.TestCase):
                 b'DefaultPlayerInputClass=/Script/EnhancedInput.EnhancedPlayerInput\n'
                 b'DefaultInputComponentClass=/Script/EnhancedInput.EnhancedInputComponent\n'),
             'Config/DefaultEngine.ini': (b'[/Script/EngineSettings.GameMapsSettings]\n'
-                b'GameDefaultMap=Test\nEditorStartupMap=Test\nGlobalDefaultGameMode=Test\n'),
+                b'GameDefaultMap=Test\nEditorStartupMap=Test\nGlobalDefaultGameMode=Test\n'
+                b'[CoreRedirects]\n+PackageRedirects=(OldName="/Script/TP_VehicleAdv",NewName="/Script/BakuDrive")\n'
+                + b''.join((f'+ClassRedirects=(OldName="/Script/TP_VehicleAdv.TP_VehicleAdv{suffix}",'
+                            f'NewName="/Script/BakuDrive.BakuDrive{suffix}")\n').encode('ascii')
+                           for suffix in ('GameMode', 'Pawn', 'PlayerController', 'SportsCar', 'SportsWheelFront',
+                                          'SportsWheelRear', 'UI', 'WheelFront', 'WheelRear'))),
             'Config/DefaultGame.ini': b'[/Script/UnrealEd.ProjectPackagingSettings]\n',
             city.MOD + 'BakuDrive.Build.cs': b'// synthetic module rules',
             city.MOD + 'BakuDrive.cpp': b'IMPLEMENT_PRIMARY_GAME_MODULE( FDefaultGameModuleImpl, BakuDrive, "BakuDrive" );'

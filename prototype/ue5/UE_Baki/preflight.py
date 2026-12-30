@@ -234,6 +234,53 @@ def game_dependencies(cfg):
     _project_dependencies(cfg, merged=True)
 
 
+def _vehicle_redirects(path):
+    """Check the template parents in the pinned Baku Drive DefaultEngine.ini."""
+    classes = ('GameMode', 'Pawn', 'PlayerController', 'SportsCar', 'SportsWheelFront',
+               'SportsWheelRear', 'UI', 'WheelFront', 'WheelRear')
+    expected = {'packageredirects': {'/Script/TP_VehicleAdv': '/Script/BakuDrive'},
+                'classredirects': {'/Script/TP_VehicleAdv.TP_VehicleAdv' + name:
+                                   '/Script/BakuDrive.BakuDrive' + name for name in classes}}
+    entries = {key: [] for key in expected}
+    active = False
+    for raw in path.read_text(encoding='utf-8-sig').splitlines():
+        line = raw.strip()
+        if line.startswith('['):
+            active = line.casefold() == '[coreredirects]'
+        elif active and '=' in line:
+            key, value = line.split('=', 1)
+            key = key.strip().casefold()
+            op = key[:1] if key.startswith(('!', '+', '-', '.')) else ''
+            rows = entries.get(key[len(op):])
+            if rows is None:
+                continue
+            value = value.strip()
+            if op in ('!', ''):
+                rows.clear()
+            if op == '-':
+                rows[:] = [row for row in rows if row != value]
+            elif op != '!':
+                rows.append(value)
+    for key, targets in expected.items():
+        found = {}
+        for row in entries[key]:
+            # Parent redirects emitted by the pinned template use exactly
+            # two comma-separated fields. Dict conversion alone hides repeats.
+            pairs = re.findall(r'\b(OldName|NewName)\s*=\s*"([^"]+)"', row)
+            if not any(key == 'OldName' and value in targets for key,value in pairs):
+                continue
+            field = r'(?:OldName|NewName)\s*=\s*"[^"]+"'
+            if not re.fullmatch(rf'\(\s*{field}\s*,\s*{field}\s*\)', row):
+                raise ValueError(f'{path} — [CoreRedirects] yönləndirmə forması yanlışdır')
+            fields = dict(pairs)
+            old = fields['OldName']
+            if fields.get('NewName') != targets[old]:
+                raise ValueError(f'{path} — [CoreRedirects] {old} üçün hədəf yanlışdır')
+            found[old] = targets[old]
+        for missing in targets.keys() - found.keys():
+            raise ValueError(f'{path} — [CoreRedirects] {missing} üçün yönləndirmə yoxdur')
+
+
 def runtime_inputs(project):
     project_inputs(project)
     cfg = json.loads((project / 'QalaQapisi.uproject').read_text(encoding='utf-8-sig'))
@@ -246,6 +293,7 @@ def runtime_inputs(project):
         'EditorStartupMap': '/Engine/Maps/Entry',
         'GlobalDefaultGameMode': '/Script/QalaQapisi.QalaGameMode',
     })
+    _vehicle_redirects(project / 'Config/DefaultEngine.ini')
     # BakuDrivePawn binds actions only on an Enhanced Input component.
     _runtime_settings(project / 'Config/DefaultInput.ini', '[/Script/Engine.InputSettings]', {
         'DefaultPlayerInputClass': '/Script/EnhancedInput.EnhancedPlayerInput',
