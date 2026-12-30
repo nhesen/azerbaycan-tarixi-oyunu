@@ -118,6 +118,25 @@ class Check(unittest.TestCase):
         self.city.write_text(json.dumps(data))
         self.issue('city.json')
 
+    def test_centimetre_entry_boundary(self):
+        # Site 3 is isolated. In metres the first endpoint looks just
+        # inside the disk. In UE both directions stop at exactly 40000 cm.
+        data = json.loads(self.city.read_bytes())
+        a, b = [-894.81, 88.61, 0], [-895.81, 88.61, 0]
+        for line in ([a, b], [b, a]):
+            with self.subTest(line=line):
+                data['streets'][2]['line'] = line
+                self.city.write_text(json.dumps(data))
+                self.issue('city.json')
+
+    def test_centimetre_entry_just_inside(self):
+        # Remove the neighbouring road which could also cover site 4.
+        data = json.loads(self.city.read_bytes())
+        data['streets'][3]['line'] = [[-949.11, -1033.94, 0], [-949.11, -1034.94, 0]]
+        del data['streets'][1]
+        self.city.write_text(json.dumps(data))
+        self.assertEqual(inspect_city(self.content)['errors'], [])
+
     def test_road_enters_stadium_radius(self):
         data = json.loads(self.city.read_bytes())
         x, y = 6540.47, 6665.73

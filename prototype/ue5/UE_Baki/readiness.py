@@ -49,10 +49,33 @@ SITES = ((-447.67, 428.18), (-767.86, 424.73), (-494.81, -88.61),
          (-949.11, 633.94), (6540.47, -6665.73))
 
 
+def _entry_candidate(site, start, end):
+    # Match BakuHelp::Point and QalaAnchor: scaling after subtraction
+    # can reverse the strict 400 m decision at an entrance boundary.
+    ox, oy = site[0] * 100.0, site[1] * 100.0
+    x, y, z = start
+    dx, dy, dz = end[0] - x, end[1] - y, end[2] - z
+    length2 = dx*dx + dy*dy
+    if length2 < 1e-8:  # GetSafeNormal2D cannot supply a direction
+        return False
+    ex, ey = x - ox, y - oy
+    radius = 40000.0
+    for distance, delta in ((ex, dx), (ey, dy)):
+        if distance >= radius and distance + delta >= radius:
+            return False
+        if distance <= -radius and distance + delta <= -radius:
+            return False
+    if math.sqrt(ex*ex + ey*ey) < radius and abs(z) < radius:
+        return True
+    t = min(1.0, max(0.0, -(ex*dx + ey*dy) / length2))
+    if t*t*length2 < 1.0 or abs(z + t*dz) >= radius:
+        return False
+    px, py = (x + dx*t) - ox, (y + dy*t) - oy
+    return math.sqrt(px*px + py*py) < radius
+
+
 def _streets(path):
-    # Match QalaFootNear's endpoint and finite-segment projection in metres.
-    # Baku Drive stores north, while the Unreal Y axis points south.
-    # The radius only establishes candidates. UE still has to trace the surface.
+    # This checks candidate geometry only. UE still has to trace the surface.
     streets = _json(path)['streets']
     if not isinstance(streets, list) or not streets:
         raise ValueError('küçə siyahısı boşdur')
@@ -69,23 +92,14 @@ def _streets(path):
             if (not isinstance(point, list) or len(point) < 3
                     or not all(map(_number, point[:3]))):
                 raise ValueError(f'küçə koordinatı yanlışdır — {i}')
-            # A sub-micrometre horizontal displacement collapses in the
-            # centimetre-space direction normalization. It cannot yield a lane.
-            if pending and prev and math.hypot(prev[0]-point[0], prev[1]-point[1]) >= 1e-6:
-                x, north, z = prev[:3]
-                dx, dn, dz = point[0]-x, point[1]-north, point[2]-z
-                length2 = dx*dx + dn*dn
+            current = (point[0]*100.0, -point[1]*100.0, point[2]*100.0)
+            if not all(map(math.isfinite, current)):
+                raise ValueError(f'küçə koordinatı yanlışdır — {i}')
+            if pending and prev is not None:
                 for j in tuple(pending):
-                    a, b = SITES[j]
-                    ex, en = x-a, north+b
-                    if math.hypot(ex, en) < 400 and abs(z) < 400:
+                    if _entry_candidate(SITES[j], prev, current):
                         pending.remove(j)
-                        continue
-                    t = min(1.0, max(0.0, -(ex*dx + en*dn) / length2))
-                    if (t*t*length2 >= 0.0001 and abs(z+t*dz) < 400
-                            and math.hypot(ex+t*dx, en+t*dn) < 400):
-                        pending.remove(j)
-            prev = point
+            prev = current
     if pending:
         raise ValueError('400 m daxilində giriş yolu yoxdur — ' +
                          ', '.join(str(j+1) for j in sorted(pending)))
