@@ -107,6 +107,20 @@ function land(x,y){
  if(u+v<1)return (1-u-v)*nodeHeight(i,j)+b*u+c*v
  return (u+v-1)*nodeHeight(i+1,j+1)+b*(1-v)+c*(1-u)
 }
+// land() is affine inside each ground triangle. Along a wall the lowest
+// point is an endpoint or a crossing with a grid edge (including diagonals).
+function wallLow(x,y,u,v,low){
+ const dx=u-x,dy=v-y
+ for(let axis=0;axis<3;axis++){
+   const a=axis===0?x:axis===1?y:x+y
+   const b=axis===0?u:axis===1?v:u+v
+   for(let s=(floor(min(a,b)/step)+1)*step;s<max(a,b);s+=step){
+     const t=(s-a)/(b-a)
+     low=min(low,land(x+t*dx,y+t*dy))
+   }
+ }
+ return low
+}
 function around(x,y,r){
  const found=new Set()
  for(let i=floor((x-r)/tile);i<=floor((x+r)/tile);i++)
@@ -558,7 +572,9 @@ void main(){
     vec2 cell=fract(uv);
     float row=floor(uv.y),style=fract(kind*8.);
     float shade=hash(floor(uv)+floor(vec2(91.,137.)*style));
+    // Negative UV rows are exposed foundation, never another storey.
     vec2 pane=abs(cell-vec2(.5,.53));
+    if(row<0.)pane.x=1.;
     float fw=max(.006,min(.28,fwidth(uv.x)+fwidth(uv.y)));
     // Arched windows on some limestone facades, with inset transoms.
     float arc=step(.53,style)*max(0.,length(vec2(pane.x,max(cell.y-.635,0.)*1.35))-.216);
@@ -568,7 +584,7 @@ void main(){
     m*=.88+.12*smoothstep(-.1,.55,uv.y);
     m*=1.-.09*(1.-smoothstep(0.,.05,cell.y));
     float hood=step(.79,cell.y)*step(cell.y,.84)*step(pane.x,.29);
-    m*=1.-details*(.23*hood+.25*step(.91,cell.y)+.12*step(cell.y,.09));
+    if(row>=0.)m*=1.-details*(.23*hood+.25*step(.91,cell.y)+.12*step(cell.y,.09));
     m=mix(m,base*1.12,max(sill,trim)*.9);
     vec3 win=mix(vec3(.108,.151,.175),vec3(.34,.404,.44),shade)+.042*cell.y;
     if(shade>.92)win=vec3(.61,.49,.35);
@@ -585,7 +601,7 @@ void main(){
       float seam=1.-smoothstep(.014,.064,joint);
       m+=((hash(floor(b))-.5)*.091+grain-.115*seam)*(1.-glass)*details*(1.-smoothstep(.02,.12,fw));
       m*=1.-.17*(1.-smoothstep(.03,.35,uv.y));
-      if(row==0. && mod(floor(uv.x)+floor(style*5.),5.)==0.){
+      if(row==0. && kind<1.125 && mod(floor(uv.x)+floor(style*5.),5.)==0.){
         float door=1.-smoothstep(.0,fw,max(pane.x-.265,cell.y-.79));
         vec3 wood=mix(vec3(.18,.116,.075),vec3(.37,.24,.13),noise(uv*vec2(95.,6.)));
         wood*=.64+.36*step(.055,fract(cell.x*4.))*step(.065,fract(cell.y*4.));
@@ -882,7 +898,8 @@ function arcade(f,base,top,col,point){
  for(const p of sides)for(let i=0,j=p.length-2;i<p.length;j=i,i+=2){
    const a=[p[j],p[j+1]],b=[p[i],p[i+1]]
    const lo=min(header-.2,land(...a)+.46),hi=min(header-.2,land(...b)+.46)
-   panel([a,base],[b,base],[a,lo],[b,hi],0x99846b)
+   const sill=min(base,wallLow(...a,...b,min(land(...a),land(...b)))-.1)
+   panel([a,sill],[b,sill],[a,lo],[b,hi],0x99846b)
    panel([a,lo],[b,hi],[a,header],[b,header],col)
  }
  for(const {x,y,a,b,cuts,u,v,floor:z} of openings){
@@ -1131,10 +1148,16 @@ function generate(x,y){
    const end=f.gate?1+max(1,Math.round((top-start)/3.25)):Math.round(h/3.25)||1
    for(let i=0,j=l-2;i<l;j=i,i+=2){
      const m=p[j],n=p[j+1],u=p[i],v=p[i+1]
-     const width=max(1,Math.round(hypot(u-m,v-n)/3.15)),bt=f.gate?1:end-(top-start)/3.25
-     const style=1+(salt%1024)/8192
-     point(m,n,start,col,0,bt,style);point(u,v,start,col,width,bt,style);point(m,n,top,col,0,end,style)
-     point(m,n,top,col,0,end,style);point(u,v,start,col,width,bt,style);point(u,v,top,col,width,end,style)
+     // Preserve roof height and texture scale. The arcade already has
+     // separate footings on either side of each pedestrian opening.
+     const low=f.gate?start:wallLow(m,n,u,v,min(land(m,n),land(u,v)))
+     const base=f.gate?start:min(start,low-.1)
+     const width=max(1,Math.round(hypot(u-m,v-n)/3.15)),bt=f.gate?1:end-(top-base)/3.25
+     // One eighth leaves fract(kind*8) intact but suppresses false doors
+     // on walls where the ground falls well below the first floor.
+     const style=1+(salt%1024)/8192+(!f.gate&&low<top-end*3.25-.4 ? .125 : 0)
+     point(m,n,base,col,0,bt,style);point(u,v,base,col,width,bt,style);point(m,n,top,col,0,end,style)
+     point(m,n,top,col,0,end,style);point(u,v,base,col,width,bt,style);point(u,v,top,col,width,end,style)
      // Project the cornice only above street level, leaving the walkable footprint intact.
      const len=hypot(u-m,v-n)
      if(len>2.3&&h<34&&hypot(m-x,n-y)<125){
