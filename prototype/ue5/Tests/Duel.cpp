@@ -43,7 +43,10 @@ int main() {
     d.reset(); c={}; c.weapon=2; c.attack=true; run(d,c,60);
     check(d.ammo==8 && d.draw>.99,"draw");
     c.block=true; d.tick(c); check(d.ammo==8 && d.draw==0,"cancel");
-    c.block=false; run(d,c,30); c.weapon=1; c.attack=false; d.tick(c);
+    check(d.weapon==2 && !d.bowAim(),"block cancels bow sight without switching weapons");
+    c.block=false; run(d,c,30);
+    check(d.bowAim() && d.draw>0,"bow sight resumes after guard");
+    c.weapon=1; c.attack=false; d.tick(c);
     check(!d.draw && d.ammo==8 && d.swing==0,"switch");
     d.reset(); c={}; c.weapon=2; c.attack=true; c.yaw=.0325; run(d,c,60);
     c.attack=false; d.tick(c); check(d.ammo==7 && d.arrows[0].life>0,"release");

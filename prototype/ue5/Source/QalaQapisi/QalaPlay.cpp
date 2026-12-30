@@ -503,7 +503,7 @@ void AQalaHUD::DrawHUD()
         D.owner==-1?TEXT("Qarovulçu meydandadır"):TEXT("Meydanda 30 saniyə tək qal");
     Label(FString::Printf(TEXT("%02d:%02d     %s     %02d/30"),Seconds/60,Seconds%60,*Status,int32(D.hold)),C,36,.98f,Paper,true);
     Rect(C-212,67,424,6,Ink);Rect(C-212,67,424.f*float(D.hold/30.),6,D.owner==1?Jade:Red);
-    if(D.weapon==2){
+    if(D.bowAim()){
         const FVector Muzzle=QalaVisual::Position(D.player)+FVector(0,0,D.mounted?233:141);
         const FVector Heading=FRotator(FMath::RadiansToDegrees(S.Pitch),FMath::RadiansToDegrees(S.Yaw),0).Vector();
         const double Speed=(18.+10.*D.draw)*100.;
@@ -516,7 +516,8 @@ void AQalaHUD::DrawHUD()
             Rect(X-26,Y+18,52,4,Ink);Rect(X-26,Y+18,52.f*float(D.draw),4,Gold);
         }
     }
-    const TCHAR* Use=D.mounted?(D.canDismount()?TEXT("F   Atdan en"):TEXT("Enmək üçün dayan")):
+    const TCHAR* Use=D.mounted && D.draw>0?TEXT("Sağ klik   Ləğv et"):
+        D.mounted?(D.canDismount()?TEXT("F   Atdan en"):TEXT("Enmək üçün dayan")):
         (D.canMount()?TEXT("F   Ata min"):TEXT("Shift   Qaç"));
     Rect(26,H-82,315,55,Ink);
     Label(FString::Printf(TEXT("%s     /     %s"),D.weapon==1?TEXT("Qılınc"):TEXT("Yay"),Use),42,H-65,.99f,Gold);

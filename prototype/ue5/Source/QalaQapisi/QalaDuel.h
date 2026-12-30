@@ -36,6 +36,7 @@ struct Duel {
         return !result && !mounted && !seat && !sword && draw==0 && player.z==0 &&
                gap(player,horse)<=2.35 && footPath(player,horse) && fits(horse,enemy);
     }
+    bool bowAim() const {return weapon==2 && !blocking && ammo>0 && !result;}
     bool canDismount() const { Body out; return exitPoint(out); }
 
     void tick(const Input& controls) {
