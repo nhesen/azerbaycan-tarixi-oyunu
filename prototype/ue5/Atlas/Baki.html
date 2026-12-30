@@ -101,6 +101,7 @@ dialog{padding:26px;max-width:min(450px,90vw);line-height:1.65;color:inherit}dia
 <script>
 const $=s=>document.getElementById(s),map=$('map'),ctx=map.getContext('2d'),byName=s=>s.toLocaleLowerCase('az').replace(/[ıi]/g,'i').replace(/ə/g,'e').replace(/ş/g,'s').replace(/ç/g,'c').replace(/ğ/g,'g').replace(/ü/g,'u').replace(/ö/g,'o')
 const sites=[['Qız qalası',49.837229,40.366144],['Şirvanşahlar sarayı',49.833459,40.366175],['Fəvvarələr meydanı',49.836674,40.370798],['Filarmoniya',49.831325,40.364291],['Olimpiya stadionu',49.919509,40.430029]].map(([n,a,b])=>[n,(a-49.8425)*84931.2522986807,(40.37-b)*111041.75618990547])
+const compactLayout=matchMedia('(max-width:730px),(max-height:560px)')
 let X,Y,z,w,h,ax,ay,tilt=true,queued=false,chosen=sites[0],ruler=false,measure=[],streets,shapes=[],grid=new Map(),hover,stamp=0,press,drag=0
 const tile=350, key=(x,y)=>y*200+x
 // A mapped road intersection alone is insufficient. Require a single footprint,
@@ -190,14 +191,14 @@ async function load(){
  const meta=JSON.parse(new TextDecoder().decode(buf.subarray(off)));streets=meta.streets
  linkPassages()
  $('details').textContent=meta.stats.buildings.toLocaleString('az')+' bina konturu, '+meta.stats.roads.toLocaleString('az')+' yol hissəsi, '+streets.length+' axtarılan küçə adı. Bakı mərkəzi, ətraf ərazilər və hava limanına gedən dəhliz əhatə olunur.'
- $('load').remove();if(innerWidth<730||innerHeight<560)fold();resize();select(chosen);renderList()
+ $('load').remove();if(compactLayout.matches)fold();resize();select(chosen);renderList()
 }
 function resize(){
  let r=Math.min(2,devicePixelRatio);w=innerWidth;h=innerHeight;map.width=w*r;map.height=h*r;ctx.setTransform(r,0,0,r,0,0)
- ax=w/2+(!$('inside').hidden&&w>=730?118:0);ay=h*.505;draw()
+ ax=w/2+(!$('inside').hidden&&!compactLayout.matches?118:0);ay=h*.505;draw()
 }
 function fold(){$('inside').hidden=!$('inside').hidden;$('fold').textContent=$('inside').hidden?'+':'−';resize()}
-function select(point){chosen=point;X=point[1];Y=point[2];z=Math.max(.48,Math.min(w/1490,h/940)*.92);if(w<730&&!$('inside').hidden)fold();draw();renderList()}
+function select(point){chosen=point;X=point[1];Y=point[2];z=Math.max(.48,Math.min(w/1490,h/940)*.92);if(compactLayout.matches&&!$('inside').hidden)fold();draw();renderList()}
 function renderList(){
  let q=byName($('q').value.trim()),found=q?[...sites,...(q.includes("kecid")?gateEntries:[]),...streets].filter(s=>byName(s[0]).includes(q)).slice(0,6):sites
  $('title').textContent=!q?'ŞƏHƏRƏ GİRİŞ NÖQTƏLƏRİ':found.length?'AXTARIŞ NƏTİCƏLƏRİ':'NƏTİCƏ TAPILMADI'
@@ -308,7 +309,7 @@ function toggle(event){
  map.style.cursor=ruler?'crosshair':''
  $('measureNote').textContent=''
  if(ruler&&event?.detail===0){
-   if(w<730&&!$('inside').hidden)fold()
+   if(compactLayout.matches&&!$('inside').hidden)fold()
    map.focus();$('measureNote').textContent=keyHint()
  }else if(!ruler&&document.activeElement===map)button.focus()
  draw()

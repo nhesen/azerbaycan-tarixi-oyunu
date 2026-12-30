@@ -92,6 +92,14 @@ def run(browser):
         loc('#close').click()
         expect(loc('#more')).to_be_hidden()
 
+    # The CSS compact layout includes both boundary values. The first frame
+    # must center the target even at the exact breakpoint.
+    for width, height, compact in [(730, 720, True), (940, 560, True), (731, 561, False)]:
+        page.set_viewport_size({'width': width, 'height': height})
+        start()
+        assert loc('#inside').is_hidden() == compact, (width, height)
+        assert page.evaluate('ax') == width/2 + (0 if compact else 118)
+        assert page.evaluate('document.elementFromPoint(ax,ay)===map')
     page.set_viewport_size({'width': 390, 'height': 844})
     start()
     expect(loc('#inside')).to_be_hidden()
