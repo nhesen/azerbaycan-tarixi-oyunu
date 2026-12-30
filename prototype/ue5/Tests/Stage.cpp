@@ -47,6 +47,33 @@ int main(){
     s.act(d,rider,horse,enemy,pos);
     need(d.mounted && std::abs(pos.y+2.27)<.001 && s.change==0,"title scene");
     need(std::abs(d.enemy.x-6.853)<.002,"title guard");
+    // Switching weapon used to cut 278 cm and 19.5 degrees in one tick.
+    {
+        Duel mounted=d;
+        Motion camera=s;
+        Input aim;aim.weapon=2;
+        auto changeWeapon=[&](){
+            const Body before=mounted.player;
+            mounted.tick(aim);
+            camera.advance(mounted,before,1./60.);
+        };
+        double reach=camera.chase().reach;
+        for(int i=1;i<=12;++i){
+            changeWeapon();
+            const auto view=camera.chase();
+            if(view.reach>=reach || reach-view.reach>35.)need(false,"mounted bow camera cut");
+            if(i==6)need(std::abs(view.reach-389.)<.001 && std::abs(view.shoulder-46.)<.001 &&
+                         std::abs(view.fov-82.75)<.001,"shoulder, lens and distance blend together");
+            reach=view.reach;
+        }
+        need(std::abs(reach-250.)<.001 && camera.chase().fov==73.,"bow framing");
+        aim.weapon=1;
+        for(int i=0;i<4;++i)changeWeapon();
+        const double partial=camera.chase().reach;
+        aim.weapon=2;changeWeapon();
+        need(partial>250. && camera.chase().reach<partial && camera.chase().reach>250.,
+             "reverse a partial zoom without restarting");
+    }
     // Accelerate through both gait changes, then meet the wall. Compare
     // each hoof in horse space so forward travel cannot hide a clip cut.
     Input sprint;sprint.forward=1;sprint.run=true;

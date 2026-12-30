@@ -175,13 +175,13 @@ struct FQalaSession
             Rider.Component->SetVisibility(true);Horse.Component->SetVisibility(true);
             return;
         }
-        const bool Bow=Fight.weapon==2;
-        View->GetCameraComponent()->SetFieldOfView(Bow?73.f:92.5f);
+        const auto Chase=Motion.chase();
+        View->GetCameraComponent()->SetFieldOfView(float(Chase.fov));
         const FRotator Facing(FMath::RadiansToDegrees(Pitch),FMath::RadiansToDegrees(Yaw),0);
         const Qala::Body Eyes=Motion.eye(Fight);
         const FVector Focus=QalaVisual::Position(Eyes);
         const FVector Right=FRotationMatrix(Facing).GetUnitAxis(EAxis::Y);
-        const FVector Arm=QalaVisual::ChaseArm(Facing,Right,Bow,Motion.seatWeight());
+        const FVector Arm=QalaVisual::ChaseArm(Facing,Right,Chase);
         const double Safe=Fight.cameraLimit(Eyes,{Arm.X*.01,Arm.Y*.01,Arm.Z*.01},Motion.change>0);
         CameraFraction=Qala::Duel::cameraFraction(CameraFraction,Safe,DeltaSeconds);
         const double U=CameraFraction;

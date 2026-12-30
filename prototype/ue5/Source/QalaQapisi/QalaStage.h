@@ -37,11 +37,14 @@ struct Motion {
     double playerStep=0,guardStep=0,hoof=0,air=0,clock=0,fallen=0;
     double gait[4]={1,0,0,0};
     double departure=1.;
+    double zoom=0;
     Body from{};
     bool riding=false;
     double change=0;
     void advance(const Duel& d,const Body& previous,double dt) {
         clock+=dt;
+        // One reversible 0.2 s transition for the lens and shoulder arm.
+        zoom=std::clamp(zoom+(d.weapon==2?5.:-5.)*dt,0.,1.);
         if (d.result) fallen+=dt;
         if (d.mounted!=riding) {
             from=previous;
@@ -77,6 +80,12 @@ struct Motion {
         return u*u*(3.-2.*u);
     }
     double seatWeight() const {return riding?progress():1.-progress();}
+    struct Chase {double reach,shoulder,fov;};
+    Chase chase() const {
+        const double w=zoom*zoom*(3.-2.*zoom);
+        const double farReach=410.+118.*seatWeight();
+        return {farReach+(250.-farReach)*w,53.-14.*w,92.5-19.5*w};
+    }
     Body eye(const Duel& d) const {
         Body focus=d.player;
         if(change>0){

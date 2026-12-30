@@ -18,10 +18,9 @@ namespace QalaVisual
 {
 inline FVector Position(const Qala::Body& B) { return FVector(100*B.x,100*B.y,100*B.z); }
 
-inline FVector ChaseArm(const FRotator& Facing,const FVector& Right,bool Bow,double SeatWeight)
+inline FVector ChaseArm(const FRotator& Facing,const FVector& Right,const Qala::Motion::Chase& Chase)
 {
-    const double Reach=Bow?250.:410.+118.*SeatWeight;
-    return -Facing.Vector()*Reach+Right*(Bow?39.:53.);
+    return -Facing.Vector()*Chase.reach+Right*Chase.shoulder;
 }
 
 inline AActor* Root(UWorld* World)
