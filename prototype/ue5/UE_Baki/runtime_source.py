@@ -31,6 +31,19 @@ OLD_MAP = '8109741377e3ce02f2696ef730773466b77d4f74b248dd8533fcbd19b164a56d'
 PRE_SMOKE_PEOPLE = '3359fa2dbbb8cb5e919470a4b355c905802ae53c6e6db4424d06c057e4a9ea16'
 OLD_PEOPLE = '44feeddb8b0725aca844cf8a36b9a3cc0b1f06759783546219d5cf6ece1838f8'
 OLD_TRAFFIC = 'd79e309b70292028dcbe0ba8ca7394472b1a705ddec9206d8989fbbdba40a5b5'
+# Exact previous local game headers by path. Keep edited copies protected.
+PRE_GAME = {
+    'QalaQapisi/QalaDuel.h': {
+        '49101f7d72f822685b8976612ff636e44ccdcffe254b0a0b8cdb43daf55d6370',
+        '9f2736337a03a065d1afc0caaad0472ed023ae685f423af35a5d65aadb1ce7a1',
+    },
+}
+# Before the final handoff reused the road approach check.
+PRE_APPROACH = {
+    'BakuDrive/BakuDrivePawn.cpp': '897fabb1a92539d0bc2dc27551c23b52c7c1e3f6969639ec9c9648343a86ea71',
+    'BakuDrive/BakuHelp.cpp': 'bf02690b58241975a35827a5e42f06df30594a872b89e782344ed7b7037b8235',
+    'BakuDrive/BakuHelp.h': '2846d6f24c6c7efd58080890db62eb908338da43ff5f6ddaf8efb586e59ca656',
+}
 # Exact generated files from the previous city with buses and civilian crowds.
 # Accept them only at their original paths during an explicit source refresh.
 PRE_EMPTY_STREETS = {
@@ -159,9 +172,13 @@ def refresh(runtime, source=None, *, project=None):
     if record is None:
         # No record of local edits. Migrate only the known pre-stamp build.
         baseline = wanted.copy()
-        for name, known in PRE_EMPTY_STREETS.items():
-            if name in wanted and previous.get(name) == known:
-                baseline[name] = known
+        for name, versions in PRE_GAME.items():
+            if name in wanted and previous.get(name) in versions:
+                baseline[name] = previous[name]
+        for generation in (PRE_EMPTY_STREETS, PRE_APPROACH):
+            for name, known in generation.items():
+                if name in wanted and previous.get(name) == known:
+                    baseline[name] = known
         if previous.get('BakuDrive/BakuMetroTester.cpp') == PRE_WALKER_METRO:
             baseline['BakuDrive/BakuMetroTester.cpp'] = PRE_WALKER_METRO
         if previous.get('BakuDrive/BakuCarSound.cpp') == OLD_CAR_SOUND:

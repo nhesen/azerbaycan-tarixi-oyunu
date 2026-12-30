@@ -82,6 +82,14 @@ struct FCollisionShape {
 struct Pawn {
     FVector origin;
     double gap=31, clearance=91;
+    bool forwardClear=true;
+    Pawn* Help=this;
+    FTransform StartFrame{};
+    FVector Step{};
+    bool QalaFootAhead(const FTransform&, FVector offset, FVector start, const AActor* ignored, double direction){
+        assert(offset.Y==Step.Y && start.Y==origin.Y+Step.Y && !ignored && direction==1.);
+        return forwardClear;
+    }
     Pawn* GetWorld(){return this;}
     FVector GetActorLocation() const {return origin;}
     bool OverlapBlockingTestByChannel(FVector,int,int,FCollisionShape body,FCollisionQueryParams){
@@ -186,6 +194,14 @@ int main(){
         assert(!pawn.accepts(site,{point.X+40190,point.Y,0}));
         assert(!pawn.accepts(site,{point.X+40000,point.Y,0}));
         assert(pawn.accepts(site,{point.X+39610,point.Y,20}));
+        // A clear capsule at the alternative does not guarantee a clear first step.
+        pawn.Step.Y=155;
+        const FVector side{pawn.origin.X, pawn.origin.Y+155, 0};
+        pawn.forwardClear=false;
+        assert(!pawn.accepts(site,side));
+        pawn.forwardClear=true;
+        assert(pawn.accepts(site,side));
+        pawn.Step.Y=0;
         pawn.gap=29;
         assert(!pawn.accepts(site,pawn.origin));
         pawn.gap=31; pawn.clearance=88;

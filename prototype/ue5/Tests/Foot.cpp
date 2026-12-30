@@ -53,7 +53,8 @@ struct ABakuDrivePawn: AActor {
     bool RoomBeside(const FTransform& frame,FVector local,FVector& at,const AActor* ignored, bool foot=false) const {
         assert(foot);
         assert(ignored==world.expected);
-        at=frame.at+FVector{frame.facing.x*local.X,frame.facing.y*local.X,51};
+        at=frame.at+FVector{frame.facing.x*local.X-frame.facing.y*local.Y,
+                           frame.facing.y*local.X+frame.facing.x*local.Y,51};
         return ground(at);
     }
 };
@@ -68,6 +69,7 @@ struct UBakuHelp {
     ABakuDrivePawn host;
     const Scene* GetWorld() const {return &host.world;}
     const AActor* GetOwner() const {return &host;}
+    bool QalaFootAhead(const FTransform&, const FVector&, const FVector&, const AActor*, double) const;
     bool QalaFootNear(const FVector&, FTransform&, const AActor*) const;
 };
 #include "../UE_Baki/QalaFoot.inl"
@@ -218,5 +220,17 @@ int main(){
         return std::abs(b.X-a.X)>25;
     };
     check(find() && sweeps==8);
+    // Final placement on the left of a northbound host. The centre lane
+    // stays open, but W at this offset would encounter a gap or a wall.
+    h.host={};
+    const FTransform frame{{0,-1},{0,0,45}};
+    const FVector side{0,-155,0}, safe{-155,0,96};
+    h.host.ground=[](FVector& p){return !(p.X==-155 && p.Y==-75);};
+    check(!h.QalaFootAhead(frame,side,safe,nullptr,1.));
+    check(h.QalaFootAhead(frame,side,safe,nullptr,-1.));
+    h.host={};
+    h.host.world.wall=[](FVector a,FVector b){return a.X==-155 && b.Y<=-100;};
+    check(!h.QalaFootAhead(frame,side,safe,nullptr,1.));
+    check(h.QalaFootAhead(frame,{},{0,0,96},nullptr,1.));
     std::cout<<count<<" synthetic pedestrian search checks passed. No engine run.\n";
 }

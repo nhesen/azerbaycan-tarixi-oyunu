@@ -71,41 +71,7 @@ bool UBakuHelp::QalaFootNear(const FVector& Origin, FTransform& Result, const AA
             // Preserve the 45 cm rise limit across each sliding metre.
             for (const double Direction : {1.0, -1.0})
             {
-                FVector SweepStart = Start;
-                bool Clear = true;
-                double Heights[9] = {Start.Z};
-                for (int32 Probe = 1; Probe <= 8; ++Probe)
-                {
-                    const double Step = Probe * 25.0;
-                    FVector Next;
-                    if (!Host->RoomBeside(Frame, FVector(Direction*Step,0,0), Next, Pedestrian, true))
-                    {
-                        Clear = false;
-                        break;
-                    }
-                    // Check every pair in the last metre. A trough followed
-                    // by a crest can pass both the 25 cm and 1 m comparisons.
-                    for (int32 Prior = Probe > 4 ? Probe-4 : 0; Prior < Probe; ++Prior)
-                    {
-                        if (!(std::abs(Next.Z-Heights[Prior]) <= 45.0))
-                        {
-                            Clear = false;
-                            break;
-                        }
-                    }
-                    if (!Clear) break;
-                    Heights[Probe] = Next.Z;
-                    // Follow the sampled ground with the actual walker capsule.
-                    // RoomBeside uses a smaller body and a metre-long chord
-                    // can pass below the walker's head on a crest.
-                    if (GetWorld()->SweepTestByChannel(SweepStart, Next, FQuat::Identity, ECC_Pawn, BodyShape, Query))
-                    {
-                        Clear = false;
-                        break;
-                    }
-                    SweepStart = Next;
-                }
-                if (Clear)
+                if (QalaFootAhead(Frame, FVector::ZeroVector, Start, Pedestrian, Direction))
                 {
                     Result = FTransform((Segment.Way*Direction).ToOrientationQuat(), Start);
                     return true;
@@ -114,4 +80,35 @@ bool UBakuHelp::QalaFootNear(const FVector& Origin, FTransform& Result, const AA
         }
     }
     return false;
+}
+
+// Frame and Offset match the RoomBeside call that produced Start. Test only
+// the actual heading at handoff, even if the opposite direction is clear.
+bool UBakuHelp::QalaFootAhead(const FTransform& Frame, const FVector& Offset, const FVector& Start,
+                             const AActor* Pedestrian, double Direction) const
+{
+    const auto* Host = Cast<ABakuDrivePawn>(GetOwner());
+    if (!Host || !GetWorld()) return false;
+    FCollisionQueryParams Query(NAME_None, false, Host);
+    if (Pedestrian) Query.AddIgnoredActor(Pedestrian);
+    const auto BodyShape = FCollisionShape::MakeCapsule(30.0f, 90.0f);
+    FVector SweepStart = Start;
+    double Heights[9] = {Start.Z};
+    for (int32 Probe = 1; Probe <= 8; ++Probe)
+    {
+        const FVector Local = Offset + FVector(Direction * Probe * 25.0, 0, 0);
+        FVector Next;
+        if (!Host->RoomBeside(Frame, Local, Next, Pedestrian, true)) return false;
+        // A trough followed by a crest can pass endpoint-only comparisons.
+        for (int32 Prior = Probe > 4 ? Probe-4 : 0; Prior < Probe; ++Prior)
+        {
+            if (!(std::abs(Next.Z-Heights[Prior]) <= 45.0)) return false;
+        }
+        Heights[Probe] = Next.Z;
+        // RoomBeside uses a smaller body and a metre-long chord can pass below the head.
+        if (GetWorld()->SweepTestByChannel(SweepStart, Next, FQuat::Identity, ECC_Pawn, BodyShape, Query))
+            return false;
+        SweepStart = Next;
+    }
+    return true;
 }

@@ -394,6 +394,8 @@ def edit(key,s):
 		FCollisionQueryParams FootQuery(NAME_None, false, this);
 		if (GetWorld()->OverlapBlockingTestByChannel(Safe, FQuat::Identity, ECC_Pawn,
 			FCollisionShape::MakeCapsule(30.0f, 90.0f), FootQuery)) { continue; }
+		// Streaming or an offset spawn can invalidate the original two-metre approach.
+		if (!Help || !Help->QalaFootAhead(StartFrame, Step, Safe, nullptr, 1.0)) { continue; }
 		ABakuWalker* Foot = PutOut(Hand, Safe, Facing, Facing);
 		if (!Foot || Hand->GetPawn() != Foot)
 		{
@@ -445,7 +447,8 @@ def edit(key,s):
 ''')
         s=span(s,'void ABakuDrivePawn::Enter(const void* Which)\n{','\n}', 'void ABakuDrivePawn::Enter(const void* Which)\n{\n\t// This host never takes a car.')
     elif key=='BakuHelp.h':
-        s=once(s,'\tUBakuHelp();','\tUBakuHelp();\n\tbool QalaFootNear(const FVector& Origin, FTransform& Result, const AActor* Pedestrian) const;')
+        s=once(s,'\tUBakuHelp();','\tUBakuHelp();\n\tbool QalaFootNear(const FVector& Origin, FTransform& Result, const AActor* Pedestrian) const;'
+               '\n\tbool QalaFootAhead(const FTransform& Frame, const FVector& Offset, const FVector& Start, const AActor* Pedestrian, double Direction) const;')
     elif key=='BakuHelp.cpp':
         foot=(base/'QalaFoot.inl').read_text(encoding='utf8')
         if foot.count('bool UBakuHelp::QalaFootNear(')!=1 or not foot.rstrip().endswith('}'):
