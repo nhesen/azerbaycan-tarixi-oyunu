@@ -314,6 +314,14 @@ def test():
                 raise AssertionError('Started without an installed city')
             count += 1
 
+    for invalid in ('0', '6', 'Bakı'):
+        result = subprocess.run([sys.executable, '-B', __file__, '--site', invalid],
+                                env=dict(os.environ, PYTHONIOENCODING='utf-8'),
+                                capture_output=True, encoding='utf-8', timeout=15)
+        if result.returncode != 2 or 'Giriş nömrəsi' not in result.stderr or 'PASS' in result.stdout:
+            raise AssertionError('Expected an entrance selection error before engine startup')
+        count += 1
+
     for site, (x, y) in SITES.items():
         rows = [f'LogTemp: Display: QALA_CITY_SELECTED {site}',
                 f'LogTemp: Display: QALA_CITY_REQUEST {site}',
@@ -528,13 +536,29 @@ def run(engine, selected=None, *, storage=None):
 
 
 def arguments(argv=None):
-    p = argparse.ArgumentParser()
+    def entrance(value):
+        try:
+            number = int(value)
+        except ValueError:
+            number = None
+        if number not in SITES:
+            raise argparse.ArgumentTypeError('Giriş nömrəsi 1–5 aralığında tam ədəd olmalıdır.')
+        return number
+
+    p = argparse.ArgumentParser(
+        description='UE 5.8-də Bakı şəhərinə girişi və döyüşə qayıdışı yoxla. '
+                    'Parametrsiz bütün beş giriş yoxlanır.',
+        epilog='İlk quraşdırma üçün UE_Baki/Baki-Tam.cmd aç. '
+               'Baslat.cmd --prepare şəhəri quraşdırmır.', add_help=False)
+    p.add_argument('-h', '--help', action='help', help='Bu təlimatı göstər və çıx.')
     choose = p.add_mutually_exclusive_group()
-    choose.add_argument('--test', action='store_true', help='only synthetic log tests, no UE')
-    choose.add_argument('--site', type=int, choices=tuple(SITES), help='check only one entry in Unreal')
-    p.add_argument('--storage', type=Path, default=os.getenv('QALA_STORAGE') or None,
-                   help='external folder, defaults to QALA_STORAGE')
-    p.add_argument('--engine', type=Path, default=Path(os.getenv('QALA_UE_ROOT', r'C:\Program Files\Epic Games\UE_5.8')))
+    choose.add_argument('--test', action='store_true',
+                        help='UE-ni açmadan süni jurnalları və quraşdırma yolu xətalarını yoxla.')
+    choose.add_argument('--site', type=entrance, metavar='N', help='UE-də yalnız seçilmiş girişi yoxla (1–5).')
+    p.add_argument('--storage', type=Path, default=os.getenv('QALA_STORAGE') or None, metavar='YOL',
+                   help='QALA_STORAGE əvəzinə tam yerli yol göstər. Runtime avtomatik əlavə olunur.')
+    p.add_argument('--engine', type=Path, default=Path(os.getenv('QALA_UE_ROOT', r'C:\Program Files\Epic Games\UE_5.8')),
+                   metavar='YOL', help='QALA_UE_ROOT əvəzinə UE 5.8-in quraşdırıldığı qovluğu göstər.')
     return p.parse_args(argv)
 
 
