@@ -183,6 +183,12 @@ def valid_package(p):
         if p.suffix == '.umap':
             _city_summary(p, f, size)
 
+def _template_target(name):
+    # Native BakuWalker falls back to /Game/Characters/Mannequins.
+    # Other characters can legitimately share the parent directory.
+    return 'Characters/Mannequins' if name == 'Characters' else name
+
+
 def templates(engine,content):
     """Optional Windows/macOS layout of locally installed UE development templates."""
     if engine is None:return {}
@@ -197,7 +203,8 @@ def templates(engine,content):
         'Characters':root/'TemplateResources/High/Characters/Content/Mannequins'
     }
     # Never merge with or overwrite an existing folder. Validate the staged copy again.
-    return {name:path for name,path in paths.items() if content is None or not (content/name).exists()}
+    return {name:path for name,path in paths.items()
+            if content is None or not (content/_template_target(name)).exists()}
 
 def ground(content,vehicle=None):
     parts={}
@@ -252,7 +259,7 @@ def connect(source, target, project,engine=None, *, private_stage=False):
         raise ValueError('Only an isolated, temporary download may be linked')
     folders=[(content,'Content'),(project/'Tools','Tools'),(project/'Notices','Notices'),(project/'Atlas','Atlas')]
     for name,path in supplied.items():
-        folders.append((path,'Content/'+('Characters/Mannequins' if name=='Characters' else name)))
+        folders.append((path,'Content/'+_template_target(name)))
     for key in ['Plugins','Build']:
         if (source/key).is_dir():folders.append((source/key,key))
     total=0

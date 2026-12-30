@@ -195,10 +195,26 @@ with tempfile.TemporaryDirectory() as tmp:
     for folder in layout.values():marker(folder/'LocalStub.uasset')
     marker(layout['VehicleTemplate']/'Blueprints/BP_VehicleAdvGameMode.uasset')
     marker(layout['VehicleTemplate']/'Blueprints/OffroadCar/car.uasset')
+    # A user character pack is not the Mannequins template used by
+    # ABakuWalker when the optional People/Player asset is absent.
+    local=content/'Characters/Local/Hero.uasset'
+    marker(local)
+    local_bytes=local.read_bytes()
+    ok(c.templates(engine,content).get('Characters')==layout['Characters'],
+       'a sibling character folder must not hide the walker template')
+    marker(layout['Characters']/'Meshes/SKM_Manny_Simple.uasset')
+    marker(layout['Characters']/'Anims/Unarmed/ABP_Unarmed.uasset')
     orig=walk_hash(engine)
     with patch.object(shutil,'disk_usage',return_value=free._replace(free=50*1024**3)):
         ok(join_ue()==3,'local UE templates')
     packaged=root/'Windows project/Content'
     ok((packaged/'Characters/Mannequins/LocalStub.uasset').is_file() and (packaged/'Vehicles/LocalStub.uasset').is_file() and (packaged/'Input/LocalStub.uasset').is_file() and not (packaged/'VehicleTemplate/Blueprints/OffroadCar').exists(),'UE layout')
+    for key in ('Meshes/SKM_Manny_Simple.uasset','Anims/Unarmed/ABP_Unarmed.uasset'):
+        ok((packaged/'Characters/Mannequins'/key).read_bytes()==(layout['Characters']/key).read_bytes(),
+           'template walker '+key)
+    ok((packaged/'Characters/Local/Hero.uasset').read_bytes()==local_bytes
+       and local.read_bytes()==local_bytes and not (content/'Characters/Mannequins').exists(),
+       'keep custom characters in place and unmodified')
+    ok('Characters' not in c.templates(engine,packaged), 'do not merge over existing Mannequins')
     ok(walk_hash(engine)==orig and not (content/'Vehicles').exists(),'local engine and user source unchanged')
 print(checks,'project layout checks passed using file markers ONLY. No map or UE run.')
