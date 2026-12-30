@@ -11,6 +11,7 @@ from struct import Struct
 TRAFFIC = Struct('<4s6I2f')
 PATH = Struct('<7i4f')
 WALK = Struct('<iifii')
+FLOAT_MAX = float.fromhex('0x1.fffffep+127')
 UE_TAG = bytes.fromhex('c1832a9e')
 
 
@@ -250,8 +251,16 @@ def _metro(path):
     parts = data['parts']
     if not isinstance(parts, dict) or not all(isinstance(p, dict) for p in parts.values()):
         raise ValueError('metro hissələrinin siyahısı yanlışdır')
-    for part in parts.values():
-        _metro_points(part, 'lights', 'at')
+    for name, part in parts.items():
+        for i, lamp in enumerate(_metro_points(part, 'lights', 'at')):
+            # LampsOf narrows intensity and temperature to float. An infinite
+            # intensity yields inf / inf when BakuMetro groups nearby lights.
+            lumen, warm = lamp.get('lumen'), lamp.get('warm', 4000)
+            look = lamp.get('look')
+            if (not _number(lumen) or not 0 <= lumen <= FLOAT_MAX
+                    or not _number(warm) or abs(warm) > FLOAT_MAX
+                    or (isinstance(look, list) and len(look) == 3 and not _vector(look))):
+                raise ValueError(f'metro işığının göstəricisi yanlışdır — {name}[{i}]')
     for name in ('HeadCar', 'MiddleCar'):
         car = data['train']['cars'][name]
         if name not in parts or not isinstance(car, dict):

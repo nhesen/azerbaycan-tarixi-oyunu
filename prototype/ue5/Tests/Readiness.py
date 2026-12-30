@@ -256,6 +256,28 @@ class Check(unittest.TestCase):
         self.metro.write_text(json.dumps(data))
         self.issue('metro.json')
 
+    def test_metro_light_values(self):
+        data = json.loads(self.metro.read_bytes())
+        lamp = {'at': [0, 0, 2], 'lumen': 1600}
+        data['parts']['Platform'] = {'lights': [lamp]}
+        lights = data['parts']['HeadCar']['lights'] = [lamp, lamp]
+        # Missing warmth and non-triples use the reader's defaults.
+        for fields in ({}, {'warm': 3000, 'look': [1, 0, -0.2]},
+                       {'lumen': 0, 'look': [0, 1]}):
+            lights[1] = dict(lamp, **fields)
+            self.metro.write_text(json.dumps(data))
+            self.assertEqual(inspect_city(self.content)['errors'], [])
+        for fields in ({'lumen': 1e40}, {'warm': 1e40}, {'lumen': -1},
+                       {'lumen': False}, {'look': [1, None, 0]}, {'look': [1, 0, 1e309]}):
+            with self.subTest(fields=fields):
+                lights[1] = dict(lamp, **fields)
+                self.metro.write_text(json.dumps(data))
+                self.issue('metro.json')
+        lights[1] = lamp
+        data['parts']['Platform']['lights'] = [{'at': [0, 0, 2]}]
+        self.metro.write_text(json.dumps(data))
+        self.issue('metro.json')
+
     def test_metro_auxiliary_points(self):
         data = json.loads(self.metro.read_bytes())
         inside = data['stations'][0]['inside']
@@ -270,6 +292,7 @@ class Check(unittest.TestCase):
             fields.extend((car, key, ('at',)) for key in ('bogies', 'wheels', 'sit', 'stand'))
         for parent, key, names in fields:
             parent[key] = [{name: [1, -2, 0.3] for name in names}]
+        data['parts']['Stair']['lights'][0]['lumen'] = 2600
         inside['escalators'][0].update(pieces=['Stair'], every=0.405, speed=0.75)
         self.metro.write_text(json.dumps(data))
         self.assertEqual(inspect_city(self.content)['errors'], [])
