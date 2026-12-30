@@ -52,6 +52,7 @@ METRO_FAILURE = re.compile(
 SUMMARY = re.compile(
     r'^(?:Ground:|Traffic:.*\b(?:lanes?|turns?|kinds? of cars?|on the road)\b'
     r'|Metro:.*\b(?:stations|trains)\b|Metro:.*\d+\s+(?:station|train)\b)')
+ENGINE = re.compile(r'^(?:\[[^\]]*\]\s*)*LogInit:\s*(?:(?:Display|Log):\s*)?Engine Version:\s*(.*)$')
 SESSION = re.compile(r'^(?:\[[^\]]*\]\s*)*(Log file (?:open|closed)\b|LogInit:\s*(?:(?:Display|Log):\s*)?Command Line:)')
 # A handled ensure can leave a zero exit code and a complete travel sequence.
 FAILURE = re.compile(
@@ -138,6 +139,11 @@ def validate_log(log, code, site, pieces, *, require_time=False, content=None):
     for index, line in enumerate(log.splitlines()):
         if FAILURE.match(line.strip()):
             raise ValueError('Engine error: ' + line)
+        # Installed builds may omit the banner. Only the actual engine
+        # version identifies the editor, not its compatibility baseline.
+        version = ENGINE.match(line.strip())
+        if version and not re.fullmatch(r'5\.8\.[0-9]+(?:[-+].*)?', version[1]):
+            raise ValueError('Expected UE 5.8, got ' + version[1])
         boundary = SESSION.match(line.strip())
         if boundary:
             marker = 'Command Line' if boundary[1].startswith('LogInit:') else boundary[1]
@@ -153,9 +159,12 @@ def validate_log(log, code, site, pieces, *, require_time=False, content=None):
                 # Keep malformed tokens in the list so they cannot hide a
                 # conflicting site behind a second well-formed argument.
                 command = boundary.string[boundary.end():]
-                args = re.findall(r'(?i)(?<!\S)"?-QalaSmokeSite\b\S*', command)
-                switch = '-qalasmokesite'
-                valid = {f'{switch}={site}', f'"{switch}={site}"', f'{switch}="{site}"'}
+                # QalaPlay uses FParse::Value with "QalaSmokeSite=" and
+                # therefore also sees a bare name without the switch dash.
+                args = re.findall(r'(?i)(?<!\S)"?-?QalaSmokeSite\b\S*', command)
+                switch = 'qalasmokesite'
+                valid = {form for key in (switch, '-' + switch)
+                         for form in (f'{key}={site}', f'"{key}={site}"', f'{key}="{site}"')}
                 if args and (len(args) != 1 or args[0].lower() not in valid):
                     raise ValueError('Wrong or duplicate -QalaSmokeSite')
             boundaries.add(marker)
@@ -393,6 +402,15 @@ def test():
         launch = 'LogInit: Command Line: -game -QalaCitySmoke '
         option = f'-QalaSmokeSite={site}'
         wrong = f'-QalaSmokeSite={site % 5 + 1}'
+        for version, valid in [('5.8.0-123+++UE5+Release-5.8', True), ('5.8.3', True),
+                               ('5.7.4-123+++UE5+Release-5.7', False), ('5.80.1', False),
+                               ('5.9.0', False), ('unknown', False)]:
+            for prefix in ('LogInit: ', 'LogInit: Display: ', 'LogInit: Log: '):
+                expect(prefix + 'Engine Version: ' + version + '\n' + log, site, valid, live=True)
+        expect('LogInit: Compatible Engine Version: 5.7.0\n' + log, site, True, live=True)
+        expect(launch + option[1:] + '\n' + log, site, True, live=True)
+        for args in (wrong[1:], wrong[1:] + ' ' + option, option + ' ' + option[1:]):
+            expect(launch + args + '\n' + log, site, live=True)
         for stamp, ok in (('[2026.12.30-00.59.59:999]', True), (start, True),
                           ('[2026.12.30-01.00.00:001]', False),
                           ('[2026.12.30-00.49.59:999]', False)):
