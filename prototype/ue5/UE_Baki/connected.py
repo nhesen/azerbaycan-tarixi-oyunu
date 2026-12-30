@@ -176,7 +176,7 @@ def connect(source, target, project,engine=None, *, private_stage=False):
     if native_project.is_native(project):
         if not private_stage:
             validate(source)
-        files = native_project.read(project)
+        files = native_project.read_current(project)
     else:
         _,overlay=validate(source)
         files=compose_files(overlay,project)

@@ -207,6 +207,7 @@ class BeforeDownload(unittest.TestCase):
         # Simulate the upstream module boundary, not the local Qala code or
         # composition. Do not download a checkout, game or editor for this test.
         overlay = {
+            city.MOD + 'QalaPolicy.h': (PROJECT / 'UE_Baki/QalaPolicy.h').read_bytes(),
             'BakuDrive.uproject': b'{"EngineAssociation":"5.8","Modules":[{"Name":"BakuDrive","Type":"Runtime"}],"Plugins":[{"Name":"ChaosVehiclesPlugin","Enabled":true}]}',
             'Config/DefaultInput.ini': (b'[/Script/Engine.InputSettings]\n'
                 b'DefaultPlayerInputClass=/Script/EnhancedInput.EnhancedPlayerInput\n'

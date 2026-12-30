@@ -10,7 +10,7 @@ from pathlib import Path
 import shutil
 import tempfile
 
-from adapter import base, lock, mirror_files, validate
+from adapter import base, check_vehicle_policy, lock, mirror_files, validate
 from preflight import project_inputs, runtime_inputs
 from runtime_source import STAMP, linked, stamp
 
@@ -60,6 +60,13 @@ def read(project):
     return files
 
 
+def read_current(project):
+    # read() also serves the migration test, which needs the original old files.
+    files = read(project)
+    check_vehicle_policy(files.get('Source/BakuDrive/QalaPolicy.h', b''))
+    return files
+
+
 def export(project, source, output):
     from connected import compose_files
     if (source / 'unreal/BakuDrive.uproject').is_file():
@@ -97,7 +104,7 @@ def export(project, source, output):
         shutil.copyfile(project / 'Tests/CityRun.py', folder / 'Tests/CityRun.py')
         data = dict(upstream=lock['commit'], verified_inputs=len(original), files=hashes(files))
         (folder / INDEX).write_text(json.dumps(data, indent=2, sort_keys=True), encoding='utf8')
-        read(folder)
+        read_current(folder)
         folder.rename(output)
     print(output, len(original), 'Baku Drive inputs,', len(files), 'merged project files')
 

@@ -614,6 +614,43 @@ class Install(unittest.TestCase):
         with redirect_stdout(io.StringIO()):
             city.check(self.output)
 
+    def test_old_policy_with_matching_manifest_is_not_a_current_build(self):
+        self.stage_project()
+        self.prepare()
+        self.http.reset_mock()
+        self.install.reset_mock()
+        policy = 'Source/BakuDrive/QalaPolicy.h'
+        path = self.output / policy
+        old = path.read_bytes().replace(b'BusesEnabled() { return false;',
+                                        b'BusesEnabled() { return true;')
+        path.write_bytes(old)
+        stamp = self.output / 'Source/Qala-code.json'
+        record = json.loads(stamp.read_bytes())
+        record['files'][policy[7:]] = city.digest(old)
+        stamp.write_text(json.dumps(record))
+        with self.subTest('stamped'), self.assertRaisesRegex(ValueError, 'QalaPolicy.h'):
+            city.check_source(self.output)
+        # Migration must still accept the unedited previous build as input.
+        backup = city.refresh(self.output)
+        self.assertEqual((backup / 'BakuDrive/QalaPolicy.h').read_bytes(), old)
+        city.check_source(self.output)
+        # A self-consistent archive may still contain an obsolete policy.
+        native = city.native_project
+        files = city.compose_files(city.validate(REFERENCE)[1], self.project)
+        del files['Source/Qala-code.json']
+        files[policy] = old
+        city.mirror_files(self.project, files)
+        manifest = dict(upstream=city.lock['commit'], files=native.hashes(native.inventory(self.project)))
+        (self.project / native.INDEX).write_text(json.dumps(manifest))
+        before = hashes(self.output)
+        with self.subTest('preflight'), self.assertRaisesRegex(ValueError, 'QalaPolicy.h'):
+            city.preflight_source(self.project, REFERENCE)
+        with self.subTest('refresh'), self.assertRaisesRegex(ValueError, 'QalaPolicy.h'):
+            city.refresh(self.output)
+        self.assertEqual(hashes(self.output), before)
+        self.http.assert_not_called()
+        self.install.assert_not_called()
+
     def test_broken_vehicle_policy_never_replaces_runtime(self):
         self.stage_project()
         self.prepare()
@@ -626,6 +663,10 @@ class Install(unittest.TestCase):
         valid = policy.read_bytes()
         with patch('adapter.base', self.root):
             for label, broken in [('empty', b''), ('truncated', valid.rstrip()[:-1]),
+                                  ('buses', valid.replace(b'BusesEnabled() { return false;',
+                                                          b'BusesEnabled() { return true;')),
+                                  ('civilians', valid.replace(b'CiviliansEnabled() { return false;',
+                                                              b'CiviliansEnabled() { return true;')),
                                   ('namespace', valid.replace(b'QalaCity', b'Wrong')),
                                   ('missing', valid.replace(b'EnoughSpace', b'Wrong')),
                                   ('comment', valid.replace(b'constexpr bool RemoveParking',

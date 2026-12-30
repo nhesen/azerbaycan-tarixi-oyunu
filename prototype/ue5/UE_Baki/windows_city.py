@@ -28,7 +28,7 @@ def start(engine, storage=None, *, source=None, ask=input, run=run_engine):
         run(project, engine, 'check')
         city.project_inputs(project)
         if city.native_project.is_native(project):
-            city.native_project.read(project)
+            city.native_project.read_current(project)
         if source is not None:
             # A user's already prepared developer project can contain Epic's
             # optional people and walking assets. Copy those as supplied.

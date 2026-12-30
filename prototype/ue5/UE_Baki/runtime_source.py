@@ -4,7 +4,7 @@ import json
 from pathlib import Path
 import tempfile
 
-from adapter import base, lock, mirror_files, validate
+from adapter import base, check_vehicle_policy, lock, mirror_files, validate
 from preflight import source_inputs
 
 STAMP = 'Qala-code.json'
@@ -107,7 +107,7 @@ def expected(runtime, source=None, *, project=None):
     import native_project
     project = project or runtime.parent.parent
     if native_project.is_native(project):
-        files = native_project.read(project)
+        files = native_project.read_current(project)
     else:
         if source is None:
             source = runtime.parent / '.cache-city' / lock['commit']
@@ -136,6 +136,7 @@ def check_source(runtime, source=None, *, project=None):
         files = expected(runtime, source, project=project)
         record = json.loads(files[STAMP])
     compare(snapshot(folder), record['files'])
+    check_vehicle_policy((folder / 'BakuDrive/QalaPolicy.h').read_bytes())
     compare(inputs(project or runtime.parent.parent), record['inputs'])
 
 

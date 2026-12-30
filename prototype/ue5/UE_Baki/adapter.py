@@ -314,11 +314,18 @@ def edit(key,s):
 
 def vehicle_policy():
     """Catch incomplete local headers before stamping or replacing a working build."""
-    raw = (base / 'QalaPolicy.h').read_bytes()
+    return check_vehicle_policy((base / 'QalaPolicy.h').read_bytes())
+
+
+def check_vehicle_policy(raw):
+    # Older self-consistent archives can still enable buses and crowds.
     code = re.sub(rb'//[^\n]*|/\*.*?\*/', b'', raw, flags=re.S)
-    required = (b'RemoveParking', b'CanScheduleBus', b'EnoughSpace', b'BusesEnabled', b'CiviliansEnabled')
+    required = (b'RemoveParking', b'CanScheduleBus', b'EnoughSpace')
     if (not re.search(rb'\bnamespace\s+QalaCity\s*\{', code)
             or code.count(b'{') != code.count(b'}') or not code.rstrip().endswith(b'}')
+            or any(not re.search(rb'\bconstexpr\s+bool\s+' + switch +
+                                 rb'\s*\(\s*\)\s*\{\s*return\s+false\s*;\s*\}', code)
+                   for switch in (b'BusesEnabled', b'CiviliansEnabled'))
             or any(not re.search(rb'\bconstexpr\s+bool\s+' + name + rb'\s*\([^()]*\)\s*\{', code)
                    for name in required)):
         raise ValueError('Incomplete vehicle policy: QalaPolicy.h')

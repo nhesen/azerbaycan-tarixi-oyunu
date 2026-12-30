@@ -69,7 +69,7 @@ def preflight_source(project, source):
         source=source/'unreal'
     original,overlay=validate(source)
     if native_project.is_native(project):
-        native_project.read(project)
+        native_project.read_current(project)
     else:
         compose_files(overlay,project)
     return len(original)
@@ -146,7 +146,7 @@ def prepare(root,engine,cache,output,installer,code=developer_source,*,low_disk=
         # An exported PC project already includes both modules. Validate it
         # before any network request, and again during final assembly.
         if native_project.is_native(project):
-            native_project.read(project)
+            native_project.read_current(project)
         else:
             code(cache,ue)
             preflight_source(project,ue)
@@ -252,7 +252,7 @@ def main(argv=None):
             blocks,textures=project_inputs(base.parent)
             print('Yerli girişlər:',blocks,'səhnə hissəsi,',textures,'tekstura')
             if native_project.is_native(base.parent):
-                native_project.read(base.parent)
+                native_project.read_current(base.parent)
                 print('QalaQapisi və BakuDrive modulları, C++ faylları və konfiqurasiya yoxlandı.')
             if o.source:
                 count=preflight_source(base.parent,o.source)
