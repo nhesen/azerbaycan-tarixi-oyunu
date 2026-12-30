@@ -16,6 +16,10 @@ pawn = overlay[MOD + 'BakuDrivePawn.cpp'].decode()
 
 
 tester = overlay[MOD + 'BakuBikeTester.cpp'].decode()
+header = overlay[MOD + 'BakuBikeTester.h'].decode()
+assert 'Walks' not in header and 'Walks' not in tester
+advance = next(line for line in header.splitlines() if 'void Next()' in line)
+counters = next(line for line in header.splitlines() if 'int32 Bumps' in line)
 assert 'Car->GetOut()' not in tester and 'Car->GetMesh()->SetPhysicsLinearVelocity' not in tester
 assert 'People->Fill()' not in tester and 'if (It) { Check(It->Slowest' in tester
 assert 'Who->GetIn();' in tester and 'F gets off' in tester and 'It->Eyes(true)' in tester
@@ -99,7 +103,10 @@ struct BikeTest {
     int Count(){return fault==3;}
     bool IsDriven(){return fault==4;}
     void Check(bool ok, const char*){++checks; failures+=!ok;}
-    void Next(){++Part;}
+    using int32 = int;
+    int Mark=3;
+    float Clock=6.f;
+''' + counters + advance + r'''
     void run(){
         auto* Car=this;
         switch(Part){
@@ -114,6 +121,7 @@ int main(){
         for(int fault=0;fault<=4;fault++){
             BikeTest t{start,fault};
             t.run();
+            assert(t.Clock==0 && t.Mark==0 && t.Bumps==0 && t.Round==0);
             assert(t.checks && t.Part==(start==26 ? 27 : 15));
             assert(bool(t.failures)==(start==26 ? fault==4 : fault>=1 && fault<=3));
         }

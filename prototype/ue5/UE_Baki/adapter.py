@@ -7,7 +7,7 @@ base=Path(__file__).resolve().parent
 lock=json.loads((base/'upstream.json').read_text(encoding='utf8'))
 MOD='Source/BakuDrive/'
 changes={'BakuCarSound.cpp','BakuDrivePawn.cpp','BakuDrivePawn.h','BakuTraffic.cpp','BakuWalker.cpp','BakuHelp.cpp','BakuHelp.h','BakuRuns.cpp',
-         'BakuPeople.cpp','BakuMetroCrowd.h','BakuMetroTester.cpp','BakuBikeTester.cpp','BakuWalkTester.cpp','BakuWalkTester.h'}
+         'BakuPeople.cpp','BakuMetroCrowd.h','BakuMetroTester.cpp','BakuBikeTester.cpp','BakuBikeTester.h','BakuWalkTester.cpp','BakuWalkTester.h'}
 
 def blob(b):
     return hashlib.sha1(b'blob '+str(len(b)).encode()+b'\0'+b).hexdigest()
@@ -163,6 +163,9 @@ def edit(key,s):
 	default:
 		Check(false, TEXT("unexpected vehicle test step")); Finish(); break;
 	}''')
+    elif key=='BakuBikeTester.h':
+        # The removed pavement chase was the sole reader of this private field.
+        s=once(s,'int32 Bumps = 0, Round = 0, Walks = 0;', 'int32 Bumps = 0, Round = 0;')
     elif key=='BakuBikeTester.cpp':
         # Preserve upstream part numbers for direct -BakuBikePart launches.
         s=span(s,'case 0:\t\t// out of the car', '\t\tif (Clock < 1.0f)', '''case 0:

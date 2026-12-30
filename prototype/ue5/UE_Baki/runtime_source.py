@@ -34,6 +34,7 @@ OLD_TRAFFIC = 'd79e309b70292028dcbe0ba8ca7394472b1a705ddec9206d8989fbbdba40a5b5'
 # Exact generated files from the previous city with buses and civilian crowds.
 # Accept them only at their original paths during an explicit source refresh.
 PRE_EMPTY_STREETS = {
+    'BakuDrive/BakuBikeTester.h': '70e51f6b0962fb8d3b364dd6f5054291aa7cce08b04172d01ebb403528763bc0',
     'BakuDrive/BakuWalkTester.h': '089ed3e90bf96eaccbe42827a25da5368c06c290299478e48f9b71d77487ff6f',
     'BakuDrive/BakuWalkTester.cpp': 'd1b923dce1b9ac8b5576d1d620e7536961ddf16b3c8fe9deb36f788ecc8cc4b1',
     'BakuDrive/BakuBikeTester.cpp': 'bf85404b80facf9bbc345b2b1095e9dc94ec4427076d7852cf2ba3d8af38bcd8',
