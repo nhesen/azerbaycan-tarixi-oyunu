@@ -219,6 +219,41 @@ class PackTests(unittest.TestCase):
         with self.assertRaises(FileExistsError):
             self.setup_content()
 
+    def test_v1_source_models_stay_out_of_runtime(self):
+        # The published v1 models archive has art/ and target/moto/, no
+        # unreal/Content. The city archive supplies the Unreal packages.
+        glb = b'glTF' + (2).to_bytes(4, 'little') + (24).to_bytes(4, 'little')
+        glb += (4).to_bytes(4, 'little') + b'JSON{}  '
+        self.write('models', [('art/astra/MaidenTower.glb', glb),
+                              ('./target/moto/voge/Voge525DSX.glb', glb),
+                              ('art/heroes/wave/places.json', b'{}')])
+        self.write('city', self.city + [('Bike/Frame.uasset', b'frame')])
+        before = {f.name: f.read_bytes() for f in self.cache.iterdir()}
+        for mode in ({'offline': True}, {'low_disk': True}, {}):
+            with self.subTest(mode=mode):
+                self.dev = self.root / ('stage-' + next(iter(mode), 'cached'))
+                (self.dev/'unreal').mkdir(parents=True)
+                self.assertEqual(self.setup_content(**mode), 3)
+                files = {f.relative_to(self.dev).as_posix() for f in self.dev.rglob('*') if f.is_file()}
+                self.assertEqual(files, {'unreal/Content/City/Baku.umap',
+                                         'unreal/Content/City/Ground_0.umap',
+                                         'unreal/Content/Bike/Frame.uasset'})
+        self.assertEqual(before, {f.name: f.read_bytes() for f in self.cache.iterdir()})
+        self.opener.open.assert_not_called()
+
+    def test_reject_empty_or_malformed_source_models(self):
+        self.write('city', self.city)
+        for item in [[], [('art/credits.txt', b'only text')],
+                     [('art/oldcity/Wall.glb', b'not a glb')],
+                     [('art/oldcity/Wall.glb', b'glTF'+bytes(24))],
+                     [('art/oldcity/Wall.glb', b'glTF'+(2).to_bytes(4, 'little')+bytes(20))],
+                     [('art/../bad.glb', b'bad')], [('art/unsafe.glb', None)]]:
+            with self.subTest(item=item):
+                self.write('models', item)
+                with self.assertRaises(ValueError):
+                    self.setup_content(offline=True)
+                self.assertFalse(self.content.exists())
+
     def test_no_escape_or_duplicate(self):
         for name in ['../escape.json', '/root.json', 'C:/x.json', 'City/../A.bin',
                      'City\\X.bin', 'City/aux.txt', 'City/file:abc.json', 'City/Baku.umap',

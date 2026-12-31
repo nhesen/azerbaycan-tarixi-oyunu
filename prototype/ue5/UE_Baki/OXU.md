@@ -18,6 +18,8 @@ $env:QALA_STORAGE = 'E:\QalaCity'
 
 Bu üsulda mənbə qovluğuna yazılmır. Kod 171 fayl üzrə yoxlanır və Content yeni qovluğa kopyalanır. Əlavə Epic paketlərindən hazırlanmış People və Walking faylları varsa onlar da köçürülür. Bunlar açıq şəhər arxivlərinə daxil deyil. Oyunçunun piyada hərəkəti, motosiklet, metro girişləri, stansiyalar, tunellər və qatarlar saxlanır. Şəhərdə avtobus, minik avtomobili, mülki piyada və metro sərnişini yaranmır. Dayanacaqlar və xəritə nişanları qalır. Bu seçim qala döyüşündəki personajlara təsir etmir.
 
+v1 paketində `city.tar.*` oyun üçün hazır UE resurslarını və səviyyələri daşıyır. `models.tar.*` içindəki 760 GLB faylı isə `art/` və `target/moto/` qovluqlarında saxlanan mənbə modelləridir. Quraşdırıcı hər hissənin SHA-256 dəyərini və GLB başlıqlarını yoxlayır. Mənbə modellərini oyunun `Content` qovluğuna köçürmür. Modelləri ayrıca redaktə etmək istəyirsənsə arxivləri saxlayan Y rejimini seç.
+
 Hazır arxiv hissələri ilə işləmək üçün `QALA_BAKU_PACKS` dəyişənində `city.tar.a`–`city.tar.h` və `models.tar.a`–`models.tar.c` fayllarının olduğu qovluğu göstər. Bu seçimdə şəbəkə sorğusu yoxdur. Yalnız v1 tərtibatçı dəstinin 11 hissəsi ölçü və SHA-256 yoxlamasından keçəndə quraşdırma mümkündür. Arxivlərə yazılmır. Birləşdirilmiş mənbə arxivində C++ kodu hazırdır. GitHub iş nüsxəsi üçün `QALA_BAKU_SOURCE` ilə uyğun mənbə qovluğunu da göstər və ya əvvəlki mənbə keşini saxla.
 
 ```powershell

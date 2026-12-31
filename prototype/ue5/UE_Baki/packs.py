@@ -7,7 +7,7 @@ from contextlib import ExitStack, closing
 import hashlib
 import http.client
 import json
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 import re
 import shutil
 import tarfile
@@ -225,8 +225,24 @@ def offline_layout(folder):
                 raise ValueError('Wrong offline part size: ' + str(path))
 
 
+def _source_model(archive, entry):
+    """Recognize v1 authoring inputs without copying them into Unreal Content."""
+    path = PurePosixPath(entry.name)
+    if path.suffix.lower() != '.glb':
+        return False
+    if path.parts[0] != 'art' and path.parts[:2] != ('target', 'moto'):
+        return False
+    with archive.extractfile(entry) as stream:
+        header = stream.read(12)
+    if (entry.size < 20 or header[:8] != b'glTF\x02\0\0\0'
+            or int.from_bytes(header[8:], 'little') != entry.size):
+        raise ValueError('Invalid source GLB header: ' + entry.name)
+    return True
+
+
 def _extract(root, group, rows, seen, cache, scratch, *, offline=False):
     count = 0
+    source_models = 0
     with ExitStack() as stack:
         if scratch is None:
             paths = []
@@ -248,7 +264,11 @@ def _extract(root, group, rows, seen, cache, scratch, *, offline=False):
             if not entry.isdir() and (not entry.isfile() or entry.issparse()):
                 raise ValueError('Links or special files in developer pack: ' + entry.name)
             rel = _path(entry.name, group)
-            if entry.isdir() or rel is None:
+            if entry.isdir():
+                continue
+            if rel is None:
+                if group == 'models' and _source_model(archive, entry):
+                    source_models += 1
                 continue
             key = unicodedata.normalize('NFC', rel.as_posix()).casefold()
             if key in seen:
@@ -266,8 +286,10 @@ def _extract(root, group, rows, seen, cache, scratch, *, offline=False):
         if scratch is not None:
             for _ in streams:
                 pass
-    if not count:
+    if not count and not source_models:
         raise ValueError('No developer content in ' + group)
+    if source_models:
+        print('Verified source GLB headers:', source_models, flush=True)
     return count
 
 
