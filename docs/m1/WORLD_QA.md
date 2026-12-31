@@ -1,5 +1,7 @@
 # M1 · Əsas döyüş səhnəsinin təkrar yoxlanması
 
+> **M1 arxivi.** Godot əmrləri [əvvəlki versiyaya](https://github.com/nhesen/azerbaycan-tarixi-oyunu/tree/05958bf342ceaa301ae9ccf18a103d50b21ba73f/prototype/m1) aiddir. Cari [UE 5.8 layihəsini](../../prototype/ue5/README.md) aç.
+
 29 dekabr 2026 · `m1-world` · Godot 4.8.stable.official.6b1d9928d · Blender 4.3.2
 
 Bu qol [d3850f98 döyüşünü](https://github.com/nhesen/azerbaycan-tarixi-oyunu/tree/d3850f98fb0d228a4477114d01e301a765a24cba/prototype/m1) və [ed54ec75 səhnəsini](https://github.com/nhesen/azerbaycan-tarixi-oyunu/tree/ed54ec75464ad88689f40675c22dcfc45bf3dc66/prototype/m1) birləşdirir. [QA komandasının ikinci rəyi](https://github.com/nhesen/azerbaycan-tarixi-oyunu/tree/a8f7ef49650e71f5cd060fd4f6bd041518553331/docs/m1/qa/R02) və əvvəlki iki tapıntı əsas götürülüb. Aşağıdakılar World komandasının təkrar sınaqlarıdır. Müstəqil qəbul qərarı QA komandasına aiddir.
@@ -8,11 +10,11 @@ Bu qol [d3850f98 döyüşünü](https://github.com/nhesen/azerbaycan-tarixi-oyun
 
 | QA | Dəyişiklik | Yoxlama |
 |---|---|---|
-| 001 | [İxrac yoxlaması](../../tools/m1/check_pipeline.py) istirahət pozasından sonra klipin ilk açarını da oxuyur | 10 sm qalxma keçdi. QA-nın ilk kadrı 5 sm qaldıran nümunəsi gözlənildiyi kimi rədd edildi |
+| 001 | [İxrac yoxlaması](https://github.com/nhesen/azerbaycan-tarixi-oyunu/blob/05958bf342ceaa301ae9ccf18a103d50b21ba73f/tools/m1/check_pipeline.py) istirahət pozasından sonra klipin ilk açarını da oxuyur | 10 sm qalxma keçdi. QA-nın ilk kadrı 5 sm qaldıran nümunəsi gözlənildiyi kimi rədd edildi |
 | 002 | Game bazasındakı tarix kataloqu düzəlişi saxlanıb | 20 mənbə kodunun hamısı təkrarsız tapıldı |
-| 003 | Oyunçu, minilmiş və sahibsiz at, qarovulçu GLB ilə işləyir. Qala və davranış modulu da əsas səhnədədir | Təmiz idxal və ixrac olunmuş PCK-də [363/363](../../prototype/m1/tests/actors.gd). Dörd animasiya obyektinin hamısı aktivdir. Ehtiyat modellər gizlidir |
+| 003 | Oyunçu, minilmiş və sahibsiz at, qarovulçu GLB ilə işləyir. Qala və davranış modulu da əsas səhnədədir | Təmiz idxal və ixrac olunmuş PCK-də [363/363](https://github.com/nhesen/azerbaycan-tarixi-oyunu/blob/05958bf342ceaa301ae9ccf18a103d50b21ba73f/prototype/m1/tests/actors.gd). Dörd animasiya obyektinin hamısı aktivdir. Ehtiyat modellər gizlidir |
 | 004 | Oyunçu ilə qarşılaşan rəqib üçün Game bazasındakı `Opponent` qorunub | Maneə arxasında iki fərqli gedişin ilk 90 addımı eyni oldu. Maneə açıldıqdan sonra reaksiya 102-ci, ilk zərər 429-cu addımda oldu |
-| 005 | Nalların yerə basdığı mövqeni saxlayan oynaq hesabı və diaqonal dönüş addımları | İlkin relyef sınağında 3 sm həddini aşan dayaq yoxdur. [33 düz səth sınağında](../../prototype/m1/world/check_hooves.gd) dayaq zamanı ən böyük üfüqi sapma 0,35 mm oldu |
+| 005 | Nalların yerə basdığı mövqeni saxlayan oynaq hesabı və diaqonal dönüş addımları | İlkin relyef sınağında 3 sm həddini aşan dayaq yoxdur. [33 düz səth sınağında](https://github.com/nhesen/azerbaycan-tarixi-oyunu/blob/05958bf342ceaa301ae9ccf18a103d50b21ba73f/prototype/m1/world/check_hooves.gd) dayaq zamanı ən böyük üfüqi sapma 0,35 mm oldu |
 | 006 | Sağ düymə ilə ləğvdən sonra yay üçün yeni sol basma tələb olunur | Hər iki buraxma ardıcıllığında 8 ox qaldı. Növbəti atışda 7-yə endi |
 | 007 | Tağın əyri hissəsi ayrıca toqquşma səthləri ilə örtüldü | Mərkəzdəki ox keçdi. x=1,8 və x=±1,4 m nöqtələrində daş oxu saxladı |
 | 008 | Kamera qarovulçunun həcmini nəzərə alır və maneədən çıxanda məsafəni tədricən bərpa edir | İki istiqamətin hər birində 338 addımda 0 kəsişmə. 60 Hz-də bərpa sürəti addıma ən çox 0,15 m |
@@ -31,7 +33,7 @@ Bu qol [d3850f98 döyüşünü](https://github.com/nhesen/azerbaycan-tarixi-oyun
 
 ## Təkrar icra
 
-[Başlama və sınaq əmrləri](../../prototype/m1/README.md) · [Kamera və çəkiliş](../../prototype/m1/world/README.md). QA skriptləri üçün ayrıca [a8f7ef49 nüsxəsini](https://github.com/nhesen/azerbaycan-tarixi-oyunu/tree/a8f7ef49650e71f5cd060fd4f6bd041518553331/prototype/m1/tests) götürün. Layihənin kökündən işlədin. Burada `QA` həmin nüsxənin test qovluğunun mütləq yoludur.
+[Başlama və sınaq əmrləri](https://github.com/nhesen/azerbaycan-tarixi-oyunu/blob/05958bf342ceaa301ae9ccf18a103d50b21ba73f/prototype/m1/README.md) · [Kamera və çəkiliş](https://github.com/nhesen/azerbaycan-tarixi-oyunu/blob/05958bf342ceaa301ae9ccf18a103d50b21ba73f/prototype/m1/world/README.md). QA skriptləri üçün ayrıca [a8f7ef49 nüsxəsini](https://github.com/nhesen/azerbaycan-tarixi-oyunu/tree/a8f7ef49650e71f5cd060fd4f6bd041518553331/prototype/m1/tests) götürün. Layihənin kökündən işlədin. Burada `QA` həmin nüsxənin test qovluğunun mütləq yoludur.
 
 ```sh
 python3 tools/m1/check_pipeline.py

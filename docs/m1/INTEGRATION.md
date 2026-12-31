@@ -1,6 +1,8 @@
 # Qala qapısı · M1 ilk döyüş səhnəsi
 
-**Başlanğıc** [bd514e7](https://github.com/nhesen/azerbaycan-tarixi-oyunu/commit/bd514e793b15d78234f1decb8568af940cd80fac) · **İşçi qol** `m1-integration` · **World mənbəyi** [4a05f6a2](https://github.com/nhesen/azerbaycan-tarixi-oyunu/commit/4a05f6a2ae37da3e3c2da3300ce4916d7e8b0687) · **Döyüş bazası** [d3850f98](https://github.com/nhesen/azerbaycan-tarixi-oyunu/tree/d3850f98fb0d228a4477114d01e301a765a24cba) · **Layihə** [prototype/m1](../../prototype/m1/README.md) · **Mühərrik** Godot 4.8 Stable, GDScript, GodotPhysics3D, GL Compatibility.
+> **M1 arxivi.** Godot əmrləri [əvvəlki versiyaya](https://github.com/nhesen/azerbaycan-tarixi-oyunu/tree/05958bf342ceaa301ae9ccf18a103d50b21ba73f/prototype/m1) aiddir. Cari [UE 5.8 layihəsini](../../prototype/ue5/README.md) aç.
+
+**Başlanğıc** [bd514e7](https://github.com/nhesen/azerbaycan-tarixi-oyunu/commit/bd514e793b15d78234f1decb8568af940cd80fac) · **İşçi qol** `m1-integration` · **World mənbəyi** [4a05f6a2](https://github.com/nhesen/azerbaycan-tarixi-oyunu/commit/4a05f6a2ae37da3e3c2da3300ce4916d7e8b0687) · **Döyüş bazası** [d3850f98](https://github.com/nhesen/azerbaycan-tarixi-oyunu/tree/d3850f98fb0d228a4477114d01e301a765a24cba) · **Layihə** [prototype/m1](https://github.com/nhesen/azerbaycan-tarixi-oyunu/blob/05958bf342ceaa301ae9ccf18a103d50b21ba73f/prototype/m1/README.md) · **Mühərrik** Godot 4.8 Stable, GDScript, GodotPhysics3D, GL Compatibility.
 
 Bu mərhələdə oyunçu, at və piyada qarovulçu eyni səhnədədir. `game/costume.gd` aktyorları, `game/courtyard.gd` qalanı yükləyir. Yol və adlar registrə həssasdır. `res://` prefiksi `prototype/m1/` deməkdir. [QA nəticələri](WORLD_QA.md).
 
@@ -69,7 +71,7 @@ Kamera dayağı yerdən piyada 1,55 m, atda 2,52 m yuxarıdır. Sağ çiyin ofse
 
 Piyada sürəti 3,45 m/s, atın adi sürəti 5,9 m/s, çapma 10,5 m/s-dir. Qılıncın baza məsafəsi 1,65 m və ya atda 2,22 m-dir. Zərbədə qarşı tərəfin bədən radiusu da nəzərə alınır. Səkkiz ox, saniyədə 18–28 m başlanğıc sürəti, 9,81 m/s² cazibə və 0,86 s yenidən hazırlıq tətbiq edilir.
 
-**Birləşdirmə yoxlaması.** [README](../../prototype/m1/README.md) əmrlərini təmiz idxaldan sonra işə sal. `tests/actors.gd` faktiki GLB yollarını, aktiv klipləri, yəhəri, cilovu, silahları və ehtiyat modellərin gizləndiyini yoxlayır. `tests/transitions.gd` minmə vaxtı hücumu və tullanarkən qələbəni sınayır. Vizual baxış üçün [çəkiliş əmrləri](../../prototype/m1/world/README.md) var.
+**Birləşdirmə yoxlaması.** [README](https://github.com/nhesen/azerbaycan-tarixi-oyunu/blob/05958bf342ceaa301ae9ccf18a103d50b21ba73f/prototype/m1/README.md) əmrlərini təmiz idxaldan sonra işə sal. `tests/actors.gd` faktiki GLB yollarını, aktiv klipləri, yəhəri, cilovu, silahları və ehtiyat modellərin gizləndiyini yoxlayır. `tests/transitions.gd` minmə vaxtı hücumu və tullanarkən qələbəni sınayır. Vizual baxış üçün [çəkiliş əmrləri](https://github.com/nhesen/azerbaycan-tarixi-oyunu/blob/05958bf342ceaa301ae9ccf18a103d50b21ba73f/prototype/m1/world/README.md) var.
 
 **Performans hədəfi** HP Victus, RTX 3050 Ti 4 GB, 1920×1080-də 60 FPS-dir. Windows cihazında ölçülməyib. İxracı həmin cihazda yerli ekran ayırdetməsində aç, qapı keçidi, çapma, oxatma və yaxın döyüş üçün kadr müddəti və VRAM istifadəsini ölç. 60 Hz fizika addımı, headless sınaqlar və WebGL görüntü yoxlaması FPS nəticəsi vermir.
 
@@ -111,4 +113,4 @@ Godot 4.8 Stable, Linux x86-64, GodotPhysics3D, `main.tscn`, 60 Hz. `tests/balan
 
 ### Windows paketini təkrarlamaq
 
-Bu qolun bütün `prototype/m1` qovluğunu təmiz yerə köçür və [işəsalma və sınaq əmrlərini](../../prototype/m1/README.md) yerinə yetir. Windows x86-64 üçün Godot 4.8 Stable ixrac şablonu və ayrı PCK seçilib. EXE və PCK adlarının eyni olması vacibdir. Sınaq skriptləri və Blender mənbələri icra paketinə daxil edilmir. [World](../../prototype/m1/assets/ASSET_LICENSES.md) və [Game](../../prototype/m1/game/ASSET_LICENSES.md) mənbə qeydlərini, Godot və şrift lisenziyalarını paketdə saxla.
+Bu qolun bütün `prototype/m1` qovluğunu təmiz yerə köçür və [işəsalma və sınaq əmrlərini](https://github.com/nhesen/azerbaycan-tarixi-oyunu/blob/05958bf342ceaa301ae9ccf18a103d50b21ba73f/prototype/m1/README.md) yerinə yetir. Windows x86-64 üçün Godot 4.8 Stable ixrac şablonu və ayrı PCK seçilib. EXE və PCK adlarının eyni olması vacibdir. Sınaq skriptləri və Blender mənbələri icra paketinə daxil edilmir. [World](../../prototype/m1/assets/ASSET_LICENSES.md) və [Game](../../prototype/m1/game/ASSET_LICENSES.md) mənbə qeydlərini, Godot və şrift lisenziyalarını paketdə saxla.

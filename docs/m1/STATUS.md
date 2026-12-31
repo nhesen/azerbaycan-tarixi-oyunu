@@ -1,8 +1,10 @@
 # Qala qapısı · M1 sınaq nüsxəsi
 
+> **M1 arxivi.** Godot əmrləri [əvvəlki versiyaya](https://github.com/nhesen/azerbaycan-tarixi-oyunu/tree/05958bf342ceaa301ae9ccf18a103d50b21ba73f/prototype/m1) aiddir. Cari [UE 5.8 layihəsini](../../prototype/ue5/README.md) aç.
+
 **29 dekabr 2026 · Oynanıla bilən prototip.** İlk səhnə vizual təsdiq gözləyir. Qala XV əsrin ikinci yarısının Bakısından ilhamlanıb. Bədii seçimlər və mənbələr [tarix qovluğunda](history/) göstərilir. Geniş xəritə və kampaniya bu mərhələyə daxil deyil.
 
-[Oyunu açmaq və idarə etmək](../../prototype/m1/README.md) · [Model və klip cədvəli](INTEGRATION.md) · [İlkin QA](qa/R02/README.md) · [Bədii rəy](qa/R02/ART.md)
+[Oyunu açmaq və idarə etmək](https://github.com/nhesen/azerbaycan-tarixi-oyunu/blob/05958bf342ceaa301ae9ccf18a103d50b21ba73f/prototype/m1/README.md) · [Model və klip cədvəli](INTEGRATION.md) · [İlkin QA](qa/R02/README.md) · [Bədii rəy](qa/R02/ART.md)
 
 ## Son birləşmə
 

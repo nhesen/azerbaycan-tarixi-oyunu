@@ -2,7 +2,7 @@
 
 [Başlamaq](OXU.txt) · [Quraşdırma və yığma](BASLAT.md) · [Brauzer sınağı](Brauzer.md) · [Sınaqlar](Tests/OXU.md)
 
-Bu, [47bd9f6e](https://github.com/nhesen/azerbaycan-tarixi-oyunu/commit/47bd9f6e1567e399852f646c510cd51d39cc7c18) bazasının və son yerli M2 versiyasının ayrı Unreal Engine layihəsidir. UE 5.8 daxilində yığma və işəsalma hələ təsdiqlənməyib. Əvvəlki Godot nüsxəsi ayrıca qalır.
+Bu, [47bd9f6e](https://github.com/nhesen/azerbaycan-tarixi-oyunu/commit/47bd9f6e1567e399852f646c510cd51d39cc7c18) bazasının və son yerli M2 versiyasının ayrı Unreal Engine layihəsidir. UE 5.8 daxilində yığma və işəsalma hələ təsdiqlənməyib. Əvvəlki [Godot layihəsi arxivdədir](https://github.com/nhesen/azerbaycan-tarixi-oyunu/tree/05958bf342ceaa301ae9ccf18a103d50b21ba73f/prototype/m1). [Mənbə modelləri](../m1/README.md) UE sınaqları üçün saxlanılıb.
 
 ## İcra
 
@@ -28,6 +28,9 @@ Baku Drive by orzazade, https://github.com/orzazade/baku-drive
 
 Küçə və məhəllə üçün [əvvəlki uyğunlaşdırma](Notices/Bazar.md), [OldCity](Notices/OldCity.md), [MIT mətni](Notices/BakuDrive-MIT.txt), [Qız qalası](Notices/Qiz-MENBE.md) və [saray](Notices/Saray-MENBE.md) qeydləri saxlanıb. İstinad edilən modellər və teksturalar üçün [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) tətbiq olunur. Bu keçiddə səhnə vahidləri, koordinat oxları, material və hərəkət məlumatlarının formatı dəyişib. Müəlliflər bu variantı təsdiqləməyiblər. Notices qovluğunun qalan faylları ilkin oyunun müəlliflərini, o cümlədən CC0 mənbələrini göstərir. Oradakı köhnə Godot düymə izahları ilkin versiyaya aiddir.
 
+<details>
+<summary>Arxivdəki səhnələrdən resursların yenidən yaradılması</summary>
+
 Yalnız resursları yenidən yaratmaq üçün əvvəlki Qala_Baki_Menbe arxivindəki prototype/m1, Godot 4.8, Python 3 və NumPy lazımdır. İdxaldan sonra layihənin kökündə aşağıdakı nümunədə SRC və TMP ayrıca tam yollar olmalıdır. TMP boş iş qovluğudur. Mövcud çevrilmiş faylları əvəz etməzdən əvvəl surətini saxla.
 
 ```sh
@@ -37,5 +40,7 @@ python3 Tools/Convert.py "$TMP" "$SRC/assets"
 python3 Tools/Anim.py "$SRC/assets" Content/Scene
 python3 -B -c 'from Tools.Scenes import pack, DEST; pack(DEST)'
 ```
+
+</details>
 
 Normal işəsalma üçün bu əmrlər lazım deyil. Yeni material xəritələri əlavə etmisənsə başlatma skriptində --prepare seç. [Epic Games Windows tərtibat mühiti](https://dev.epicgames.com/documentation/en-us/unreal-engine/setting-up-visual-studio-development-environment-for-cplusplus-projects-in-unreal-engine).

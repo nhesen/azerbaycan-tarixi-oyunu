@@ -3,3 +3,7 @@ build/
 *.tmp
 *.pck
 *.exe
+*.import
+*.gd.uid
+*.gdshader.uid
+__pycache__/

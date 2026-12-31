@@ -2,7 +2,7 @@
 
 **Qəbul verilmədi.** Son Game mənbəyində və AI paketində qarovulçu sınağı keçdi. PM qoluna həmin düzəliş hələ çatmayıb. Qala oyunda işləyir. Atın və süvarinin nümayişi ilə döyüş səhnəsi hələ fərqli modellərdən istifadə edir. Gözəl model kadrı hazır döyüşün necə görünəcəyini göstərmir.
 
-[Qəbul meyarları](../README.md) · [Vizual sübut və müqayisə](ART.md) · [Skriptlər və işəsalma](../../../../prototype/m1/tests/QA_R02.md) · [Paketlərin SHA-256 siyahısı](SHA256SUMS.txt)
+[Qəbul meyarları](../README.md) · [Vizual sübut və müqayisə](ART.md) · [Skriptlər və işəsalma](https://github.com/nhesen/azerbaycan-tarixi-oyunu/blob/05958bf342ceaa301ae9ccf18a103d50b21ba73f/prototype/m1/tests/QA_R02.md) · [Paketlərin SHA-256 siyahısı](SHA256SUMS.txt)
 
 | Yeni tapıntılar | Say | Növbəti iş |
 |---|---:|---|

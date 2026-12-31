@@ -1,5 +1,9 @@
 # “Qala qapısı” üçün layihə sənədləri
 
+**Hazırkı mərhələ** · [UE 5.8 layihəsi](../prototype/ue5/README.md) · [Bakı xəritəsi](../prototype/ue5/UE_Baki/OXU.md) · [UE sınaqları](../prototype/ue5/Tests/OXU.md)
+
+## M0 sınağının məqsədi
+
 İlk sınaqda oyunçu atlı sərkərdə kimi əmr verir, ordudakı oxçunun yerindən baxır və sərkərdəyə qayıdır. Oxçunun qarşısını öz dəstəsinin qalxanı kəsirsə, oyunçu həmin məlumatla əmri dəyişə bilər. M0 bu keçidin taktiki dəyərini yoxlamaq üçündür.
 
 **Əvvəl [təsdiqlənmiş üç qərarı](decisions/M0.md) oxu.** Aşağıdakı hesabatlarda əvvəlki təkliflər də saxlanılıb. Ziddiyyət olduqda həmin üç qərar M0 üçün əsasdır. Bütün sınaq cədvəlləri gözlənilən davranışı təsvir edir. [Yekun QA rəyi](qa/M0_QA_Decision_v1.md) R01 və R02 qaydalarının yazılı uyğunluğunu təsdiqləyir. Bir piyada, saat, fasilə və yenidən başlama ilə texniki işə keçmək olar. 6-ya 6 döyüşün qəbulu üçün işlək nüsxə, cihaz ölçmələri və oyunçu müşahidəsi lazımdır.

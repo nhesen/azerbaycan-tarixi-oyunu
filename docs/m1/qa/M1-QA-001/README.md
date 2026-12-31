@@ -8,7 +8,7 @@
 ## Təkrar
 
 1. İnteqrasiya qolunun göstərilən SHA-sını və QA qolunu ayrı qovluqlarda aç. İnteqrasiya kökündən `python tools/m1/check_pipeline.py` işə sal. Dəyişilməmiş nümunə uğurla bitir.
-2. QA qovluğunun adını `m1-qa` götürdükdə inteqrasiya kökündən aşağıdakı əmri işlət. [Reqressiya sınağı](../../../../prototype/m1/tests/qa_probe_start.py) təhvilin öz ixrac kodunu çağırır və yalnız müvəqqəti GLB-də `Saddle` animasiyasının ilk Y qiymətini 1,50 m-dən 1,55 m-ə dəyişir. Statik poza, vaxtlar, orta və son açarlar saxlanır.
+2. QA qovluğunun adını `m1-qa` götürdükdə inteqrasiya kökündən aşağıdakı əmri işlət. [Reqressiya sınağı](https://github.com/nhesen/azerbaycan-tarixi-oyunu/blob/05958bf342ceaa301ae9ccf18a103d50b21ba73f/prototype/m1/tests/qa_probe_start.py) təhvilin öz ixrac kodunu çağırır və yalnız müvəqqəti GLB-də `Saddle` animasiyasının ilk Y qiymətini 1,50 m-dən 1,55 m-ə dəyişir. Statik poza, vaxtlar, orta və son açarlar saxlanır.
 
 ```sh
 python ../m1-qa/prototype/m1/tests/qa_probe_start.py tools/m1/check_pipeline.py

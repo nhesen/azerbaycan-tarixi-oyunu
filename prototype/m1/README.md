@@ -1,60 +1,19 @@
-# Qala qapısı · M1
+# M1 · Mənbə modelləri və istinadlar
 
-Bu qolda **əsas döyüş səhnəsi** [main.tscn](main.tscn) açılır. Oyunçu piyada başlayır. Qala qapısının qarşısında yanında dayanan ata minə və qırmızı geyimli qarovulçu ilə döyüşə bilər. Bakıdan ilhamlanan məkan XV əsrin bədii şərhidir.
+Oyunu [Unreal Engine 5.8 layihəsindən](../ue5/README.md) işə sal. Bu qovluqda çevirmə, yoxlama və müqayisə üçün istifadə olunan materiallar saxlanılır.
 
-![Əsas döyüşdə süvari və qarovulçu](world/proof/preview.jpg)
+- [GLB modelləri və Blender faylları](world/README.md). UE-də [animasiya](../ue5/Tests/JoinAnimation.py) və [material](../ue5/Tests/JoinHorseMaterial.py) sınaqları `assets/horse.glb`, `assets/rider.glb` və `assets/enemy.glb` fayllarını birbaşa oxuyur.
+- [Model və tekstura lisenziyaları](assets/ASSET_LICENSES.md) · [Qrafika və şriftlər](game/ASSET_LICENSES.md) · [OFL](ui/OFL.txt)
+- [Tarixi istinadlar](../../docs/m1/history/README.md) · [Sınaq qeydləri](../../docs/m1/STATUS.md) · [Köhnə kadrlar](world/proof)
 
-## Başlamaq
+## Godot 4.8 arxivi
 
-Windows x86-64 paketini ayrıca qovluğa tam çıxar. `QalaQapisi.exe` və `QalaQapisi.pck` eyni qovluqda qalmalıdır. EXE-ni aç, **Enter** bas. Oyun internet və ayrıca Godot quraşdırılması tələb etmir.
-
-Mənbədən açmaq üçün Godot 4.8 Stable layihə menecerində bu qovluqdakı `project.godot` faylını idxal et. İlk idxal bitəndə **F5** bas. Windows versiyası ekranı tam açır. Bütün modellər və teksturalar paketə daxildir. Blender mənbələri `assets/source/` qovluğundadır.
-
-## Məqsəd
-
-Qarovulçunu məğlub et və ya darvazanın o tərəfində qızılı sərhədin içində meydanı 30 saniyə tək saxla. Rəqib içəri girəndə və ya sən çıxanda sayğac sıfırlanır. Qarşılaşma ən çox 6 dəqiqə davam edir.
-
-| İdarəetmə | Əməl |
-|---|---|
-| WASD | Piyada hərəkət. At üstündə W irəli, S yavaşıt və geri get, A/D dön |
-| Siçan | Ətrafa bax və nişan al |
-| Shift | Qaç və ya at çap |
-| F | Yaxınlıqdakı ata min. Düşmək üçün atı saxla və boş yer seç |
-| Space | Piyada və ya atla tullan |
-| 1 / 2 | Qılınc / yay |
-| Sol düymə | Qılıncla vur. Yayda basılı saxla, hədəfə yönəlt və burax |
-| Sağ düymə | Öndən gələn zərbəni dəf et və ya oxu sərf etmədən yayı endir |
-| Esc | Fasilə ver və ya davam et. Menyuda R ilə yenidən başla |
-
-İlk sınaqda **2** bas, nişangahı qarovulçunun sinəsinə gətir, yayı bir saniyə gər və burax. Rəqib yaxınlaşanda **1** ilə qılınca keç. Qalxanı rəqibə tərəf çevir. Eyni istiqamətdə dayansan, rəqib yan tərəfə keçə bilər. İkinci ox üçün yenidən nişan al. Atlı qılınc zərbəsi atın yönünə gedir.
-
-## Təkrarlanan yoxlamalar
-
-Bu qovluqdan Godot 4.8 Stable ilə işə sal. Windows üçün eyni versiyanın x86-64 ixrac şablonları lazımdır.
+[05958bf3 versiyasında](https://github.com/nhesen/azerbaycan-tarixi-oyunu/tree/05958bf342ceaa301ae9ccf18a103d50b21ba73f/prototype/m1) əvvəlki səhnələr, idarəetmə, [rəqibin məntiqi](https://github.com/nhesen/azerbaycan-tarixi-oyunu/tree/05958bf342ceaa301ae9ccf18a103d50b21ba73f/prototype/m1/ai), [sınaqlar](https://github.com/nhesen/azerbaycan-tarixi-oyunu/tree/05958bf342ceaa301ae9ccf18a103d50b21ba73f/prototype/m1/tests) və [işəsalma təlimatı](https://github.com/nhesen/azerbaycan-tarixi-oyunu/blob/05958bf342ceaa301ae9ccf18a103d50b21ba73f/prototype/m1/README.md) birlikdə saxlanılır. Həmin versiyanı ayrıca qovluğa çıxarmaq üçün repozitoriyanın kökündə bu əmri işlət.
 
 ```sh
-godot --headless --path . --import
-godot --headless --fixed-fps 60 --path . --script tests/motor_test.gd
-godot --headless --fixed-fps 60 --path . --script tests/combat_test.gd
-godot --headless --fixed-fps 60 --path . --script tests/rig_test.gd
-godot --headless --fixed-fps 60 --path . --script tests/scene_test.gd
-godot --headless --fixed-fps 60 --path . --script tests/navigation_test.gd
-godot --headless --fixed-fps 60 --path . --script tests/pursuit_test.gd
-godot --headless --fixed-fps 60 --path . --script tests/balance_test.gd
-godot --headless --fixed-fps 60 --path . --script tests/actors.gd
-godot --headless --fixed-fps 60 --path . --script tests/transitions.gd
-godot --headless --fixed-fps 60 --path . --script tests/camera_clearance.gd
-godot --headless --fixed-fps 60 --path . --script tests/guard_ground.gd
-godot --headless --fixed-fps 60 --path . --script world/check_mount.gd
-godot --headless --fixed-fps 60 --path . --script world/check_hooves.gd
-python3 ai/tests/run.py
-python3 tests/history_test.py
-mkdir build
-godot --headless --path . --export-release "Windows Desktop" build/QalaQapisi.exe
+git worktree add --detach ../qala-godot-m1 05958bf342ceaa301ae9ccf18a103d50b21ba73f
 ```
 
-`--fixed-fps 60` simulyasiya addımını sabitləşdirir. Qrafik performansı ölçmür. İxrac qovluğuna Godot lisenziyasını, üçüncü tərəf bildirişlərini və [şrift lisenziyasını](ui/OFL.txt) əlavə et.
+Köhnə sabit modellər üçün [təmas yoxlaması](https://github.com/nhesen/azerbaycan-tarixi-oyunu/blob/05958bf342ceaa301ae9ccf18a103d50b21ba73f/prototype/m1/tests/qa_mount_contact.py) və [zirehin ayrılması](https://github.com/nhesen/azerbaycan-tarixi-oyunu/blob/05958bf342ceaa301ae9ccf18a103d50b21ba73f/tools/m1/split_armor.py) həmin dövrün model quruluşunu tələb edir. Hazırkı süvarinin yəhərdəki mövqeyi və cilovla təması [UE səhnə sınağında](../ue5/Tests/Stage.cpp) yoxlanır.
 
-[İnteqrasiya müqaviləsi, mənbələr və yoxlama sərhədləri](../../docs/m1/INTEGRATION.md)
-
-[Modellər və çəkiliş](world/README.md) · [QA cavabları](../../docs/m1/WORLD_QA.md) · [Modellərin lisenziyaları](assets/ASSET_LICENSES.md) · [Şrift, mühərrik və digər resurslar](game/ASSET_LICENSES.md)
+Arxivdəki layihə faylı `prototype/m1/project.godot` adlanır.

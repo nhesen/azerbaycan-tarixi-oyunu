@@ -26,13 +26,13 @@
 
 **B02–B04.** [Qoruq][divar] iç divar üçün 8–10 m hündürlük və 3–3,5 m qalınlıq göstərir. [İbrahimov, s. 129][qalalar] mövcud hissələrdə 8–12 m və 3–3,5 m verir. Bunlar eyni nöqtənin XV əsrdə ölçülmüş kəsiyi deyil. Fərqi orta rəqəmlə silmə. Kamera üçün aydın qalın yan səth, yastı divardan qabağa çıxmış bürc və kölgəli mazğal seç. Hörgü sıraları düzbucaqlı bloklarla üfüqi getsin, tağ daşları isə açılışın əyriliyini izləsin. Daşların sayı və dərz eni **bədii seçimdir**.
 
-[Əsas meydan](../../../prototype/m1/world/assemble_yard.gd) keçid üçün 3,20 m en, düz divar toqquşması üçün 2,00 m dərinlik və 5,84 m hündürlük saxlayır. Üst maneənin altı 4,12 m-dir. Bu, bütün tağ boyunca sərbəst keçid hündürlüyü deyil. Əyri hissələr ayrıca hesablanır. Səhnənin sıxlaşdırılmış ölçüsünü tarixi ölçü kimi yazma. Tarixi rəqəmə çatmaq üçün keçidi daraltma.
+[Əsas meydan](https://github.com/nhesen/azerbaycan-tarixi-oyunu/blob/05958bf342ceaa301ae9ccf18a103d50b21ba73f/prototype/m1/world/assemble_yard.gd) keçid üçün 3,20 m en, düz divar toqquşması üçün 2,00 m dərinlik və 5,84 m hündürlük saxlayır. Üst maneənin altı 4,12 m-dir. Bu, bütün tağ boyunca sərbəst keçid hündürlüyü deyil. Əyri hissələr ayrıca hesablanır. Səhnənin sıxlaşdırılmış ölçüsünü tarixi ölçü kimi yazma. Tarixi rəqəmə çatmaq üçün keçidi daraltma.
 
 **Tarixlər üst-üstə düşmür.** Qoruq ikinci girişin yaranmasını XIX əsrin ortaları ilə ümumi əlaqələndirir. İbrahimov söküntü icazəsini 1870, qərarı 1886, qoşa girişin istifadəsini 1887 ilə tarixləndirir. Eyni müəllif iç divarın bugünkü dişlərini 1950-ci illərin bərpası ilə bağlayır. XV əsr üçün bu dişləri dəqiq tarixi sübut kimi göstərmə. Şəhərin bütün müdafiə xətlərinin sayı [Bakı kataloqunda](BAKU.md#sonrakı-qatları-necə-ayırmalı) açıq saxlanır.
 
 ## Əvvəlki fon · 66231d30 ilə müqayisə
 
-**Ölçmə bazası** [66231d30](https://github.com/nhesen/azerbaycan-tarixi-oyunu/tree/66231d30259aeb94653c9cdc50a4ea544b41f8d2/prototype/m1). [Kamera marşrutu](../../../prototype/m1/world/check_entry.gd) 60 Hz, şaquli baxış bucağı 61°. Aşağıdakı rəqəmlər səhnə metrləridir. Tarixi inşaat göstərişi kimi işlətməyin.
+**Ölçmə bazası** [66231d30](https://github.com/nhesen/azerbaycan-tarixi-oyunu/tree/66231d30259aeb94653c9cdc50a4ea544b41f8d2/prototype/m1). [Kamera marşrutu](https://github.com/nhesen/azerbaycan-tarixi-oyunu/blob/05958bf342ceaa301ae9ccf18a103d50b21ba73f/prototype/m1/world/check_entry.gd) 60 Hz, şaquli baxış bucağı 61°. Aşağıdakı rəqəmlər səhnə metrləridir. Tarixi inşaat göstərişi kimi işlətməyin.
 
 Kameradan `z = −25,18` müstəvisinə üç xətt üzrə şüalar göndərildi. Bu dərinlik həmin nüsxədə `Inner city` torunun dünya fəzasındakı sərhəd qutusunun ortasıdır. Hər sütunda `y = 3,0…9,0` aralığı 0,1 m addımla yoxlanıb. Hüceyrə daş və yer toqquşmasına dəyməyən ardıcıl hündürlükləri göstərir.
 

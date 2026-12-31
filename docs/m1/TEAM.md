@@ -1,5 +1,7 @@
 # M1 · Qala qapısı
 
+> **M1 arxivi.** Godot əmrləri [əvvəlki versiyaya](https://github.com/nhesen/azerbaycan-tarixi-oyunu/tree/05958bf342ceaa301ae9ccf18a103d50b21ba73f/prototype/m1) aiddir. Cari [UE 5.8 layihəsini](../../prototype/ue5/README.md) aç.
+
 İlk qərar üçün bir süvari, bir rəqib və Bakı qalasından ilhamlanan kiçik meydan kifayətdir. Oyunçu atla darvazadan keçir, istiqaməti dəyişir, hücum edir və müdafiə olunur. Geniş xəritə və kampaniya yalnız layihə sahibi bu səhnəni gördükdən və təsdiqlədikdən sonra müzakirə olunur.
 
 ## Ortaq iş qaydası

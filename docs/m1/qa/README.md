@@ -2,7 +2,7 @@
 
 **Başlanğıc** · `bd514e793b15d78234f1decb8568af940cd80fac` · 29 dekabr 2026
 
-**Qərar · M1 vizual və oynanış qəbulundan keçmir.** [İkinci yoxlamanın sübutları və 12 yeni tapıntı](R02/README.md) · [Kadrlar və vizual təhlil](R02/ART.md) · [Təkrar əmrləri](../../../prototype/m1/tests/QA_R02.md)
+**Qərar · M1 vizual və oynanış qəbulundan keçmir.** [İkinci yoxlamanın sübutları və 12 yeni tapıntı](R02/README.md) · [Kadrlar və vizual təhlil](R02/ART.md) · [Təkrar əmrləri](https://github.com/nhesen/azerbaycan-tarixi-oyunu/blob/05958bf342ceaa301ae9ccf18a103d50b21ba73f/prototype/m1/tests/QA_R02.md)
 
 Qala döyüş səhnəsinə yüklənir. Nümayişdəki at və süvari döyüşə qoşulmayıb. Qarovulçu yeni Game versiyasında və AI paketində müstəqil sınaqdan keçdi. PM-in yoxlanmış versiyası əvvəlki məntiqi saxlayır. Game 2 üçün üç P1 qalır. Bunlar döyüş modelləri, yerində dönərkən nalların sürüşməsi və ləğvdən sonra atılan oxdur. Windows, real oyun kadrları və RTX 3050 Ti 4 GB göstəriciləri ayrıca sübut tələb edir.
 
@@ -15,7 +15,7 @@ Qala döyüş səhnəsinə yüklənir. Nümayişdəki at və süvari döyüşə 
 
 **Əvvəlki tapıntılar** · [P2 · M1-QA-001](M1-QA-001/README.md) ilk animasiya kadrını ötürən ixrac yoxlaması PM-də açıqdır. [P3 · M1-QA-002](M1-QA-002/README.md) piyada kartındakı istinadlar Game 2-də düzəlib, PM və AI qollarında əvvəlki versiya qalır. Əvvəlki [SHA cədvəli](https://github.com/nhesen/azerbaycan-tarixi-oyunu/blob/289dcfd8f8d05cdc3bd013bc638856f12f212f88/docs/m1/qa/README.md) saxlanır.
 
-[M1 üzrə ortaq tələblər](https://github.com/nhesen/azerbaycan-tarixi-oyunu/blob/fc7010e30968d653f442efc81607f8ede25157f9/docs/m1/TEAM.md) · [Praktik sınaq kartları](../../../prototype/m1/tests/QA_ACCEPTANCE.md) · [Əvvəlki oyun qərarları](../../decisions/M0.md) · [Əvvəlki performans protokolu, §6](../../qa/M0_QA_Decision_v1.md)
+[M1 üzrə ortaq tələblər](https://github.com/nhesen/azerbaycan-tarixi-oyunu/blob/fc7010e30968d653f442efc81607f8ede25157f9/docs/m1/TEAM.md) · [Praktik sınaq kartları](https://github.com/nhesen/azerbaycan-tarixi-oyunu/blob/05958bf342ceaa301ae9ccf18a103d50b21ba73f/prototype/m1/tests/QA_ACCEPTANCE.md) · [Əvvəlki oyun qərarları](../../decisions/M0.md) · [Əvvəlki performans protokolu, §6](../../qa/M0_QA_Decision_v1.md)
 
 **M1-in əhatəsi** · Bir süvari, bir rəqib, Bakı qalasından ilhamlanan kiçik meydan, darvazadan keçid, dönüş, hücum və müdafiə. M1-də hədəf **1920×1080 və 60 FPS**-dir. Yekun vizual qərarı layihə sahibi verir. Əlavə yerişlər və kütləvi döyüş yalnız müvafiq funksiya təhvilə daxil olduqda yoxlanır.
 

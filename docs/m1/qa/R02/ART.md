@@ -10,7 +10,7 @@ Döyüşdəki `courtyard.tscn` fərqlidir. Qapı x/y/z oxlarında təxminən 0,7
 
 ![World nümayişindən ümumi görünüş. Sağ profilə yaxın bucaq və tək tağ](arch.jpg)
 
-**Təkrar.** World nümunə layihəsində 4-cü kamera ilə ümumi siluetə, 1-ci ilə oturuşa, 3-cü ilə üzə bax. Eyni fazanı almaq üçün [sabit kadr əmri](../../../../prototype/m1/tests/QA_R02.md) daha uyğundur. 4-cü bucaq tam ortoqrafik profil deyil. Atın boynu, cidovu, bel və sağrı xətti seçilir. Başın buruna doğru daralması, iri göz və qulağın qalın kənarı diqqəti çəkir. Qabaq ayaqların aşağı hissəsi xeyli hamar, oynaqların və vətərlərin relyefi zəifdir. Bu, rəssam müşahidəsidir. [Qarabağ atı haqqında məlumat](https://www.agro.gov.az/az/heyvandarliq/atciliq/qarabag-ati) ümumi istinaddır. Perspektivli kadrdan cins, cidov hündürlüyü və ya tarixi dövr haqqında dəqiq hökm çıxarmıram.
+**Təkrar.** World nümunə layihəsində 4-cü kamera ilə ümumi siluetə, 1-ci ilə oturuşa, 3-cü ilə üzə bax. Eyni fazanı almaq üçün [sabit kadr əmri](https://github.com/nhesen/azerbaycan-tarixi-oyunu/blob/05958bf342ceaa301ae9ccf18a103d50b21ba73f/prototype/m1/tests/QA_R02.md) daha uyğundur. 4-cü bucaq tam ortoqrafik profil deyil. Atın boynu, cidovu, bel və sağrı xətti seçilir. Başın buruna doğru daralması, iri göz və qulağın qalın kənarı diqqəti çəkir. Qabaq ayaqların aşağı hissəsi xeyli hamar, oynaqların və vətərlərin relyefi zəifdir. Bu, rəssam müşahidəsidir. [Qarabağ atı haqqında məlumat](https://www.agro.gov.az/az/heyvandarliq/atciliq/qarabag-ati) ümumi istinaddır. Perspektivli kadrdan cins, cidov hündürlüyü və ya tarixi dövr haqqında dəqiq hökm çıxarmıram.
 
 | Nümayiş, kamera 1 | GLB ilkin pozası, ölçü jurnalı |
 |---|---|
