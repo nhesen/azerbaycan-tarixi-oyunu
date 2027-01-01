@@ -4,6 +4,10 @@
 
 Bu, [47bd9f6e](https://github.com/nhesen/azerbaycan-tarixi-oyunu/commit/47bd9f6e1567e399852f646c510cd51d39cc7c18) bazasının və son yerli M2 versiyasının ayrı Unreal Engine layihəsidir. UE 5.8 daxilində yığma və işəsalma hələ təsdiqlənməyib. Əvvəlki [Godot layihəsi arxivdədir](https://github.com/nhesen/azerbaycan-tarixi-oyunu/tree/05958bf342ceaa301ae9ccf18a103d50b21ba73f/prototype/m1). [Mənbə modelləri](../m1/README.md) UE sınaqları üçün saxlanılıb.
 
+## Bakı uğrunda döyüş
+
+[Fəth · 6-ya 6 brauzer nüsxəsi](Feth/README.md) Baku Drive modellərini, şəhər məlumatlarını, M1 animasiyalarını və M0 döyüş qaydalarını birləşdirir. Qoşa qala qapısını, Qız qalasını və Şirvanşahlar sarayını seçmək olur. Bu nüsxə WebGL 2 ilə işləyir. Aşağıdakı idarəetmə Unreal layihəsinə aiddir.
+
 ## İcra
 
 QalaQapisi.uproject, Source və Config C++ layihəsini təşkil edir. Oyun boş Entry xəritəsində öz səhnələrini proqramla yaradır. Baslat ilk dəfə Unreal Editor-un öz Python plaqini ilə 52 tekstura faylı, üç neytral tekstura və 56 material variantı hazırlayır. Oyun zamanı Godot və Python prosesləri işləmir.

@@ -10,6 +10,7 @@ Aktiv layihə [QalaQapisi.uproject](prototype/ue5/QalaQapisi.uproject) faylıdı
 
 | Məqsəd | Haradan başlamaq olar |
 |---|---|
+| Bakıda 6-ya 6 döyüş | [Fəth · brauzer nüsxəsi](prototype/ue5/Feth/README.md). Baku Drive modelləri ilə üç məkanda sərkərdə və oxçu kimi döyüş. |
 | Tam 3D Bakı | Windows-da [Baki-Qos.cmd](prototype/ue5/Baki-Qos.cmd) vasitəsilə 11 hissəni endir. Endirmə təxminən 19,6 GB-dır. Quraşdırma üçün [disk tələblərini](prototype/ue5/UE_Baki/OXU.md) yoxla. |
 | Xəritəyə oflayn baxış | [Atlas](prototype/ue5/Atlas) qovluğunu bütöv saxla və `Baki.html` faylını Chrome-da aç. [Xəritə mənbələri](prototype/ue5/Atlas/ODbL.md) |
 | Modellər və animasiya | [Blender görüntüsü](prototype/ue5/Tests/Blender/Qala_Baki_UE_Data_Blender.jpg) · [Mənbə modelləri](prototype/m1/README.md) |

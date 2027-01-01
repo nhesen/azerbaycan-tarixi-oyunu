@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="az">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0a1c20">
+<title>Qala qapısı · Bakı uğrunda döyüş</title>
+<link rel="icon" href="./tamga.svg">
+<link rel="stylesheet" href="./style.css">
+<script type="importmap">{"imports":{"three":"./vendor/build/three.module.js","three/addons/":"./vendor/jsm/"}}</script>
+</head>
+<body>
+<svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+<defs>
+<symbol id="gate" viewBox="0 0 64 54">
+ <path d="M3 49h58M7 46V18L4 14V7h5v4h4V7h5v4h4V7h4v7l-3 4v9M41 27v-9l-3-4V7h4v4h4V7h5v4h4V7h5v7l-3 4v28M6 17h18m16 0h18M15 22v6m34-6v6M11 46V32h42v14M17 46V27h30v19m-27 0v-7q5-8 10 0v7m4 0v-7q5-8 10 0v7M26 26v-5h4v3h4v-3h4v5"/>
+</symbol>
+<symbol id="tower" viewBox="0 0 64 54">
+ <path d="M4 49h56M10 46l4-36C15 4 45 4 46 10l3 36M14 11c3 6 29 6 32 0M14 16c3 6 29 6 32 0M13 21c3 6 29 6 33 0M13 26c3 6 29 6 34 0M12 31c3 6 29 6 35 0M12 36c3 6 29 6 36 0M32 46l2-26 6-3 14 29M22 45v-3M27 10l5 .3"/>
+</symbol>
+<symbol id="palace" viewBox="0 0 64 54">
+ <path d="M2 49h60M6 45V29h35v16m-32-16q0-10 13-14 12 4 12 14M22 14v-4M12 45V35h5v10m4 0V35h5v10m4 0V35h5v10M45 45l1-25-3-3v-4h13v4l-3 3 1 25M46 13l3.5-10L53 13m-7 8h7M41 34h4m9-6h5v17M7 32h33"/>
+</symbol>
+<symbol id="arrow" viewBox="0 0 24 24"><path d="M2 12h19m-8-8 8 8-8 8"/></symbol>
+<symbol id="sound" viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3ZM16 8q4 4 0 8m3-11q7 7 0 14"/></symbol>
+<symbol id="mute" viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3ZM16 9l6 6m0-6-6 6"/></symbol>
+<symbol id="pauseIcon" viewBox="0 0 24 24"><path d="M8 4v16m8-16v16" stroke-width="4"/></symbol>
+</defs></svg>
+<main id="campaign">
+ <div id="land">
+  <canvas id="chart"></canvas>
+  <div id="pins"></div>
+  <div id="compass" aria-hidden="true">Ş<div>✧</div></div>
+  <div id="scale">100 m</div>
+  <div class="map-credit">© OpenStreetMap iştirakçıları · Baku Drive</div>
+ </div>
+ <header><img src="tamga.svg" width="42" alt="">AZƏRBAYCAN TARİXİ</header>
+ <div id="tools">
+  <button class="square audio" aria-label="Səsi dəyiş"><svg><use href="#sound"/></svg></button>
+  <button class="square" id="help" aria-label="İdarəetmə">?</button>
+ </div>
+ <section id="brief">
+  <div class="overline">FƏTH <i></i> BAKI</div>
+  <h1>Qala qapısı</h1>
+  <p>Atlı sərkərdə kimi əmr ver, oxçuya keç və meydanı 30 saniyə qoru.</p>
+  <div id="track"><span>İÇƏRİŞƏHƏR</span><span id="progress"></span></div>
+  <div id="missions"></div>
+  <button id="start" class="primary">Döyüşə başla <svg><use href="#arrow"/></svg></button>
+  <div id="error" role="alert"></div>
+ </section>
+ <footer><button id="quality"></button><button id="sources">Mənbələr</button><b>◆</b>Bədii ssenari <button id="reset" hidden>Yenidən başla</button></footer>
+</main>
+<section id="loading" hidden><img src="tamga.svg" alt="" width="80"><h2 id="destination"></h2><div class="loader"></div><div id="loadStatus">Döyüş meydanı hazırlanır…</div></section>
+<main id="game" hidden>
+ <canvas id="scene"></canvas><canvas id="marks"></canvas>
+ <section id="top">
+  <div id="leftTeam" class="team"><span>SƏN</span><strong>6</strong></div>
+  <div id="control"><span id="status"></span><div class="meter"><i id="counter"></i></div></div>
+  <div id="rightTeam" class="team"><strong>6</strong><span>RƏQİB</span></div>
+ </section>
+ <time id="clock"></time>
+ <div id="actions"><button class="square audio" aria-label="Səsi dəyiş"><svg><use href="#sound"/></svg></button><button id="pause" class="square" aria-label="Fasilə"><svg><use href="#pauseIcon"/></svg></button></div>
+ <div id="overview"><button id="mapToggle" aria-label="Yuxarıdan baxış"><canvas width="262" height="364" id="mini"></canvas><span>M</span></button><div id="siteName"></div></div>
+ <div id="news" aria-live="polite"></div>
+ <section id="commander">
+  <div id="portrait"><img src="tamga.svg" width="38" alt=""><div><strong id="role"></strong><span id="vitals"></span><div class="meter"><i id="health"></i></div></div></div>
+  <button id="swap"><kbd>Tab</kbd> <span></span></button>
+ </section>
+ <section id="orders">
+  <div id="orderLabel"></div>
+  <div id="groups"></div>
+  <div class="pair"><button id="hold"><kbd>Q</kbd> Dayan</button><button id="advance"><kbd>E</kbd> İrəli</button></div>
+ </section>
+ <div id="advice"></div>
+ <div id="keys"><span><kbd>WASD</kbd> Hərəkət</span> <span><kbd>Space</kbd> <span id="weapon"></span></span> <span><kbd>Shift</kbd> Müdafiə</span> <span><kbd>← →</kbd> Kamera</span></div>
+ <div id="joystick"><i></i></div>
+ <div id="touch"><button id="guard">Qoru</button><button id="strike">Zərbə</button></div>
+</main>
+<dialog id="panel" aria-labelledby="panelTitle">
+ <div class="overline" id="caption"></div><h2 id="panelTitle"></h2>
+ <div id="detail"></div>
+ <div id="choices"></div>
+</dialog>
+<script src="./commander.js"></script>
+<script src="./battle.js"></script>
+<script type="module" src="./app.js"></script>
+</body>
+</html>
