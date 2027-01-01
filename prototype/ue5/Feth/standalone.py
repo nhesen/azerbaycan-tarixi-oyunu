@@ -9,10 +9,10 @@ from pathlib import Path
 import posixpath
 import re
 
-MIME = {'.mp3': 'audio/mpeg', '.webp': 'image/webp', '.bin': 'application/octet-stream',
-        '.glb': 'model/gltf-binary', '.txt': 'text/plain;charset=utf-8',
+MIME = {'.hdr': 'application/octet-stream', '.mp3': 'audio/mpeg', '.webp': 'image/webp', '.bin': 'application/octet-stream',
+        '.jpg': 'image/jpeg', '.glb': 'model/gltf-binary', '.txt': 'text/plain;charset=utf-8',
         '.json': 'application/json;charset=utf-8'}
-CLASSIC = ('commander.js', 'battle.js')
+CLASSIC = ('commander.js', 'battle.js', 'double-gate.js')
 
 
 def encode(path):
@@ -81,12 +81,25 @@ def package(root):
             modules['feth/' + name] = module_source(root / name, root, pending)
     bootstrap = """<script>
 (() => {
-  const files = {};
-  for (const [path, [type, encoded]] of Object.entries(ASSETS)) {
-    const raw = atob(encoded);
-    const data = new Uint8Array(raw.length);
-    for (let i = 0; i < raw.length; i++) data[i] = raw.charCodeAt(i);
-    files[path] = URL.createObjectURL(new Blob([data], {type}));
+  const files = Object.create(null);
+  // Defer large meshes, high-resolution maps and alternative graphics tiers
+  // until the selected mission actually reads their URL.
+  for (const [path, entry] of Object.entries(ASSETS)) {
+    let url;
+    Object.defineProperty(files,path,{enumerable:true,get(){
+      if (url) return url;
+      const [type, encoded] = entry;
+      let data;
+      if (Uint8Array.fromBase64) data=Uint8Array.fromBase64(encoded);
+      else {
+        const raw = atob(encoded);
+        data = new Uint8Array(raw.length);
+        for (let i = 0; i < raw.length; i++) data[i] = raw.charCodeAt(i);
+      }
+      url=URL.createObjectURL(new Blob([data],{type}));
+      entry[1]=null;
+      return url;
+    }});
   }
   globalThis.fethAssets = Object.freeze(files);
   const imports = {};

@@ -5,30 +5,31 @@ import {Soundscape} from './audio.js';
 const $ = selector => document.querySelector(selector);
 const all = selector => [...document.querySelectorAll(selector)];
 const missions = [
-  ['Qoşa qala qapısı','Darvazadan keç, meydanı tut','classic','gate'],
+  ['Qoşa qala qapısı','İki tağdan keç, meydanı tut','classic','gate'],
   ['Qız qalası','Açıq yolda süvarinin qarşısını al','open','tower'],
   ['Şirvanşahlar sarayı','Döngəni oxçunun gözü ilə yoxla','bend','palace']
 ];
+const classicRules=globalThis.Battle;
 const saveKey = 'qala.feth.v1';
 let won = [], sound = true, persistent = true, quality='auto';
 try {
   const past = JSON.parse(localStorage.getItem(saveKey));
   won = missions.map((_,i)=>i).filter(i=>past?.sites?.includes(i));
   sound = past?.sound !== false;
-  if(['low','high'].includes(past?.quality))quality=past.quality;
+  if(['low','medium','high'].includes(past?.quality))quality=past.quality;
 } catch { persistent=false; }
 function save(){
   try {localStorage.setItem(saveKey,JSON.stringify({sites:won,sound,quality}));}
   catch {persistent=false;}
 }
 const audio = new Soundscape();
-const qualityLabel={auto:'Avtomatik',low:'Yüngül',high:'Yüksək'};
+const qualityLabel={auto:'Avtomatik',low:'Yüngül',medium:'Orta',high:'Yüksək'};
 function showQuality(){
   $('#quality').textContent='Qrafika · '+qualityLabel[quality];
 }
 showQuality();
 $('#quality').onclick=()=>panel('QALA QAPISI','Qrafika',
-  'Oyun ləngiyirsə, yüngül rejimi seç. Bu seçim yalnız görünüşü dəyişir.',[
+  'Yüksək rejimdə abidələrin bütün səthləri saxlanır. Oyun ləngiyirsə, orta və ya yüngül rejimi seç.',[
   ['Geri qayıt',()=>{}],...Object.entries(qualityLabel).map(([key,label])=>[label,()=>{
     if(quality===key)return;
     quality=key;
@@ -84,11 +85,12 @@ const help = `
   <div><kbd>Shift / Sağ klik</kbd> Müdafiə</div>
   <div><kbd>← → / ↑ ↓</kbd> Dön / Məsafəni dəyiş</div>
   <div><kbd>M</kbd> Meydana yuxarıdan bax</div>
+  <div><kbd>H</kbd> Göstəriciləri gizlət və ya göstər</div>
   <div><kbd>Esc</kbd> Fasilə</div>`;
 $('#help').onclick=()=>panel('QALA QAPISI','İdarəetmə',help,[['Bağla',()=>{}]]);
 $('#sources').onclick=()=>panel('FƏTH · BAKI','Mənbələr',`
   <p>Müasir İçərişəhərdə orta əsr ordularının bədii qarşılaşmasıdır. Meydan və yollar oyun üçün uyğunlaşdırılıb.</p>
-  <p><a href="https://github.com/orzazade/baku-drive" target="_blank" rel="noopener">Baku Drive</a> · orzazade. Bakı modelləri sadələşdirilib və yenidən yerləşdirilib. <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a></p>
+  <p><a href="https://github.com/orzazade/baku-drive" target="_blank" rel="noopener">Baku Drive</a> · orzazade. Qoşa qala qapısındakı iki tağ öz yerindədir. Digər döyüşlər üçün yollar və meydan uyğunlaşdırılıb. Uzaqdakı binalar və yüngül modellər sadələşdirilib. <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a></p>
   <p>© OpenStreetMap iştirakçıları, Overture Maps Foundation, Microsoft. <a href="assets/map.json" download>Xəritə məlumatları</a> · ODbL 1.0. Hündürlüklər · 3D-GloBFP, Che və b., 2024 (CC BY 4.0).</p>
   <p><a href="assets/credits.txt" download="credits.txt">Müəlliflər və lisenziyalar</a></p>`,[['Bağla',()=>{}]]);
 $('#reset').onclick=()=>panel('FƏTH','Yenidən başla','Bu brauzerdəki qələbələr silinsin?',[
@@ -107,6 +109,7 @@ function select(index){
     b.classList.toggle('won',won.includes(i));
   });
   $('#progress').textContent=won.length+' / 3'+(won.length===3?' · Qələbə':'');
+  $('#training').hidden=site!==0;
   $('#reset').hidden=!won.length;
   $('#start').firstChild.nodeValue=won.includes(site)?'Yenidən döyüş ':'Döyüşə başla ';
   if(map)drawMap(map,won,site);
@@ -132,27 +135,102 @@ const cartography = fetch('./assets/map.json').then(r=>r.json()).then(data=>{
 window.addEventListener('resize',()=>{
   if(mode==='campaign' && map)drawMap(map,won,site);
   view?.resize();
+  if(mode==='scout')showStation(station,lens);
 });
 
-let variant;
-async function start(replay=false){
+let variant,station=0,lens=0,training=false;
+function showStation(index,zoom=0){
+  const buttons=all('#angles button');
+  station=(index+buttons.length)%buttons.length;
+  lens=Math.min(15,Math.max(-24,zoom));
+  buttons.forEach((b,i)=>b.setAttribute('aria-pressed',i===station));
+  $('#wider').disabled=lens===15;
+  $('#closer').disabled=lens===-24;
+  view.inspect(station,lens);
+}
+const hints=[
+  'E ilə irəli əmrini ver. Piyadalar sol tağdan, süvari sağ tağdan keçəcək.',
+  'Süvarini sağ yola göndərmək üçün 3, sonra E bas.',
+  'Tab ilə oxçuya keç. Döngədən o tərəfdəki yolu yoxla.'
+];
+function phase(step,message){
+  all('.loader i').forEach((node,i)=>node.className=i<step?'done':i===step?'current':'');
+  $('#loadStatus').textContent=message;
+}
+function loading(scouting,practice){
+  $('#purpose').textContent=scouting?'KƏŞFİYYAT':practice?'MƏŞQ':'İÇƏRİŞƏHƏR';
+  $('#destination').textContent=missions[site][0];
+  $('#loadHint').textContent=scouting?'1–3 ilə baxış nöqtəsini seç. H ilə yazıları gizlət.':
+    practice?'M ilə meydana yuxarıdan bax.':hints[site];
+  const volume=$('#volume');
+  volume.textContent='';
+  let observer;
+  if(!globalThis.fethAssets && globalThis.PerformanceObserver?.supportedEntryTypes?.includes('resource')){
+    let bytes=0;
+    observer=new PerformanceObserver(list=>{
+      for(const entry of list.getEntries()){
+        if(entry.name.includes('/assets/') && entry.transferSize)bytes+=entry.encodedBodySize;
+      }
+      if(bytes>1e6)volume.textContent=(bytes/1e6).toFixed(1).replace('.',',')+' MB';
+    });
+    observer.observe({type:'resource'});
+  }
+  if(document.documentElement.hasAttribute('data-views')){
+    const src=new URL('./assets/views/'+site+'.jpg',import.meta.url);
+    $('#poster').style.backgroundImage='url("'+src.href+'")';
+  }
+  phase(0,'3B modellər hazırlanır…');
+  $('#loading').hidden=false;
+  return ()=>observer?.disconnect();
+}
+async function reconnaissance(){
+  const names=await view.scout(site);
+  $('#landmark').textContent=missions[site][0];
+  $('#objective').textContent=missions[site][1];
+  $('#angles').replaceChildren();
+  names.forEach((name,i)=>{
+    const b=document.createElement('button');
+    b.textContent=name;
+    b.onclick=()=>showStation(i);
+    $('#angles').append(b);
+  });
+  mode='scout';
+  $('#recon').classList.remove('hideText');
+  $('#game').classList.add('clean');
+  $('#game').hidden=$('#recon').hidden=false;
+  phase(2,'Kamera qurulur…');
+  showStation(0);
+  $('#loading').hidden=true;
+}
+$('#scout').onclick=()=>start(false,true);
+$('#wider').onclick=()=>showStation(station,lens+5);
+$('#closer').onclick=()=>showStation(station,lens-5);
+$('#deploy').onclick=()=>start();
+$('#return').onclick=menu;
+async function start(replay=false,scouting=false,practice=false){
   if(mode==='loading')return;
   if(!replay)variant=site===2 && Math.random()<.5?'reserve':'road';
   mode='loading';
-  $('#campaign').hidden=$('#game').hidden=true;
-  $('#destination').textContent=missions[site][0];
-  $('#loading').hidden=false;
+  $('#recon').hidden=$('#campaign').hidden=$('#game').hidden=true;
+  const stopLoading=loading(scouting,practice);
   $('#error').textContent='';
-  audio.enable(sound);
+  audio.enable(sound && !scouting);
   try {
     await cartography;
     if(!map)throw Error('map');
-    if(!view)view=await (await import('./view.js')).makeView(map,quality);
+    if(!view)view=await (await import('./view.js')).makeView(quality,site);
+    phase(1,scouting?'Küçələr və abidələr açılır…':'Döyüş meydanı yığılır…');
+    if(scouting){await reconnaissance();return;}
+    if(!replay)training=practice;
+    const siege=site===0 && !training;
+    globalThis.Battle=siege?globalThis.DoubleGate:classicRules;
     group=1;
     clearInputs();
     battle=new CampaignBattle({scenario:missions[site][2],bendVariant:variant});
-    view.start(site);
-    $('#siteName').textContent=missions[site][0];
+    await view.start(site,siege);
+    phase(2,'Dəstələr mövqe tutur…');
+    $('#game').classList.remove('clean');
+    $('#siteName').textContent=training?'Məşq meydanı':missions[site][0];
     $('#game').hidden=false;
     $('#news').textContent='';
     seenEvents=new WeakSet();
@@ -161,20 +239,21 @@ async function start(replay=false){
     $('#loading').hidden=true;
     resume();
     if(document.hidden)pause();
-    notify(['E ilə dəstəni irəli göndər','Sağ yoldakı süvarini izlə','Tab ilə oxçuya keç, yan yolu yoxla'][site],4);
+    notify(siege?'E · Piyadalar soldan, süvari sağdan':['E ilə dəstəni irəli göndər','Sağ yoldakı süvarini izlə','Tab ilə oxçuya keç, yan yolu yoxla'][site],4);
   } catch(e) {
     console.error(e);
     menu();
     $('#error').textContent='3D səhnə açılmadı. WebGL 2 dəstəyini və bağlantını yoxla.';
-  }
+  } finally {stopLoading();}
 }
 $('#start').onclick=()=>start();
+$('#training').onclick=()=>start(false,false,true);
 function menu(){
   mode='campaign';
   cancelAnimationFrame(frame);
   audioState();
   clearInputs();
-  $('#game').hidden=$('#loading').hidden=true;
+  $('#recon').hidden=$('#game').hidden=$('#loading').hidden=true;
   $('#campaign').hidden=false;
   select(site);
 }
@@ -204,16 +283,17 @@ function finish(){
   audioState();
   const {result,units,t}=battle.s;
   const win=result.winner==='A';
-  if(win && !won.includes(site)){won.push(site);save();}
+  if(win && !training && !won.includes(site)){won.push(site);save();}
   const next=missions.findIndex((_,i)=>!won.includes(i));
   const reason={loss:'Bir ordunun bütün döyüşçüləri sıradan çıxdı.',control:'Meydan 30 saniyə rəqibsiz qorundu.',
     time:'Altı dəqiqə bitdi.',double:'Hər iki ordu eyni anda sıradan çıxdı.'}[result.reason];
   const count=side=>units.filter(u=>u.side===side && u.hp>0).length;
   const choices=[['Yenidən oyna',()=>start(true)],['Xəritə',menu]];
-  if(win && next!==-1)choices.unshift([missions[next][0]+'  →',()=>{site=next;start();}]);
-  panel(missions[site][0],win?(next===-1?'İçərişəhər səndədir':'Qələbə'):result.winner?'Məğlubiyyət':'Heç-heçə',
+  if(training)choices.unshift(['Qoşa qala qapısı  →',()=>start()]);
+  else if(win && next!==-1)choices.unshift([missions[next][0]+'  →',()=>{site=next;start();}]);
+  panel(training?'Məşq meydanı':missions[site][0],win?(next===-1 && !training?'İçərişəhər səndədir':'Qələbə'):result.winner?'Məğlubiyyət':'Heç-heçə',
     '<p><strong>Sənin gedişin</strong> · '+clock(t)+' · '+count('A')+' – '+count('B')+'</p><p>'+reason+
-    ' Qazanılan döyüşlər '+won.length+'/3.</p>'+
+    (training?' Məşq nəticəsi yadda saxlanmır.</p>':' Qazanılan döyüşlər '+won.length+'/3.</p>')+
     '<div>Verdiyin əmrlər <b>'+report.commands+'</b></div><div>İdarə dəyişiklikləri <b>'+report.swaps+'</b></div>'+
     '<div>Ordunun atdığı oxlar <b>'+report.shots+'</b></div><div>Ən uzun nəzarət <b>'+report.best.toFixed(1)+' san</b></div>'+
     (!win?'<p><strong>Növbəti cəhd</strong> · '+[
@@ -302,6 +382,16 @@ window.addEventListener('keydown',e=>{
   }
   if(dialog.open || e.altKey || e.ctrlKey || e.metaKey)return;
   const k=e.code;
+  if(mode==='scout'){
+    if(k==='Escape')menu();
+    if(k==='KeyH')$('#recon').classList.toggle('hideText');
+    if(k==='ArrowRight')showStation(station+1);
+    if(k==='ArrowLeft')showStation(station-1);
+    if(k==='ArrowUp')showStation(station,lens-5);
+    if(k==='ArrowDown')showStation(station,lens+5);
+    if(/^Digit[123]$/.test(k))showStation(+k.at(-1)-1);
+    return;
+  }
   if(mode==='campaign' && !e.repeat){
     if(k==='Enter' && document.activeElement===document.body)start();
     if(/^Digit[123]$/.test(k))select(+k.at(-1)-1);
@@ -313,12 +403,18 @@ window.addEventListener('keydown',e=>{
   if(k==='Escape' || k==='KeyP'){e.preventDefault();pause();}
   else if(k==='Tab')swap();
   else if(k==='KeyM')view.toggle();
+  else if(k==='KeyH')$('#game').classList.toggle('clean');
   else if(k==='KeyQ' || k==='KeyE')command(k==='KeyQ'?'hold':'advance');
   else if(/^Digit[1-4]$/.test(k)){group=+k.at(-1);ordersHUD();}
   else press(k);
 });
 window.addEventListener('keyup',e=>release(e.code));
 $('#scene').addEventListener('wheel',e=>{
+  if(mode==='scout'){
+    e.preventDefault();
+    showStation(station,lens+Math.sign(e.deltaY)*3);
+    return;
+  }
   if(!active())return;
   e.preventDefault();
   view.zoom(Math.sign(e.deltaY)*.18);

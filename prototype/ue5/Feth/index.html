@@ -45,12 +45,25 @@
   <p>Atlı sərkərdə kimi əmr ver, oxçuya keç və meydanı 30 saniyə qoru.</p>
   <div id="track"><span>İÇƏRİŞƏHƏR</span><span id="progress"></span></div>
   <div id="missions"></div>
-  <button id="start" class="primary">Döyüşə başla <svg><use href="#arrow"/></svg></button>
+  <div id="departure"><button id="start" class="primary">Döyüşə başla <svg><use href="#arrow"/></svg></button>
+  <button id="scout">Məkanı gör</button></div>
+  <button id="training">Klassik meydanda məşq et</button>
   <div id="error" role="alert"></div>
  </section>
  <footer><button id="quality"></button><button id="sources">Mənbələr</button><b>◆</b>Bədii ssenari <button id="reset" hidden>Yenidən başla</button></footer>
 </main>
-<section id="loading" hidden><img src="tamga.svg" alt="" width="80"><h2 id="destination"></h2><div class="loader"></div><div id="loadStatus">Döyüş meydanı hazırlanır…</div></section>
+<section id="loading" hidden>
+ <div id="poster"></div>
+ <div id="journey">
+  <div id="stage"><img src="tamga.svg" alt="" width="32"><span id="purpose"></span></div>
+  <h2 id="destination"></h2>
+  <div id="loadHint"></div>
+ </div>
+ <div id="loadProgress">
+  <div class="loader"><i></i><i></i><i></i></div>
+  <div class="reading"><span id="loadStatus" role="status"></span><span id="volume"></span></div>
+ </div>
+</section>
 <main id="game" hidden>
  <canvas id="scene"></canvas><canvas id="marks"></canvas>
  <section id="top">
@@ -76,6 +89,19 @@
  <div id="joystick"><i></i></div>
  <div id="touch"><button id="guard">Qoru</button><button id="strike">Zərbə</button></div>
 </main>
+<section id="recon" aria-label="Kəşfiyyat" hidden>
+ <div id="vista">
+   <button id="return">← Xəritə</button>
+   <h2 id="landmark"></h2>
+   <p id="objective"></p>
+ </div>
+ <div id="lenses">
+  <button aria-label="Uzaqlaşdır" id="wider">−</button>
+  <button aria-label="Yaxınlaşdır" id="closer">+</button>
+ </div>
+ <nav id="angles" aria-label="Baxış nöqtələri"></nav>
+ <button id="deploy" class="primary">Döyüşə başla <svg><use href="#arrow"/></svg></button>
+</section>
 <dialog id="panel" aria-labelledby="panelTitle">
  <div class="overline" id="caption"></div><h2 id="panelTitle"></h2>
  <div id="detail"></div>
@@ -83,6 +109,7 @@
 </dialog>
 <script src="./commander.js"></script>
 <script src="./battle.js"></script>
+<script src="./double-gate.js"></script>
 <script type="module" src="./app.js"></script>
 </body>
 </html>

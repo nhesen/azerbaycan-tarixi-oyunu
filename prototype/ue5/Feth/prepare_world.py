@@ -1,37 +1,42 @@
-"""Convert Baku Drive v1 art to a compact indexed vertex-colour atlas (Python 3 + numpy + ffmpeg).
+"""Compile licensed Baku Drive geometry, not any Epic template content.
 
 Baku Drive by orzazade and contributors, CC BY 4.0
 https://github.com/orzazade/baku-drive  https://creativecommons.org/licenses/by/4.0/
-Assets are reindexed, quantised, reduced for distant views and selectively retextured.
-Selected embedded colour maps are transcoded to WebP.
-Run: python3 prepare_world.py /workspace/baku-drive/art /workspace/qala-web/feth/assets/world
+The three main landmarks retain original triangles, floating-point vertex
+attributes and embedded JPEGs at high detail. District geometry and preview
+levels are simplified, quantised and use transcoded WebP textures.
+Poly Haven ground materials are CC0, included in the open developer pack.
 """
 import argparse
 import gzip
+from hashlib import sha256
 import json
-import subprocess
+from math import cos, sin, radians
 from pathlib import Path
 from struct import unpack, pack
+import subprocess
 
 import numpy as np
 
-# Only named meshes from the project's art archive; no third-party engine content.
-PARTS = {
+from prepare_gate import add_gate
+
+HERE = Path(__file__).resolve().parent
+KIT = {
     'oldcity/StoneArch': ['StoneArch'],
-    'oldcity/Wall': ['WallRun', 'WallTower'],
-    'oldcity/OldCity': ['OldCity' + name for name in
-        'Carved Studded Arch Shutters Shebeke Plain Bars Bench Tea Walnut Blue Iron Lantern Vine'.split()],
+    'oldcity/Wall': ['WallRun', 'WallRunB', 'WallRunC', 'WallEnd', 'WallTower'],
+    'oldcity/OldCity': None,
     'oldcity/CarpetRack': ['CarpetRack'],
     'oldcity/Pots': ['Pots'],
     'oldcity/Fountain': ['Fountain'],
     'oldcity/Caravanserai': ['Caravanserai'],
-    'places/ShirvanshahPalace': ['ShirvanshahPalace'],
-    'heroes/DoubleGates': ['DoubleGates'],
-    'heroes/MaidenTower': ['MaidenTower'],
-    'heroes/FlameNorth': ['FlameNorth'],
-    'trees/Trees': ['CypressB', 'OliveA']
+    'roofs/Roofs': ['TinRoof', 'TinRoofGrey', 'Parapet', 'Chimney', 'StairHut', 'WashingRoof'],
 }
-
+SKYLINE = ['FlameNorth', 'FlameSouth', 'FlameWest', 'FlamePodium']
+GROUND = ['square_cobblestone', 'patterned_cobblestone', 'sandstone_blocks_04',
+          'concrete_pavers_02', 'quay_paving']
+# From the upstream city importer, in linear RGB.
+TINT = {'MaidenTower': [.93, 1, 1.45], 'ShirvanshahPalace': [.95, 1, 1.35]}
+ROLES = ['color','normal','orm']
 
 def read_glb(path):
     with path.open('rb') as f:
@@ -57,106 +62,262 @@ def read_glb(path):
     return doc, attribute, raw
 
 
-def reduce_distant(pos, rgb, faces, step):
-    # Merge adjoining micro-facets at subpixel spacing in the skyline. Reconstruct
-    # normals from the retained faces so isolated masonry does not turn black.
-    keys = np.rint(pos / step).astype('i4')
-    key = (keys[:,0].astype('i8') * 10000 + keys[:,1]) * 10000 + keys[:,2]
-    _, refs, counts = np.unique(key, return_inverse=True, return_counts=True)
-    faces = refs[faces]
-    a,b,c = faces.T
-    faces = faces[(a != b) & (b != c) & (a != c)]
-    faces = faces[np.unique(np.sort(faces,axis=1),axis=0,return_index=True)[1]]
-    def average(arr):
-        return np.stack([np.bincount(refs,v)/counts for v in arr.T],axis=1)
-    pos, rgb = average(pos), average(rgb)
-    a,b,c = pos[faces].transpose(1,0,2)
-    normals = np.zeros_like(pos)
-    n = np.cross(b-a,c-a)
-    for col in faces.T:
-        np.add.at(normals,col,n)
-    normals /= np.maximum(1e-8,np.linalg.norm(normals,axis=1,keepdims=True))
-    return pos, normals, rgb, faces
+def planar_offsets(data):
+    """Group similar bit planes for DEFLATE. Arithmetic wraps at the type width."""
+    values = np.ascontiguousarray(data.T).ravel()
+    out = np.empty_like(values)
+    out[0] = values[0]
+    np.subtract(values[1:], values[:-1], out=out[1:])
+    return out.tobytes()
 
 
-def prepare(attr, mesh, textured):
-    name = mesh['name']
-    chunks=[]
-    for i,p in enumerate(mesh['primitives']):
-        if name == 'FlameNorth' and i:  # retain the sculpted glass skin
-            continue
-        a = p['attributes']
-        pos, norm, col = (attr(a[k])[:,:3] for k in ('POSITION','NORMAL','COLOR_0'))
-        tri = attr(p['indices']).reshape(-1,3)
-        if name == 'MaidenTower':
-            tri=tri[(pos[tri,1].max(1)>-1) & (pos[tri,0].mean(1)<23)]
-        if name in ('CypressB','OliveA') and i:
-            # Thin leaves in groups of two triangles; enlarge each retained leaf
-            # around its own centre so distant trees maintain a dense canopy.
-            tri = tri[:len(tri)//2*2].reshape(-1,6)[::44]
-            leaves=pos[tri]
-            pos=(leaves.mean(1,keepdims=True) + (leaves-leaves.mean(1,keepdims=True))*4.5).reshape(-1,3)
-            col=col[tri].reshape(-1,3)
-            norm=norm[tri].reshape(-1,3)
-            tri=np.arange(len(pos)).reshape(-1,3)
-        elif name in ('ShirvanshahPalace','MaidenTower','DoubleGates','FlameNorth','OliveA','CypressB'):
-            step={'ShirvanshahPalace':.22,'MaidenTower':.63,'DoubleGates':.43,'FlameNorth':4.5,'CypressB':.17,'OliveA':.18}[name]
-            pos,norm,col,tri=reduce_distant(pos,col,tri,step)
-        ids,refs=np.unique(tri.ravel(),return_inverse=True)
-        uv=attr(a['TEXCOORD_0'])[ids] if textured else None
-        chunks.append((pos[ids],norm[ids],col[ids],refs,uv))
-    pos,norm,col=[np.concatenate([part[i] for part in chunks]) for i in range(3)]
-    offsets=np.cumsum([0]+[len(c[0]) for c in chunks])
-    idx=np.concatenate([chunk[3]+o for chunk,o in zip(chunks,offsets)])
-    uv=np.concatenate([c[4] for c in chunks]) if textured else None
-    return pos,norm,col,idx,uv
+def simplify(position, faces, spacing):
+    """Only weld for the preview. Retain split normals and UVs on facade seams."""
+    if not spacing or len(faces) < 400:
+        return position, faces
+    grid = np.rint((position - position.min(axis=0)) / spacing).astype('i8')
+    key = grid[:, 0] << 40 | grid[:, 1] << 20 | grid[:, 2]
+    _, cells, counts = np.unique(key, return_inverse=True, return_counts=True)
+    cells = cells.reshape(-1)
+    centres = np.stack([np.bincount(cells, weights=v) / counts for v in position.T], axis=1)
+    vertices = cells[faces]
+    a, b, c = vertices.T
+    valid = (a != b) & (a != c) & (b != c)
+    if not valid.any():
+        return position, faces
+    faces, vertices = faces[valid], vertices[valid]
+    # Multiple layers of a stone may become the same face. Keep the largest
+    # original face per cell triangle, avoiding tiny bevels taking over walls.
+    sorted_ids = np.sort(vertices, axis=1).astype('i8')
+    keys = sorted_ids[:, 0] << 42 | sorted_ids[:, 1] << 21 | sorted_ids[:, 2]
+    a, b, c = position[faces].transpose(1, 0, 2)
+    area = np.linalg.norm(np.cross(b-a, c-a), axis=1)
+    order = np.lexsort((-area, keys))
+    first = np.r_[True, np.diff(keys[order]) != 0]
+    return centres[cells], faces[np.sort(order[first])]
 
 
-def main(source,dest):
+def align_preview(pos, faces, normal, colors, uv, material):
+    """Collapsed stone bevels can leave a dark inward face on the outside.
+
+    Rebuild the face frame from its new winding. Use the material's median
+    albedo as a prior for tiny crevices which are now several metres wide.
+    Keep the full size model and its original vertex attributes unchanged.
+    """
+    points = pos[faces]
+    n = np.cross(points[:,1]-points[:,0], points[:,2]-points[:,0])
+    magnitude = np.linalg.norm(n,axis=1)
+    keep = magnitude > 1.e-7
+    if not keep.any():
+        return pos, faces, normal, colors, uv
+    faces = faces[keep]
+    points = points[keep]
+    n = n[keep] / magnitude[keep,None]
+    tint = colors[faces]
+    if material.startswith('Hero') and material != 'HeroGlass':
+        tint = .32 * tint + .68 * np.median(colors,axis=0)
+    tex = uv[faces]
+    # Stone has metre-scale UVs. Avoid collapsed textures on sliver faces.
+    if material in ('HeroPave','HeroStone','HeroDressed','HeroRock'):
+        dominant = np.abs(n).argmax(axis=1)
+        tex = np.stack([np.where((dominant==0)[:,None], points[:,:,2], points[:,:,0]),
+                        np.where((dominant==1)[:,None], points[:,:,2], -points[:,:,1])], axis=2) * .51
+    ids = np.arange(len(faces)*3,dtype='u4').reshape(-1,3)
+    return (points.reshape(-1,3), ids, np.repeat(n,3,axis=0),
+            tint.reshape(-1,3),tex.reshape(-1,2))
+
+
+class Textures:
+    def __init__(self, dest):
+        self.dest, self.done = dest, {}
+
+    def encode(self, raw, role, limit):
+        # Embedded maps can be shared across the old city library.
+        key = sha256(raw + str((role, limit)).encode()).hexdigest()[:24]
+        if key not in self.done:
+            name = f'{role}-{key}.webp'
+            subprocess.run(['ffmpeg', '-loglevel', 'error', '-y', '-i', 'pipe:0',
+                            '-vf', f'scale=w=min(iw\\,{limit}):h=min(ih\\,{limit}):'
+                            'force_original_aspect_ratio=decrease:flags=lanczos',
+                            '-compression_level', '4', '-quality', '89' if role=='color' else '92',
+                            str(self.dest / name)], input=raw, check=True)
+            self.done[key] = name
+        return self.done[key]
+
+    def city_surface(self, folder):
+        # These three Poly Haven source JPEGs are embedded verbatim in the
+        # uncooked developer pack. Keep the originals read-only.
+        output = {}
+        for name, role in zip(['Colour', 'Bumps', 'Shade'], ROLES):
+            data = (folder / (name + '.uasset')).read_bytes()
+            begin = data.find(b'\xff\xd8\xff')
+            end = data.find(b'\xff\xd9', begin)
+            if begin < 0 or end < begin:
+                raise ValueError('Missing embedded JPEG in ' + str(folder / name))
+            output[role] = self.encode(data[begin:end+2], role, 1536 if role != 'orm' else 768)
+        return output
+
+    def material(self, doc, raw, idx, model):
+        src = doc['materials'][idx]
+        pbr = src.get('pbrMetallicRoughness', {})
+        out = {'name': src['name'], 'base': pbr.get('baseColorFactor', [1,1,1,1])[:3],
+               'metal': pbr.get('metallicFactor', 1), 'rough': pbr.get('roughnessFactor', 1)}
+        if model in TINT and src['name'] in ('HeroStone','HeroDressed','HeroPave','HeroRock'):
+            out['base'] = TINT[model]
+        for role, spec in zip(ROLES, [pbr.get('baseColorTexture'), src.get('normalTexture'),
+                                      pbr.get('metallicRoughnessTexture')]):
+            if not spec:
+                continue
+            image = doc['images'][doc['textures'][spec['index']]['source']]
+            view = doc['bufferViews'][image['bufferView']]
+            offset = view.get('byteOffset', 0)
+            limit = 1536 if role != 'orm' else 768
+            if model.startswith('Flame'):
+                limit = 512
+            out[role] = self.encode(raw[offset:offset+view['byteLength']], role, limit)
+        return out
+
+
+class LandmarkTextures(Textures):
+    def encode(self, raw, role, limit):
+        if not raw.startswith(b'\xff\xd8\xff'):
+            raise ValueError('Expected the original JPEG material')
+        name = f'{role}-{sha256(raw).hexdigest()[:24]}.jpg'
+        if name not in self.done:
+            (self.dest / name).write_bytes(raw)
+            self.done[name] = name
+        return name
+
+
+class Pack:
+    def __init__(self, textures, exact=False):
+        self.exact = exact
+        self.textures = textures
+        self.table = {}
+        self.payload = bytearray()
+
+    def primitive(self, model, pos, normal, colors, uv, faces, material, bounds=None):
+        ids, refs = np.unique(faces.ravel(), return_inverse=True)
+        pos, uv = pos[ids], uv[ids]
+        if self.exact:
+            # Difference-code the original IEEE 754 bits. Arithmetic on floats
+            # instead of unsigned words could lose low bits on reconstruction.
+            self.table.setdefault(model, []).append({
+                'byte': len(self.payload), 'points': len(pos), 'indices': len(refs),
+                'native': True, 'surface': material})
+            for plane in (pos, uv, normal[ids]):
+                self.payload.extend(planar_offsets(plane.astype('<f4',copy=False).view('<u4')))
+            self.payload.extend(planar_offsets(np.rint(colors[ids]*255).astype('u1')))
+            self.payload.extend(bytes(-len(self.payload)%4))
+            self.payload.extend(planar_offsets(refs.reshape(-1).astype('<u4')))
+            return
+        low, span = bounds if bounds is not None else (pos.min(0), np.ptp(pos, axis=0))
+        step = np.maximum(span, .0001) / 65535
+        offset = uv.min(0)
+        scale = np.maximum(np.ptp(uv, axis=0), .0001) / 65535
+        self.table.setdefault(model, []).append({
+            'byte': len(self.payload), 'points': len(pos), 'indices': len(refs),
+            'origin': low.tolist(), 'step': step.tolist(),
+            'uv0': offset.tolist(), 'uvStep': scale.tolist(), 'surface': material})
+        self.payload.extend(planar_offsets(np.rint((pos-low)/step).astype('<u2')))
+        self.payload.extend(planar_offsets(np.rint((uv-offset)/scale).astype('<u2')))
+        self.payload.extend(planar_offsets(np.rint(np.clip(normal[ids],-1,1)*127).astype('i1')))
+        self.payload.extend(planar_offsets(np.rint(np.clip(colors[ids],0,1)*255).astype('u1')))
+        self.payload.extend(planar_offsets(refs.reshape(-1).astype('<u4' if len(pos)>65535 else '<u2')))
+        if len(self.payload)%4:
+            self.payload.extend(bytes(-len(self.payload)%4))
+
+    def add(self, path, names=None, spacing=0, far=False):
+        doc, read, raw = read_glb(path)
+        meshes = {m['name']:m for m in doc['meshes']}
+        for name in (names or meshes):
+            for p in meshes[name]['primitives']:
+                material = self.textures.material(doc, raw, p['material'], name)
+                attrs = p['attributes']
+                pos = read(attrs['POSITION'])
+                normals = read(attrs['NORMAL'])
+                col = read(attrs['COLOR_0'])[:,:3] if 'COLOR_0' in attrs else np.ones_like(pos)
+                uv = read(attrs['TEXCOORD_0']) if 'TEXCOORD_0' in attrs else np.zeros((len(pos),2))
+                faces = read(p['indices']).reshape(-1,3)
+                cell = spacing
+                if far:
+                    if name != 'FlamePodium' and material['name'] != 'Glass':
+                        continue
+                    cell = 4 if name != 'FlamePodium' else 6
+                elif spacing and material['name'] in ('HeroLeaf','HeroIron','HeroDark','HeroWood'):
+                    cell = spacing * .5
+                pos, faces = simplify(pos, faces, cell)
+                if spacing and not far:
+                    pos, faces, normals, col, uv = align_preview(
+                        pos, faces, normals, col, uv, material['name'])
+                self.primitive(name, pos, normals, col, uv, faces, material)
+
+    def save(self, dest, meta=None):
+        header = json.dumps({'models':self.table, 'extra':meta}, separators=(',',':'),
+                            allow_nan=False).encode()
+        header += b' ' * (-len(header)%4)
+        n = sum(part['indices']//3 for m in self.table.values() for part in m)
+        with dest.open('wb') as out, gzip.GzipFile(filename='', fileobj=out, mode='wb',
+                                                compresslevel=6, mtime=0) as stream:
+            stream.write(pack('<I',len(header)))
+            stream.write(header)
+            stream.write(self.payload)
+        print(dest.name, len(self.table), 'models', n, 'triangles', dest.stat().st_size, 'bytes', flush=True)
+
+
+def sites(content):
+    city = json.loads((content/'City/Data/city.json').read_bytes())
+    marks = {m['model']:m for m in city['landmarks']}
+    layouts = json.loads((HERE/'site_layout.json').read_bytes())
+    for layout in layouts:
+        anchor = marks[layout['model']]['at']
+        azimuth = radians(layout['thetaDegrees'])
+        layout['marks'] = {}
+        for name in [layout['model'],*SKYLINE]:
+            src = marks[name]
+            a = src['at']
+            x, z = a[0]-anchor[0], anchor[1]-a[1]
+            layout['marks'][name] = [
+                layout['localX'] + cos(azimuth)*x - sin(azimuth)*z,
+                a[2]-anchor[2],
+                layout['localZ'] + sin(azimuth)*x + cos(azimuth)*z,
+                -radians(src['turn'])-azimuth]
+    return layouts
+
+
+def main(source,dest,content):
     dest.mkdir(parents=True,exist_ok=True)
-    info={}
-    buf=bytearray()
-    for folder, names in PARTS.items():
-        doc,attr,raw=read_glb(source/(folder+'.glb'))
-        texture=None
-        if folder.startswith('oldcity/'):
-            view=doc['bufferViews'][doc['images'][0]['bufferView']]
-            start=view.get('byteOffset',0)
-            image=raw[start:start+view['byteLength']]
-            texture=folder.split('/')[1]
-            if texture=='OldCity':
-                assert image == wall_image
-                texture='Wall'
+    textures = Textures(dest)
+    layouts = sites(content)
+    kit = Pack(textures)
+    for folder, names in KIT.items():
+        kit.add(source / (folder+'.glb'), names)
+    surfaces = {key:textures.city_surface(content/'City/Surfaces'/key) for key in GROUND}
+    kit.save(dest/'icheri.bin', {'ground':surfaces, 'layouts':layouts})
+    originals = LandmarkTextures(dest)
+    for layout, spacing in zip(layouts,[.47,.88,1.10]):
+        model=layout['model']
+        for suffix,step in [('-lite',spacing),('-medium',spacing*.42),('',0)]:
+            if suffix == '-lite' and model == 'DoubleGates':
+                continue  # both lower modes keep the vault shell
+            packer = Pack(textures) if suffix else Pack(originals, exact=True)
+            path = source/'heroes'/(model+'.glb')
+            if suffix == '-medium' and model == 'DoubleGates':
+                add_gate(packer, *read_glb(path))
             else:
-                if texture=='Wall': wall_image=image
-                subprocess.run(['ffmpeg','-v','error','-y','-i','pipe:0','-q:v','78',
-                                str(dest/(texture+'.webp'))], input=image,check=True)
-        meshes={m['name']:m for m in doc['meshes']}
-        for name in names:
-            pos,norm,col,idx,uv=prepare(attr,meshes[name],texture)
-            if len(pos)>65535 or len(pos)==0: raise ValueError((name,len(pos)))
-            lo=pos.min(axis=0)
-            scale=np.maximum(pos.max(axis=0)-lo,.0001)/65535
-            info[name]=[len(buf),len(pos),len(idx),lo.tolist(),scale.tolist(),texture]
-            buf.extend(np.rint((pos-lo)/scale).astype('<u2').tobytes())
-            buf.extend(np.rint(norm*127).astype('i1').tobytes())
-            buf.extend(np.rint(np.clip(col,0,1)*255).astype('u1').tobytes())
-            buf.extend(idx.astype('<u2').tobytes())
-            if uv is not None:
-                q=np.rint(uv*4096)
-                if np.abs(q).max()>32767:
-                    raise ValueError((name,q.min(),q.max()))
-                buf.extend(q.astype('<i2').tobytes())
-            print(name,len(pos),len(idx)//3)
-    header=json.dumps(info,separators=(',',':')).encode()
-    header+=b' '*(len(header)%2)
-    (dest/'icheri.bin').write_bytes(gzip.compress(pack('<I',len(header))+header+buf,mtime=0))
-    (dest/'CREDITS.txt').write_text(__doc__.split('Run:')[0],encoding='utf8')
+                packer.add(path, [model], step)
+            packer.save(dest/(model+suffix+'.bin'))
+    skyline=Pack(textures)
+    for name in SKYLINE:
+        skyline.add(source/'heroes'/(name+'.glb'),[name],far=True)
+    skyline.save(dest/'skyline.bin')
+    (dest/'CREDITS.txt').write_text(__doc__,encoding='utf8')
 
 
 if __name__=='__main__':
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('art',type=Path)
     parser.add_argument('output',type=Path)
+    parser.add_argument('--content', type=Path, default=Path('/workspace/Qala_UE58/Content'))
     args=parser.parse_args()
-    main(args.art,args.output)
+    main(args.art,args.output,args.content)

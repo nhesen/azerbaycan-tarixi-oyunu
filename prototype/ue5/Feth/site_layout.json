@@ -1,0 +1,5 @@
+[
+  {"model":"DoubleGates", "localX":4, "localZ":-39, "thetaDegrees":180},
+  {"model":"MaidenTower", "localX":-9, "localZ":-54, "thetaDegrees":-29},
+  {"model":"ShirvanshahPalace", "localX":-9, "localZ":-94, "thetaDegrees":50}
+]

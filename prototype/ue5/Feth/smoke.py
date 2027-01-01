@@ -10,7 +10,7 @@ from playwright.sync_api import expect, sync_playwright
 
 def exercise(browser, page_source, images=None):
     page = browser.new_page(viewport={'width': 1120, 'height': 690})
-    page.set_default_timeout(45000)
+    page.set_default_timeout(150000)
     errors, requests = [], []
     page.on('pageerror', lambda e: errors.append(str(e)))
     page.on('console', lambda msg: errors.append(msg.text) if msg.type == 'error' else None)
@@ -19,7 +19,12 @@ def exercise(browser, page_source, images=None):
     standalone = not page_source.startswith(('http:', 'https:'))
     if standalone:
         page.context.set_offline(True)
-        page.set_content(Path(page_source).read_text('utf-8'))
+        # Avoid passing the entire city pack as one CDP string.
+        page.evaluate('document.open()')
+        with Path(page_source).open(encoding='utf-8') as source:
+            while chunk := source.read(2**20):
+                page.evaluate('part=>document.write(part)',chunk)
+        page.evaluate('document.close()')
     else:
         page.goto(page_source)
     expect(loc('.pin:visible')).to_have_count(3,timeout=20000)
@@ -27,11 +32,14 @@ def exercise(browser, page_source, images=None):
     # Browser-only fixture: keep a reference to the unmodified running rules.
     # Finish rounds deterministically without tying a UI test to AI behaviour.
     page.evaluate("""() => {
-      const create=Battle.create;
-      Battle.create = config => (window.round=create(config));
+      for(const rules of [Battle,DoubleGate]){
+        const create=rules.create;
+        rules.create = config => (window.round=create(config));
+      }
     }""")
 
     def photo(name):
+        print(name, flush=True)
         if images:
             page.screenshot(path=images / (name + '.jpg'),quality=93)
 
@@ -59,12 +67,25 @@ def exercise(browser, page_source, images=None):
     page.click('#sources')
     expect(loc('#detail a[download]')).to_have_count(2)
     page.keyboard.press('Escape')
-    page.click('#start')
-    loc('#game:visible').wait_for()
+    page.click('#scout')
+    loc('#recon:visible').wait_for()
+    expect(loc('#landmark')).to_have_text('Qoşa qala qapısı')
+    assert page.evaluate("typeof window.round==='undefined'")
+    page.click('#angles button:nth-child(2)')
+    expect(loc('#angles button:nth-child(2)')).to_have_attribute('aria-pressed','true')
+    page.click('#closer')
+    photo('Baki')
+    page.click('#deploy')
+    loc('#top:visible').wait_for()
+    assert page.evaluate("Battle===DoubleGate && round.units[0].x===.2")
     page.wait_for_function('round.t>0')
     assert page.evaluate("round.scenario==='classic' && round.units.length===12")
     expect(loc('#role')).to_have_text('Atlı sərkərdə')
     photo('Qapi')
+    page.keyboard.press('h')
+    expect(loc('#top')).to_be_hidden()
+    page.keyboard.press('h')
+    expect(loc('#top')).to_be_visible()
     page.keyboard.press('2')
     page.keyboard.press('e')
     page.keyboard.press('Tab')
@@ -78,7 +99,7 @@ def exercise(browser, page_source, images=None):
     expect(loc('#role')).to_have_text('Atlı sərkərdə',timeout=20000)
     page.keyboard.press('m')
     page.keyboard.down('w')
-    page.wait_for_function('round.units[0].y>-17.9')
+    page.wait_for_function('round.units[0].y>-14.4')
     page.keyboard.up('w')
     page.keyboard.press('Escape')
     expect(loc('#panelTitle')).to_have_text('Fasilə')
@@ -105,6 +126,13 @@ def exercise(browser, page_source, images=None):
     assert page.evaluate("!!(round.intel.road || round.intel.bendCheck)")
     page.click('#pause')
     page.click('#choices button:last-child')
+    page.locator('.mission').first.click()
+    page.click('#training')
+    page.wait_for_function("Battle!==DoubleGate && round.scenario==='classic' && round.t>0")
+    assert page.evaluate("round.units[0].x===-4")
+    outcome('B')
+    page.click('#choices button:last-child')
+    expect(loc('#progress')).to_have_text('1 / 3')
     if standalone:
         assert not requests, requests
     else:
