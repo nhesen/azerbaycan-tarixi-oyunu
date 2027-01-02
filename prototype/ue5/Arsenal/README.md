@@ -15,3 +15,13 @@ Yüksək detallı model `late/late.blend` faylında yaranır. AKM-in gövdəsi v
 
 Modeli Qala Qapısı üçün Blender-də yaratmışıq. [Armémuseum fotosu](https://commons.wikimedia.org/wiki/File:AKM_automatkarbin,_Ryssland_-_7,62x39mm_-_Arm%C3%A9museum.jpg) və [RPK fotosu](https://bronbojowa.pl/wp-content/uploads/2021/02/IMG_1422-copy.jpg) yalnız xarici görünüşün yoxlanmasında işlənib. Oyunlardan model, tekstura və ya animasiya çıxarılmayıb.
 
+## Əlcəklər və hərəkətlər
+
+Eyni qovluqda bu iki əmrlə şəhər paketindən asılı olmadan hərəkətləri yoxla.
+
+```sh
+blender -b --factory-startup --disable-autoexec --python-exit-code 1 -P preview.py
+blender -b --factory-startup --disable-autoexec --python-exit-code 1 -P contact_qa.py
+```
+
+`preview/akm.blend` və `preview/rpk.blend` rəngli həndəsə baxışıdır. Armaturda Action Editor ilə `Reload`, `idle`, `walk`, `run` və `switch` seçilir. Əl təması sınağı daraq dəyişməsinin 0–96 tam kadrlarında əlcək üçbucaqlarını gövdə və aktiv daraqla tutuşdurur. Aralıq vaxtlar və UE animasiya qarışdırması yoxlamaya daxil deyil. `cache` mövcuddursa oyun variantı işlənir. Yüksək detallı həndəsə üçün HIGH=1 seçilə bilər.
