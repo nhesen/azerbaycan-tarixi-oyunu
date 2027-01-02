@@ -4,6 +4,7 @@ import {makePass} from './contact.js';
 import {createActors} from './actors.js';
 import {courtLighting} from './probes.js';
 import {daylight} from './daylight.js';
+import {clearTextures} from './art.js';
 import {createWorld} from './world.js';
 
 const ally='#49dfd2', enemy='#fd6552', gold='#ffdb83', ink='#092027';
@@ -433,5 +434,12 @@ export async function makeView(quality,site){
     world.update(camera,look);
     paintFrame();
   }
-  return {start,draw,toggle,bearing,motion,resize,zoom,scout,inspect};
+  function dispose(){
+    // This view owns a dedicated canvas. Release the old GPU allocations
+    // before the next quality tier loads its meshes and shadow buffers.
+    clearTextures();
+    renderer.dispose();
+    renderer.forceContextLoss();
+  }
+  return {start,draw,toggle,bearing,motion,resize,zoom,scout,inspect,dispose};
 }

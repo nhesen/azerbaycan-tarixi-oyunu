@@ -64,6 +64,9 @@ function readPlane(Type, bytes, start, size, components, origin, step){
 }
 
 const maps=new Map();
+export function clearTextures(){
+  maps.clear();
+}
 function texture(name){
   if(!maps.has(name)){
     const url=new URL('./assets/world/' + name, import.meta.url);
@@ -76,7 +79,7 @@ function texture(name){
       return tex;
     });
     maps.set(name,pending);
-    pending.catch(()=>maps.delete(name));
+    pending.catch(()=>{if(maps.get(name)===pending)maps.delete(name);});
   }
   return maps.get(name);
 }

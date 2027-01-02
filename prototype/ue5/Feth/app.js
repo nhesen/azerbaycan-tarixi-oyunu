@@ -35,7 +35,15 @@ $('#quality').onclick=()=>panel('QALA QAPISI','Qrafika',
     quality=key;
     save();
     showQuality();
-    if(view && persistent)location.reload();
+    // Quality affects both context attributes and which models are loaded.
+    // Rebuild on the next launch even if localStorage is unavailable.
+    if(view){
+      view.dispose();
+      view=null;
+      const old=$('#scene'),canvas=old.cloneNode(false);
+      old.replaceWith(canvas);
+      bindScene(canvas);
+    }
   }])
 ]);
 let map, site = Math.max(0,missions.findIndex((_,i)=>!won.includes(i)));
@@ -435,31 +443,34 @@ window.addEventListener('keydown',e=>{
   else press(k);
 });
 window.addEventListener('keyup',e=>release(e.code));
-$('#scene').addEventListener('wheel',e=>{
-  if(mode==='scout'){
+function bindScene(canvas){
+  canvas.addEventListener('wheel',e=>{
+    if(mode==='scout'){
+      e.preventDefault();
+      showStation(station,lens+Math.sign(e.deltaY)*3);
+      return;
+    }
+    if(!active())return;
     e.preventDefault();
-    showStation(station,lens+Math.sign(e.deltaY)*3);
-    return;
-  }
-  if(!active())return;
-  e.preventDefault();
-  view.zoom(Math.sign(e.deltaY)*.18);
-},{passive:false});
-$('#scene').oncontextmenu=e=>e.preventDefault();
-$('#scene').onpointerdown=e=>{
-  if(!active() || ![0,2].includes(e.button))return;
-  e.preventDefault();
-  e.currentTarget.setPointerCapture(e.pointerId);
-  pointer=e;
-  press('Mouse'+e.button);
-};
-$('#scene').onpointermove=e=>{if(pointer?.pointerId===e.pointerId)pointer=e;};
-$('#scene').onpointerup=e=>{if(pointer?.pointerId===e.pointerId)pointer=e;release('Mouse'+e.button);};
+    view.zoom(Math.sign(e.deltaY)*.18);
+  },{passive:false});
+  canvas.oncontextmenu=e=>e.preventDefault();
+  canvas.onpointerdown=e=>{
+    if(!active() || ![0,2].includes(e.button))return;
+    e.preventDefault();
+    e.currentTarget.setPointerCapture(e.pointerId);
+    pointer=e;
+    press('Mouse'+e.button);
+  };
+  canvas.onpointermove=e=>{if(pointer?.pointerId===e.pointerId)pointer=e;};
+  canvas.onpointerup=e=>{if(pointer?.pointerId===e.pointerId)pointer=e;release('Mouse'+e.button);};
+  canvas.onpointercancel=cancelControl;
+}
 function cancelControl(){
   clearInputs();
   if(active())battle.cancel();
 }
-$('#scene').onpointercancel=cancelControl;
+bindScene($('#scene'));
 for(const [id,key] of [['#strike','Space'],['#guard','ShiftLeft']]){
   const b=$(id);
   b.onpointerdown=e=>{if(active()){b.setPointerCapture(e.pointerId);press(key);}};

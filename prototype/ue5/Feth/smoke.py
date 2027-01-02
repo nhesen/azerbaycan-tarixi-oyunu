@@ -146,6 +146,25 @@ def exercise(browser, page_source, images=None):
     outcome('B')
     page.click('#choices button:last-child')
     expect(loc('#progress')).to_have_text('1 / 3')
+    # Offline documents may have no localStorage. Switching quality must
+    # actually rebuild the renderer without losing the active site or wins.
+    page.locator('.mission').nth(1).click()
+    page.evaluate("window.previousScene=document.getElementById('scene')")
+    page.click('#quality')
+    loc('#choices').get_by_text('Orta', exact=True).click()
+    expect(loc('#quality')).to_have_text('Qrafika · Orta')
+    expect(loc('#progress')).to_have_text('1 / 3')
+    assert page.evaluate("!!window.previousScene && !previousScene.isConnected")
+    page.click('#scout')
+    loc('#recon:visible').wait_for()
+    expect(loc('#landmark')).to_have_text('Qız qalası')
+    assert page.evaluate('''() => {
+      const scene=document.getElementById('scene'), gl=scene.getContext('webgl2');
+      return !gl.isContextLost() && gl.drawingBufferWidth===innerWidth &&
+        !scene.dispatchEvent(new WheelEvent('wheel',{deltaY:-80,cancelable:true}));
+    }''')
+    page.keyboard.press('Escape')
+    expect(loc('#campaign')).to_be_visible()
     if standalone:
         assert not requests, requests
     else:
