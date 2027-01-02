@@ -230,6 +230,7 @@ export async function makeView(quality,site){
     const [angle]=await Promise.all([world.setSite(site),lighting.select(siege?3:site)]);
     ({elevation}=await world.showCity(siege,site,siege));
     light.orient(angle);
+    light.sun.shadow.autoUpdate=!low;
     fighters.visible=true;
     lighting.setActive(true);
     district=site;
@@ -403,22 +404,23 @@ export async function makeView(quality,site){
     minimap(s,seen,u,yaw);
   }
   function toggle(){overhead=!overhead;yaw=0;}
-  let shot, overview;
+  let shot, overview, stationEye;
   async function scout(index){
     const [angle,trip]=await Promise.all([world.setSite(index),import('./recon.js')]);
     const {localX:x,localZ:z}=await world.showCity(true,index);
     light.orient(angle,x,6,z,low?40:58);
+    light.sun.shadow.autoUpdate=false;
     lighting.setActive(false);
     fighters.visible=false;
     overview=trip.stations[index];
+    stationEye=trip.stationEye;
     resize();
     return overview.map(v=>v[0]);
   }
-  // Fixed vantage points prevent viewing through buildings. Players can
-  // adjust the lens without changing simulation time or revealing enemy AI.
-  function inspect(index,fieldOfView){
+  // Camera motion is bounded to the paths surveyed at each landmark.
+  function inspect(index,fieldOfView,seconds=0){
     shot=overview[index];
-    camera.position.fromArray(shot[1]);
+    camera.position.fromArray(stationEye(shot,seconds));
     look.fromArray(shot[2]);
     camera.lookAt(look);
     camera.fov=clip((shot[3]||52)+fieldOfView+Math.max(0,1.32-camera.aspect)*23,26,84);

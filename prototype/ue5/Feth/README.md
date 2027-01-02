@@ -2,7 +2,7 @@
 
 İçərişəhərin üç yerində iki orta əsr ordusu qarşılaşır. Xəritədə məkanı seç və **Döyüşə başla** düyməsini bas. Altı dəqiqə ərzində rəqibin bütün döyüşçülərini sıradan çıxar və ya meydanı fasiləsiz 30 saniyə rəqibsiz saxla. Bu döyüşlər bədii ssenarilərdir.
 
-**Məkanı gör** seçimi ilə döyüş başlamadan küçəyə üç nöqtədən baxa bilərsən. **1–3** və ya **← →** ilə baxış nöqtəsini seç, **↑ ↓** və ya təkərlə yaxınlaş və uzaqlaş. **Esc** səni xəritəyə qaytarır. Baxış zamanı oyun saatı işləmir. **H** həm burada, həm də döyüşdə göstəriciləri gizlədir və geri gətirir.
+**Məkanı gör** seçimi ilə döyüş başlamadan küçəyə üç nöqtədən baxa bilərsən. **1–3** və ya **← →** ilə baxış nöqtəsini seç, **↑ ↓** və ya təkərlə yaxınlaş və uzaqlaş. **Kamera turu** və ya **Space** ilə kameranı hərəkətə gətir və istədiyin yerdə saxla. **Esc** səni xəritəyə qaytarır. Baxış zamanı oyun saatı işləmir. **H** həm burada, həm də döyüşdə göstəriciləri gizlədir və geri gətirir.
 
 ## İlk döyüş
 

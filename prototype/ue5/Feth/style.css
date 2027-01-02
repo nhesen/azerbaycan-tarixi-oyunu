@@ -228,6 +228,10 @@ footer a{text-decoration:none;border-bottom:1px solid var(--frame)}
 #angles{bottom:4%;left:3.2%}
 #lenses{right:3.2%;top:4%}
 #recon #lenses button{font:22px var(--serif);padding:7px 14px}
+#recon #lenses #pan{display:flex;transition:none;align-items:center;gap:7px;font:600 14px Noto,sans-serif}
+#pan svg{width:19px;height:19px;fill:currentColor;stroke-width:1.5}
+#recon #pan[aria-pressed=true]{background:var(--gold);color:var(--ink)}
+@media(max-width:620px){#pan span{display:none}#recon #lenses button{padding:6px 10px}}
 #deploy{width:auto;right:3.2%;bottom:4%;font-size:15px;padding:10px 18px;gap:15px}
 @media(max-width:680px){
   #recon #angles{bottom:calc(4% + 62px);left:0;width:100%;justify-content:center}

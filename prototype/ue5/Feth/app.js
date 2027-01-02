@@ -86,6 +86,7 @@ const help = `
   <div><kbd>← → / ↑ ↓</kbd> Dön / Məsafəni dəyiş</div>
   <div><kbd>M</kbd> Meydana yuxarıdan bax</div>
   <div><kbd>H</kbd> Göstəriciləri gizlət və ya göstər</div>
+  <div>Kəşfiyyatda <kbd>Space</kbd> Kamera turunu başlat və ya saxla</div>
   <div><kbd>Esc</kbd> Fasilə</div>`;
 $('#help').onclick=()=>panel('QALA QAPISI','İdarəetmə',help,[['Bağla',()=>{}]]);
 $('#sources').onclick=()=>panel('FƏTH · BAKI','Mənbələr',`
@@ -139,14 +140,34 @@ window.addEventListener('resize',()=>{
 });
 
 let variant,station=0,lens=0,training=false;
+// The scouting camera has its own clock. It never advances a battle.
+let tourFrame=0,tourTime=0,previousTour;
+function panTick(now){
+  if(mode!=='scout')return;
+  if(previousTour!=null)tourTime=(tourTime+Math.min(.1,Math.max(0,(now-previousTour)/1000)))%12;
+  previousTour=now;
+  view.inspect(station,lens,tourTime);
+  tourFrame=requestAnimationFrame(panTick);
+}
+function setTour(running){
+  cancelAnimationFrame(tourFrame);
+  previousTour=null;
+  tourFrame=running?requestAnimationFrame(panTick):0;
+  const button=$('#pan');
+  button.setAttribute('aria-pressed',running);
+  button.querySelector('path').setAttribute('d',running?'M6 5h4v14H6zM14 5h4v14h-4z':'M7 5v14l11-7z');
+}
+$('#pan').onclick=()=>setTour(!tourFrame);
 function showStation(index,zoom=0){
   const buttons=all('#angles button');
-  station=(index+buttons.length)%buttons.length;
+  const next=(index+buttons.length)%buttons.length;
+  if(next!==station)tourTime=0;
+  station=next;
   lens=Math.min(15,Math.max(-24,zoom));
   buttons.forEach((b,i)=>b.setAttribute('aria-pressed',i===station));
   $('#wider').disabled=lens===15;
   $('#closer').disabled=lens===-24;
-  view.inspect(station,lens);
+  view.inspect(station,lens,tourTime);
 }
 const hints=[
   'E ilə irəli əmrini ver. Piyadalar sol tağdan, süvari sağ tağdan keçəcək.',
@@ -160,7 +181,7 @@ function phase(step,message){
 function loading(scouting,practice){
   $('#purpose').textContent=scouting?'KƏŞFİYYAT':practice?'MƏŞQ':'İÇƏRİŞƏHƏR';
   $('#destination').textContent=missions[site][0];
-  $('#loadHint').textContent=scouting?'1–3 ilə baxış nöqtəsini seç. H ilə yazıları gizlət.':
+  $('#loadHint').textContent=scouting?'Space ilə kameranı hərəkət etdir. H ilə yazıları gizlət.':
     practice?'M ilə meydana yuxarıdan bax.':hints[site];
   const volume=$('#volume');
   volume.textContent='';
@@ -195,6 +216,7 @@ async function reconnaissance(){
     $('#angles').append(b);
   });
   mode='scout';
+  tourTime=0;
   $('#recon').classList.remove('hideText');
   $('#game').classList.add('clean');
   $('#game').hidden=$('#recon').hidden=false;
@@ -210,6 +232,7 @@ $('#return').onclick=menu;
 async function start(replay=false,scouting=false,practice=false){
   if(mode==='loading')return;
   if(!replay)variant=site===2 && Math.random()<.5?'reserve':'road';
+  setTour(false);
   mode='loading';
   $('#recon').hidden=$('#campaign').hidden=$('#game').hidden=true;
   const stopLoading=loading(scouting,practice);
@@ -249,6 +272,7 @@ async function start(replay=false,scouting=false,practice=false){
 $('#start').onclick=()=>start();
 $('#training').onclick=()=>start(false,false,true);
 function menu(){
+  setTour(false);
   mode='campaign';
   cancelAnimationFrame(frame);
   audioState();
@@ -264,6 +288,7 @@ function resume(){
   frame=requestAnimationFrame(tick);
 }
 function pause(){
+  if(mode==='scout')setTour(false);
   if(!active())return;
   mode='pause';
   cancelAnimationFrame(frame);
@@ -383,6 +408,7 @@ window.addEventListener('keydown',e=>{
   if(dialog.open || e.altKey || e.ctrlKey || e.metaKey)return;
   const k=e.code;
   if(mode==='scout'){
+    if(k==='Space'){e.preventDefault();if(!e.repeat)setTour(!tourFrame);return;}
     if(k==='Escape')menu();
     if(k==='KeyH')$('#recon').classList.toggle('hideText');
     if(k==='ArrowRight')showStation(station+1);
