@@ -107,6 +107,9 @@ class Hand:
             if left and not demo:
                 spread=ramp(x,1.1,16)
                 dz=[4.26,-.45,.31,-1.89,0.][j] if rpk else [.36,0.,.16,-3.28,0.][j]
+                if not rpk and j<4:
+                    # Separate the two raised leather welts as the wrist returns.
+                    dz+=(.1 if j<2 else -.22)*ramp(frame,84,86)*(1.-ramp(frame,87,89))
                 origin=origin @ M.Translation((0.,0.,.001*spread*dz))
                 if rpk and j==0:
                     # Maintain fingertip clearance between quaternion keys on the moving drum.

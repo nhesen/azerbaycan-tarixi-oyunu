@@ -11,7 +11,7 @@ output.mkdir(exist_ok=True)
 for k in ('akm','rpk'):
     scene,arm,objects,bones,keys=setup(k)
     actionset(k,arm,bones,keys)
-    assert len(D.actions)==5 and len(bones)==11
+    assert {a.name for a in D.actions}=={'Reload','idle','walk','run','switch','grip'} and len(bones)==60
     scene.frame_set(0)
     for screen in D.screens:
         for area in screen.areas:

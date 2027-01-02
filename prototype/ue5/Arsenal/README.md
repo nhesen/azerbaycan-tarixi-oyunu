@@ -50,6 +50,8 @@ python build.py --fetch --build
 
 Mənbələr [Poly Haven CC0](https://polyhaven.com/license) saytındakı dark_wood, lacquered_cherry_wood, rosewood_veneer1 və [ambientCG CC0](https://docs.ambientcg.com/license/) kolleksiyasındakı Metal046B, Metal055A, Leather026, Leather030 fayllarıdır. Wood051 giriş nəzarətində oxunur, son səthdə istifadə edilmir. Alınan fayllar inputs.json-da qeyd edilib. Studiya mühiti Blender ilə paylanan Greg Zaal-ın courtyard.exr faylıdır, CC0. Səs effektləri layihənin foley/foley.py kodu ilə sintez edilir.
 
+İxracdan sonra `track_qa.py` hər model üzrə altı hərəkətin QAN1 və GLB fayllarını oxuyur. Eyni koordinat sisteminə çevrilmiş sümük matrislərini hər tam kadrda müqayisə edir.
+
 ## Baku Drive və yoxlama
 
 [Material və rakurs təhlili](Art.md) əvvəlki modellərlə fərqləri göstərir. Oyun üçün Qala_BakuDrive_UE58_v6.zip mənbə paketindən istifadə et. BakuDrive alt qovluğu həmin paketdəki baxış rejiminin dəyişən başlıqlarını, material yeniləyicisini, mənbə və animasiya testlərini saxlayır. Müstəqil Unreal modulu deyil. Əsas layihənin Source, UE_Baki və Feth qovluqları olduğu kimi qalır.
