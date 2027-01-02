@@ -19,7 +19,7 @@ struct FQalaInspection
     double Life=0.,Elapsed=-1.,Scale=1.,Offset=0.;
     FString Caption;
     QalaInspect::View View;
-    bool bShort=false,bPreview=false;
+    bool bShort=false,bPreview=false,bGrasp=false;
     QalaInspect::Preview Preview;
     FTransform BaseInverse=FTransform::Identity;
     FTransform From=FTransform::Identity;
@@ -59,7 +59,7 @@ struct FQalaInspection
         else Rig=QalaVisual::Model{};
         Live.Reset();
         Life=0.;Elapsed=-1.;View=QalaInspect::View{};
-        bPreview=false;Preview=QalaInspect::Preview{};
+        bGrasp=false;bPreview=false;Preview=QalaInspect::Preview{};
         BaseInverse=From=Motion=FTransform::Identity;
     }
     bool Select(UWorld* World)
@@ -114,6 +114,7 @@ struct FQalaInspection
             if(bPreview){
                 BaseInverse=TransformBasis(Start).Inverse();
                 Caption+=TEXT("     P  Hərəkət");
+                if(Rig.Data.length("grip")>0.f)Caption+=TEXT("     I  Tutuş");
             }
             UE_LOG(LogTemp,Display,TEXT("QALA_INSPECT %s"),Item.Key);
             return true;
@@ -124,9 +125,13 @@ struct FQalaInspection
     {
         Life+=DT;
         View.advance(DT);
+        // Optional silent close-up. A legacy installation without this take
+        // continues to use the existing clips and the same input bindings.
+        const bool Grasp=bPreview && !Replay && Elapsed<0. && Rig.Data.length("grip")>0.f
+            && PC->WasInputKeyJustPressed(EKeys::I);
         if(bPreview){
-            const bool Cycle=Elapsed<0. && !Replay && PC->WasInputKeyJustPressed(EKeys::P);
-            if(Preview.advance(Rig.Data,DT,Cycle,Replay || Elapsed>=0.)){
+            const bool Cycle=!Grasp && Elapsed<0. && !Replay && PC->WasInputKeyJustPressed(EKeys::P);
+            if(Preview.advance(Rig.Data,DT,Cycle,Grasp || Replay || Elapsed>=0.)){
                 From=Motion;
                 if(Cycle){
                     static constexpr const TCHAR* Labels[]={TEXT("Sabit"),TEXT("Nəfəs"),
@@ -145,21 +150,23 @@ struct FQalaInspection
                 Motion.Blend(From,Target,Preview.weight());
             }else Motion=FTransform::Identity;
         }
-        if(Replay && Elapsed<0.){
+        if((Replay || Grasp) && Elapsed<0.){
             Elapsed=0.;
-            Sound(PC->GetWorld());
+            bGrasp=Grasp;
+            if(Grasp)Silence();
+            else Sound(PC->GetWorld());
         }else if(Elapsed>=0.)Elapsed+=DT;
         if(Elapsed>=0.){
             if(Elapsed>=ClipSeconds){
                 Rig.Data.pose("idle",0.f);
-                Silence();Elapsed=-1.;
-            }else Rig.Data.pose("reload",float(Elapsed/ClipSeconds));
+                Silence();Elapsed=-1.;bGrasp=false;
+            }else Rig.Data.pose(bGrasp?"grip":"reload",float(Elapsed/ClipSeconds));
             Rig.Display();
         }
         int32 Width=0,Height=0;
         PC->GetViewportSize(Width,Height);
         const double Aspect=Height>0 ? double(Width)/Height : 16./9.;
-        const auto P=View.frame(Life,Elapsed<0.?0.:Elapsed/ClipSeconds,Aspect,bShort,Scale,Offset);
+        const auto P=View.frame(Life,bGrasp || Elapsed<0.?0.:Elapsed/ClipSeconds,Aspect,bShort,Scale,Offset);
         const FRotator Local(P.pitch,P.yaw,P.roll);
         const FVector Grip(P.x,P.y,P.z);
         const FTransform Pose(Local,Grip,FVector(P.scale));

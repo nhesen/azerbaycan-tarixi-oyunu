@@ -4,6 +4,8 @@
 #include "../Source/QalaQapisi/QalaMesh.h"
 #include "../Source/QalaQapisi/QalaInspectView.h"
 #include <algorithm>
+#include <array>
+#include <cstring>
 #include <iostream>
 #include <fstream>
 #include <iterator>
@@ -25,7 +27,111 @@ static float projected(const QalaInspect::Preview::Basis& b,int row,int col)
     int i=(row+1)%3,j=(row+2)%3;
     return b.x[i]*b.y[j]-b.x[j]*b.y[i];
 }
-static void motion(Qala::Mesh& mesh,const std::string& key)
+struct Rig
+{
+    std::array<bool,64> weighted{};
+    std::array<bool,64> glove{};
+    int palette=0,blended=0,maxInfluences=0;
+};
+// Mesh::animate has already validated the packet. Check authoring expectations
+// independently, including the number of samples in the articulated grip clip.
+static Rig inspectRig(const Qala::Mesh& mesh,const std::vector<uint8_t>& anim,
+                      const std::string& key,bool current)
+{
+    auto read=[&](size_t offset){
+        require(offset+4<=anim.size(),"short animation");
+        uint32_t value;
+        std::memcpy(&value,anim.data()+offset,4);
+        return value;
+    };
+    Rig rig;
+    rig.palette=int(read(4));
+    const auto count=read(8);
+    require(current ? (rig.palette>11 && rig.palette<=64 && count==6)
+                    : (rig.palette==11 && count==2),key+" palette or clip count");
+    size_t offset=12;
+    for(uint32_t i=0;i<count;++i){
+        const auto frames=read(offset+36);
+        const std::string name(reinterpret_cast<const char*>(anim.data()+offset));
+        if(name=="grip" || name=="reload")require(frames==97,key+" "+name+" sample count");
+        offset+=40+size_t(48)*rig.palette*frames;
+    }
+    require(offset==anim.size(),"animation size");
+    for(const auto& section:mesh.sections){
+        require(section.vertices.size()==section.bind.size(),key+" missing skin");
+        for(const auto& point:section.bind){
+            int total=0,used=0;
+            for(int k=0;k<4;++k){
+                const auto joint=point.joint[k];
+                const int weight=point.weight[k];
+                if(!weight)continue;
+                require(joint<rig.palette,"joint outside animation palette");
+                rig.weighted[joint]=true;
+                if(section.material>=68)rig.glove[joint]=true;
+                total+=weight;
+                ++used;
+            }
+            require(total==255,"skin normalization");
+            if(used>1)++rig.blended;
+            rig.maxInfluences=std::max(rig.maxInfluences,used);
+        }
+    }
+    const auto active=std::count(rig.weighted.begin(),rig.weighted.end(),true);
+    if(current)require(active>10 && rig.blended>0,key+" no articulated skin");
+    std::cout<<key<<" joints "<<rig.palette<<", active "<<active
+             <<", blended vertices "<<rig.blended<<", max weights "<<rig.maxInfluences<<"\n";
+    return rig;
+}
+
+// Compare the native skin pass against independent per-joint samples at
+// fractional frames. Catch accidental use of only the strongest weight.
+static void grip(Qala::Mesh& mesh,const Rig& rig,const std::string& key)
+{
+    require(std::abs(mesh.length("grip")-3.2f)<.00001f,key+" grip duration");
+    float error=0.f,difference=0.f,deformation=0.f;
+    constexpr float origin[]={0.f,0.f,0.f};
+    auto distance=[](const float* a,const float* b){
+        float sum=0;
+        for(int k=0;k<3;++k)sum+=(a[k]-b[k])*(a[k]-b[k]);
+        return std::sqrt(sum);
+    };
+    for(int n=0;n<=96;++n){
+        const float phase=(n+(n%2?.5f:0.f))/96.f;
+        float gun[3],rest[3];
+        require(mesh.point("grip",phase,1,origin,gun) && mesh.point("idle",0,1,origin,rest),"weapon origin");
+        for(int j=0;j<rig.palette;++j)if(rig.glove[j]){
+            constexpr float marks[][3]={{0,0,0},{5,0,0},{0,5,0},{0,0,5}};
+            for(const auto& mark:marks){
+                float g[3],r[3],idle[3];
+                require(mesh.point("grip",phase,j,mark,g) && mesh.point("reload",phase,j,mark,r)
+                        && mesh.point("idle",0,j,mark,idle),"glove samples");
+                difference=std::max(difference,distance(g,r));
+                deformation=std::max(deformation,std::abs(distance(g,gun)-distance(idle,rest)));
+            }
+        }
+        mesh.pose("grip",phase);
+        for(const auto& s:mesh.sections){
+            for(size_t i=0;i<s.bind.size();++i){
+                const auto& v=s.vertices[i];
+                require(std::isfinite(v.x+v.y+v.z+v.nx+v.ny+v.nz+v.tx+v.ty+v.tz),"non-finite grip");
+                const auto& b=s.bind[i];
+                if(b.weight[0]==255 || (n%16 && i%127))continue;
+                float expected[3]={};
+                for(int k=0;k<4;++k)if(b.weight[k]){
+                    float point[3];
+                    require(mesh.point("grip",phase,b.joint[k],b.p,point),"blend sample");
+                    for(int a=0;a<3;++a)expected[a]+=point[a]*(b.weight[k]/255.f);
+                }
+                const float actual[]={v.x,v.y,v.z};
+                error=std::max(error,distance(actual,expected));
+            }
+        }
+    }
+    require(difference>.001f && deformation>.001f,key+" grip missing independent articulation");
+    require(error<.001f,key+" native skin blend");
+    std::cout<<key<<" grip and weighted skin, max error (cm) "<<error<<"\n";
+}
+static void motion(Qala::Mesh& mesh,const Rig& rig,const std::string& key)
 {
     using Preview=QalaInspect::Preview;
     require(Preview::available(mesh),key+" incomplete preview set");
@@ -40,7 +146,7 @@ static void motion(Qala::Mesh& mesh,const std::string& key)
             Preview::Basis b;
             require(b.sample(mesh,clip.name,phase),"basis");
             constexpr float marks[][3]={{0,0,0},{10,0,0},{0,10,0},{0,0,10}};
-            for(int j=1;j<=10;++j)for(auto& mark:marks){
+            for(int j=0;j<rig.palette;++j)if(rig.weighted[j])for(auto& mark:marks){
                 float idle[3],actual[3],local[3]={};
                 require(mesh.point("idle",0,j,mark,idle) && mesh.point(clip.name,phase,j,mark,actual),"joint");
                 for(int i=0;i<3;++i)for(int k=0;k<3;++k)
@@ -75,6 +181,7 @@ int main(int argc,char** argv)
         float left=0,right=0;
         int pbr=0;
         const bool current=key=="akm" || key=="rpk";
+        const Rig rig=inspectRig(mesh,anim,key,current);
         bool atlas=false,leather=false,cloth=false,suede=false;
         for(auto& s:mesh.sections){
             require(!s.tag && s.material>=0 && s.material<(current?71:66),key+": section");
@@ -104,7 +211,8 @@ int main(int argc,char** argv)
         if(current){
             require(atlas && leather && cloth && suede,key+" missing v5 materials");
             require(std::abs(mesh.length("reload")-3.2f)<.00001f,"reload duration");
-            motion(mesh,key);
+            motion(mesh,rig,key);
+            grip(mesh,rig,key);
         }else require(!QalaInspect::Preview::available(mesh),key+" unexpected preview");
         float low=0.f,high=0.f;
         for(int i=0;i<=96;i+=2){

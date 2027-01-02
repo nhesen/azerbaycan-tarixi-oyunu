@@ -67,11 +67,16 @@ function draw(){
  if(mode===1){
    eye=v(mix(-.185,-.225),mix(-.638,-.555),mix(.154,.139));aim=v(.108,0,.013-.036*k);
  }
+ if(take==='grip'&&mode===0){
+   const h=smooth((phase*30-32)/19);
+   eye=v(.372-.28*h,-.318+.053*h,.077-.042*h);
+   aim=v(.265*(1-h),-.004+.002*h,.025-.034*h);
+ }
  const orbit=eye.sub(aim),sp=new T.Spherical().setFromVector3(orbit);
  sp.theta-=yaw;sp.phi+=pitch;sp.makeSafe();orbit.setFromSpherical(sp);
  const C=portrait;
  C.aspect=aspect;
- const rad=(mode===1?Math.max(.322,Math.min(.682,.576/aspect)):Math.max(.337,Math.min(.733,.545/aspect)))*(1+.216*u);
+ const rad=take==='grip'&&mode===0?Math.max(.282,Math.min(.62,.304/aspect)):(mode===1?Math.max(.322,Math.min(.682,.576/aspect)):Math.max(.337,Math.min(.733,.545/aspect)))*(1+.216*u);
  fit=2*rad*orbit.length();
  C.fov=2*Math.atan(rad)*180/Math.PI;
  C.position.copy(aim).add(orbit);C.up.set(0,1,0);C.lookAt(aim);

@@ -1,4 +1,22 @@
-# Qala Qapısı · AKM və RPK · 05
+# Qala Qapısı · AKM və RPK · 06
+
+## Tutuş və qol
+
+Hər iki modeldə on barmağın hərəsinin öz hərəkət vaxtı var. Əsas oynaqdan sonra orta və uc hissələr bir qədər gec bükülür. Baş barmağa ayrıca fırlanma və əks istiqamət verilib. Dəri sıxılarkən iki əlavə deformasiya kanalı dolğunu yastılaşdırır və tikişləri də özü ilə aparır. Deformasiya əvvəlcədən hazırlanıb. Oyun zamanı istənilən başqa əşyanın formasına uyğunlaşan fizika simulyasiyası yoxdur.
+
+Qolun forması biləkdən dirsəyə doğru enli, dirsəyin iç tərəfində büzüşmüş parçalıdır. Bilək dönəndə ön qol burulmanın bir hissəsini götürür. Dirsək hərəkət edəndə qolun yuxarı hissəsi daha az dönür. Hər iki qol kamera üçün modellənib. Çiyinlər tam bədən skeletinə bağlanmayıb.
+
+Blender mənbəsində Action Editor-dan `grip` seç. 0–96 arası sol əl və sağ əl növbə ilə boşalıb sıxılır. Hər barmağın öz idarə nöqtələri var. Qala oyun formatında sümük matrisi obyektə nəzərən yazılır, buna görə Blender-də sümüklər eyni kökə bağlıdır. İyerarxik IK və ya canlı fizika sistemi tələb olunmur. `Reload` daraq dəyişikliyini və əl hərəkətini saxlayır. `idle`, `walk`, `run` və `switch` ümumi hərəkət klipləridir. V5 materialları, silah gövdələri və səs saxlanıb.
+
+## Təkrar yoxlama
+
+- `contact_qa.py` proqramını ayrı-ayrı `TAKE=reload` və `TAKE=grip` ilə işə sal. `STEPS=4` hər kadrı dörd hissəyə bölür. 97 tam və 288 aralıq nümunədə əlcək və qol səthi gövdə və görünən daraqla müqayisə olunur. Blender faktiki deformasiyanı hesablayır. QAN sınağı paketlənmiş çəkiləri və matrislərarası xətti keçidi hesablayır.
+- `qa6/digits.py` bir əl üzərində barmaq cütlərini yoxlayır. Yalnız hər iki üçbucağın mərkəzi barmaqların ovuca girdiyi kök zonasında olduqda həmin cüt nəzərə alınmır.
+- `pressure_qa.py` seçilən barmağın iki dəri kanalını eyni pozada neytrallaşdırır. Ən böyük səth fərqini millimetrlə göstərir. Bu, barmağın ümumi hərəkətini və ya fiziki qüvvəni ölçmür.
+- `meshcheck.py` əlcəyin torunu, UV sahəsini və tangentləri, `roundtrip.py` isə ixracdan sonra faylların yenidən açılmasını yoxlayır.
+- Səth sınaqları nümunələnmiş mövqelərə aiddir. Hər bucaq, bütün animasiyalararası keçidlər, canlı Unreal kadrları və hədəf kompüterdə sürət ayrıca yoxlanmalıdır.
+
+## Arxiv qeydləri · V5
 
 ## V4-dən V5-ə
 
@@ -50,4 +68,3 @@ Bu, açıq portfolio materialları əsasında keyfiyyət təhlilidir. Eyni müh�
 [Met kolleksiyasındakı şəmşir](https://www.metmuseum.org/art/collection/search/31049) tarixi səhnələr üçün ayrıca müqayisə mənbəyidir. Poly Haven qılınclarını müasir səhnəyə daxil etmədik. Onların üslubu və tarixi XV əsr Şirvanına avtomatik aid edilə bilməz.
 
 Materiallar [Poly Haven](https://polyhaven.com/license) və [ambientCG](https://docs.ambientcg.com/license/) CC0 mənbələrindən gəlir. Model, əlcək və hərəkətlər Qala Qapısı layihəsində hazırlanıb. Fon Blender ilə paylanan Greg Zaal-ın CC0 courtyard.exr mühiti və layihənin sınaq dekorudur. Kamera kadrları Bakı xəritəsində çəkilməyib.
-

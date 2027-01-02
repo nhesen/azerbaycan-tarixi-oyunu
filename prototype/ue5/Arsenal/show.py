@@ -9,7 +9,7 @@ import zlib
 
 HERE = Path(__file__).resolve().parent
 THREE = HERE / 'viewer-lib'
-TITLE = 'Qala_AKM_RPK_v5.html'
+TITLE = 'Qala_AKM_RPK_v6.html'
 
 
 def encode(raw):
@@ -27,7 +27,7 @@ def pack(path, images):
     doc = json.loads(raw[20:20+n])
     data = memoryview(raw)[n+28:]
     clips = {a['name'] for a in doc['animations']}
-    assert {'idle', 'walk', 'run', 'switch', 'Reload'} <= clips
+    assert {'idle', 'walk', 'run', 'switch', 'Reload', 'grip'} <= clips
     assert {o['name'] for o in doc['nodes'] if 'mesh' in o} >= {'Housing', 'Magazine_A', 'Magazine_B', 'Gloves'}
     # The viewer keeps its own compact representation. Textures are shared
     # between both models, but only the active model occupies GPU resources.
@@ -114,6 +114,8 @@ button:hover,.pill button:hover{background:#405154;color:white}
 @media(max-width:399px){.light svg,.lens svg{display:none}.motion .pill button{font-size:12px;padding:0 3px}.motion{gap:4px}.logo{font-size:14px}#reload{min-width:32px;padding:0 5px}.bar .pill button{padding:0 7px}.clip .readout{font-size:11px}.switch button{min-width:52px}}
 @media(max-width:350px){.motion .pill button{font-size:11px;padding:0 2px}.motion{gap:3px}footer{padding-left:7px;padding-right:7px}.bar .pill button{padding:0 4px}}
 @media(max-height:540px) and (orientation:landscape){header{height:48px}.logo svg{height:31px}.info{bottom:9px}.bar{top:8px}h1{font-size:32px}.meta,.hotkeys,.clip #hint{display:none}footer{padding-top:6px;padding-bottom:6px;gap:5px}.clip{display:flex}.motion button{min-height:32px!important}body{grid-template-rows:auto minmax(170px,1fr) auto}.motion .pill{padding:2px}.motion .pill button{font-size:12px}.pill button,.tools button{min-height:29px}.clip #play{flex:none;width:32px;height:32px}.logo{font-size:15px}.bar .pill button{font-size:13px}.tempo{flex:none}}
+@media(max-width:520px){#reload{display:none}.motion .pill{flex:1}.motion .pill button{flex:1;padding:0 2px}}
+@media(max-width:359px){.motion .pill button{font-size:11px}}
 </style>
 <header><div class="logo"><svg viewBox="0 0 38 42"><path d="M3 7h5v4h5V7h4v8h4V7h4v4h5V7h5v19L19 38 3 26ZM11 11v21m16-21v21M15 35V24l4-4 4 4v11M19 2l2 2-2 2-2-2z"/></svg>QALA QAPISI<span class="tag">SİLAHLAR</span></div>
 <nav class="switch pill" aria-label="Modeli seç"><button data-weapon="0" aria-pressed="true"><span class="small">01</span>AKM</button><button data-weapon="1"><span class="small">02</span>RPK</button></nav></header>
@@ -134,8 +136,8 @@ button:hover,.pill button:hover{background:#405154;color:white}
 <div class="tempo"><select id="rate" aria-label="Sürət"><option value="1">1×</option><option value=".5">0,5×</option><option value=".25">0,25×</option></select>
 <button id="mute" aria-label="Səsi bağla" title="Səs"><svg viewBox="0 0 24 24"><path d="M3 9H7L13 4V20L7 15H3Z"/><path id="wave" d="M16 8Q20 12 16 16M19 5Q26 12 19 19"/></svg></button></div></div>
 <div class="motion">
-<button id="reload" title="Darağı dəyiş (R)" aria-label="Darağı dəyiş"><svg viewBox="0 0 24 24"><path d="M20 10a8 8 0 1 0 0 5M20 4v6h-6"/></svg><span>Darağı dəyiş</span><kbd>R</kbd></button>
-<nav class="pill" aria-label="Hərəkət"><button data-take="Reload" aria-pressed="true">Daraq</button><button data-take="idle">Duruş</button><button data-take="walk">Yeriş</button><button data-take="run">Qaçış</button><button data-take="switch">Dəyişmə</button></nav>
+<button id="reload" title="Tutuşu göstər (I)" aria-label="Tutuşu göstər"><svg viewBox="0 0 24 24"><path d="M20 10a8 8 0 1 0 0 5M20 4v6h-6"/></svg><span>Tutuşu göstər</span><kbd>I</kbd></button>
+<nav class="pill" aria-label="Hərəkət"><button data-take="Reload" title="R">Daraq</button><button data-take="idle">Duruş</button><button data-take="walk">Yeriş</button><button data-take="run">Qaçış</button><button data-take="switch">Dəyişmə</button><button data-take="grip" aria-pressed="true">Tutuş</button></nav>
 <div class="hotkeys"><span><kbd>V</kbd> Baxış</span><span><kbd>N</kbd> Model</span><span><kbd>P</kbd> Hərəkət</span><span class="gesture">Sürüklə və çevir</span></div>
 </div></footer>"""
 

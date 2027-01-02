@@ -1,6 +1,6 @@
-let phase=0, active=false, take='Reload', fx=null, speed=1, latest=0, ticket=0;
+let phase=0, active=false, take='grip', fx=null, speed=1, latest=0, ticket=0;
 let model=null, cur=0, muted=false;
-const clockbar=$('seek'), modes=['Reload','idle','walk','run','switch'];
+const clockbar=$('seek'), modes=['Reload','idle','walk','run','switch','grip'];
 const base64=s=>{const raw=atob(s),b=new Uint8Array(raw.length);for(let i=0;i<raw.length;i++)b[i]=raw.charCodeAt(i);return b};
 const baked=async s=>new Uint8Array(await new Response(new Blob([base64(s)]).stream().pipeThrough(new DecompressionStream('deflate'))).arrayBuffer());
 async function textureOf(info){
@@ -98,7 +98,7 @@ function cue(){
  clockbar.max=duration();clockbar.value=phase;clockbar.style.setProperty('--done',100*phase/duration()+'%');
  $('playIcon').setAttribute('d',active?'M6 4h4v16H6ZM14 4h4v16h-4Z':'M7 4l13 8-13 8Z');
  $('play').setAttribute('aria-label',active?'Fasilə':phase>=duration()-.01?'Təkrar':'Başlat');
- $('hint').textContent=take!=='Reload'?buttons('take')[modes.indexOf(take)].textContent:phase<.56?'Hazır':phase<.867?'Tutuş':phase<1.52?'Daraq çıxır':phase<2.33?'Geri dönüş':phase<2.55?'Daraq oturur':'İlkin duruş';
+ $('hint').textContent=take==='grip'?(phase<1.10?'Sol əl':phase<1.67?'Keçid':phase<2.85?'Sağ əl':'Tutuş'):take!=='Reload'?buttons('take')[modes.indexOf(take)].textContent:phase<.56?'Hazır':phase<.867?'Tutuş':phase<1.52?'Daraq çıxır':phase<2.33?'Geri dönüş':phase<2.55?'Daraq oturur':'İlkin duruş';
  draw();
 }
 function halt(){active=false;if(fx)fx.pause()}
@@ -120,7 +120,7 @@ function resume(reset=false){
 }
 function switchTake(name){
  if(!model)return;
- halt();take=name;pressed('take',name);resume(true);
+ halt();take=name;if(mode===2&&name==='grip')cameraMode(0);pressed('take',name);resume(true);
 }
 function tick(ms){
  requestAnimationFrame(tick);
@@ -129,7 +129,7 @@ function tick(ms){
  if(take==='Reload'&&fx&&!fx.paused&&fx.currentTime>.012)next=fx.currentTime;
  latest=ms;
  if(next>=duration()){
-   if(take==='Reload'||take==='switch'){next=duration();halt()}
+   if(take==='Reload'||take==='switch'||take==='grip'){next=duration();halt()}
    else next%=duration();
  }
  phase=next;cue();
@@ -169,7 +169,7 @@ $('mute').onclick=()=>{
  $('wave').setAttribute('d',muted?'M16 9l6 6M16 15l6-6':'M16 8Q20 12 16 16M19 5Q26 12 19 19');
 };
 $('play').onclick=()=>{if(active){halt();cue()}else resume()};
-$('reload').onclick=()=>switchTake('Reload');
+$('reload').onclick=()=>switchTake('grip');
 clockbar.oninput=()=>{halt();phase=Number(clockbar.value);cue()};
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&active){halt();cue()}});
 window.onkeydown=e=>{
@@ -177,6 +177,7 @@ window.onkeydown=e=>{
  if(e.target.tagName==='SELECT'&&['ArrowLeft','ArrowRight','Space','Enter','ArrowUp','ArrowDown'].includes(e.code))return;
  if(e.code==='KeyN')show(cur+1);
  else if(e.code==='KeyR')switchTake('Reload');
+ else if(e.code==='KeyI'){e.preventDefault();switchTake('grip')}
  else if(e.code==='KeyV')cameraMode(mode===0?1:0);
  else if(e.code==='KeyP')switchTake(modes[(modes.indexOf(take)+1)%modes.length]);
  else if(e.code==='Space'){$('play').click();e.preventDefault()}

@@ -75,6 +75,15 @@ V4_MAPS = {
     'a4_rpk_normal.png': '45f2a0f29cb262213d343b2fad1a01e9801d6ae6082617ae8562294d5b3639a3',
     'a4_rpk_orm.png': '5222179b19e62bfa1df8b612c8b391faf83b46c070aab63b226ec460f9b27434',
 }
+
+# V6 retains the v5 atlas and audio. Authorize changes only to complete
+# known pairs. Never mix a v5 mesh with a new animation palette.
+V5 = {
+    'akm': ('e29b84355932a53d9f6dd24ca4dcde2b1502c17719467d5969dad4fc288ff564',
+            'b36a8fa89de178b5962fe974dd3d936aada6a1ce70ccf0dfb74a136443435d03'),
+    'rpk': ('0e01b7c4a969355d09aa9c50af6569cd95854094456d9d945b8d413d127f4a50',
+            '40ec0340e0c50662a91e325e30b29ef7bfe39165cfbfb8317348557f8f3941e0'),
+}
 V5_SLOTS = ('akm', 'rpk', 'hide', 'cloth', 'suede')
 
 
@@ -90,7 +99,7 @@ def check_slots(rows):
 
 
 def upgrade_props(project, runtime):
-    """Migrate known v2/v3/v4 art while preserving local changes."""
+    """Migrate known v2/v3/v4/v5 art while preserving local changes."""
     import hashlib
     import json
     import os
@@ -156,6 +165,8 @@ def upgrade_props(project, runtime):
         if not path.exists():
             updates[rel] = (None, payload)
 
+    # Decide whether UE needs a material rebuild before staging new
+    # QGM/QAN data. A motion-only update should keep valid instances.
     instances = (runtime / 'Content/Qala' / f'I{i:03d}.uasset' for i in range(56, len(rows)))
     if updates or any(not p.is_file() or not p.stat().st_size for p in instances):
         # The existing Windows and Mac launchers both regenerate if their
@@ -186,16 +197,18 @@ def upgrade_props(project, runtime):
             continue
         if all(p.is_file() for p in existing):
             prior = [p.read_bytes() for p in existing]
-            if tuple(map(hash_bytes, prior)) not in (expected[:2], V3.get(key), V4.get(key)):
+            if tuple(map(hash_bytes, prior)) not in (expected[:2], V3.get(key), V4.get(key), V5.get(key)):
                 # A previously completed pair can coexist with a v4 table
                 # during recovery. Never bind a custom pair to a new atlas.
                 if shared and prior != [(project / p).read_bytes() for p in rels[:2]]:
                     return preserve(rels[0])
                 continue
+        elif not any(p.exists() for p in existing):
+            # Stage new pairs too, so a failed animation write cannot leave
+            # just the mesh in an existing runtime.
+            prior = [None, None]
         elif shared:
-            if any(p.exists() for p in existing):
-                return preserve(rels[0])
-            prior = [None, None]  # stage both missing members in the transaction
+            return preserve(rels[0])
         else:
             continue
         for rel, previous, magic in zip(rels, prior, (b'QGM1', b'QAN1')):

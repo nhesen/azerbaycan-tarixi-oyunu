@@ -4,7 +4,7 @@ import os
 import sys
 from playwright.sync_api import sync_playwright
 
-source = Path(sys.argv[1] if len(sys.argv)>1 else 'Qala_AKM_RPK_v5.html').resolve()
+source = Path(sys.argv[1] if len(sys.argv)>1 else 'Qala_AKM_RPK_v6.html').resolve()
 out = source.parent
 browser = os.environ.get('CHROMIUM', '/tmp/chromium')
 with sync_playwright() as pw:
@@ -26,7 +26,12 @@ with sync_playwright() as pw:
         assert run('document.body.scrollWidth<=innerWidth && document.documentElement.scrollHeight<=innerHeight+1')
         p.screenshot(path=str(out/(name+'.jpg')),quality=92)
     ready()
+    assert run("take==='grip' && Math.abs(duration()-3.2)<.001")
     snapshot('desktop')
+    p.keyboard.press('i')
+    assert run("take==='grip' && active")
+    run('halt();phase=61/30;cue()')
+    snapshot('right')
     p.set_viewport_size({'width':390,'height':740})
     p.wait_for_timeout(500)
     snapshot('mobile')
@@ -59,11 +64,11 @@ with sync_playwright() as pw:
     assert run('zoom===1 && yaw===0')
     p.keyboard.press('v')
     p.set_viewport_size({'width':460,'height':740})
-    for name in ('idle','walk','run','switch','Reload'):
+    for name in ('idle','walk','run','switch','grip','Reload'):
         p.keyboard.press('p')
         run("halt();clockbar.value=duration()*.66;clockbar.dispatchEvent(new Event('input'))")
         assert run('take')==name and run('!active && Math.abs(phase/duration()-.66)<.01 && !renderer.getContext().getError()')
         print('PASS',name,run('[phase,duration()]'),flush=True)
     assert not errors, errors
-    print('PASS offline AKM and RPK, mobile, desktop, solo, controls, five clips, R V N P.',flush=True)
+    print('PASS offline AKM and RPK, mobile, desktop, solo, controls, six clips, R V N P I.',flush=True)
     b.close()
