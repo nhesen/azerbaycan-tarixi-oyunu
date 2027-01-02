@@ -111,34 +111,62 @@ void shade(Pixel &dst,Vec p,Vec n,Vec t,float handed,float ao,float curve,int id
    }else scratches+=k.intensity*(1-abs(u)/k.len)*(1-abs(v)/k.width);
   }
  }
+ // Brush and wear follow the object. Every island gets the same physical finish.
  Vec rgb=pigments[id];float rough=.58f,metal=0;
  float du=0,dv=0;
+ float broad=wave(11.8f*p.x+3.7f*p.y,16.f*p.z+10.f*p.y);
+ float rub=sat(.36f+1.55f*broad+.94f*wide+.13f*sm);
+ float pits=sat((wave(x*698,y*682)+.5f*sm+.19f*grit-.421f)*8);
+ float chipped=sat(1.31f*wave(x*467,y*497)+.29f*grit+.42f*sm+.4f);
+ float highlight=sat((curve-.019f)*5.2f)*(.36f+.64f*chipped)*(.61f+.39f*rub);
+ float fine=wave(75*x+5*y,2270*y+18*x);
  if(id<=4||id==16){
-  Map a=sample(0,x*2.71f,y*2.71f),b=sample(1,x*4.06f,-y*4.06f);
-  float patina=(a.value-80)*.0022f+(b.value-150)*.0009f;
-  float wear=sat(.85f*edge+.69f*scratches+.10f*fade*sun+.19f*sat(patina));
-  float tone=clamp(.99f+.12f*wide+.15f*sm+.082f*grit+patina,.67f,1.34f);
-  rgb=rgb*tone+Vec{93,94,93}*wear;
-  metal=clamp((id==1?.685f:.86f)+.12f*wear-.35f*dust,.1f,.99f);
-  rough=(id==1?.475f:id==3?.279f:.389f)+(a.r-125)*.00078f+(b.r-125)*.00039f+.08f*wide+.056f*sm+.051f*grit-.065f*wear-.08f*oil-.085f*finger;
-  du=(a.x-128)*.0013f+(b.x-128)*.00091f+.023f*grit;
-  dv=(a.y-128)*.0013f+(b.y-128)*.00091f+.028f*grit-.052f*scratches;
+  Map a=sample(0,x*2.41f,y*2.41f),b=sample(1,x*4.06f,-y*4.06f);
+  float patina=(a.value-62.8f)*.0029f+(b.value-189.9f)*.0013f;
+  float dry=sat(1.45f*sm+wave(249*x,185*y)+.33f*grit-.09f);
+  float blue=sat(.32f+wave(54*x+3*y,42*y)+.59f*broad+.38f*rub);
+  float milled=wave(48*x,2700*y+19*x)*.68f+fine*.48f;
+  float peeling=sat((wave(240*x,340*y)+.55f*sm+.4f*wide-.31f)*5.f);
+  float wear=sat(.98f*highlight+.80f*scratches+.06f*rub+.13f*peeling);
+  float tone=clamp(1.f+.10f*wide+.16f*sm+.084f*grit+patina+.11f*broad+.08f*milled,.66f,1.36f);
+  float rim=(id==2||id==3)?.58f:1.f;
+  rgb=(rgb+Vec{6,8,12}*blue)*tone+Vec{97,94,88}*(wear*rim)+Vec{19,12,6}*(peeling*dry);
+  rgb=rgb*(1.f-.19f*pits-.12f*sat(-5*curve));
+  metal=clamp((id==1?.72f:.88f)+.11f*wear-.37f*dust-.14f*dry,.24f,.99f);
+  rough=(id==1?.539f:id==3?.313f:.437f)+(a.r-90)*.0017f+(b.r-70)*.0011f+.111f*wide+.082f*sm+.049f*grit+.052f*dry-.109f*wear-.078f*oil-.115f*finger-.053f*rub+.059f*pits+.035f*milled;
+  du=(a.x-128)*.0037f+(b.x-128)*.0021f+.016f*grit+.028f*pits;
+  dv=(a.y-128)*.0037f+(b.y-128)*.0021f+.021f*grit-.072f*scratches+.028f*milled-.03f*pits;
  }else if(id>=7&&id<=9){
-  float w=y+.006f*wave(7*x,10*y)+.002f*wave(18*x,20*y)+.013f*x;
-  Map a=sample(2,x*1.06f+.315f,w*2.35f+.21f),b=sample(3,x*1.51f,w*1.95f+.061f),c=sample(4,w*1.84f,x*.88f);
-  float d=(a.value-32)*.0065f+(b.value-55)*.0094f+(c.value-64)*.0028f;
-  float tone=clamp(1.f+d+.10f*sm+.14f*wide+.065f*grit,.44f,1.63f);
-  rgb=rgb*Vec{tone,tone*tone*.41f+.59f*tone,tone*tone*.55f+.45f*tone}+Vec{59,55,46}*(edge+.39f*scratches);
-  rough=.385f+clamp((a.r-66)*.0011f+(b.r-153)*.0006f,-.08f,.14f)+sm*.068f+edge*.163f+grit*.04f;
-  du=(a.x-128)*.0016f+(b.x-128)*.00094f+.013f*grit;
-  dv=(a.y-128)*.0017f+(b.y-128)*.00145f+.021f*grit-.061f*scratches;
+  // Continuous lengthwise grain, including the spine of the stock and both sides of the fore-end.
+  const float u=p.x+(rpk?.30f:0.f);
+  float g=p.z+.087f*p.y+.0019f*sinf(p.y*62.f)+.0065f*wave(u*6.f,p.z*14.f+p.y*6.f);
+  g+=.006f*sinf(u*18.f+g*31.f)+.0028f*wave(u*23.f,g*58.f)+.0005f*wave(87*u,149*g);
+  float w=g+.013f*u+.0016f*sinf(u*9.f+p.y*165.f+g*87.f);
+  float sw=wave(u*6.f,w*99.f);
+  float line=wave(29*u,880.f*w)+.36f*wave(60*u,w*1470.f);
+  float pore=sat((line-.355f)*6.f)*sat(.67f+.7f*wide+.4f*grit);
+  Map a=sample(2,u*1.06f+.315f,w*2.32f+.21f),b=sample(3,u*1.51f,w*1.95f+.061f),c=sample(4,w*1.84f,u*.88f);
+  float d=(a.value-32)*.0053f+(b.value-55)*.0067f+(c.value-64)*.0029f;
+  float amber=.5f+.5f*sinf(370.f*w+.76f*line+1.4f*sw);
+  float fadeout=sat(1.07f*highlight+.55f*scratches+.48f*sat(rub+sat(.43f+.79f*sw+.76f*sm+.42f*grit)-1.15f));
+  float tone=clamp(.904f+d+.072f*sm+.098f*wide+.057f*grit+.219f*sw-.12f*line-.129f*pore+.073f*amber,.39f,1.54f);
+  rgb=rgb*Vec{tone,tone*tone*.37f+.60f*tone,tone*tone*.33f+.61f*tone}+Vec{57,54,41}*fadeout;
+  rgb=rgb+Vec{16,6,2}*(.53f+sw);
+  rough=.411f+clamp((a.r-66)*.0016f+(b.r-153)*.0011f,-.08f,.14f)+.082f*sw+.059f*sm+fadeout*.171f+grit*.041f+.146f*pore-.082f*rub;
+  du=(a.x-128)*.0026f+(b.x-128)*.0019f+.014f*grit;
+  dv=(a.y-128)*.0027f+(b.y-128)*.0024f+.022f*grit-.064f*scratches+.035f*line+.021f*pore;
  }else{
-  auto a=sample(6,x*4.f,y*4.f);rgb=rgb*(1+.12f*sm+.15f*wide+.06f*grit)+Vec{38,37,36}*edge;
-  rough=(id==5||id==6?.69f:id==14?.154f:.44f)+.12f*sm+.082f*grit;
+  auto a=sample(6,x*4.f,y*4.f);rgb=rgb*(1+.12f*sm+.15f*wide+.06f*grit)+Vec{38,37,36}*highlight;
+  rough=(id==5||id==6?.69f:id==14?.154f:.44f)+.12f*sm+.082f*grit-.051f*rub;
   du=(a.x-128)*.00153f;dv=(a.y-128)*.00153f;
  }
- rgb=rgb*(.78f+.22f*ao-.07f*oil)+Vec{26,23,19}*dust;
- rough+=.104f*dust;N=unit(Vec{dot(N,t)+du,dot(N,bit)+dv,max(.5f,dot(N,n))});
+ rgb=rgb*(.79f+.21f*ao-.056f*oil)+Vec{30,26,21}*dust;
+ Vec grainU=unit(Vec{1,0,0}-n*n.x);
+ if(abs(n.x)>.88f)grainU=unit(Vec{0,1,0}-n*n.y);
+ Vec grainV=unit(cross(n,grainU));if(grainV.z<0.f)grainV=grainV*-1.f;
+ Vec local=unit(N+grainU*du+grainV*dv);
+ rough+=.124f*dust;N=unit(Vec{dot(local,t),dot(local,bit),max(.5f,dot(local,n))});
+
  dst={quant8(rgb.x),quant8(rgb.y),quant8(rgb.z),quant8(127.5f*(N.x+1)),quant8(127.5f*(N.y+1)),quant8(127.5f*(N.z+1)),quant8(255*ao),quant8(255*clamp(rough,.12f,.94f)),quant8(255*metal),1};
 }
 

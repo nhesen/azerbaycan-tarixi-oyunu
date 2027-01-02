@@ -1,6 +1,7 @@
-"""Offline, no UE. Optional: python Tests/ShowcaseUpgrade.py V2_PROJECT V3_PROJECT"""
+"""Offline, no UE. Optional: python Tests/ShowcaseUpgrade.py V2_PROJECT V3_PROJECT V4_PROJECT"""
 from hashlib import sha256
 import json
+import os
 from pathlib import Path
 import shutil
 import sys
@@ -41,7 +42,8 @@ def synthetic(version):
     v2 = [dict(base='', normal='', orm='', r=.5, m=.6)] * 56
     v3 = v2 + [mat(f'a3_{n:02d}') for n in range(10)]
     v4 = v3 + [mat('a4_' + key) for key in ('akm', 'rpk', 'hide')]
-    prior = v2 if version == 2 else v3
+    v5 = v3 + [mat('a5_' + key) for key in ('akm', 'rpk', 'hide', 'cloth', 'suede')]
+    prior = {2: v2, 3: v3, 4: v4}[version]
     old_bytes = json.dumps(prior).encode()
     old = [b'QGM1old', b'QAN1old', b'RIFFsame']
     new = [b'QGM1new', b'QAN1new', b'RIFFsame']
@@ -51,12 +53,16 @@ def synthetic(version):
     with TemporaryDirectory() as tmp:
         root = Path(tmp)
         original, installed = root / original, root / installed
-        put(original / TABLE, json.dumps(v4).encode())
+        put(original / TABLE, json.dumps(v5).encode())
         put(installed / TABLE, old_bytes)
         put(installed / MARKER, READY)
-        for name in maps(v4) | {'white.png', 'flat.png', 'orm.png'}:
+        old_maps = {}
+        for name in maps(v5) | maps(v4) | {'white.png', 'flat.png', 'orm.png'}:
             data = (b'\xff\xd8\xff' if name.endswith('.jpg') else b'\x89PNG\r\n\x1a\n') + name.encode()
-            put(original / ART / name, data)
+            if name.startswith('a4_'):
+                old_maps[name] = digest(data)
+            else:
+                put(original / ART / name, data)
             if name in maps(prior):
                 put(installed / ART / name, data)
         for key in keys:
@@ -70,20 +76,38 @@ def synthetic(version):
             showcase.upgrade_props(original, installed)
 
         with patch.object(showcase, f'V{version}_TABLE', digest(old_bytes)), \
+             patch.object(showcase, 'V4_MAPS', old_maps), \
              patch.object(showcase, f'V{version}', {k: pin for k in keys}):
             put(installed / TABLE, b'[]')
             run()
             assert (installed / TABLE).read_bytes() == b'[]'
             put(installed / TABLE, old_bytes)
-            conflict = installed / ART / 'a4_hide_base.jpg'
+            if version == 4:
+                run()
+                assert (installed / TABLE).read_bytes() == old_bytes
+                assert (installed / SCENE / 'akm.qgm').read_bytes() == old[0]
+                assert (installed / SCENE / 'rpk.anim').read_bytes() == b'QAN1private'
+                (installed / SCENE / 'rpk.anim').unlink()
+                run()
+                assert not (installed / SCENE / 'rpk.anim').exists()
+                assert (installed / TABLE).read_bytes() == old_bytes
+                put(installed / SCENE / 'rpk.anim', old[1])
+                hide = installed / ART / 'a4_hide_base.jpg'
+                initial = hide.read_bytes()
+                put(hide, b'private')
+                run()
+                assert (installed / TABLE).read_bytes() == old_bytes
+                assert hide.read_bytes() == b'private'
+                put(hide, initial)
+            conflict = installed / ART / 'a5_hide_base.jpg'
             put(conflict, b'local')
             run()
             assert conflict.read_bytes() == b'local'
             conflict.unlink()
 
             # A reorder in either the medieval or v3 block would break old meshes.
-            changed = json.loads(json.dumps(v4))
-            changed[len(prior)-1]['m'] = .3
+            changed = json.loads(json.dumps(v5))
+            changed[min(66, len(prior))-1]['m'] = .3
             put(original / TABLE, json.dumps(changed).encode())
             try:
                 run()
@@ -91,14 +115,45 @@ def synthetic(version):
                 assert 'indeksləri' in str(exc)
             else:
                 raise AssertionError('accepted changed material indices')
-            put(original / TABLE, json.dumps(v4).encode())
+            swapped = list(v5)
+            swapped[69], swapped[70] = swapped[70], swapped[69]
+            put(original / TABLE, json.dumps(swapped).encode())
+            try:
+                run()
+            except ValueError as exc:
+                assert 'indeksləri' in str(exc)
+            else:
+                raise AssertionError('accepted reordered glove materials')
+            put(original / TABLE, json.dumps(v5).encode())
             assert (installed / TABLE).read_bytes() == old_bytes
             assert (installed / MARKER).read_bytes() == READY
             assert not list(root.glob('Qala-art-*'))
 
+            if version == 4:
+                # Fail after the table and first model have been published.
+                link = os.link
+
+                def fail(src, dst):
+                    if dst.name == 'akm.anim':
+                        raise OSError('write failure')
+                    link(src, dst)
+
+                with patch('os.link', fail):
+                    try:
+                        run()
+                    except OSError as exc:
+                        assert 'write failure' in str(exc)
+                    else:
+                        raise AssertionError('fault injection did not run')
+                assert (installed / MARKER).read_bytes() == READY
+                assert (installed / TABLE).read_bytes() == old_bytes
+                assert (installed / SCENE / 'akm.qgm').read_bytes() == old[0]
+                assert not list((installed / ART).glob('a5_*'))
+                assert all(not p.is_file() for d in root.glob('Qala-art-*') for p in d.rglob('*'))
+
             run()
             run()
-            backup, = root.glob('Qala-art-*')
+            backup, = [d for d in root.glob('Qala-art-*') if (d / TABLE).is_file()]
             assert (backup / TABLE).read_bytes() == old_bytes
             assert (backup / MARKER).read_bytes() == READY
             assert (installed / TABLE).read_bytes() == (original / TABLE).read_bytes()
@@ -107,29 +162,35 @@ def synthetic(version):
                 assert (backup / SCENE / ('akm' + ext)).read_bytes() == before
                 assert (installed / SCENE / ('akm' + ext)).read_bytes() == after
             assert (installed / SCENE / 'akm.wav').read_bytes() == b'RIFFprivate'
-            assert (installed / SCENE / 'rpk.anim').read_bytes() == b'QAN1private'
-            assert (installed / SCENE / 'rpk.qgm').read_bytes() == old[0]
-            assert {p.name for p in (installed / ART).glob('a*')} == maps(v4)
+            if version == 4:
+                assert (installed / SCENE / 'rpk.anim').read_bytes() == new[1]
+                assert (installed / SCENE / 'rpk.qgm').read_bytes() == new[0]
+            else:
+                assert (installed / SCENE / 'rpk.anim').read_bytes() == b'QAN1private'
+                assert (installed / SCENE / 'rpk.qgm').read_bytes() == old[0]
+            assert {p.name for p in (installed / ART).glob('a*')} == maps(v5) | maps(prior)
 
-            # A stale ready marker must not mask a zero-byte intermediate instance.
-            for n in range(56, 69):
+            # A stale ready marker must not mask a zero-byte glove instance.
+            for n in range(56, len(v5)):
                 put(installed / f'Content/Qala/I{n:03d}.uasset', b'asset')
             put(installed / MARKER, READY)
             run()
             assert (installed / MARKER).read_bytes() == READY
-            put(installed / 'Content/Qala/I067.uasset', b'')
+            put(installed / 'Content/Qala/I070.uasset', b'')
             run()
             assert not (installed / MARKER).exists()
-    print(f'PASS synthetic v{version} to v4, local changes, backups, indices, marker and rerun')
+    print(f'PASS synthetic v{version} to v5, local changes, backups, indices, marker and rerun')
 
 
 def released(source, previous, version):
     """Exercise the real release hashes in scratch. Never modify either project."""
     prior = json.loads((previous / TABLE).read_bytes())
     rows = json.loads((source / TABLE).read_bytes())
-    assert len(prior) == {2: 56, 3: 66}[version]
-    assert len(rows) == 69 and rows[:len(prior)] == prior
-    assert maps(rows[66:]) == maps([mat('a4_' + key) for key in ('akm', 'rpk', 'hide')])
+    assert len(prior) == {2: 56, 3: 66, 4: 69}[version]
+    prefix = min(66, len(prior))
+    assert len(rows) == 71 and rows[:prefix] == prior[:prefix]
+    showcase.check_slots(rows)
+    assert maps(rows[66:]) == maps([mat('a5_' + key) for key in showcase.V5_SLOTS])
     with TemporaryDirectory() as tmp:
         root = Path(tmp)
         installed = root / 'Runtime'
@@ -142,6 +203,18 @@ def released(source, previous, version):
                 rel = SCENE / (key + suffix)
                 shutil.copyfile(previous / rel, installed / rel)
         put(installed / MARKER, READY)
+        if version == 4:
+            # Test a real local edit using a disposable copy of the release.
+            private = SCENE / 'akm.anim'
+            changed = (previous / private).read_bytes() + b'local'
+            put(installed / private, changed)
+            showcase.upgrade_props(source, installed)
+            assert (installed / private).read_bytes() == changed
+            assert (installed / TABLE).read_bytes() == (previous / TABLE).read_bytes()
+            assert (installed / MARKER).read_bytes() == READY
+            assert not list((installed / ART).glob('a5_*'))
+            assert not list(root.glob('Qala-art-*'))
+            shutil.copyfile(previous / private, installed / private)
         showcase.upgrade_props(source, installed)
         showcase.upgrade_props(source, installed)
         backup, = root.glob('Qala-art-*')
@@ -153,17 +226,23 @@ def released(source, previous, version):
             for suffix in EXT:
                 rel = SCENE / (key + suffix)
                 assert (installed / rel).read_bytes() == (source / rel).read_bytes(), rel
-                replaced = suffix != '.wav' and (version == 2 or key in ('akm', 'rpk'))
+                replaced = (previous / rel).read_bytes() != (source / rel).read_bytes()
+                if suffix == '.qgm':
+                    assert replaced == (version == 2 or key in ('akm', 'rpk')), rel
                 assert (backup / rel).is_file() == replaced, rel
                 if replaced:
                     assert (backup / rel).read_bytes() == (previous / rel).read_bytes(), rel
+        if version == 4:
+            for name in maps(prior[66:]):
+                rel = ART / name
+                assert (installed / rel).read_bytes() == (previous / rel).read_bytes()
     print(f'PASS released v{version} inputs, six pairs, sounds, textures, backups and rerun')
 
 
 if __name__ == '__main__':
-    if len(sys.argv) not in (1, 3):
+    if len(sys.argv) not in (1, 3, 4):
         raise SystemExit(__doc__)
-    for v in (2, 3):
+    for v in (2, 3, 4):
         synthetic(v)
-        if len(sys.argv) == 3:
+        if len(sys.argv) >= v:
             released(PROJECT, Path(sys.argv[v-1]), v)

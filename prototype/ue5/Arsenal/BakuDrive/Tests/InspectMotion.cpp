@@ -75,9 +75,9 @@ int main(int argc,char** argv)
         float left=0,right=0;
         int pbr=0;
         const bool current=key=="akm" || key=="rpk";
-        bool atlas=false,leather=false;
+        bool atlas=false,leather=false,cloth=false,suede=false;
         for(auto& s:mesh.sections){
-            require(!s.tag && s.material>=0 && s.material<(current?69:66),key+": section");
+            require(!s.tag && s.material>=0 && s.material<(current?71:66),key+": section");
             bool varied=false;
             for(const auto& v:s.vertices){
                 if(s.material>=56){
@@ -93,6 +93,8 @@ int main(int argc,char** argv)
             if(s.material>=66){
                 require(varied,key+" flat UV");
                 if(s.material==68)leather=true;
+                else if(s.material==69)cloth=true;
+                else if(s.material==70)suede=true;
                 else {
                     require(s.material==(key=="akm"?66:67),key+" wrong material");
                     atlas=true;
@@ -100,7 +102,7 @@ int main(int argc,char** argv)
             }
         }
         if(current){
-            require(atlas && leather,key+" missing v4 materials");
+            require(atlas && leather && cloth && suede,key+" missing v5 materials");
             require(std::abs(mesh.length("reload")-3.2f)<.00001f,"reload duration");
             motion(mesh,key);
         }else require(!QalaInspect::Preview::available(mesh),key+" unexpected preview");

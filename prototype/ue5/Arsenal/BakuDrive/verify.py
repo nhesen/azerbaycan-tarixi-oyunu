@@ -1,4 +1,4 @@
-"""Check the v4 playable source package, including mesh/material agreement.
+"""Check the v5 playable source package, including mesh/material agreement.
 Run on the unmodified extracted UE project directory, before starting the editor.
 Does not execute files from the package, touch a local Runtime, or require the city.
 """
@@ -19,12 +19,12 @@ def check_package(base):
     for name,sha in manifest.items():check(matches(base/name,sha),name)
     data=base/'Tools/SourceArt'
     mats=json.loads((data/'materials.json').read_bytes())
-    check(len(mats)==69,'Material count')
-    for k,mid in [('akm',66),('rpk',67),('hide',68)]:
+    check(len(mats)==71,'Material count')
+    for k,mid in [('akm',66),('rpk',67),('hide',68),('cloth',69),('suede',70)]:
         for channel in ('base','normal','orm'):
             p=data/mats[mid][channel]
-            check(p.stem=='a4_'+k+'_'+channel,p)
-        if k=='hide':continue
+            check(p.stem=='a5_'+k+'_'+channel,p)
+        if mid>=68:continue
         scene=base/'Content/Scene'
         mesh=(scene/(k+'.qgm')).read_bytes()
         tag,n,_,_=struct.unpack_from('<4sIII',mesh)
@@ -34,7 +34,7 @@ def check_package(base):
             row,_,nv,ni=struct.unpack_from('<4I',mesh,p)
             check(0<=row<len(mats) and ni>0 and ni%3==0 and nv>0,k)
             p+=16+nv*60+ni*4;used.add(row)
-        check(p==len(mesh) and {mid,68}.issubset(used),'Mesh section mismatch '+k)
+        check(p==len(mesh) and {mid,68,69,70}.issubset(used),'Mesh section mismatch '+k)
         anim=(scene/(k+'.anim')).read_bytes()
         tag,bones,count=struct.unpack_from('<4sII',anim)
         check((tag,bones,count)==(b'QAN1',11,5),k)

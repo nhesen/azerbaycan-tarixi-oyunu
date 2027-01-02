@@ -70,7 +70,7 @@ def v4_material(k,objs):
  def tex(s,y):
   g=ns.new('ShaderNodeTexImage');g.location=(-845,y)
   g.name='QQ_'+s
-  f=wd/'Masters'/('a4_'+k+'_'+s+'.png')
+  f=wd/'Masters'/('a5_'+k+'_'+s+'.png')
   g.image=pic(f,s=='base')
   return g.outputs[0]
  orm=ns.new('ShaderNodeSeparateColor');orm.location=(-493,2);link(tex('orm',-55),orm.inputs[0])
@@ -84,7 +84,7 @@ def v4_material(k,objs):
   ca=me.color_attributes.new(name='Patina',type='BYTE_COLOR',domain='POINT')
   ca.data.foreach_set('color',np.ones(4*len(me.vertices),dtype='f'));me.color_attributes.active_color=ca;me.update()
  from prep import tri
- tri(objs[3]);prep(objs[3])
+ tri(objs[3]);prep(objs[3],k)
  return ma
 from motion_set import actionset
 def export(k):

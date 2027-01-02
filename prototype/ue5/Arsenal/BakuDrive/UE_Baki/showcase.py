@@ -55,9 +55,42 @@ V3 = {
 }
 V3_TABLE = '938fd8f38c2a6f975a556917a28e5f4c6ff13ac16d2944d8e93407612f91a7b0'
 
+# The first 66 rows remain stable. The v4 meshes and hide share slots
+# 66..68, which are remapped together when their UV atlases change.
+V4 = {
+    'akm': ('6bd6ca07b3e180de075b41ce396575b08e4127b836ab4508b4f20c3591d0866e',
+            '84c8901606b94b8673ffea6dfc1e9d1c2d48c39660474016c84b9c89a62d4450'),
+    'rpk': ('77886bdc087a1e176144d8e7f308d56b70cb7e9b83fd52ac62f9aa8763a4c5d6',
+            'f2a9926468cc7e59333f85c014da4bf72968ee57829ee190967c9c63b3490fb9'),
+}
+V4_TABLE = 'efae5f81f462469e92181e2b37b640c3c41c5f5d4c73026a439c559d4bc82717'
+V4_MAPS = {
+    'a4_akm_base.jpg': '7154cd088fd3d839234001743ee41dde11bb1885c7ad4a69b68c5fc605999197',
+    'a4_akm_normal.png': '0d9060c593aa2bfaada86d9caaa6130da3807d10630c549672478bf56a50fd1d',
+    'a4_akm_orm.png': '2b4b099baff13917d8ada13e55162746f703478f338380c1957f307c3dc94c74',
+    'a4_hide_base.jpg': 'ff0a513a7b497bd0c3c34fb75889fd96a3eea9eb2509b75542363cd087f37a9b',
+    'a4_hide_normal.png': '6cb8a3c10a8bcd5ee7bfa9664df2703bc347c1781c3ee9ada4b605f79d476baa',
+    'a4_hide_orm.png': 'b51c10aae1d75259f927ddda40d1d47ba50cf2ee029d293e87f1bc4ce21dd719',
+    'a4_rpk_base.jpg': 'd7c53f540237f495b06b7b0e8f9d2c7ae338948495a82881e707375158213ae2',
+    'a4_rpk_normal.png': '45f2a0f29cb262213d343b2fad1a01e9801d6ae6082617ae8562294d5b3639a3',
+    'a4_rpk_orm.png': '5222179b19e62bfa1df8b612c8b391faf83b46c070aab63b226ec460f9b27434',
+}
+V5_SLOTS = ('akm', 'rpk', 'hide', 'cloth', 'suede')
+
+
+def check_slots(rows):
+    # The QGM reader uses integer material IDs. Validate the entire tail,
+    # including the track assigned to each channel, before touching Runtime.
+    if len(rows) < 66 + len(V5_SLOTS):
+        raise ValueError('Yeni materialların indeksləri natamamdır.')
+    for index, name in enumerate(V5_SLOTS, 66):
+        for slot, ext in (('base', 'jpg'), ('normal', 'png'), ('orm', 'png')):
+            if rows[index][slot] != f'a5_{name}_{slot}.{ext}':
+                raise ValueError('Yeni materialların indeksləri dəyişib.')
+
 
 def upgrade_props(project, runtime):
-    """Append material slots and refresh known v2/v3 pairs, never the user's edits."""
+    """Migrate known v2/v3/v4 art while preserving local changes."""
     import hashlib
     import json
     import os
@@ -76,6 +109,8 @@ def upgrade_props(project, runtime):
         for rel in (art, scene, marker.parent):
             if linked(base) or linked(base / rel.parent) or linked(base / rel):
                 raise ValueError('Keçid qovluğu istifadə etmə. ' + str(base / rel))
+    if linked(project / table):
+        raise ValueError(str(project / table))
     if not (project / table).is_file():
         return copy_props(project, runtime / scene)
     new = (project / table).read_bytes()
@@ -83,21 +118,32 @@ def upgrade_props(project, runtime):
     if len(rows) <= 56:
         return copy_props(project, runtime / scene)
     _textures(project / art)
+    check_slots(rows)
     updates = {}
 
     def preserve(rel):
         print('Yerli material qorundu. Model paketi dəyişmədi.', runtime / rel)
 
-    # Keep every released index stable, including the shared medieval rows.
+    # Only the last three v4 rows may change in place.
     if linked(runtime / table) or not (runtime / table).is_file():
         return preserve(table)
     old = (runtime / table).read_bytes()
+    release = hash_bytes(old)
     if old != new:
-        prefix = {V2_TABLE: 56, V3_TABLE: 66}.get(hash_bytes(old))
+        prefix = {V2_TABLE: 56, V3_TABLE: 66, V4_TABLE: 66}.get(release)
         if prefix is None:
             return preserve(table)
-        if json.loads(old) != rows[:prefix]:
+        if json.loads(old)[:prefix] != rows[:prefix]:
             raise ValueError('Əvvəlki materialların indeksləri dəyişib.')
+        if release == V4_TABLE:
+            # A local v4 edit depends on the old atlas. Preserve the entire
+            # shared set, including its table, even if only one pair changed.
+            # Leave the original images in place for restoring the backup.
+            for name, fingerprint in V4_MAPS.items():
+                path = runtime / art / name
+                if linked(path) or (path.exists() and
+                                    (not path.is_file() or hash_bytes(path.read_bytes()) != fingerprint)):
+                    return preserve(art / name)
         updates[table] = (old, new)
 
     # Only the names referenced by the additional rows are staged.
@@ -128,13 +174,31 @@ def upgrade_props(project, runtime):
 
     for key, expected in V2.items():
         rels = [scene / (key + suffix) for suffix in ('.qgm','.anim','.wav')]
-        if any(linked(base / rel) or not (base / rel).is_file()
-               for rel in rels[:2] for base in (runtime,project)):
+        shared = release == V4_TABLE and key in V4
+        if any(linked(project / p) or not (project / p).is_file() for p in rels[:2]):
+            if shared:
+                return preserve(rels[0])
             continue
-        prior = [(runtime / rel).read_bytes() for rel in rels[:2]]
-        if tuple(map(hash_bytes, prior)) not in (expected[:2], V3.get(key)):
+        existing = [runtime / rel for rel in rels[:2]]
+        if any(linked(p) for p in existing):
+            if shared:
+                return preserve(rels[0])
             continue
-        for rel, previous, magic in zip(rels, prior, (b'QGM1',b'QAN1')):
+        if all(p.is_file() for p in existing):
+            prior = [p.read_bytes() for p in existing]
+            if tuple(map(hash_bytes, prior)) not in (expected[:2], V3.get(key), V4.get(key)):
+                # A previously completed pair can coexist with a v4 table
+                # during recovery. Never bind a custom pair to a new atlas.
+                if shared and prior != [(project / p).read_bytes() for p in rels[:2]]:
+                    return preserve(rels[0])
+                continue
+        elif shared:
+            if any(p.exists() for p in existing):
+                return preserve(rels[0])
+            prior = [None, None]  # stage both missing members in the transaction
+        else:
+            continue
+        for rel, previous, magic in zip(rels, prior, (b'QGM1', b'QAN1')):
             payload = _file(project / rel, magic).read_bytes()
             if previous != payload:
                 updates[rel] = (previous, payload)

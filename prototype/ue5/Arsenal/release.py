@@ -38,7 +38,7 @@ def publish(k):
   nt=ma.node_tree
   if ma.name.startswith('MI_Qala_'):
    for slot,ext in [('base','jpg'),('normal','png'),('orm','png')]:
-    path=root/'game/Tools/SourceArt'/('a4_'+k+'_'+slot+'.'+ext)
+    path=root/'game/Tools/SourceArt'/('a5_'+k+'_'+slot+'.'+ext)
     im=D.images.load(str(path),check_existing=False);im.colorspace_settings.name="sRGB" if slot=="base" else "Non-Color";im.pack();nt.nodes["QQ_"+slot].image=im
   nt.links.new(nt.nodes['QQ_base'].outputs[0],nt.nodes['Principled BSDF'].inputs['Base Color'])
  glb(out/'GLB'/(name+'.glb'),True)

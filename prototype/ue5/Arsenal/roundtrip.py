@@ -29,7 +29,7 @@ for k,id in [('AKM','SM_AKM_Walnut'),('RPK','SM_RPK_Drum')]:
    m=next(m for m in j['materials'] if m['name'].startswith('MI_Qala_'))
    assert m['occlusionTexture']['index']==m['pbrMetallicRoughness']['metallicRoughnessTexture']['index']
    for im in j['images']:
-    if im['name'].startswith('a4_'):
+    if im['name'].startswith('a5_'):
      v=j['bufferViews'][im['bufferView']];a=28+n+v.get('byteOffset',0)
      assert b[a:a+v['byteLength']]==(P('game/Tools/SourceArt')/(im['name']+('.jpg' if im['name'].endswith('_base') else '.png'))).read_bytes()
    bpy.ops.import_scene.gltf(filepath=str(f),disable_bone_shape=True)
