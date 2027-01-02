@@ -1,6 +1,19 @@
-# Qala Qapısı · AKM və RPK · 04
+# Qala Qapısı · AKM və RPK · 05
 
-## Nə dəyişdi
+## V4-dən V5-ə
+
+Bu mərhələdə yalnız AKM və RPK üzərində işlədik. V4-dəki gövdələrin siluetini və 11 sümüklü quruluşu saxladıq. Barmaq uclarına yastıq, baş barmağın dibinə yumşaq keçid, biləyə tikiş və qatlar əlavə etdik. Parça qolu dirsəkdən bədənə doğru əydik. AKM üçün əlcək və qollar 46 268, RPK üçün 46 348 üçbucaqdır. Hər iki tərəfdə barmaqların hər falanqası ayrıca hərəkət etmir. Sağ əl tutuşu sabitdir. Soldakı barmaqlar öz dibindən hərəkət edir.
+
+Dəri, zamşa və parça ayrı materiallardır. İstifadə olunan sahələrdə dərinin rəngi və işığı qaytarması dəyişir. Qolun toxunuşu biləyin ətrafına sarılır. Gövdədə metalın yanları ilə hamar səth eyni cür işıqlanmır. Laklı ağacın liflərini, kiçik ləkələri və kənar aşınmasını yenidən hesabladıq. Güclü işıqda nazik tikişlər və bəzi metal kənarlar hələ həddindən artıq parlaq görünə bilir.
+
+V4-də 46 və 47-ci kadrların arasında iki eyni daraq modelinin ölçüsü eyni vaxtda kiçilirdi. V5-də bütün jest boyu bir görünən obyekt hərəkət edir. İkinci nüsxə gizli saxlanır. Kadrdan çıxan obyekt yenidən geri gəlir. Bu həll vizual animasiya üçündür. Oyunda iki ayrı darağın uçotunu aparmır. Əlin istiqamətini, aşağı nöqtədən dönüşünü, biləyin gecikməsini və sonda hərəkətin sönməsini dəyişdik.
+
+Hər modeldə 97 tam, 288 Blender və 288 QAN aralıq mövqeyini yoxladıq. AKM V4-də altı aralıq anda səth kəsişməsi vardı. V5-də hər iki model üzrə bu nümunələrdə əlcəklə görünən obyektlər arasında kəsişmə aşkar edilmədi. Bu sınaq bütün mümkün poza və kameralara aid deyil. Qolu istənilən bucaqdan çevirdikdə onun sonu görünə bilər. Qala Qapısı üçün birinci şəxs modeli ilə tam bədən üzərində işləyən animasiya arasında fərq qalır.
+
+Blender 4.3.2 ixracından sonra 12 FBX və GLB faylı təmiz səhnələrdə yenidən açıldı. Yerli 3D baxış AKM və RPK fayllarını internet söndürülmüş Chromium-da açdı. Yan, əldə və tək model rejimləri, işıq, böyütmə və animasiya vaxtı sınaqdan keçdi. QGM müqayisəsi və video ayrıca OpenGL 3.3 ilə hesablanıb. Bunlar Unreal Editor və ya Bakı xəritəsindən kadrlar deyil. RTX 3050 Ti üzrə ölçmə yoxdur. Battlefield ilə eyni keyfiyyət səviyyəsi təsdiqlənməyib.
+
+
+## V4-də qurulmuş gövdələr
 
 Əvvəlki V3 siluetini və əl animasiyasını başlanğıc nöqtəsi kimi götürdük. Qapaqla gövdənin birləşdiyi yerdə kontur, ştamplanmış relyef, qundağın incəlməsi, taxtanın metal ilə qovuşması və xırda metal elementlərin kənarları yenidən quruldu. AKM-in əyri darağının üzündəki çıxıntılar və RPK-nın dairəvi darağının istiqaməti, yan relyefi və işıq tutan kənarları ayrı işlənib. Oyun obyektləri yalnız xarici görünüş üçündür.
 
@@ -9,13 +22,13 @@
 | AKM | 83 522 | 107 556 | 66 880 | 35 070 | 17 454 |
 | RPK | 93 818 | 121 692 | 75 394 | 39 454 | 19 802 |
 
-Rəqəmlər gövdə və taxılı bir darağın üçbucaqlarıdır. Skeletli faylda əlavə əlcəklər və ikinci daraq var. Əldə görünən versiyada əsas model LOD0-dır. LOD1 və LOD2 ayrıca statik GLB kimi verilir. Cari baxış rejimi onlara avtomatik keçmir.
+Rəqəmlər gövdə və taxılı bir darağın üçbucaqlarıdır. Skeletli faylda əlcəklər və gizli ikinci daraq da var. Əldə görünən versiyada əsas model LOD0-dır. LOD1 və LOD2 ayrıca statik GLB kimi verilir. Cari baxış rejimi onlara avtomatik keçmir.
 
 ## Materialların yoxlanması
 
 - Hər silah üçün ayrıca 4K UV atlası var. Yüksək detallı həndəsədən səth normalı aşağı detallı modelə köçürülüb. Ətraf kölgələnmə hər hissədə ayrıca hesablanıb. Çıxarılan darağın kölgəsi gövdənin üstünə daimi həkk olunmur.
 - Metalda çökəkliklərlə qabarıq kənarların aşınması fərqlidir. İşığın yayıldığı sahələrdə cızıq, toz, tutqun örtük və yağ izlərinin təsiri dəyişir. Ağacın rəngini, lifini və lakın işıq əksini eyni naxışla idarə etmirik. Dəri üçün iki səth qatından istifadə edilib.
-- Blender mənbəyi və PNG masterləri 4096×4096 px-dir. Oyun və GLB 2048×2048 px, yeni dəri xəritəsi 1024×1024 px-dir. Mənbə ağac şəkilləri 4K, metal və dəri 1K-dır. Yekun 4K atlasda modelə uyğun kölgə, kənar və normal məlumatı ayrıca hesablanıb. 8K variant yaradılmayıb.
+- Blender mənbəyi və PNG masterləri 4096×4096 px-dir. Oyun və GLB 2048×2048 px, dəri, zamşa və parça xəritələri 1024×1024 px-dir. Mənbə ağac şəkilləri 4K, metal və dəri 1K-dır. Yekun 4K atlasda modelə uyğun kölgə, kənar və normal məlumatı ayrıca hesablanıb. 8K variant yaradılmayıb.
 - İlk UV keçidində xırda üçbucaqlar bir nöqtəyə yığılırdı. Yalnız UV açılışı zamanı müvəqqəti miqyas düzəlişi etdik. Növbəti keçiddə gövdə və daraqlarda sıfır sahəli UV üçbucağı qalmadı. Uzaq görünüşlərdə sadələşdirmədən sonra yaranan ikiüzlü yastı qalıqlar da silindi.
 - Mikrodetallar kəskin yan işıqda aydın görünür. Geniş, yumşaq işıqda gövdənin yuxarı hissələri və qundağın parıltısı hələ nisbətən bərabərdir. Dərinin qırışlarını və ovcun təzyiq altında dəyişməsini daha yaxşı işləmək olar. Şəxsi barmaq izi şəkilləri istifadə edilməyib.
 
@@ -37,3 +50,4 @@ Bu, açıq portfolio materialları əsasında keyfiyyət təhlilidir. Eyni müh�
 [Met kolleksiyasındakı şəmşir](https://www.metmuseum.org/art/collection/search/31049) tarixi səhnələr üçün ayrıca müqayisə mənbəyidir. Poly Haven qılınclarını müasir səhnəyə daxil etmədik. Onların üslubu və tarixi XV əsr Şirvanına avtomatik aid edilə bilməz.
 
 Materiallar [Poly Haven](https://polyhaven.com/license) və [ambientCG](https://docs.ambientcg.com/license/) CC0 mənbələrindən gəlir. Model, əlcək və hərəkətlər Qala Qapısı layihəsində hazırlanıb. Fon Blender ilə paylanan Greg Zaal-ın CC0 courtyard.exr mühiti və layihənin sınaq dekorudur. Kamera kadrları Bakı xəritəsində çəkilməyib.
+

@@ -391,7 +391,16 @@ def create(depth,span,thumbheight,drum,small,right_off=(0,0,0),scale=1):
    dy=wrinkles(t,a)
    base=origin+axis*(t+fold(t,a))
    base+=v*(max(0,(t-90))*.095)+u*max(0,(t-162))*.041
-   return base+u*(cos(a)*(r+factor*dy))+v*(sin(a)*(.922*r+factor*dy))
+   offset=u*(cos(a)*(r+factor*dy))+v*(sin(a)*(.922*r+factor*dy))
+   if enhanced and side==4 and t>183:
+    # The inspection forearm used to point past the elbow in oblique views.
+    # Roll its rings progressively toward the body, keeping a rounded section.
+    bend=V((.49,-.38,-.064))
+    dist=t-183
+    phase=min(1.,dist/132.)
+    base+=bend*(dist-66. if dist>=132 else dist*phase*.5)
+    offset=axis.rotation_difference((axis+bend*phase).normalized())@offset
+   return base+offset
   def band(rows,col,n=20,fac=.52):
    shell([[coat(t,a,r,fac)for a in ang(n)]for t,r in rows],col)
   band([(28,28),(32,34),(35,37),(42,38),(55,38),(66,39),(69,37.6)],knit)
@@ -408,6 +417,10 @@ def create(depth,span,thumbheight,drum,small,right_off=(0,0,0),scale=1):
   fabric=[(48,34),(56,38),(60,40),(64,43),(70,47),(78,46),(84,41),(90,43),(94,49),(101,51),(109,50),(117,46),(122,48),(130,52),(145,52),(157,49),(164,51),(177,54),(195,55),(215,52),(227,54),(259,59),(292,58),(322,63),(348,61),(390,65),(445,67),(517,69)]
   if enhanced:
    for t in (68,74,81,87,92,98,105,113,126,137,150,161,170,185,204,221):
+    _,r=interp(fabric,t);fabric.append((t,r));fabric.sort()
+  if enhanced and side==4:
+   fabric.extend([(543,70),(592,73),(650,73)])
+   for t in (245,274,309,331,368,413,472,498):
     _,r=interp(fabric,t);fabric.append((t,r));fabric.sort()
   band(fabric,knit,34 if enhanced else 26,1.)
   for alpha in (1.01,3.78):
