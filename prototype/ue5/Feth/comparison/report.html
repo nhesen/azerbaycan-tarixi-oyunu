@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="az">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#071a1f">
+<link rel="icon" href="feth/tamga.svg">
+<title>Qala qapısı · Modellərin müqayisəsi</title>
+<style>
+@font-face{font-family:Noto;src:url(feth/assets/NotoSans-Regular.ttf)}
+@font-face{font-family:SerifAZ;src:url(feth/assets/NotoSerif-Bold.ttf);font-weight:700}
+*{box-sizing:border-box}
+:root{--metal:#efc581;--paper:#fff4d9;--ink:#071a1f;--quiet:#b4c6c5;--edge:#426063;color:var(--paper);background:var(--ink);color-scheme:dark}
+body{margin:0 auto;max-width:1420px;width:min(94vw,max(864px,(100vh - 332px)*1.78));font:15px/1.55 Noto,system-ui,sans-serif}
+a,button{font:inherit;color:inherit;cursor:pointer}
+a{text-underline-offset:4px}
+a:hover{color:var(--metal)}
+:focus-visible{outline:3px solid #79eddf;outline-offset:4px}
+header,.brand,footer,.row,nav,.mode,.angles{display:flex;align-items:center;gap:14px}
+header,footer,.row,nav{justify-content:space-between}
+header{padding:18px 0}
+.brand{gap:10px;font:700 20px/1.2 SerifAZ,Georgia,serif;color:var(--metal)}
+.brand img{width:35px}
+nav{gap:18px;border-bottom:1px solid var(--edge);margin-bottom:12px}
+button{color:var(--quiet);background:none;text-align:center;padding:8px 14px;border:1px solid var(--edge)}
+button[aria-pressed=true],button:hover{border-color:var(--metal);color:var(--metal)}
+nav button{padding:7px 0 11px;border:0;border-bottom:3px solid transparent;font:700 clamp(16px,1.8vw,21px)/1.42 SerifAZ,Georgia,serif}
+.mode,.angles{gap:5px}
+.mode button,.angles button{font-size:14px;min-height:42px}
+.mode button[aria-pressed=true],.angles button[aria-pressed=true]{background:#203135;color:var(--metal)}
+.row{margin:14px 0}
+figure{margin:0;position:relative;aspect-ratio:16/9;width:100%;background:radial-gradient(ellipse at 50% 28%,#4d6269,#20383c 69%,#152c32);overflow:hidden;--line:50%;isolation:isolate;touch-action:pan-y;user-select:none;cursor:ew-resize}
+figure img{position:absolute;width:100%;height:100%;display:block;object-fit:contain;pointer-events:none}
+#source{clip-path:inset(0 calc(100% - var(--line)) 0 0)}
+#split{width:2px;height:100%;position:absolute;top:0;left:var(--line);background:#fff1c2;box-shadow:0 0 4px #06171f;transform:translateX(-1px)}
+#split svg{position:absolute;top:50%;width:40px;height:40px;transform:translate(-48%,-50%);filter:drop-shadow(0 2px 2px #081a20a0)}
+#bar{position:absolute;width:100%;height:100%;margin:0;opacity:0;cursor:ew-resize;touch-action:pan-y}
+figure:focus-within{outline:2px solid var(--metal);outline-offset:3px}
+.tag{font-size:12px;display:inline-block;padding:6px 10px;position:absolute;top:12px;left:12px;background:#071a1fea;color:var(--paper);pointer-events:none}
+.tag.game{left:auto;right:12px;color:#fad896}
+#loading{position:absolute;left:50%;top:50%;padding:10px 13px;transform:translate(-50%,-50%);background:var(--ink);text-align:center;pointer-events:none}
+.instructions{margin:0;font-size:13px;color:var(--quiet);text-align:center;padding:10px 0}
+h1{font:700 clamp(20px,2vw,27px)/1.32 SerifAZ,Georgia,serif;margin:12px 0 6px}
+p{margin:5px 0}
+#summary{min-height:2.8em}
+#stat{color:var(--metal)}
+footer{border-top:1px solid var(--edge);margin-top:16px;padding:14px 0 24px;color:var(--quiet);font-size:12px;flex-wrap:wrap;gap:5px 22px}
+@media(max-width:730px){
+body{width:93vw;font-size:14px}
+header{padding:15px 0}.brand{font-size:16px;gap:6px}.brand img{width:27px}
+nav{gap:9px;align-items:stretch}nav button{font-size:14px;text-wrap:balance}
+.row{gap:7px;flex-wrap:wrap}
+button{padding:6px 11px}
+.mode button,.angles button,.instructions{font-size:13px}
+.tag{font-size:11px;top:6px;left:6px;padding:3px 6px}.tag.game{right:6px}
+#split svg{width:30px;height:30px}
+h1{font-size:18px}
+footer{font-size:11px}
+}
+@media(max-width:520px){.angles button,.mode button{flex:1 1 auto}.mode,.angles{width:100%}.angles button{min-height:36px}}
+@media(max-width:355px){.brand img{display:none}nav button{font-size:13px}}
+</style>
+<header>
+<div class="brand"><img src="feth/tamga.svg" alt=""> Qala qapısı</div>
+<span>Oflayn baxış</span>
+</header>
+<main>
+<nav aria-label="Abidə"><button>Qoşa qala qapısı</button><button>Qız qalası</button><button>Şirvanşahlar sarayı</button></nav>
+<figure>
+<img id="game" alt="Oyunun yüksək keyfiyyətli modeli">
+<img id="source" alt="Baku Drive modelinin ilkin GLB faylı">
+<div id="split"><svg viewBox="0 0 40 40" aria-hidden="true"><circle fill="#071a1f" cx="20" cy="20" r="18" stroke="#efc581" stroke-width="2"/><path stroke="#efc581" fill="none" stroke-width="2" d="M16 14l-6 6 6 6m8-12 6 6-6 6"/></svg></div>
+<span class="tag">Baku Drive · GLB</span><span class="tag game">Qala qapısı · Yüksək</span>
+<input type="range" id="bar" min="0" max="100" value="50" aria-label="Baku Drive modelinin görünən hissəsi" aria-describedby="instruction">
+<span id="loading" role="status">Yüklənir…</span>
+</figure>
+<div class="row">
+<div class="mode" role="group" aria-label="Görünüş"><button>İşıq və materiallar</button><button>İşıqsız səth</button></div>
+<div class="angles" role="group" aria-label="Baxış bucağı"><button>Öndən</button><button>Arxadan</button><button>Yuxarıdan</button></div>
+</div>
+<p class="instructions" id="instruction">Xətti sağa çəkib orijinalı, sola çəkib oyun modelini gör. Klaviaturada ← və → düymələri də işləyir.</p>
+<h1>Abidənin iki görünüşü</h1>
+<div id="summary" aria-live="polite">
+ <p id="stat"></p>
+ <p id="desc"></p>
+</div>
+<footer>
+<span>Abidələr eyni WebGL səhnəsində ayrıca çəkilib. Müqayisə bütün Bakı şəhərini və Unreal Engine işıqlandırmasını əhatə etmir.</span>
+<span>Baku Drive · orzazade və iştirakçıları · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></span>
+<a download="credits.txt" href="feth/assets/credits.txt">Mənbələr</a>
+</footer>
+</main>
+<script>
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const stats=RESULTS;
+const state=[0,0,0],groups=['nav','.mode','.angles'].map(s=>$$(s+' button'));
+const bar=$('#bar'),box=$('figure'),spinner=$('#loading');
+function position(){
+ box.style.setProperty('--line',bar.value+'%');
+ bar.setAttribute('aria-valuetext','Baku Drive '+bar.value+'%, Qala qapısı '+(100-bar.value)+'%');
+}
+bar.oninput=position;
+position();
+function fmt(n){return String(n).replace(/\B(?=(\d{3})+(?!\d))/g,' ')}
+let ticket=0;
+async function change(){
+ const id=++ticket;
+ const [city,mode,view]=state;
+ const record=stats[city],check=record[mode?'albedo':'material'][view];
+ groups.forEach((g,a)=>g.forEach((b,i)=>b.setAttribute('aria-pressed',state[a]===i)));
+ spinner.hidden=false;
+ spinner.textContent='Yüklənir…';
+ try{
+   const images=await Promise.all(check.images.map(async src=>{
+     const im=new Image();im.src=src;await im.decode();return im;
+   }));
+   if(id!==ticket)return;
+   $('#source').src=images[0].src;
+   $('#game').src=images[1].src;
+   $('#stat').textContent=fmt(record.count)+' üçbucaq · '+fmt(check.visible)+' görünən piksel';
+   const differences='Rəng fərqi olan piksel sayı '+fmt(check.rgb)+', örtük fərqi olan piksel sayı '+fmt(check.coverage)+'.';
+   $('#desc').textContent=mode?
+    'Hər iki model öz teksturası ilə eyni işıqsız rejimdə göstərilir. '+differences:
+    'Solda orijinal GLB faylının materialları, sağda “Yüksək” rejimin materialları görünür. İşıq və kamera eynidir. '+differences;
+   spinner.hidden=true;
+ }catch(e){
+   if(id===ticket)spinner.textContent='Şəkillər açılmadı. Faylın tam endiyini yoxla.';
+ }
+}
+groups.forEach((g,k)=>g.forEach((b,i)=>b.onclick=()=>{state[k]=i;change()}));
+change();
+</script>
+</html>

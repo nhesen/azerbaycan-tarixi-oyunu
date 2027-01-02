@@ -83,3 +83,17 @@ python3 -B prototype/ue5/Feth/playthrough.py /tmp/qala-feth/Qala-Qapisi-Baki.htm
 M0 yoxlaması üçün Node.js 24, brauzer yoxlaması üçün Python Playwright və Chromium lazımdır. Brauzerin yolunu `--chromium` ilə göstər. `smoke.py` nəticə pəncərələrini açmaq üçün tərəflərin itkilərini qayda modulu vasitəsilə yaradır. Əmrlərlə qələbə və məğlubiyyət ayrıca Node.js döyüş sınağında hesablanır. Oflayn yoxlama HTML məzmununu şəbəkəsi söndürülmüş boş səhifəyə yükləyir. Cihazda faylın iki kliklə açılmasını və kadr tezliyini ayrıca yoxlamaq lazımdır.
 
 `playthrough.py` üç döyüşü ardıcıl olaraq klaviatura ilə oynayır. Hər döyüşün nəticəsini və xəritədə üç qələbənin qeyd olunmasını yoxlayır. Onlayn sınaqda səhifə yeniləndikdən sonra nəticənin saxlanması, oflayn sınaqda isə HTTP sorğusu olmadan qələbə qazanılması yoxlanılır. Sınaq əmrlərin vaxtını sabit saxlamaq üçün döyüşün hər kadrında oyun saatını 200 ms irəli aparır. Kadrları saxlamaq üçün `--images /tmp/qala-kadrlar` əlavə et.
+
+## Baku Drive modellərini oyunla müqayisə etmək
+
+[İxrac aləti](comparison/export.py) Qoşa qala qapısını, Qız qalasını və Şirvanşahlar sarayını iki mənbədən oxuyur. Solda Baku Drive-ın orijinal GLB modeli, sağda oyunun **Yüksək** rejimində yüklədiyi model görünür. Hər ikisi eyni kamera ilə öndən, arxadan və yuxarıdan çəkilir. Nəticə şəkilləri və müəllif qeydləri ilə birlikdə bir oflayn HTML faylına yazılır.
+
+Əvvəl yuxarıdakı `build.py` əmri ilə veb nüsxəni hazırla. Python Playwright və WebGL 2 dəstəkli Chromium lazımdır. Yeni HTML faylı üçün Git-dən kənarda yol seç. Hazır faylı brauzerdə aç və ayırıcı xətti sürüşdür.
+
+```sh
+python3 -B prototype/ue5/Feth/comparison/export.py /tmp/qala-feth /tmp/qala-muqayise.html \
+  --art /workspace/baku-drive/art
+python3 -B prototype/ue5/Feth/comparison/check.py /tmp/qala-muqayise.html
+```
+
+**İşıqsız səth** rejimində hər modelin öz teksturası və zirvə rəngləri eyni üsulla göstərilir. Sınaq doqquz baxışda RGB və piksel örtüyü fərqlərini yoxlayır. **İşıq və materiallar** rejimində hər model öz materiallarını saxlayır və rəng fərqi yarana bilər. Bu müqayisə üç abidəyə aiddir. Bütün şəhərin Unreal Engine-də necə görünəcəyini ölçmür.
