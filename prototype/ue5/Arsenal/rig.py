@@ -18,6 +18,14 @@ def steps(t,*keys):
 # Local art pose offsets, from matching the glove to the rendered exterior
 # of the two visual props. Index order follows bones[4:11].
 _corrections={'akm': [[(-1.015, -0.49, 7.559), (-0.019, -1.776, 1.359), (-0.271, 6.655, -0.877), (0.0, 1.783, 0.211), (0.102, 0.991, 0.476), (0.0, 1.879, 0.206), (0.064, -0.381, 0.483)], [(-1.581, 2.21, -1.006), (-0.019, -1.776, 1.359), (3.17, 1.524, 2.166), (0.662, 0.786, 0.142), (2.85, 1.22, 1.47), (7.46, 1.01, 4.55), (-1.43, 0.812, 0.09)]], 'rpk': [[(-0.004, -0.005, 9.196), (-0.019, -1.776, 1.359), (-0.67, 9.82, -3.485), (-0.0, 4.802, -0.127), (-0.049, 4.022, -0.472), (0.0, 4.218, -1.336), (-0.004, -4.157, -0.039)], [(-1.026, 1.024, -0.896), (-0.019, -1.776, 1.359), (10.274, -4.317, -2.586), (13.463, 0.614, 0.073), (12.835, 0.36, 0.012), (10.747, -0.522, 2.395), (-8.8, 1.17, -2.0)]]}
+def filtered(t,*keys):
+ # Softening scalar controls preserves rotations and rigid contacts.
+ # The eight-stage symmetric binomial filter also suppresses knot jerk.
+ return sum(c*steps(t+i-4,*keys) for i,c in enumerate((1,8,28,56,70,56,28,8,1)))/256.
+
+def glide(x):
+ return .5-.5*cos(pi*max(0.,min(1.,x)))
+
 def transform(f,k,hinges):
  name,c,angle,d,sp,h,drum,off,sz=types[k]
  center=V(c)
@@ -26,12 +34,18 @@ def transform(f,k,hinges):
  w={'pm':.74,'akm':1.,'ak74':.98,'rpk':.83,'svd':.71,'ppsh':.85}[k]
  gun=tr((-.016*r,.012*r,.028*r+.0039*j))@rot(-.11*w*r-.013*j,.195*r+.032*j,-.153*r)
  if k in _corrections:
-  # A quieter wrist trajectory on the heavier prop with a decaying follow-through.
-  w=.81 if k=="rpk" else 1.
+  # Separately timed translation and roll. The heavier variant follows
+  # a shorter arc and settles a fraction of a beat later.
+  w=.80 if k=="rpk" else 1.
   breath=sin(pi*f/96)**2
-  drop=steps(f,(0,0),(25,0),(35,1),(44,.39),(54,.68),(65,.0))
-  settle=steps(f,(0,0),(65,0),(71,1),(74,-.53),(79,.22),(85,0))
-  gun=tr((-.012*r-.003*drop,.007*r+.0028*breath*cos(.15*f),.022*r-.0075*drop+.003*settle+.00184*breath*sin(.17*f)))@rot(-.093*w*r+.023*drop-.018*settle,.208*w*r+.034*settle-.015*drop,-.14*r+.011*drop+.014*breath*cos(.089*f))
+  def arc(t):
+   return filtered(t,(0,0),(4,0),(19,1),(43,.88),(69,1),(76,.96),(90,0))
+  r=arc(f)
+  roll=arc(f-1.4+(w-1.))
+  drop=filtered(f,(0,0),(23,0),(36,1),(45,.44),(54,.64),(66,0))
+  settle=filtered(f+(w-1.)*2,(0,0),(64,0),(70,1),(74,-.43),(79,.21),(86,0))
+  lean=sin(.153*f-.31)*breath
+  gun=tr((-.012*r-.004*drop+.0016*lean,.007*r+.0031*breath*cos(.15*f),.022*r-.0075*drop+.003*settle+.002*lean))@rot(-.093*w*r+.023*drop-.018*settle,.208*w*roll+.034*settle-.015*drop,-.14*r+.011*drop+.014*breath*cos(.089*f))
  # Two separate stage props travel along different arcs, a hold at each contact.
  a=steps(f,(0,0),(25,0),(37,.52),(46,1))
  b=steps(f,(0,1),(47,1),(60,.24),(67,.034),(70,0))
@@ -44,9 +58,16 @@ def transform(f,k,hinges):
  def hide(p):return tr(center)@M.Scale(.0001,4)@tr(-center) if p else M.Identity(4)
  # hand follows old and then new magazine, blending behind the lower edge of the shot
  fx=smooth((f-43)/7.)
+ if k in _corrections:
+  # A single uninterrupted arc. Carry sideways momentum through the low
+  # point rather than decelerating to zero at the middle of the exchange.
+  depth=glide((f-25.)/21.5) if f<46.5 else glide((70.-f)/23.5)
+  fx=glide((f-33.)/27.)
+  out=sweep(depth,False);inn=sweep(depth,True)
  mag=out.lerp(inn,fx)
  hold=steps(f,(0,1),(4,1),(20,0),(75,0),(93,1))
- if k in _corrections:hold=steps(f,(0,1),(4,1),(20,0),(77,0),(93,1))
+ if k in _corrections:
+  hold=filtered(f,(0,1),(4,1),(20,0),(77,0),(92,1))
  lift=sin(hold*pi)
  side=0.008 if k=='pm' else 0.
  offset=V((.004*lift,.067*lift+side,-.058*lift))
@@ -57,18 +78,23 @@ def transform(f,k,hinges):
  if k in ["akm","rpk"]:
   wrist=tr((rest[0]+.013,.001,.054)) @rot(-.043,.028,-.06)@M(((0.,0.,1.,0.),(-1.,0.,0.,0.),(0.,-1.,0.,0.),(0.,0.,0.,1.)))
  if k in _corrections:
-  offset=V((.011*lift+.058*lift*hold if k=='rpk' else .011*lift,.077*lift*(1.-hold**2),-.097*lift))
+  # Round the wrist trajectory, with a small directional bias on return.
+  lift*=1.+.22*cos(pi*hold)**2
+  back=1. if f>48 else 0.
+  offset=V((.011*lift+.058*lift*hold if k=='rpk' else .011*lift,.077*lift*(1.-hold**2)+.011*lift**2*back,-.097*lift+.008*lift**2*back))
  hand=gun@tr(offset)@(mag@tr(center)@rot(angle,-.51 if k=="rpk" else 0)).lerp(wrist,hold)
  grip=gun@rot(-.22 if k!='ppsh' else .25)
  outmat=gun@out@hide(f>46);inmat=gun@inn@hide(f<46)
  if k in _corrections:
-  # Keep a single visible prop aligned with the moving palm during the exchange.
-  outmat=gun@mag@hide(f>46);inmat=gun@mag@hide(f<=46)
+  # A and B have identical geometry. Carry A through the entire take;
+  # keep B as the reserved legacy slot. No 46→47 cross-scale or loop pop.
+  outmat=gun@mag
+  inmat=outmat@hide(True)
  result=[M.Identity(4),gun,outmat,inmat,hand,grip]
  for finger,p,alpha in hinges:
   u=steps(f,(0,.04),(4+.18*(finger-6),.04),(11+.16*(finger-6),1),(17,1),(22+.3*(finger-6),0),(75,0),(81+.20*(finger-6),1),(88,1),(94,.04))
   if k in _corrections:
-   u=steps(min(f,97-f),(0,.04),(4+.18*(finger-6),.04),(11+.16*(finger-6),1),(17,1),(22+.3*(finger-6),0))
+   u=filtered(min(f,96-f),(0,.04),(4+.18*(finger-6),.04),(11+.16*(finger-6),1),(17,1),(22+.3*(finger-6),0))
   pinch=V((.006 if k in _corrections else .013,-.001,.002))*hold if finger==10 and k in ['akm','rpk','ak74','svd'] else V((0,0,0))
   result.append(hand@tr(p+pinch)@rot(0,0,alpha*u)@tr(-p))
  if k in _corrections:
@@ -77,6 +103,12 @@ def transform(f,k,hinges):
    adjust=out.lerp(inn,fx).to_3x3()@V(pb) if i!=5 else V(pb)
    delta=adjust.lerp(V(pa),hold)
    if i==10:delta.y+=steps(hold,(0,0),(.91,0),(.974,2.3),(.996,0))
+   # Give the outer fingertips a slight outward drift while passing the
+   # silhouette. Both tips and the back of the glove clear interpolated poses.
+   if k=='rpk' and i in (6,7,8):
+    delta.y-=1.65*steps(min(f,96-f),(2,0),(5,1),(9,0))
+   if k=='akm' and i==7:
+    delta.y-=1.1*steps(f,(17,0),(20,1),(21.5,0))
    result[i]=tr(gun.to_3x3()@delta*.001)@result[i]
  return result
 def obj(mesh,name):
@@ -177,7 +209,9 @@ def setstudio(sc,k,portrait=False):
  return cam
 def camera(cam,f,k,mode=0):
  u=steps(f,(0,0),(4,0),(28,.9),(46,1),(64,.94),(75,.68),(95,0))
- small=k=='pm'
+ if k in _corrections:
+  u=filtered(f,(0,0),(4,0),(29,.92),(47,1),(67,.87),(91,0))
+ small=k=='pm' 
  if not small:
   eye=V((-.257,.216,.213)).lerp(V((-.147,.489,.141)),u)
   aim=V((.144,.022,.056)).lerp(V((.098,.0,.010)),u)
@@ -186,6 +220,10 @@ def camera(cam,f,k,mode=0):
   eye=V((-.173,.140,.11)).lerp(V((-.164,.324,.068)),u)
   aim=V((.034,0,.019)).lerp(V((.008,0,-.046)),u)
   lens=38-6*u
+ if k in _corrections and mode==0:
+  lag=sin(pi*f/96)**2
+  eye+=lag*V((.003*sin(.137*f),.004*cos(.127*f),.0023*sin(.188*f)))
+  aim+=lag*V((.003*sin(.102*f),.002*cos(.111*f),-.006*glide((f-30)/13.)*glide((66-f)/12.)))
  if mode==1:
   eye=V((-.313,-.34,.235)).lerp(V((-.16,-.54,.17)),u)
   aim=V((.117,-.004,.041)).lerp(V((.13,0,.011)),u);lens=36
@@ -197,32 +235,41 @@ def camera(cam,f,k,mode=0):
  cam.data.lens=lens;cam.data.dof.focus_distance=(aim-eye).length*.95
 
 def motion_cycles(k,frames):
- """Optional viewmodel clips at 30 Hz. The caller swaps props at switch midpoint.
- All clips are local to the same armature and retain the selected prop's contact pose.
- Only the stage prop and glove controls move. No camera transforms or root motion.
+ """Closed 30 Hz display loops. The joint set moves about a shared wrist
+ pivot. Rotational lag and counter-sway are drawn from the same phases as
+ translation so the native rigid preview matches the skinned output.
  """
  out={}
+ mass=.81 if k=='rpk' else 1.
  for clip,n in [('idle',120),('walk',32),('run',22),('switch',26)]:
   keys=[]
   for i in range(n+1):
    t=i/n; a=t*tau
-   mass=.81 if k=='rpk' else 1.
    if clip=='idle':
-    p=(.0016*sin(a),.00245*sin(a-.34),.0049*sin(a-.63)+.0006*sin(2*a-.23))
-    r=(.008*sin(a+.93),.005*sin(a-.5),-.009*sin(a+.22))
+    # Starting exactly at rest matches the inspection and reload poses.
+    inhale=sin(a)+.105*sin(2*a)
+    lag=sin(a-.48)+sin(.48)
+    p=(.0017*lag,.0022*sin(a)+.00055*sin(2*a),.0045*inhale)
+    r=(.0075*lag,.0048*inhale,-.0085*sin(a)-.0011*sin(2*a))
    elif clip in ['walk','run']:
-    fast=clip=='run';factor=1.58 if fast else 1.
-    p=(-.009*fast+.0031*factor*sin(2*a-.39),.0115*factor*sin(a-.49),
-       -.012*fast+.0064*factor*(cos(2*a-.3)-.22*cos(4*a+.68)))
-    r=(.044*fast+.021*factor*sin(2*a-.86),-.053*fast+.019*factor*sin(a-.34),.025*factor*sin(a-1.23))
+    fast=clip=='run';factor=1.53 if fast else 1.
+    # A small left/right height asymmetry and delayed rotation lend the
+    # wrist inertia without altering contact, root motion or camera input.
+    lag=.36+.22*(1.-mass)
+    p=(-.009*fast+.0028*factor*sin(2*a-.39),.0115*factor*sin(a-.49),
+       -.012*fast+.0061*factor*(cos(2*a-.3)-.065*cos(4*a+.45)+.14*sin(a)))
+    r=(.044*fast+.019*factor*sin(2*a-.59-lag),-.053*fast+.019*factor*sin(a-lag),.024*factor*sin(a-.92-lag))
    else:
-    ease=steps(t,(0,0),(.08,-.039),(.48,1),(.53,1),(.9,-.047),(1,0))
-    u=steps(t,(0,0),(.46,1.),(.78,.18),(1,0))
-    p=(-.054*ease,.068*u,-.099*ease)
-    r=(.438*ease,-.44*u,.12*ease)
-   w=tr(V(p)*mass)@tr((.006,0,.016))@rot(*(mass*v for v in r))@tr((-.006,0,-.016))
+    # Broad change gesture, with wrists trailing the arm and a continuous
+    # velocity profile through the dip and recovery.
+    fall=sin(pi*t-.031*sin(a))**2
+    follow=sin(pi*t-.11*sin(pi*t))**2
+    lead=sin(pi*t+.095*sin(pi*t))**2
+    p=(-.054*fall,.068*lead,-.099*fall)
+    r=(.438*follow,-.44*lead,.12*follow-.018*sin(a)*fall)
+   pivot=(-.029,.004,-.007)
+   w=tr(V(p)*mass)@tr(pivot)@rot(*(mass*v for v in r))@tr(-V(pivot))
    keys.append([M.Identity(4)]+[w@q for q in frames[0][1:]])
   keys[-1]=[m.copy()for m in keys[0]]
   out[clip]=(n/30.,keys)
  return out
-

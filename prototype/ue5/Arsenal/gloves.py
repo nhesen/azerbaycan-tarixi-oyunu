@@ -70,6 +70,14 @@ def create(depth,span,thumbheight,drum,small,right_off=(0,0,0),scale=1):
   def skin(x,f,extra=0):
    _,dy,dz,ry,rz=interp(palm,x);f=min(.999,max(-.999,f))
    fold=1.3*exp(-((x+3)/18)**2)*cos(f*12.4+.19*x/12)
+   if enhanced:
+    # Extensor tendons fan across a broad metacarpal arch. Individual
+    # summits sit under the four rolled leather panels.
+    slope=.08*sin(.092*x)+.027*sin(.25*x+1.8*f)
+    crest=0.
+    for a0,xc,amount,spread in [(.68,4,2.15,.19),(.226,1,2.76,.17),(-.24,-2,2.24,.185),(-.689,-5,1.35,.154)]:
+     crest+=amount*exp(-((f-a0+slope)/spread)**2-((x-xc)/14)**2)
+    fold+=crest+.48*sin(.49*x+5*f)*exp(-((x+16)/13)**2)
    r=ry*max(.001,1-abs(f)**2.82)**(1/2.82)
    return V((x,y+dy-r-fold-extra,h+dz+rz*f))
   def section(x):
@@ -88,15 +96,44 @@ def create(depth,span,thumbheight,drum,small,right_off=(0,0,0),scale=1):
   line(border,.76,pad,5,True)
   for k in [.062,.938]:sew([yoke(x,k) for x,*_ in rows[1:-1]],seam,.49,4.1)
   sew([yoke(-12,i/9)for i in range(1,9)],seam,.47)
-  # Two shallow stitched ridges on the back and the soft gathers beneath.
+  # Three shallow stitched ridges on the back and the soft gathers beneath.
   for j in [-1,0,1]:
    xs=[-48,-41,-31,-24,-19,-16]
    line([yoke(x,.48+j*(.178+i*.018))for i,x in enumerate(xs)],[.42,.82,1.12,1.38,.95,.44],hide,6)
    line([yoke(x,.50+j*(.178+i*.018))for i,x in enumerate(xs)],.46,pad,4)
+  if enhanced:
+   # A bias-cut gusset under the thumb root. Its centre follows the
+   # existing palm arch instead of using an independent spherical pad.
+   def inset(x,u,offset=0):
+    f=.702+u*.176+.128*sin(.083*x+.6)
+    return skin(x,min(.979,f),offset)
+   saddle=[(-39,.58,.33),(-34,.81,1.1),(-26,.97,1.64),(-20,.92,1.85),(-13,.86,1.53),(-7,.67,.96),(-4,.49,.4)]
+   gusset=[]
+   for xx,wide,ease in saddle:
+    gusset.append([inset(xx,k*wide,ease*(1-.59*k*k))for k in [-1,-.58,0,.58,1]]+
+                  [inset(xx,k*wide,-2.1)for k in [.91,.13,-.88]])
+   shell(gusset,hide)
+   line([inset(x,w*.94,f*.49) for x,w,f in saddle],.51,strap,5)
+   sew([inset(x,w*.68,f*.82) for x,w,f in saddle],seam,.4,4.2)
+   # Fan out soft tension creases behind the metacarpal guards.
+   for index,f in enumerate([-.692,-.242,.192,.617]):
+    q=[skin(-14.+i*2.8,f+.055*sin(i*.86+index),.095) for i in range(7)]
+    line(q,[.14,.47,.89,1.09,.74,.51,.16],hide,5)
+   for xx,ff,rake in [(-9,-.55,.24),(-11,.03,-.20),(-7,.28,.26)]:
+    line([skin(xx+i*rake*1.9,ff+.064*i,.14)for i in range(6)],[.1,.38,.58,.61,.37,.11],strap,4)
+   for j0 in (-1,0,1):
+    for p0 in (-1,1):
+     sew([yoke(x,.49+j0*(.18+i*.018)+p0*.036) for i,x in enumerate([-42,-34,-26,-20])],seam,.325,3.45)
   # A shaped digit with contact-side flat, dorsal roll, knuckle gathers, tip and two welts.
   def finger(ctrl,rad,thumb=False):
    samples=[(0,.75),(.28,.981),(.58,.98),(.79,.945),(.96,1.03),(1.11,.962),(1.23,.996),(1.39,.942),(1.58,.934),(1.81,.953),(1.945,.921),(2.05,.90),(2.16,.935),(2.39,.881),(2.67,.84),(2.87,.872),(3,.819),(3.13,.845),(3.39,.832),(3.68,.804),(3.88,.744),(4,.665),(4.085,.509),(4.153,.257)]
    if thumb:samples=[(t,sz*(1+.67*max(0,1.-t/1.79)))for t,sz in samples]
+   # The four fingers follow a diminishing knuckle arc. The contact
+   # surface remains flat while the leather crown follows each joint.
+   digit=4 if thumb else j
+   grade=(.96,1.,.955,.89,1.)[digit]
+   crease=(1.86,1.92,1.89,1.76,2.11)[digit]
+   turn=(.09,-.06,.13,-.11,.18)[digit]*(1 if side==4 else -1)
    last=V(ctrl[-1]);endvec=(last-V(ctrl[-2])).normalized()
    frames=[]
    def point(t):return ip(ctrl,t) if t<=4 else last+(t-4)*38*endvec
@@ -114,13 +151,42 @@ def create(depth,span,thumbheight,drum,small,right_off=(0,0,0),scale=1):
     # Broad bevel toward the fingertip and planar underside.
     dep=(1.01+.026*sin(u*3.18+t))*r if v>0 else .838*r
     if t>3:dep*=1-.082*(t-3)
-    return p+a*((dep+lift)*v)+b*((.928*r+lift)*w)
+    span_r=.928*r
+    if enhanced:
+     distal=min(1,max(0,(t-2.3)/1.43))
+     # Flatten the nail side and bias the pad toward the palm. A small
+     # asymmetric taper breaks up the row of identical finger tips.
+     dome=max(0.,v)
+
+     crown=(.034+.05*distal+(1-grade)*.82)*dome
+     welt=.018*sin(5*u+t+digit)*sin(.76*t)
+     base=exp(-((t-.77)/.45)**2)
+     joint_pad=exp(-((t-crease-.19*w*turn)/.262)**2)
+     outer_pad=exp(-((t-2.94+.111*w)/.16)**2)
+     tendon=exp(-((t-1.4)/.39)**2)
+     if thumb:
+      # Long convex thenar fillet, easing into the opposed thumb.
+      fleshy=exp(-((t-.48)/.73)**2)
+      crown-=.235*fleshy
+      # Smooth opposition trough from the short side of the thumb
+      # saddle to its distal pad, keeping the folded edge at the tip.
+      if side==4:
+       dep*=1.-.063*exp(-((t-1.67)/.37)**2)*dome
+       dep*=1.+.073*exp(-((t-2.05)/.31)**2)*dome
+      span_r*=1+.087*fleshy
+     dep*=1-crown-.065*distal*(1-dome)+dome*(.064*base+.10*joint_pad+.055*outer_pad-.045*tendon+welt)
+     span_r*=1.-.034-.064*distal-.065*(1.-grade)+.024*joint_pad+.013*base
+     # The contact-side contour never grows outside the baseline profile.
+     if v<0:dep=min(dep,.838*r*(1-.029*distal))
+     # Shear the folded welt round the edge of each nail.
+     p=p+b*(turn*.37*distal)+a*(dome*distal*(.21*w-.47))
+    return p+a*((dep+lift)*v)+b*((span_r+lift)*w)
    def panel(i,j):
     if i>=17:return strap if j in (2,9) else hide if j in (0,1,10,11) else pad
     if j in (4,5,6,7):
      return strap if i in (5,6,11,12,16) else pad
     if j in (3,8):return strap
-    if j in (0,1,10,11) and i in (8,9,12,13):return strap
+    if not enhanced and j in (0,1,10,11) and i in (8,9,12,13):return strap
     return hide
    shell([[surf(i,u)for u in ang(12)]for i in range(len(frames))],panel)
    # Broad reinforcement following the metacarpal, turned over at the sides.
@@ -139,9 +205,87 @@ def create(depth,span,thumbheight,drum,small,right_off=(0,0,0),scale=1):
    for sg in [-1,1]:
     line([surf(k,sg*1.12,.17) for k in [1,2,4,5,7,9,11,13,15,17,19,21]],.56,pad,3)
     sew([surf(k,sg*.88,.32) for k in [1,3,5,7,9,12,14,16]],stitch,.405,6.6)
+   # Bias-cut seams spanning the flex zones, rolled down at the sides.
+   if enhanced:
+    def at(t,u,offset):
+     i=next((i for i in range(1,len(samples)) if samples[i][0]>=t),len(samples)-1)
+     f=(t-samples[i-1][0])/(samples[i][0]-samples[i-1][0])
+     return surf(i-1,u,offset).lerp(surf(i,u,offset),max(0,min(f,1)))
+    # Shallow sculpted folds are tapered to the underlying surface.
+    def wrinkle(start,left,right,kink,amp,clr):
+     q=[];rr=[]
+     for h0 in range(7):
+      h1=h0/6
+      u=left+h1*(right-left)
+      bend=kink*(h1-.5)+.055*sin(pi*h1)
+      q.append(at(start+bend,u,.02))
+      rr.append(.115+amp*sin(pi*h1)**.82)
+     line(q,rr,clr,4)
+    wrinkle(1.44+.14*turn,-1.10,.66,.19+turn,.53,hide)
+    wrinkle(1.60+.14*turn,-.97,.35,.108,.32,strap)
+    wrinkle(2.27+turn,-.54,1.16,-.19+turn,.46,hide)
+    wrinkle(2.71+turn,-.85,.54,.18,.39,strap)
+    # Soft knuckle inserts are stitched through at the edges. The
+    # tapered return runs up into the folded side seam.
+    if thumb:
+     if side==4:
+      # A turned palm-side thumb insert. This is the surface facing
+      # the player's eye. The crescent crease belongs to the pad.
+      palmcut=[(.16,.42,.3),(.37,.93,1.85),(.58,1.13,2.37),(.89,1.08,2.11),(1.14,.98,1.86),(1.4,.93,1.45),(1.6,.968,1.26),(1.84,.887,.82),(2.02,.71,.63),(2.18,.53,.28)]
+      lining=[]
+      def inside(t,u,d):return at(t,pi+u+.14*sin(2*t),d)
+      for t,w,d0 in palmcut:
+       lining.append([inside(t,w*a,d0*(1-.7*a*a))for a in [-1,-.57,-.24,.21,.6,1]]+
+                     [inside(t,w*a,-2.)for a in [.84,0,-.84]])
+      shell(lining,hide)
+      for sg in (-1,1):
+       line([inside(t,w*sg,d0*.26)for t,w,d0 in palmcut],.52,strap,5)
+       sew([inside(t,w*sg*.75,d0*.64)for t,w,d0 in palmcut[1:-1]],seam,.33,3.9)
+      for q0 in [1.49,1.68]:
+       pts=[]
+       for a in [-1,-.69,-.32,.05,.44,.73,1.]:
+        pts.append(inside(q0+.19*a+.124*a*a,a*.86,(1.43-.77*a*a)-.6*(q0-1.49)))
+       line(pts,[.135,.4,.55,.69,.44,.27,.1],hide,4)
+      for t0,skew in [(2.27,.151),(2.43,.175),(3.02,-.108)]:
+       line([inside(t0+skew*a,.9*a,.065)for a in [-1,-.61,-.27,.08,.46,.78,1]],[.14,.35,.6,.66,.43,.26,.16],strap,4)
+      for sg in [-1,1]:
+       sew([inside(t,.99*sg,.11) for t in [2.18,2.39,2.66,2.87,3.13,3.36]],seam,.35,4.1)
+     thumb_panel=[]
+     arc=[(.17,.53,.14),(.34,.95,1.67),(.58,1.06,2.35),(.8,1.11,2.63),(1.12,1.04,2.18),(1.36,.95,1.63),(1.64,.82,1.33),(1.83,.67,.85),(1.94,.35,.28)]
+     for t,w,d0 in arc:
+      thumb_panel.append([at(t,a*w,d0*(1-.65*a*a))for a in [-1,-.55,0,.55,1]]+
+                         [at(t,a*w,-2.7)for a in [.93,.01,-.93]])
+     shell(thumb_panel,hide)
+     for sg in [-1,1]:
+      line([at(t,sg*w,.27*d)for t,w,d in arc],.54,strap,5)
+      sew([at(t,sg*w*.823,.71*d)for t,w,d in arc[1:-1]],seam,.39,4.3)
+     for shift in (0,.31):
+      line([at(.34+shift+.114*i,-.82+.141*i,1.86+.34*sin(.59*i))for i in range(7)],[.11,.41,.61,.86,.74,.54,.18],hide,5)
+    else:
+     # Leather breaks over the peak of each bent finger. A curved
+     # reinforcement bridges from each finger base into its side welt.
+     for side_ in (-1,1):
+      rib=[at(t,a*side_,h) for t,a,h in [(.10,.44,2.26),(.25,.70,3.38),(.43,.81,2.78),(.59,.94,1.64),(.82,.83,1.2),(.98,.55,.81),(1.085,.31,.49)]]
+      line(rib,[.26,.52,.59,.6,.51,.36,.18],hide,5)
+     for i in range(2):
+      q=[at(.32+.17*i+.16*cos(a*2.45),a,(3.21-.68*i)*(1.03-.58*abs(a)))for a in [-.72,-.5,-.23,0,.27,.5,.72]]
+      line(q,[.18,.5,.68,.75,.65,.43,.21],strap,5)
+     # Compression immediately behind the knuckle is visible on
+     # the outside of the curled hand. Fold width fades asymmetrically.
+     peak=1.935-.03*digit
+     for off in (-.14,.17):
+      q=[at(peak+off+.112*sin(2.58*a+.67*digit),a,.03)for a in [-.84,-.62,-.31,.08,.41,.71,.91]]
+      line(q,[.14,.49,.68,.72,.5,.31,.11],hide,4)
+     # Short dart beside each proximal knuckle. Deliberately uneven
+     # stitch spacing follows the thicker hide on the outside.
+     for sg in (-1,1):
+      line([at(t,sg*w,.11)for t,w in [(1.13,.92),(1.33,.84),(1.56,.78),(1.71,.78),(1.88,.91)]],[.13,.37,.54,.36,.13],hide,4)
+    # A cap seam runs around the tip instead of ending cut off.
+    for sg in [-1,1]:
+     line([at(t,sg*a,.04) for t,a in [(3.08,1.12),(3.39,1.07),(3.72,1.04),(3.95,.99),(4.058,.76),(4.124,.45),(4.13,.025)]],[.38,.53,.50,.54,.51,.44,.26],hide,4)
    # Flex wrinkles stitched into the leather, not separated knuckle pieces.
-   for k in [4,6,12,16]:
-    line([surf(k,a,.16)for a in [-1.08,-.54,0,.54,1.08]],[.19,.48,.60,.51,.17],strap if k%3 else hide,3)
+   for k in ([4,12] if enhanced else [4,6,12,16]):
+    line([surf(k,a,.16)for a in [-1.08,-.54,0,.54,1.08]],[.19,.48,.60,.51,.17],hide if enhanced else strap if k%3 else hide,3)
    sew([surf(18,a,.62)for a in [-.72,-.35,0,.35,.72]],stitch,.423)
   for j in range(4):
    z=h+[30.1,9.6,-10.5,-28.55][j]
@@ -167,6 +311,13 @@ def create(depth,span,thumbheight,drum,small,right_off=(0,0,0),scale=1):
      for pt in (a1,a2,a3,a4):pt.z-=[0,12.5,10.5,8.2][j]
      a2.z-=2.4
    if side==4:
+    if enhanced:
+     # A natural fan from index to little finger. Fingertips follow
+     # different arcs instead of four parallel claws.
+     a4.x+=(-.09,-.16,.17,.08)[j]
+     a3.x+=(.19,-.15,.29,.66)[j]
+     a4.z+=(.45,-.21,-.42,-.79)[j]
+     a3.z+=(.21,-.12,-.35,-.79)[j]
     joint=len(bones);bones.append('Finger_%d.L'%j);hinges.append((joint,a0*.001,-.49-j*.092))
    finger([a0,a1,a2,a3,a4],radius)
    joint=side
@@ -174,7 +325,7 @@ def create(depth,span,thumbheight,drum,small,right_off=(0,0,0),scale=1):
   if side==5:bb=[(-42,y-4,h+8),(-s-18,-d-2,h+20),(-s-12,4,h+27),(-s,d+8,h+31),(-s+22,d+10,h+31.3)]
   if side==4 and drum:bb=[(-36,y-2,h+11),(-43,y+3,h+27),(-46,y+11,h+42),(-39,y+14,h+52),(-27,y+12,h+54)]
   if side==4:
-   if enhanced:bb=[(-36,y-2,h+10),(-s-12,-d-4,h+20),(-s-11,0,h+30),(-s-5,d+4,h+35),(-s+7,d+8,h+34)]
+   if enhanced:bb=[(-36,y-2,h+10),(-s-12,-d-4,h+20),(-s-11,0,h+30),(-s-5,d+4,h+35),(-s+6.92,d+8,h+34)]
    joint=len(bones);bones.append('Thumb.L');hinges.append((joint,V(bb[0])*.001,.45))
   finger(bb,12.71,True)
   joint=side
@@ -227,7 +378,15 @@ def create(depth,span,thumbheight,drum,small,right_off=(0,0,0),scale=1):
    shape=1.2*sin(2*a-.15*p)+1.2*cos(4*a-.35*p)
    c=2.03 if t<88 else 1.13 if t>198 else 1.89
    # Pinch creases run out before they reach the inner arm.
-   return c*linen+shape + 3.1*cos(2*a+.053*t+shift) + 1.08*sin(8*a-.042*t)
+   folded=0.
+   if enhanced and t>55:
+    # Concentrated buckles bloom at the turned cuff, then relax over
+    # the forearm. The opposing bias changes across the elbow side.
+    for at0,width,amount,phase0 in [(78,6,3.7,.54),(105,8,4.3,1.7),(134,9,3.4,3.37),(166,11,2.7,2.11),(205,14,2.8,.11)]:
+     x=(t-at0+13*sin(a+phase0)+4*cos(3*a+.45*shift))/width
+     folded+=amount*(exp(-x*x)-.82*exp(-((x-.99)/.64)**2))*(.71+.29*cos(3*a+phase0))
+    folded+=1.1*sin(12*a+.025*t)*exp(-((t-94)/39)**2)
+   return c*linen+shape + 3.1*cos(2*a+.053*t+shift) + 1.08*sin(8*a-.042*t)+folded
   def coat(t,a,r,factor=1.):
    dy=wrinkles(t,a)
    base=origin+axis*(t+fold(t,a))
@@ -247,7 +406,10 @@ def create(depth,span,thumbheight,drum,small,right_off=(0,0,0),scale=1):
   for a in [-1,1]:
    line([flap(10+a,45,4.8),flap(10+a,47.4,4.8)],.54,web,5)
   fabric=[(48,34),(56,38),(60,40),(64,43),(70,47),(78,46),(84,41),(90,43),(94,49),(101,51),(109,50),(117,46),(122,48),(130,52),(145,52),(157,49),(164,51),(177,54),(195,55),(215,52),(227,54),(259,59),(292,58),(322,63),(348,61),(390,65),(445,67),(517,69)]
-  band(fabric,knit,26,1.)
+  if enhanced:
+   for t in (68,74,81,87,92,98,105,113,126,137,150,161,170,185,204,221):
+    _,r=interp(fabric,t);fabric.append((t,r));fabric.sort()
+  band(fabric,knit,34 if enhanced else 26,1.)
   for alpha in (1.01,3.78):
    def edgepath(a,t,r):return coat(t,a+shift*.082+sin(.012*t+shift)*.074,r)
    stripe=[]
@@ -255,6 +417,20 @@ def create(depth,span,thumbheight,drum,small,right_off=(0,0,0),scale=1):
     stripe.append([edgepath(alpha+ang,t,r+h_)for ang,h_ in [(-.082,-2),(-.077,1.06),(-.03,1.82),(.053,1.48),(.075,.71),(.062,-2)]])
    shell(stripe,knit)
    line([edgepath(alpha+.041,t,r+1.55)for t,r in fabric[3:]],.68,web,4)
+   if enhanced:
+    line([edgepath(alpha-.058,t,r+.99)for t,r in fabric[4:29]],.48,knit,4)
+    sew([edgepath(alpha-.023,t,r+1.86)for t,r in fabric[4:26]],web,.39,5.8)
+  if enhanced:
+   # Topstitch the reinforced rolled edge. Retain small irregularities
+   # from the gathering at the base of the sleeve.
+   for t,r in [(39.4,41.69),(52.6,42.15)]:
+    sew([coat(t,a,r,.52)for a in ang(42)+[tau]],web,.44,5.5)
+   for angle in (3.87,5.33):
+    foldtab=[]
+    for d0,w,e in [(54,.05,-1.),(59,.074,2.2),(63,.104,3.6),(68,.108,2.3),(74,.094,1.83),(78,.069,.6),(81,.04,.5)]:
+     _,r0=interp(fabric,d0)
+     foldtab.append([coat(d0,angle+w*a,r0+ea,1.)for a,ea in [(-1,-.76),(-.68,e*.54),(0,e),(.6,e*.42),(1,-1.),(.02,-3)]])
+    shell(foldtab,knit)
  me=bpy.data.meshes.new('Qala • Əlcək')
  me.from_pydata(vert,[],fs)
  for mtl in materials:me.materials.append(mtl)
