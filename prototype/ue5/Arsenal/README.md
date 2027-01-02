@@ -45,3 +45,17 @@ python build.py --fetch --build
 - `roundtrip.py` hər ixracı boş Blender səhnəsinə qaytarır, klipləri, UV-ləri və GLB-dəki şəkillərin oyun nüsxəsi ilə eyniliyini yoxlayır. FBX-də ORM avtomatik qurulmaya bilər. UE-də Tools/Prepare.py tərəfindən yaradılan material nümunələrindən istifadə et.
 
 Mənbələr [Poly Haven CC0](https://polyhaven.com/license) saytındakı dark_wood, lacquered_cherry_wood, rosewood_veneer1 və [ambientCG CC0](https://docs.ambientcg.com/license/) kolleksiyasındakı Metal046B, Metal055A, Leather026, Leather030 fayllarıdır. Wood051 giriş nəzarətində oxunur, son səthdə istifadə edilmir. Alınan fayllar inputs.json-da qeyd edilib. Studiya mühiti Blender ilə paylanan Greg Zaal-ın courtyard.exr faylıdır, CC0. Səs effektləri layihənin foley/foley.py kodu ilə sintez edilir.
+
+## Baku Drive və yoxlama
+
+[Material və rakurs təhlili](Art.md) ilk V3 modeli ilə fərqləri göstərir. Oyun üçün Qala_BakuDrive_UE58_v4.zip mənbə paketindən istifadə et. BakuDrive alt qovluğu həmin paketdəki baxış rejiminin dəyişən başlıqlarını, material yeniləyicisini, mənbə və animasiya testlərini saxlayır. Müstəqil Unreal modulu deyil. Əsas layihənin Source, UE_Baki və Feth qovluqları olduğu kimi qalır.
+
+ZIP-dən çıxarılan Qala_v4 qovluğunu şəhəri açmadan yoxlamaq olur. Aşağıdakı əmri Arsenal qovluğundan işə sal.
+
+```sh
+python BakuDrive/verify.py /path/to/Qala_v4
+```
+
+Burada 192 yerli giriş faylı və 26 paket faylı SHA-256 ilə tutuşdurulur. Ardınca QGM və QAN1 bölmələri, material indeksləri və kadr sayları oxunur. Bu, paylanan ZIP-in yoxlamasıdır. Yerli yenidən yığmada Blender fərqli FBX identifikatorları yarada bilər.
+
+BakuDrive-10s.cmd ilə başladıqdan sonra piyada J baxış, N növbəti model, V digər kamera, R daraq hərəkəti, P isə AKM və RPK üçün əlavə pozalardır. C++ yoxlamalarında bu rejimin görünüş və hərəkət hesablama hissəsi sınaqdan keçib. UE 5.8 Editor və 19,59 GB şəhər paketləri ilə icra təsdiqlənməyib. Skeletli FBX və GLB ixracları ayrıca verilir. Bu quruluşda personaj socket-ləri və Animation Blueprint əvəzinə əvvəlki QGM baxış rejimi işləyir.
