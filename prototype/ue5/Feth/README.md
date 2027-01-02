@@ -74,8 +74,12 @@ python3 -B prototype/ue5/Feth/verify_baku.py /tmp/qala-feth
 node prototype/m0/check.js --release
 python3 -B prototype/ue5/Feth/smoke.py http://127.0.0.1:8000/
 python3 -B prototype/ue5/Feth/smoke.py /tmp/qala-feth/Qala-Qapisi-Baki.html
+python3 -B prototype/ue5/Feth/playthrough.py http://127.0.0.1:8000/
+python3 -B prototype/ue5/Feth/playthrough.py /tmp/qala-feth/Qala-Qapisi-Baki.html
 ```
 
 `verify_baku.py` yüksək detallı abidələri orijinal GLB faylları ilə müqayisə edir. Üçbucaq sırası, zirvələrin mövqeyi, tekstura koordinatları, rənglər, normallar, orijinal şəkillərin baytları və məkan çevirmələri yoxlanılır. Proqram yüngül darvazanın üzlərini, şəhər qatlarını və yığıma daxil olan işıq fayllarını da yoxlayır. Bu yoxlama UE görüntüsünün piksel uyğunluğunu ölçmür.
 
-M0 yoxlaması üçün Node.js 24, brauzer yoxlaması üçün Python Playwright və Chromium lazımdır. Brauzerin yolunu `--chromium` ilə göstər. Brauzer sınağı nəticə pəncərələrini açmaq üçün tərəflərin itkilərini qayda modulu vasitəsilə yaradır. Əmrlərlə qələbə və məğlubiyyət ayrıca Node.js döyüş sınağında hesablanır. Oflayn yoxlama HTML məzmununu şəbəkəsi söndürülmüş boş səhifəyə yükləyir. Cihazda faylın iki kliklə açılmasını və kadr tezliyini ayrıca yoxlamaq lazımdır.
+M0 yoxlaması üçün Node.js 24, brauzer yoxlaması üçün Python Playwright və Chromium lazımdır. Brauzerin yolunu `--chromium` ilə göstər. `smoke.py` nəticə pəncərələrini açmaq üçün tərəflərin itkilərini qayda modulu vasitəsilə yaradır. Əmrlərlə qələbə və məğlubiyyət ayrıca Node.js döyüş sınağında hesablanır. Oflayn yoxlama HTML məzmununu şəbəkəsi söndürülmüş boş səhifəyə yükləyir. Cihazda faylın iki kliklə açılmasını və kadr tezliyini ayrıca yoxlamaq lazımdır.
+
+`playthrough.py` üç döyüşü ardıcıl olaraq klaviatura ilə oynayır. Hər döyüşün nəticəsini və xəritədə üç qələbənin qeyd olunmasını yoxlayır. Onlayn sınaqda səhifə yeniləndikdən sonra nəticənin saxlanması, oflayn sınaqda isə HTTP sorğusu olmadan qələbə qazanılması yoxlanılır. Sınaq əmrlərin vaxtını sabit saxlamaq üçün döyüşün hər kadrında oyun saatını 200 ms irəli aparır. Kadrları saxlamaq üçün `--images /tmp/qala-kadrlar` əlavə et.
