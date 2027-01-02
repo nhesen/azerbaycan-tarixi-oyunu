@@ -1,0 +1,6 @@
+late/*.blend*
+late/bounds.json
+late/gallery.jpg
+__pycache__/
+cache/
+deps/
