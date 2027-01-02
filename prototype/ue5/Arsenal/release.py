@@ -19,7 +19,7 @@ def glb(f,anim):
    m['occlusionTexture']=dict(index=p['metallicRoughnessTexture']['index'])
  if anim:
   print('Actions', [a['name'] for a in j['animations']],flush=True)
-  assert len(j['animations'])==5
+  assert len(j['animations'])==6
  data=json.dumps(j,separators=(',',':')).encode();data+=b' '*(-len(data)%4)
  f.write_bytes(struct.pack('<4sIII4s',b'glTF',2,len(data)+20+len(tail),len(data),b'JSON')+data+tail)
 def fbx(f,anim):
@@ -32,8 +32,8 @@ def publish(k):
  bpy.ops.object.select_all(action='DESELECT');bpy.context.view_layer.objects.active=rig
  for o in objs+[rig]:o.select_set(True)
  for act in list(D.actions):
-  if act.name not in ['idle','walk','run','switch','Reload']:D.actions.remove(act)
- assert len(D.actions)==5,[a.name for a in D.actions]
+  if act.name not in ['idle','walk','run','switch','Reload','grip']:D.actions.remove(act)
+ assert len(D.actions)==6,[a.name for a in D.actions]
  for ma in set(ma for ob in objs for ma in ob.data.materials):
   nt=ma.node_tree
   if ma.name.startswith('MI_Qala_'):

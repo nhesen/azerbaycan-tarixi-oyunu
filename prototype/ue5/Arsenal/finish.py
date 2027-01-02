@@ -72,7 +72,7 @@ def prep(o,k='akm'):
   u=np.cross(axis,[0,1,0]);u/=np.linalg.norm(u)
   v=np.cross(axis,u)
   along=(p-np.array(org)*.001)@axis
-  select=(joint==name)&(mt==7)
+  select=np.char.endswith(joint,name[-2:])&(mt==7)
   q=p[select]-np.array(org)*.001
   a=(np.arctan2(q@v,q@u)/(np.pi*2)).reshape(-1,3)
   a-=np.round(a-a[:,0:1])

@@ -2,7 +2,7 @@
 import bpy,bmesh
 from mathutils import Vector as V,Matrix as M
 from math import *
-def create(depth,span,thumbheight,drum,small,right_off=(0,0,0),scale=1):
+def create(depth,span,thumbheight,drum,small,right_off=(0,0,0),scale=1,segments=None):
  vert=[];fs=[];mat=[];ids=[];materials=[];bones=['Root','Weapon','Old','New','Palm.L','Grip.R'];hinges=[]
  def m(name,col,r=.59,met=0):
   b=bpy.data.materials.new(name);b.use_nodes=True
@@ -126,6 +126,7 @@ def create(depth,span,thumbheight,drum,small,right_off=(0,0,0),scale=1):
      sew([yoke(x,.49+j0*(.18+i*.018)+p0*.036) for i,x in enumerate([-42,-34,-26,-20])],seam,.325,3.45)
   # A shaped digit with contact-side flat, dorsal roll, knuckle gathers, tip and two welts.
   def finger(ctrl,rad,thumb=False):
+   begin=len(vert)
    samples=[(0,.75),(.28,.981),(.58,.98),(.79,.945),(.96,1.03),(1.11,.962),(1.23,.996),(1.39,.942),(1.58,.934),(1.81,.953),(1.945,.921),(2.05,.90),(2.16,.935),(2.39,.881),(2.67,.84),(2.87,.872),(3,.819),(3.13,.845),(3.39,.832),(3.68,.804),(3.88,.744),(4,.665),(4.085,.509),(4.153,.257)]
    if thumb:samples=[(t,sz*(1+.67*max(0,1.-t/1.79)))for t,sz in samples]
    # The four fingers follow a diminishing knuckle arc. The contact
@@ -287,6 +288,9 @@ def create(depth,span,thumbheight,drum,small,right_off=(0,0,0),scale=1):
    for k in ([4,12] if enhanced else [4,6,12,16]):
     line([surf(k,a,.16)for a in [-1.08,-.54,0,.54,1.08]],[.19,.48,.60,.51,.17],hide if enhanced else strap if k%3 else hide,3)
    sew([surf(18,a,.62)for a in [-.72,-.35,0,.35,.72]],stitch,.423)
+   if segments is not None:
+    path=[(V((q[0],-q[1],q[2])) if side==4 else V(q)*scale+V(right_off))*.001 for q in ctrl]
+    segments.append((side,digit,begin,len(vert),path,rad))
   for j in range(4):
    z=h+[30.1,9.6,-10.5,-28.55][j]
    radius=[10.48,10.67,10.04,8.92][j]
@@ -310,6 +314,9 @@ def create(depth,span,thumbheight,drum,small,right_off=(0,0,0),scale=1):
      a2.x-=1.22;a4.y+=2.6
      for pt in (a1,a2,a3,a4):pt.z-=[0,12.5,10.5,8.2][j]
      a2.z-=2.4
+     for q,t in zip((a0,a1,a2,a3,a4),(.54,1.,1.,.85,.6)):
+      q.z+=(0.,1.08,-.56,-3.94)[j]*t
+     radius*= (1.,.974,.984,.97)[j]
    if side==4:
     if enhanced:
      # A natural fan from index to little finger. Fingertips follow

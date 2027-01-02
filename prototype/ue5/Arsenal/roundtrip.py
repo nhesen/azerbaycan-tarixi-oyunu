@@ -25,7 +25,7 @@ for k,id in [('AKM','SM_AKM_Walnut'),('RPK','SM_RPK_Drum')]:
   bpy.ops.wm.read_factory_settings(use_empty=True)
   if f.suffix=='.glb':
    b=f.read_bytes();n=struct.unpack_from('<I',b,12)[0];j=json.loads(b[20:20+n])
-   if animated:assert set(a['name']for a in j['animations'])=={'idle','Reload','switch','walk','run'}
+   if animated:assert set(a['name']for a in j['animations'])=={'idle','Reload','switch','walk','run','grip'}
    m=next(m for m in j['materials'] if m['name'].startswith('MI_Qala_'))
    assert m['occlusionTexture']['index']==m['pbrMetallicRoughness']['metallicRoughnessTexture']['index']
    for im in j['images']:
@@ -42,8 +42,8 @@ for k,id in [('AKM','SM_AKM_Walnut'),('RPK','SM_RPK_Drum')]:
   t=sum(len(o.data.loop_triangles) for o in meshes)
   if animated:
    print('Skeleton',f.name,len(d.armatures[0].bones),[a.name for a in d.actions],flush=True)
-   assert len(d.armatures[0].bones)==11 and len(d.actions)==5 and len(meshes)==4
-   for name in ['idle','Reload','switch','walk','run']:assert any(name in a.name for a in d.actions)
+   assert len(d.armatures[0].bones)==60 and len(d.actions)==6 and len(meshes)==4
+   for name in ['idle','Reload','switch','walk','run','grip']:assert any(name in a.name for a in d.actions)
    assert max(a.frame_range[1]-a.frame_range[0] for a in d.actions)>=95
   else:
    assert len(meshes)==1 and t==lods[int(f.stem[-1]) if '_LOD' in f.stem else 0]['triangles']

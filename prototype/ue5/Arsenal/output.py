@@ -18,7 +18,8 @@ def game(k,objs,bones,frames):
   ids=np.empty(len(me.loops),'i');me.loops.foreach_get('vertex_index',ids)
   ix=np.empty((len(me.loop_triangles),3),'i');me.loop_triangles.foreach_get('loops',ix.ravel())
   mat=np.empty(len(me.loop_triangles),'i');me.loop_triangles.foreach_get('material_index',mat)
-  boneids=np.array([bones.index(o.vertex_groups[max(v.groups,key=lambda a:a.weight).group].name) for v in me.vertices],dtype='u1')
+  from skin6 import weights as skin_weights
+  boneids,_,influence=skin_weights(o,bones)
   uv=np.empty((len(me.loops),2),'f');me.uv_layers.active.data.foreach_get('uv',uv.ravel())
   me.calc_tangents()
   tangent=np.empty((len(me.loops),3),'f');me.loops.foreach_get('tangent',tangent.ravel())
@@ -42,7 +43,7 @@ def game(k,objs,bones,frames):
    a[:,10:12]=uv[li]*[1,-1]+[0,1]
    assert np.isfinite(a[:,:12]).all()
    data[:,48:51]=np.maximum(1,np.rint(255*tint[vid,:3])).clip(0,255).astype('u1')
-   data[:,51]=255;data[:,52]=boneids[vid];data[:,56]=255
+   data[:,51]=255;data[:,52:56]=boneids[vid];data[:,56:60]=influence[vid]
    sections[mid].append((data,inv.astype('<u4').ravel()))
  out=bytearray(struct.pack('<4sIII',b'QGM1',len(sections),0,1))
  for mid,items in sections.items():
@@ -52,11 +53,11 @@ def game(k,objs,bones,frames):
   tri=np.concatenate(index).astype('<u4')
   out+=struct.pack('<4I',mid,0,total,len(tri))+np.concatenate(buf).tobytes()+tri.tobytes()
  (target/(k+'.qgm')).write_bytes(out)
- buf=bytearray(struct.pack('<4sII',b'QAN1',len(bones),5));a=np.array(frames)
+ buf=bytearray(struct.pack('<4sII',b'QAN1',len(bones),6));a=np.array(frames)
  C=np.diag([100,-100,100,1])
  v=(C@a@np.linalg.inv(C))[...,:3,:].astype('<f4')
  assert np.isfinite(v).all() and np.allclose(v[0,:2],v[-1,:2])
- for name,(duration,track) in {**motion_cycles(k,frames),'reload':(3.2,frames)}.items():
+ for name,(duration,track) in {**motion_cycles(k,frames),'grip':(3.2,grip_frames(k)),'reload':(3.2,frames)}.items():
   n=name.encode('ascii')
   clip=(C@np.asarray(track)@np.linalg.inv(C))[...,:3,:].astype('<f4')
   buf+=struct.pack('<32sfI',n,duration,len(clip))+clip.tobytes()
@@ -90,7 +91,7 @@ from motion_set import actionset
 def export(k):
  sc,rig,objs,bones,frames=setup(k)
  ma=v4_material(k,objs)
- actionset(k,rig,bones,frames)
+ if not os.getenv("ONLY"):actionset(k,rig,bones,frames)
  game(k,objs,bones,frames)
  if os.getenv('ONLY'):return
  dst=wd/'animated'

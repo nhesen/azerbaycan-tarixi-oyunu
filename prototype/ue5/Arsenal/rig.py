@@ -119,6 +119,22 @@ def attach(o,rig,bones,ids):
   ids0=[j for j,v in enumerate(ids) if v==ix]
   o.vertex_groups.new(name=bones[ix]).add(ids0,1.,'REPLACE')
  o.modifiers.new('Qala Rig','ARMATURE').object=rig
+_grips={}
+def grip_frames(k):return _grips[k]
+def skin(hand,arm,bones,ids,weights):
+ hand.parent=arm
+ groups={i:hand.vertex_groups.new(name=n) for i,n in enumerate(bones) if i>=4}
+ for x,b in enumerate(ids):
+  w=weights.get(x,[(b,1.)])
+  assert len(w)<=4 and abs(sum(a for _,a in w)-1.) < .0001
+  for j,v in w:groups[j].add([x],float(v),'REPLACE')
+ hand.modifiers.new('Qala Rig','ARMATURE').object=arm
+def local_channels(p,m):
+ # Rest bones are parallel to Y. Convert object-space skin matrices into
+ # pose channels around each artist-editable joint in the bind mesh.
+ pivot=p.bone.head_local
+ loc,q,sca=m.decompose()
+ return loc+(m.to_3x3()@pivot-pivot),q,sca
 def setup(k,write=False):
  bpy.ops.wm.read_factory_settings(use_empty=True)
  sc=bpy.context.scene;sc.render.fps=30;sc.frame_start=0;sc.frame_end=96;sc.unit_settings.system='METRIC'
@@ -134,24 +150,51 @@ def setup(k,write=False):
   sc.collection.objects.link(o);o.parent=None;o.matrix_world=M.Identity(4)
  new=obj(old.data.copy(),'Magazine_B')
  old.name='Magazine_A';body.name='Housing'
- me,ids,bones,hinges=create(d,sp,h,drum and k!="rpk",k=='pm',off,sz)
+ segments=[]
+ me,ids,bones,hinges=create(d,sp,h,drum and k!="rpk",k=='pm',off,sz,segments)
+ from hands6 import Hand
+ xyz=np.empty((len(ids),3),'f')
+ me.vertices.foreach_get('co',xyz.ravel())
+ skinning=Hand(xyz,segments,bones,k)
+ weights=skinning.weights
+ pivots={}
+ for side,j,mcp,pip,ctrl in skinning.parts:
+  pivots.update({mcp:ctrl[0],pip:ctrl[1],pip+1:ctrl[2].lerp(ctrl[3],.47),
+                 pip+2:ctrl[1].lerp(ctrl[2],.61),pip+3:ctrl[3].lerp(ctrl[4],.32)})
+ if k in ('akm','rpk'):
+  from sleeve6 import bind_sleeves
+  arm_weights,sleeves=bind_sleeves(xyz,ids,bones,k)
+  assert not (set(weights)&set(arm_weights))
+  weights.update(arm_weights)
+  pivots.update(sleeves.pivots)
+  me.vertices.foreach_set('co',xyz.ravel())
+  me.update()
+ else:
+  def sleeves(f,base):return []
+ assert len(bones)<=64
  hand=obj(me,'Gloves')
  rig=obj(D.armatures.new('Qala_Control'),'RIG_'+k)
  bpy.context.view_layer.objects.active=rig;rig.select_set(True)
  bpy.ops.object.mode_set(mode='EDIT');arm=rig.data.edit_bones
  for i,n in enumerate(bones):
-  bone=arm.new(n);bone.head=(0,0,0);bone.tail=(0,.035,0)
+  bone=arm.new(n);bone.head=pivots.get(i,V((0,0,0)));bone.tail=bone.head+V((0,.015 if i>=6 else .035,0))
   if i:bone.parent=arm[0]
  bpy.ops.object.mode_set(mode='OBJECT')
  for i,o in enumerate([body,old,new]):attach(o,rig,bones,[i+1]*len(o.data.vertices))
- attach(hand,rig,bones,ids)
+ skin(hand,rig,bones,ids,weights)
+ rig.data.display_type='STICK'
  rig.animation_data_create();act=D.actions.new('Reload');act.use_fake_user=True;rig.animation_data.action=act
- frames=[transform(f,k,hinges) for f in range(97)]
+ def complete(f,demo):
+  base=transform(0 if demo else f,k,hinges)
+  return skinning.sample(f,base,demo)+sleeves(0 if demo else f,base)
+ frames=[complete(f,False) for f in range(97)]
+ _grips[k]=[complete(f,True) for f in range(97)]
+ if os.environ.get('NO_KEYS'):return sc,rig,[body,old,new,hand],bones,frames
  for i,n in enumerate(bones):
   if i==0:continue
   p=rig.pose.bones[n];p.rotation_mode='QUATERNION'
   for f in range(97):
-   loc,q,sca=frames[f][i].decompose()
+   loc,q,sca=local_channels(p,frames[f][i])
    if f>0 and p.rotation_quaternion.dot(q)<0:q.negate()
    p.location=loc;p.rotation_quaternion=q;p.scale=sca
    for ch in ('location','rotation_quaternion','scale'):p.keyframe_insert(data_path=ch,frame=f,group=n)

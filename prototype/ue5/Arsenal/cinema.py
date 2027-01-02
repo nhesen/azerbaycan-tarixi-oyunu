@@ -44,7 +44,7 @@ def proj(eye,target,fov,z,span=1):
 a=P('studio.bin').read_bytes();size=struct.unpack_from('<II',a)
 env=ctx.texture(size,4,a[8:],dtype='f2');env.repeat_y=False;env.build_mipmaps()
 vs='''#version 330
-uniform mat4 joints[11];
+uniform mat4 joints[64];
 uniform mat4 camera;
 uniform mat4 sun;
 in vec3 pos;
@@ -52,13 +52,14 @@ in vec3 normal;
 in vec4 tangent;
 in vec2 uv;
 in vec4 tint;
-in uint bone;
+in uvec4 bone;
+in vec4 weight;
 out vec3 N,T,P,C;
 out vec2 tc;
 out float faceSign;
 out vec4 projected;
 void main(){
- mat4 m=joints[bone];vec4 p=m*vec4(pos,1.);
+ mat4 m=joints[bone.x]*weight.x+joints[bone.y]*weight.y+joints[bone.z]*weight.z+joints[bone.w]*weight.w;vec4 p=m*vec4(pos,1.);
  gl_Position=camera*p;
  projected=sun*p;
  N=mat3(m)*normal;T=mat3(m)*tangent.xyz;
@@ -183,12 +184,12 @@ def init(k):
   buf=np.frombuffer(data,'u1',count*60,p).reshape(count,60).copy();p+=count*60
   z=buf.view('<f4');z[:,:3]*=v(.01,-.01,.01);z[:,4]*=-1;z[:,7]*=-1
   vb=ctx.buffer(buf.tobytes());ib=ctx.buffer(data[p:p+ni*4]);p+=ni*4
-  a=ctx.vertex_array(depth,[(vb,'3f 40x 1u1 7x','pos','bone')],ib)
-  b=ctx.vertex_array(prog,[(vb,'3f 3f 4f 2f 4f1 1u1 7x','pos','normal','tangent','uv','tint','bone')],ib)
+  a=ctx.vertex_array(depth,[(vb,'3f 40x 4u1 4f1','pos','bone','weight')],ib)
+  b=ctx.vertex_array(prog,[(vb,'3f 3f 4f 2f 4f1 4u1 4f1','pos','normal','tangent','uv','tint','bone','weight')],ib)
   instances.append((mid,a,b))
  tracks={}
  data=(work/(k+'.anim')).read_bytes();j,count=struct.unpack_from('<II',data,4);p=12
- assert j==11
+ assert 11<=j<=64
  for _ in range(count):
   label,d,n=struct.unpack_from('<32sfI',data,p);p+=40
   mat=np.tile(np.eye(4),(n,j,1,1));mat[:,:,:3,:]=np.frombuffer(data,'<f4',n*j*12,p).reshape(n,j,3,4);p+=n*j*48
@@ -201,6 +202,7 @@ def draw(model,clip,frame,side=0,travel=0.):
  parts,tracks=model
  tr=tracks[clip];frame=min(len(tr)-1,frame);base=int(frame);mix=frame-base
  mats=tr[base]*(1-mix)+tr[min(len(tr)-1,base+1)]*mix
+ mats=np.pad(mats,((0,64-mats.shape[0]),(0,0),(0,0)))
  u=ss((frame-3)/26)*ss((94-frame)/24) if clip=='reload' else 0.
  day=unit(v(.43,-.69,.88) if side==1 else v(.26,.54,.93))
  target=v(.13,0,.02)
@@ -218,6 +220,19 @@ def draw(model,clip,frame,side=0,travel=0.):
   eye=v(-.292,-.322,.19)*(1-u)+v(-.225,-.515,.139)*u
   aim=v(.117,-.004,.038)*(1-u)+v(.13,0,-.007)*u
   fov=.576+.032*u
+ elif side==12:
+  mixcam=ss((frame-32)/19)
+  eye=v(.372-.28*mixcam,-.318+.053*mixcam,.077-.042*mixcam)
+  aim=v(.265*(1-mixcam),-.004+.002*mixcam,.025-.034*mixcam)
+  fov=.49+.106*mixcam
+ elif side==8:
+  eye=v(.372,-.318,.077);aim=v(.265,-.004,.025);fov=.475
+ elif side==9:
+  eye=v(.092,-.265,.035);aim=v(.0,-.002,-.009);fov=.587
+ elif side==10:
+  eye=v(.309,-.475,.16);aim=v(.127,0,.014);fov=.477
+ elif side==11:
+  eye=v(.065,.347,.24);aim=v(.21,.002,.058);fov=.405
  elif side==3:
   eye=v(.300,-.26,.09);aim=v(.155,0,.033);fov=.45
  elif side==4:
@@ -258,7 +273,7 @@ if __name__=='__main__':
   for mode in map(int,os.getenv('SIDE','0,1,2,3,4,5').split(',')):
    for f in map(int,os.getenv('F','0').split(',')):
     t=time.time()
-    pix=draw(model,'reload',f,mode)
+    pix=draw(model,os.getenv('TAKE','reload'),f,mode)
     Image.frombytes('RGB',(W,H),pix).transpose(Image.Transpose.FLIP_TOP_BOTTOM).save(out/(k+str(mode)+'_'+str(f)+'.png'),compress_level=2)
     print(k,mode,f,time.time()-t,flush=True)
 
