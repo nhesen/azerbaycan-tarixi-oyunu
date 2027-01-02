@@ -60,9 +60,37 @@ const contact=shared+`
 const resolve=shared+`
   uniform highp sampler2D lit, occlusion;
   uniform vec2 grid;
+  bool usable(vec3 c){return !any(isnan(c)) && !any(isinf(c));}
+  vec3 radiance(float depth){
+    // Fetch exactly one HDR pixel. Linear filtering spreads non-finite
+    // samples from thin trim into adjacent pixels even at zero weight.
+    ivec2 pixel=ivec2(gl_FragCoord.xy);
+    vec3 c=texelFetch(lit,pixel,0).rgb;
+    if(usable(c))return c;
+    // Only on a failed MSAA resolve, sample valid pixels at the same
+    // surface depth. Do not blend the sky across a foreground silhouette.
+    ivec2 bounds=textureSize(lit,0)-1;
+    for(int r=1;r<=8;r*=2){
+      vec3 total=vec3(0.);
+      float count=0.;
+      for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){
+        if(x==0 && y==0)continue;
+        ivec2 p=clamp(pixel+ivec2(x,y)*r,ivec2(0),bounds);
+        vec3 q=texelFetch(lit,p,0).rgb;
+        if(!usable(q))continue;
+        float d=texelFetch(zBuffer,p,0).r;
+        float z=(planes.x*planes.y)/(planes.y-d*(planes.y-planes.x));
+        float w=1./(1.+80.*abs(z-depth));
+        total+=w*q;
+        count+=w;
+      }
+      if(count>0.)return total/count;
+    }
+    return vec3(.26);
+  }
   void main(){
     float depth=depthAt(coord);
-    vec3 light=texture2D(lit,coord).rgb;
+    vec3 light=radiance(depth);
     if(depth<168.){
       vec2 centre=coord*grid-.5;
       vec2 nearest=floor(centre+.5);

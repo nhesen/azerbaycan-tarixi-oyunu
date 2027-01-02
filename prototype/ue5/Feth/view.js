@@ -1,3 +1,4 @@
+import {neighbourhood} from './neighbourhood.js';
 import * as T from 'three';
 import {makePass} from './contact.js';
 import {createActors} from './actors.js';
@@ -205,6 +206,7 @@ export async function makeView(quality,site){
   const [world,actors,light]=await Promise.all([
     createWorld(scene,level,site),createActors(fighters,low),daylight(scene,renderer,level)
   ]);
+  const wideShadows=neighbourhood(renderer,scene,fighters,light.sun,level);
   const paintFrame=makePass(renderer,scene,camera,level);
   const selection=new T.Mesh(new T.RingGeometry(.97,1,48),new T.MeshBasicMaterial({color:ally,transparent:true,opacity:.68}));
   selection.rotation.x=-Math.PI/2;
@@ -230,6 +232,7 @@ export async function makeView(quality,site){
     const [angle]=await Promise.all([world.setSite(site),lighting.select(siege?3:site)]);
     ({elevation}=await world.showCity(siege,site,siege));
     light.orient(angle);
+    wideShadows();
     light.sun.shadow.autoUpdate=!low;
     fighters.visible=true;
     lighting.setActive(true);
@@ -409,6 +412,7 @@ export async function makeView(quality,site){
     const [angle,trip]=await Promise.all([world.setSite(index),import('./recon.js')]);
     const {localX:x,localZ:z}=await world.showCity(true,index);
     light.orient(angle,x,6,z,low?40:58);
+    wideShadows();
     light.sun.shadow.autoUpdate=false;
     lighting.setActive(false);
     fighters.visible=false;
