@@ -1,0 +1,98 @@
+{
+  "research/4/materials/Metal046B/Metal046B_1K-JPG_Color.jpg": {
+    "url": "https://raw.githubusercontent.com/Tiddybub/3d-assets/11ff7082e566a6278553bf7623980cb93dd41e27/materials/Metal046B/Metal046B_1K-JPG_Color.jpg",
+    "sha256": "7caf8ddbd06aa730e41db993ff344eb60d872ff698e5da117b3527f09ba1877e"
+  },
+  "research/4/materials/Metal046B/Metal046B_1K-JPG_Roughness.jpg": {
+    "url": "https://raw.githubusercontent.com/Tiddybub/3d-assets/11ff7082e566a6278553bf7623980cb93dd41e27/materials/Metal046B/Metal046B_1K-JPG_Roughness.jpg",
+    "sha256": "d74b89826875ce104064d71975e04361d312c0910d3a115269e2516352494547"
+  },
+  "research/4/materials/Metal046B/Metal046B_1K-JPG_NormalGL.jpg": {
+    "url": "https://raw.githubusercontent.com/Tiddybub/3d-assets/11ff7082e566a6278553bf7623980cb93dd41e27/materials/Metal046B/Metal046B_1K-JPG_NormalGL.jpg",
+    "sha256": "7848f006f06e352cfa4fdcf53e1c47ac0a2ca32839b7bd9f1bf9a1b1113fe837"
+  },
+  "research/4/materials/Metal055A/Metal055A_1K-JPG_Color.jpg": {
+    "url": "https://raw.githubusercontent.com/Tiddybub/3d-assets/11ff7082e566a6278553bf7623980cb93dd41e27/materials/Metal055A/Metal055A_1K-JPG_Color.jpg",
+    "sha256": "79938ccc3c75aaab3a2b1ed31068a8db3634d512286bb8c3aa6f6205cd59ca3a"
+  },
+  "research/4/materials/Metal055A/Metal055A_1K-JPG_Roughness.jpg": {
+    "url": "https://raw.githubusercontent.com/Tiddybub/3d-assets/11ff7082e566a6278553bf7623980cb93dd41e27/materials/Metal055A/Metal055A_1K-JPG_Roughness.jpg",
+    "sha256": "b844f4192f74c6160265821da790b764fc941e195d939160ee3e22a07037e860"
+  },
+  "research/4/materials/Metal055A/Metal055A_1K-JPG_NormalGL.jpg": {
+    "url": "https://raw.githubusercontent.com/Tiddybub/3d-assets/11ff7082e566a6278553bf7623980cb93dd41e27/materials/Metal055A/Metal055A_1K-JPG_NormalGL.jpg",
+    "sha256": "35b567228bb4f18d231f7767327a6b8a10627045dd4957ecd0fed5ee7017aa3c"
+  },
+  "external/lacquered_cherry_wood/Diffuse.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/lacquered_cherry_wood/lacquered_cherry_wood_diff_4k.jpg",
+    "sha256": "584b5b868b77829a3f3dff8c573d9bb086f5f35c7438350a66592186d787f169"
+  },
+  "external/lacquered_cherry_wood/Rough.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/lacquered_cherry_wood/lacquered_cherry_wood_rough_4k.jpg",
+    "sha256": "1d7be06e497baf03e879048e48823d007d42502065c8c4a3bd52c37f2f7e102b"
+  },
+  "external/lacquered_cherry_wood/nor_gl.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/lacquered_cherry_wood/lacquered_cherry_wood_nor_gl_4k.jpg",
+    "sha256": "855f2165c51f48d7eb5bf3d747c05e05d4a70192af2297917b7624a60e27d304"
+  },
+  "external/dark_wood/Diffuse.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/dark_wood/dark_wood_diff_4k.jpg",
+    "sha256": "23b0d56932232c77b453f3db2b135f1a6375744be4b667c4b0f9f0ccb68a1481"
+  },
+  "external/dark_wood/Rough.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/dark_wood/dark_wood_rough_4k.jpg",
+    "sha256": "45c781b364500b0343d81e86698cbc5e0f0a43f871d8d97acd5d00f04b0e64e0"
+  },
+  "external/dark_wood/nor_gl.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/dark_wood/dark_wood_nor_gl_4k.jpg",
+    "sha256": "64c16692046e350fd1647ae1cd4c587f762e57e6f2eceb4b0a4620ba0f2966a4"
+  },
+  "external/rosewood_veneer1/Diffuse.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/rosewood_veneer1/rosewood_veneer1_diff_4k.jpg",
+    "sha256": "84518fafb00a903e80887f5df2df28c1386110ac692ff7f549b9470735d4da4b"
+  },
+  "external/rosewood_veneer1/Rough.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/rosewood_veneer1/rosewood_veneer1_rough_4k.jpg",
+    "sha256": "07a9956d0da183a31d1a3291fd76439d34fd2db21951c850d190087f9dec1ba9"
+  },
+  "external/rosewood_veneer1/nor_gl.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/rosewood_veneer1/rosewood_veneer1_nor_gl_4k.jpg",
+    "sha256": "e215cb3a327f2b5a0b51361319c4b02c7121ff1b9ea5f0e6e783ce4d1547af7b"
+  },
+  "research/4/materials/Leather026/Leather026_1K-JPG_Color.jpg": {
+    "url": "https://raw.githubusercontent.com/Tiddybub/3d-assets/11ff7082e566a6278553bf7623980cb93dd41e27/materials/Leather026/Leather026_1K-JPG_Color.jpg",
+    "sha256": "b84e117b23895db1fc4f02f481788f2ad39a965cf777f0efc4e7f90c66b5304e"
+  },
+  "research/4/materials/Leather026/Leather026_1K-JPG_Roughness.jpg": {
+    "url": "https://raw.githubusercontent.com/Tiddybub/3d-assets/11ff7082e566a6278553bf7623980cb93dd41e27/materials/Leather026/Leather026_1K-JPG_Roughness.jpg",
+    "sha256": "dea058b5c912b3755ae7352aff64f8aca98d0b8c90ba6c89807d1ee5a2d145c4"
+  },
+  "research/4/materials/Leather026/Leather026_1K-JPG_NormalGL.jpg": {
+    "url": "https://raw.githubusercontent.com/Tiddybub/3d-assets/11ff7082e566a6278553bf7623980cb93dd41e27/materials/Leather026/Leather026_1K-JPG_NormalGL.jpg",
+    "sha256": "02d85cb546396c3faae47792e8d1a9d6ff40771b1a8439c93ddea08255619306"
+  },
+  "research/4/materials/Leather030/Leather030_1K-JPG_Color.jpg": {
+    "url": "https://raw.githubusercontent.com/Tiddybub/3d-assets/11ff7082e566a6278553bf7623980cb93dd41e27/materials/Leather030/Leather030_1K-JPG_Color.jpg",
+    "sha256": "f9c37a23f64152c404d0ca33e84e6537e5ad7db3af0022b20d5aef559b865e8e"
+  },
+  "research/4/materials/Leather030/Leather030_1K-JPG_Roughness.jpg": {
+    "url": "https://raw.githubusercontent.com/Tiddybub/3d-assets/11ff7082e566a6278553bf7623980cb93dd41e27/materials/Leather030/Leather030_1K-JPG_Roughness.jpg",
+    "sha256": "c16587efdcab6c8288a26ba20577a17822bb90b78c3cd9cc663cb8dd04d8f0d1"
+  },
+  "research/4/materials/Leather030/Leather030_1K-JPG_NormalGL.jpg": {
+    "url": "https://raw.githubusercontent.com/Tiddybub/3d-assets/11ff7082e566a6278553bf7623980cb93dd41e27/materials/Leather030/Leather030_1K-JPG_NormalGL.jpg",
+    "sha256": "6c90ae49dd269d5fe87ce06e14bf0050e753de7225e6b18238d46b91a44fe8c8"
+  },
+  "research/4/materials/Wood051/Wood051_1K-JPG_Color.jpg": {
+    "url": "https://raw.githubusercontent.com/Tiddybub/3d-assets/11ff7082e566a6278553bf7623980cb93dd41e27/materials/Wood051/Wood051_1K-JPG_Color.jpg",
+    "sha256": "f3c6c5456457e8d05c1fee4d2f186f41d0aea2b8a06859b69ce2934e11aa8798"
+  },
+  "research/4/materials/Wood051/Wood051_1K-JPG_Roughness.jpg": {
+    "url": "https://raw.githubusercontent.com/Tiddybub/3d-assets/11ff7082e566a6278553bf7623980cb93dd41e27/materials/Wood051/Wood051_1K-JPG_Roughness.jpg",
+    "sha256": "b5736b940d721b49922cb14eebd52fd34f134b7ef99331ecf28565ce40358098"
+  },
+  "research/4/materials/Wood051/Wood051_1K-JPG_NormalGL.jpg": {
+    "url": "https://raw.githubusercontent.com/Tiddybub/3d-assets/11ff7082e566a6278553bf7623980cb93dd41e27/materials/Wood051/Wood051_1K-JPG_NormalGL.jpg",
+    "sha256": "9078dc50c43b55831ae322460fc96b62df68c7a148400bd7755ab2788fec1708"
+  }
+}

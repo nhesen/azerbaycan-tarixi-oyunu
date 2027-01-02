@@ -25,3 +25,23 @@ blender -b --factory-startup --disable-autoexec --python-exit-code 1 -P contact_
 ```
 
 `preview/akm.blend` və `preview/rpk.blend` rəngli həndəsə baxışıdır. Armaturda Action Editor ilə `Reload`, `idle`, `walk`, `run` və `switch` seçilir. Əl təması sınağı daraq dəyişməsinin 0–96 tam kadrlarında əlcək üçbucaqlarını gövdə və aktiv daraqla tutuşdurur. Aralıq vaxtlar və UE animasiya qarışdırması yoxlamaya daxil deyil. `cache` mövcuddursa oyun variantı işlənir. Yüksək detallı həndəsə üçün HIGH=1 seçilə bilər.
+
+## 4K materiallar və ixrac
+
+Blender 4.3.2, Python 3, NumPy, SciPy, Pillow, xatlas 0.0.11, C++17 və OpenMP ilə hazırlanıb. Linux-da təmiz Arsenal qovluğunda tam ardıcıllıq aşağıdadır.
+
+```sh
+python -m venv .venv
+. .venv/bin/activate
+python -m pip install numpy Pillow scipy xatlas==0.0.11
+python build.py --fetch --build
+```
+
+`--fetch` yalnız inputs.json cədvəlindəki 24 CC0 giriş faylını endirir. Hər birinin SHA-256 izi yoxlanır. `--build` olmadan yalnız giriş yoxlaması işləyir. `--base` təyin edilmədikdə bir üst qovluqdakı QalaQapisi layihəsinin mövcud 56 materialından istifadə edilir. Skript mənbə layihəsinə yazmır. Mövcud game qovluğu tapılsa dayanır. Çıxışlar ayrılmış iş qovluğunda yenidən yaradıla bilər.
+
+- `Masters/` daxilində hər modelə bir 4096×4096 rəng, normal və ORM dəsti düşür. R kölgələnmə, G nahamarlıq, B metallıq kanalıdır. Hər model üçün eyni darağın iki nüsxəsi atlası paylaşır.
+- `animated/Blender/` daxilində kamera, səs və beş hərəkətlə işlək səhnələr yaranır. `animated/GLB/` və `animated/FBX/` skeletli versiyaları, `animated/Static/` üç ayrıca GLB detal səviyyəsini saxlayır. Statik FBX game/Extras/Arsenal qovluğuna yazılır. GLB-də normal xəritələri OpenGL istiqamətlidir.
+- `game/Content/Scene/` QGM, QAN1 başlıqlı animasiya və səs fayllarını saxlayır. `game/Tools/SourceArt/` daxilində oyun üçün 2048 px atlaslar, 1024 px dəri və əlcəyin kiçik materialları hazırlanır. Bu qovluq yalnız generatordan çıxan faylları ehtiva edir. Quraşdırma üçün ayrıca tam Baku Drive v4 paketindən istifadə et.
+- `roundtrip.py` hər ixracı boş Blender səhnəsinə qaytarır, klipləri, UV-ləri və GLB-dəki şəkillərin oyun nüsxəsi ilə eyniliyini yoxlayır. FBX-də ORM avtomatik qurulmaya bilər. UE-də Tools/Prepare.py tərəfindən yaradılan material nümunələrindən istifadə et.
+
+Mənbələr [Poly Haven CC0](https://polyhaven.com/license) saytındakı dark_wood, lacquered_cherry_wood, rosewood_veneer1 və [ambientCG CC0](https://docs.ambientcg.com/license/) kolleksiyasındakı Metal046B, Metal055A, Leather026, Leather030 fayllarıdır. Wood051 giriş nəzarətində oxunur, son səthdə istifadə edilmir. Alınan fayllar inputs.json-da qeyd edilib. Studiya mühiti Blender ilə paylanan Greg Zaal-ın courtyard.exr faylıdır, CC0. Səs effektləri layihənin foley/foley.py kodu ilə sintez edilir.
