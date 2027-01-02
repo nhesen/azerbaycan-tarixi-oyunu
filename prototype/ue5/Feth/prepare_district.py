@@ -46,7 +46,7 @@ PALETTE = {
 WALLS = {'wall'+key.lower():key for key in ('Yard','OldCity','Soviet5','Soviet9','Tower','Stalin')}
 WALLS['wallbays'] = 'Stalin'
 RADIUS = 232
-DETAIL, BATTLE, SURVEY, OUTER = 1, 2, 4, 8
+DETAIL, BATTLE, SURVEY, OUTER, FOLIAGE = 1, 2, 4, 8, 16
 # Shared cut with prepare_survey.py, measured from the playable square.
 INSET = 24
 # The exit through Qoşa Qala opens onto this street. Use the same boundary
@@ -272,13 +272,35 @@ class District:
             mode |= DETAIL
         self.add(pos, normals @ self.rot, rgb, faces[keep], mode, sheet)
 
-    def record(self, name, matrix, loc, tint, landmark=False):
+    def record(self, name, matrix, loc, tint, landmark=False, foliage=None):
         d = math.hypot(loc[0], loc[2])
         if d > (RADIUS if landmark or building(name) else 96):
+            if foliage is not None and d < RADIUS:
+                self.distant_tree(foliage, matrix, loc, tint)
             return
         if border(loc) < (1 if landmark or building(name) else 4):
             return
         self.placements.setdefault(name, []).append((matrix,loc,tint,landmark))
+
+    def distant_tree(self, plant, matrix, loc, tint):
+        # Original survey trees already cover this inset, including the
+        # separate gardens around the tower and palace.
+        if self.in_survey(loc):
+            return
+        xyz, normals, colors, faces = plant
+        points = xyz @ matrix + loc
+        # Leave both light probe volumes untouched, including the shift
+        # for the siege at the actual gate. Allow 1 cm for quantisation.
+        lo, hi = points.min(0), points.max(0)
+        shifts = [(0,0), (1.35,39.33)] if self.name == 'DoubleGates' else [(0,0)]
+        for dx, dz in shifts:
+            if (lo[0]+dx<72.01 and hi[0]+dx>-72.01 and
+                    lo[2]+dz<84.01 and hi[2]+dz>-84.01):
+                return
+        norm = normals @ np.linalg.inv(matrix).T
+        norm /= np.maximum(np.linalg.norm(norm,axis=1)[:,None],1e-7)
+        self.add(points,norm,colors*tint,faces,FOLIAGE)
+        self.summary['foliage'] = self.summary.get('foliage',0)+1
 
     def decorate(self, name, chunks):
         for matrix, loc, tint, landmark in self.placements[name]:
@@ -343,17 +365,21 @@ def write_geometry(path, name, stats, pos, colors, flags, tile, scale, facades=N
     print(name, stats, path.stat().st_size, 'bytes', flush=True)
 
 
-def crowns(name, points, color):
+def crowns(name, points, color, far=False):
     """Fit closed lobes to the original leaf clusters, avoiding floating cards."""
     samples = points[::max(1, len(points)//5000)]
     # A central crown plus a lobe for each major group of branches.
     lobes = [samples]
-    while len(lobes) < (3 if len(samples) < 1000 else 6):
+    columns, rows = (6, 3) if far else (8, 4)
+    count = 4 if far else (3 if len(samples) < 1000 else 6)
+    if far and name.startswith(('Bush','Oleander','Hedge')):
+        count = 1
+    while len(lobes) < count:
         index = max(range(len(lobes)),key=lambda i: np.ptp(lobes[i],axis=0).max())
         cloud = lobes.pop(index)
         order = np.argsort(cloud[:,np.ptp(cloud,axis=0).argmax()])
         lobes.extend(np.array_split(cloud[order],2))
-    clusters = [samples,*lobes]
+    clusters = [samples,*lobes] if count > 1 else [samples]
     positions, normals, faces = [], [], []
     for i, cloud in enumerate(clusters):
         if len(cloud) < 10:
@@ -361,29 +387,66 @@ def crowns(name, points, color):
         lo, hi = np.percentile(cloud, [2,98], axis=0)
         radius = (hi-lo) * (.48 if i == 0 else .60)
         center = (hi+lo) * .5
-        for row in range(5):
-            tilt = (row-2)*np.pi/4
+        for row in range(rows+1):
+            tilt = (row-rows/2)*np.pi/rows
             first = len(positions)
-            for col in range(8):
-                a = (col+row*.37)*np.pi/4
+            for col in range(columns):
+                a = (col+row*.37)*np.pi/(columns/2)
                 normal = np.array([math.cos(a)*math.cos(tilt),math.sin(tilt),math.sin(a)*math.cos(tilt)])
                 noise = math.cos(tilt)*math.sin(17*col + row*4 + i)
+                if far:
+                    # Slight lean avoids aligned tips on the reduced lobes.
+                    normal[1] += .17*noise
+                    normal[0] += .32*math.cos(2.4*i)*math.sin(tilt)
+                    normal[2] += .32*math.sin(2.4*i)*math.sin(tilt)
+                    normal /= np.linalg.norm(normal)
                 positions.append(center + radius * normal * (1 + .14*noise))
                 normals.append(normal)
                 if row:
-                    u,v = first + col, first + (col+1)%8
+                    u,v = first + col, first + (col+1)%columns
                     if row > 1:
-                        faces.append([u-8, u, v-8])
-                    if row < 4:
-                        faces.append([u, v, v-8])
+                        faces.append([u-columns, u, v-columns])
+                    if row < rows:
+                        faces.append([u, v, v-columns])
     normals = np.array(normals)
     # Canopy interiors receive less skylight than the crown.
     base = np.median(color,axis=0)
     flecks = np.sin(363.1*normals[:,0:1] + 84.3*normals[:,2:3])
+    if far:
+        flecks += .84*np.sin(np.arange(len(flecks))[:,None]*2.72)
     if name == 'Oleander':
         base = np.where(flecks > .55,base,[.105,.168,.045])
     colors = base * (.82+.36*normals[:,1:2]+.25*flecks)
     return np.array(positions), normals, colors, np.array(faces)
+
+
+def distant_trees(doc, read, _):
+    """Compact silhouettes fitted to the v1 crowns and stem diameters."""
+    trees = {}
+    for mesh in doc['meshes']:
+        name = mesh['name']
+        parts = {doc['materials'][p['material']]['name']:p['attributes'] for p in mesh['primitives']}
+        if name == 'TreePit' or 'Leaves' not in parts:
+            continue
+        leaf = parts['Leaves']
+        color = read(leaf['COLOR_0'])[::23,:3]*[.46,.59,.67]
+        pos, normal, tint, faces = crowns(name, read(leaf['POSITION']), color, far=True)
+        if name != 'HedgePiece':
+            bark = read(parts['Bark']['POSITION'])
+            width = np.ptp(bark[bark[:,1]<.04][:,[0,2]],axis=0)
+            center = (pos.min(0)+pos.max(0))*.5
+            ring = np.array([[1,0,0],[0,0,1],[-1,0,0],[0,0,-1]])
+            base = ring*[width[0]/2,0,width[1]/2]
+            stem = np.concatenate([base+[0,bark[:,1].min(),0],.6*base+center])
+            wood = np.median(read(parts['Bark']['COLOR_0'])[::23,:3],axis=0)*[.29,.19,.12]
+            k = np.arange(4) + len(pos)
+            j = np.roll(k,-1)
+            pos = np.vstack([pos,stem])
+            normal = np.vstack([normal, ring, ring])
+            tint = np.vstack([tint,np.tile(wood,(8,1))])
+            faces = np.vstack([faces,np.c_[k,k+4,j],np.c_[j,k+4,j+4]])
+        trees[name] = pos, normal, tint, faces
+    return trees
 
 
 def art_mesh(doc, read, item, landmark, tree):
@@ -623,6 +686,9 @@ def prepare(city_dir, art, output):
                 district.terrain(kind,geometry)
     print('Terrain ready',flush=True)
 
+    tree_kit = read_glb(art/'trees/Trees.glb')
+    foliage = distant_trees(*tree_kit)
+
     def record_instances(package):
         for name, matrices, rgb in copies(city, package):
             for d in districts:
@@ -634,7 +700,7 @@ def prepare(city_dir, art, output):
                     # world transform to keep the model's glTF orientation.
                     mat = matrices[i,:3,:3][[0,2,1]][:,[0,2,1]] @ d.rot
                     loc = (matrices[i,3,[0,2,1]] * .01 - d.origin) @ d.rot
-                    d.record(name, mat, loc, rgb[i].copy())
+                    d.record(name, mat, loc, rgb[i].copy(), foliage=foliage.get(name))
 
     with (city_dir/'Baku.umap').open('rb') as f, mmap.mmap(f.fileno(), 0, access=mmap.ACCESS_READ) as package:
         record_instances(package)
@@ -657,7 +723,7 @@ def prepare(city_dir, art, output):
         elif name.startswith('Lane'):
             models[art/'heroes'/(name+'.glb')] = ''
     for path, prefix in models.items():
-        doc, read, _ = read_glb(path)
+        doc, read, _ = tree_kit if path.stem == 'Trees' else read_glb(path)
         for item in doc['meshes']:
             name = prefix + item['name']
             if name not in names:

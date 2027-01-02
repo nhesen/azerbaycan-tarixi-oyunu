@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import {caspian} from './sea.js';
 import {facade} from './art.js';
 
-const DETAIL = 1, BATTLE = 2, SURVEY = 4, OUTER = 8;
+const DETAIL = 1, BATTLE = 2, SURVEY = 4, OUTER = 8, FOLIAGE = 16;
 // The distant layer uses its own bits. The lower three identify the sites.
 const SILHOUETTE = 8, FOOTPRINT = 16;
 
@@ -49,6 +49,33 @@ function wallUV(pos) {
   return new THREE.BufferAttribute(uv,2);
 }
 
+function crownMaterial() {
+  // Vary groups of sunlit leaves across the fitted lobes. The same tile
+  // repeats on every tree and mipmaps converge to a solid crown at distance.
+  const side=128, pixels=new Uint8Array(side*side*4);
+  let seed=71293;
+  const random=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
+  for(let i=0;i<1780;i++){
+    const a=2*Math.PI*random(), x=side*random(), y=side*random();
+    const c=Math.cos(a),s=Math.sin(a),size=2+3*random(), light=90+random()*162;
+    for(let dy=-5;dy<=5;dy++)for(let dx=-5;dx<=5;dx++){
+      const r=((dx*c+dy*s)**2+3*(dy*c-dx*s)**2)/(size*size);
+      if(r>1)continue;
+      const k=4*(((x+dx)&127)+side*((y+dy)&127));
+      const grey=light*(1-.35*r);
+      pixels[k]=pixels[k+1]=pixels[k+2]=grey;
+      pixels[k+3]=255;
+    }
+  }
+  const map=new THREE.DataTexture(pixels,side,side);
+  map.generateMipmaps=true;
+  map.magFilter=THREE.LinearFilter;
+  map.minFilter=THREE.LinearMipmapLinearFilter;
+  map.wrapS=map.wrapT=THREE.RepeatWrapping;
+  map.needsUpdate=true;
+  return new THREE.MeshBasicMaterial({map,vertexColors:true,side:THREE.DoubleSide,alphaTest:.48,color:new THREE.Color(2,2,2)});
+}
+
 async function load(filename, material, lowDetail, distantMaterial) {
   const distant=!!distantMaterial;
   const response = await fetch(new URL('./assets/district/' + filename, import.meta.url));
@@ -62,8 +89,9 @@ async function load(filename, material, lowDetail, distantMaterial) {
   district.scale.setScalar(1 / header.scale);
   district.userData = header.stats;
   const finishes = new Map();
+  let crown;
   for (const [offset, count, flags, sheet] of header.blocks) {
-    if (!distant && lowDetail && (flags & DETAIL)) continue;
+    if (!distant && lowDetail && (flags & (DETAIL | FOLIAGE))) continue;
     if (distant && (flags & (lowDetail ? SILHOUETTE : FOOTPRINT))) continue;
     const windowed = distant && !lowDetail && !(flags & SILHOUETTE);
     const start = 4 + size + offset;
@@ -76,6 +104,16 @@ async function load(filename, material, lowDetail, distantMaterial) {
     if (windowed) g.setAttribute('uv', wallUV(pos));
     g.computeBoundingSphere();
     const mesh = new THREE.Mesh(g, windowed ? distantMaterial : material);
+    if (!distant && flags & FOLIAGE) {
+      // The old town is in centimetres. Project a 12.8 m repeating tile.
+      const uv = new Float32Array(count*2);
+      for (let i=0; i<count; i++) {
+        uv[i*2]=(pos[i*3]+.63*pos[i*3+2])/1280;
+        uv[i*2+1]=(pos[i*3+1]+.41*pos[i*3+2])/1280;
+      }
+      g.setAttribute('uv',new THREE.BufferAttribute(uv,2));
+      mesh.material = crown ??= crownMaterial();
+    }
     if (sheet && !lowDetail) {
       const uvOffset = start + count*9 + (count%2);
       const uv = new Int16Array(raw,uvOffset,count*2);
@@ -87,7 +125,7 @@ async function load(filename, material, lowDetail, distantMaterial) {
       mesh.material = finishes.get(sheet).finish;
     }
     mesh.userData.flags = flags;
-    mesh.castShadow = !distant && !lowDetail && !(flags & DETAIL);
+    mesh.castShadow = !distant && !lowDetail && !(flags & (DETAIL | FOLIAGE));
     district.add(mesh);
   }
   await Promise.all(Array.from(finishes.values(),v=>v.ready));

@@ -103,11 +103,18 @@ def preview_gate(world):
     print(f'Gate preview: {count:,} triangles, shared grid, no collapsed faces')
 
 
-def check_facades(area, raw, world):
-    expected, count = 0, 0
+def check_district(area, raw, world):
+    expected, count, foliage = 0, 0, 0
     for start, vertices, flags, *sheets in area['blocks']:
         if start != expected or vertices%3:
             raise ValueError('Misaligned district geometry')
+        if flags & 16:
+            points = np.frombuffer(raw, '<i2', vertices*3, start).reshape(-1,3)/area['scale']
+            offsets = [(0,0),(1.35,39.33)] if area['model']=='DoubleGates' else [(0,0)]
+            for x,z in offsets:
+                if np.any((abs(points[:,0]+x)<72) & (abs(points[:,2]+z)<84)):
+                    raise ValueError('Distant foliage intersects a lighting volume')
+            foliage += vertices//3
         expected += 9*vertices + vertices%2
         if not sheets:
             continue
@@ -120,6 +127,8 @@ def check_facades(area, raw, world):
             raise ValueError('Missing wall texture coordinates')
         expected += uv.nbytes
         count += vertices//3
+    if not 0 < foliage < 100000 or not area['stats']['foliage']:
+        raise ValueError('Missing or excessive foliage detail')
     if expected != len(raw) or not count or count != area['stats']['facades']:
         raise ValueError('Incorrect district byte or façade count')
 
@@ -179,7 +188,7 @@ def check(build, art, content):
         name = layout['model']
         total += compare(art/'heroes'/(name+'.glb'),name,world)
         area, packed = read_pack(build/f'assets/district/{i}.bin')
-        check_facades(area, packed, world)
+        check_district(area, packed, world)
         if area['model'] != name:
             raise ValueError(f'Wrong district at {i}')
         print('  terrain and placements', area['stats'])
