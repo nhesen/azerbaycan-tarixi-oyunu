@@ -58,8 +58,10 @@ async index=>{
         matrix.premultiply(mesh.matrixWorld);
         if(mesh.instanceColor)mesh.getColorAt(i,tint);
       }else matrix.copy(mesh.matrixWorld);
-      tint.multiply(material.color);
-      const base=(.2126*tint.r+.7152*tint.g+.0722*tint.b)*(material.map?.isTexture ? .59 : .86);
+      // Façades already have average diffuse reflectance at each vertex.
+      const vertexAlbedo=material.userData.vertexAlbedo;
+      if(!vertexAlbedo)tint.multiply(material.color);
+      const base=(.2126*tint.r+.7152*tint.g+.0722*tint.b)*(!vertexAlbedo && material.map?.isTexture ? .59 : .86);
       for(let j=0;j<count;j+=3){
         let luma=0, near=false;
         for(let k=j;k<j+3;k++){

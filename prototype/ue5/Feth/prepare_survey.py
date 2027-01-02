@@ -9,11 +9,12 @@ import argparse
 from hashlib import sha256
 import json
 import mmap
+import subprocess
 from pathlib import Path
 
 import numpy as np
 
-from prepare_district import (District, LAYOUT, KIT, INSET, axes, border, turn, copies,
+from prepare_district import (District, LAYOUT, KIT, INSET, WALLS, axes, border, turn, copies,
                               attribute, decompress, pavement)
 from prepare_world import Pack, Textures, read_glb, simplify, align_preview
 
@@ -36,6 +37,21 @@ SCANS = {
     'pavebrick': ('concrete_pavers_02', 2), 'grass': ('leafy_grass', 2),
     'roads': ('asphalt_01', 2.08), 'ground': ('asphalt_04', 4.04),
 }
+
+
+def walls(folder, output):
+    # v1 stores these 2048² TSF_BGRA8 sheets as independent 32-row strips.
+    # The first row is literal, subsequent bytes are differences modulo 256.
+    for kit in sorted(set(WALLS.values())):
+        raw = decompress(folder/'Surfaces'/'Walls'/kit/'Color.uasset')
+        rows = np.frombuffer(raw, 'u1').reshape(64,32,2048,4)
+        bgra = rows.cumsum(axis=1, dtype='u1')
+        if not np.all(bgra[...,3]==255):
+            raise ValueError('Unexpected wall image format: '+kit)
+        subprocess.run(['ffmpeg','-loglevel','error','-y','-f','rawvideo','-pixel_format','bgra',
+                        '-video_size','2048x2048','-i','pipe:0','-vf','scale=1024:1024:flags=lanczos',
+                        '-frames:v','1','-compression_level','4','-quality','92',
+                        str(output/f'color-wall-{kit}.webp')],input=bgra.tobytes(),check=True)
 
 
 def terrain(city, folder, districts, pack):
@@ -61,6 +77,9 @@ def terrain(city, folder, districts, pack):
             faces = attribute(data, 'VertexInstanceIndex', 1).reshape(-1,3)
             material = {'name':kind, 'metal':0, 'rough':.9}
             pavement(kind, rgb)
+            if kind in WALLS:
+                uv = uv*[1,-1]
+                material['color'] = f'color-wall-{WALLS[kind]}.webp'
             for index, district in nearby:
                 points = (pos-district.origin) @ district.rot
                 centres = points[faces].mean(1)
@@ -200,6 +219,7 @@ def prepare(content, art, output):
     districts = [District(spec,city) for spec in json.loads(LAYOUT.read_bytes())]
     output.mkdir(parents=True,exist_ok=True)
     pack = Pack(SurveyTextures(output))
+    walls(folder,output)
     terrain(city,folder,districts,pack)
     store, files = placements(city,folder,art,districts)
     fill(pack,art,store,files)

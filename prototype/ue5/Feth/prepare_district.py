@@ -41,6 +41,10 @@ PALETTE = {
     'ground': [.26,.215,.143], 'water': [.055,.245,.295],
     'skinglass': [.07,.16,.21], 'wallglass': [.14,.22,.255],
 }
+# Author-supplied four-storey façade tiles. The Bays kit uses Stalin's
+# wall sheet in the original material library, too.
+WALLS = {'wall'+key.lower():key for key in ('Yard','OldCity','Soviet5','Soviet9','Tower','Stalin')}
+WALLS['wallbays'] = 'Stalin'
 RADIUS = 232
 DETAIL, BATTLE, SURVEY, OUTER = 1, 2, 4, 8
 # Shared cut with prepare_survey.py, measured from the playable square.
@@ -85,7 +89,7 @@ def attribute(data, label, width):
     return np.frombuffer(data, dtype, length * width, offset=start+28).reshape(-1, width)
 
 
-def mesh(path):
+def mesh(path, wall_uv=False):
     data = decompress(path)
     # Source vertices split into instances at material and smoothing seams.
     points = attribute(data, 'Position ', 3)
@@ -94,6 +98,8 @@ def mesh(path):
     normals = attribute(data, 'Normal', 3)[:, [0, 2, 1]]
     rgb = attribute(data, 'Color', 4)[:, :3].copy()
     faces = attribute(data, 'VertexInstanceIndex', 1).reshape(-1, 3)
+    if wall_uv:
+        return pos, normals, rgb, faces, attribute(data, 'TextureCoordinate', 2)
     return pos, normals, rgb, faces
 
 
@@ -170,6 +176,7 @@ class District:
         self.sun = np.array([math.cos(alt)*math.sin(az), math.sin(alt), math.cos(alt)*math.cos(az)])
         self.origin = self.anchor - self.offset @ self.rot.T
         self.chunks = []
+        self.facades = {}
         self.placements = {}
         self.summary = {'tiles': 0, 'copies': 0, 'landmarks': 0}
 
@@ -205,7 +212,7 @@ class District:
                      (local[:,:,2].min(1)>-6) & (local[:,:,2].max(1)<23))
         return faces[~duplicate]
 
-    def add(self, points, normals, tint, faces, detail=False):
+    def add(self, points, normals, tint, faces, detail=False, sheet=None):
         if not len(faces):
             return
         # Pre-light distant geometry, keeping its original normals and leaving
@@ -214,10 +221,21 @@ class District:
         light = ((.54 + .18 * normals[:,1])[:,None] * [.96,1,1.08] +
                  sun[:,None] * [1.05,.91,.77])
         shade = np.sqrt(np.clip(tint * light, 0, 1))
-        self.chunks.append((points[faces], shade[faces], np.broadcast_to(np.uint8(detail), len(faces))))
+        flags = np.broadcast_to(np.uint8(detail), len(faces))
+        if sheet:
+            # Unlike the skyline projections these have native UE texture
+            # coordinates. Floor numbers increase upwards on the geometry.
+            name, uv = sheet
+            for flag in np.unique(flags):
+                ids = faces[flags==flag]
+                self.facades.setdefault((name,int(flag)),[]).append(
+                    (points[ids], shade[ids], uv[ids]*[1,-1]))
+        else:
+            self.chunks.append((points[faces], shade[faces], flags))
 
     def terrain(self, kind, geometry):
-        p, normals, rgb, faces = geometry
+        p, normals, rgb, faces = geometry[:4]
+        sheet = (WALLS[kind],geometry[4]) if kind in WALLS else None
         faces = self.without_proxies(kind,p,faces)
         pos = (p - self.origin) @ self.rot
         tri = pos[faces]
@@ -230,7 +248,7 @@ class District:
             clip = (clearance.min(axis=1) <= 1) | (border(centers) <= 1)
             # Long faces crossing the court can be kept in survey mode.
             restore = (distance < RADIUS) & clip & ~self.in_survey(centers)
-            self.add(pos, normals @ self.rot, rgb, faces[restore], SURVEY)
+            self.add(pos, normals @ self.rot, rgb, faces[restore], SURVEY, sheet)
             keep &= ~clip
         if not keep.any():
             return
@@ -252,7 +270,7 @@ class District:
         mode = self.layer(centers[keep])
         if kind in ('kerbs', 'letters', 'lines'):
             mode |= DETAIL
-        self.add(pos, normals @ self.rot, rgb, faces[keep], mode)
+        self.add(pos, normals @ self.rot, rgb, faces[keep], mode, sheet)
 
     def record(self, name, matrix, loc, tint, landmark=False):
         d = math.hypot(loc[0], loc[2])
@@ -277,10 +295,10 @@ class District:
     def save(self, path):
         # Spatial bins let Three reject whole blocks outside the camera frustum.
         pos, colors, detail = (np.concatenate(parts) for parts in zip(*self.chunks))
-        write_geometry(path, self.name, self.summary, pos, colors, detail, 48, 100)
+        write_geometry(path, self.name, self.summary, pos, colors, detail, 48, 100, self.facades)
 
 
-def write_geometry(path, name, stats, pos, colors, flags, tile, scale, **meta):
+def write_geometry(path, name, stats, pos, colors, flags, tile, scale, facades=None, **meta):
     centers = pos.mean(axis=1)
     if not np.isfinite(pos).all() or np.abs(pos).max()*scale >= 32767:
         raise ValueError('Invalid district coordinates')
@@ -299,7 +317,24 @@ def write_geometry(path, name, stats, pos, colors, flags, tile, scale, **meta):
         payload.extend(shades.tobytes())
         if len(payload)%2:
             payload.append(0)
-    stats['triangles'] = len(pos)
+    wall_count = 0
+    for (sheet,flag), chunks in sorted((facades or {}).items()):
+        xyz, rgb, uv = (np.concatenate(parts) for parts in zip(*chunks))
+        if not np.isfinite(xyz).all() or np.abs(xyz).max()*scale >= 32767:
+            raise ValueError('Invalid façade coordinates')
+        if not np.isfinite(uv).all() or np.abs(uv).max()*2048 >= 32767:
+            raise ValueError('Façade UVs exceed the fixed-point range')
+        # Small per-site batches, one draw per sheet and visibility mask.
+        blocks.append([len(payload), 3*len(xyz), flag, sheet])
+        payload.extend(np.rint(xyz*scale).astype('<i2').tobytes())
+        payload.extend(np.rint(rgb*255).astype('u1').tobytes())
+        if len(payload)%2:
+            payload.append(0)
+        payload.extend(np.rint(uv*2048).astype('<i2').tobytes())
+        wall_count += len(xyz)
+    if wall_count:
+        stats['facades'] = wall_count
+    stats['triangles'] = len(pos) + wall_count
     header = json.dumps(dict(model=name, blocks=blocks, stats=stats, scale=scale, **meta),
                         separators=(',',':')).encode()
     header += b' ' * (len(header)%2)
@@ -582,7 +617,7 @@ def prepare(city_dir, art, output):
             kind = path.stem.split('_')[0]
             if kind == 'unseen':
                 continue
-            geometry = mesh(path)
+            geometry = mesh(path, kind in WALLS)
             pavement(kind,geometry[2])
             for district in nearby:
                 district.terrain(kind,geometry)

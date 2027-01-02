@@ -103,6 +103,27 @@ def preview_gate(world):
     print(f'Gate preview: {count:,} triangles, shared grid, no collapsed faces')
 
 
+def check_facades(area, raw, world):
+    expected, count = 0, 0
+    for start, vertices, flags, *sheets in area['blocks']:
+        if start != expected or vertices%3:
+            raise ValueError('Misaligned district geometry')
+        expected += 9*vertices + vertices%2
+        if not sheets:
+            continue
+        sheet, = sheets
+        img = world/f'color-wall-{sheet}.webp'
+        if not img.is_file() or img.read_bytes()[8:12] != b'WEBP':
+            raise ValueError('Missing façade texture '+sheet)
+        uv = np.frombuffer(raw,'<i2',2*vertices,expected).reshape(-1,2)
+        if not np.ptp(uv.astype(float),axis=0).all():
+            raise ValueError('Missing wall texture coordinates')
+        expected += uv.nbytes
+        count += vertices//3
+    if expected != len(raw) or not count or count != area['stats']['facades']:
+        raise ValueError('Incorrect district byte or façade count')
+
+
 def check_layers(build):
     horizon, raw = read_pack(build/'assets/district/horizon.bin')
     visible = [0,0,0]
@@ -157,7 +178,8 @@ def check(build, art, content):
     for i,layout in enumerate(kit['extra']['layouts']):
         name = layout['model']
         total += compare(art/'heroes'/(name+'.glb'),name,world)
-        area, _ = read_pack(build/f'assets/district/{i}.bin')
+        area, packed = read_pack(build/f'assets/district/{i}.bin')
+        check_facades(area, packed, world)
         if area['model'] != name:
             raise ValueError(f'Wrong district at {i}')
         print('  terrain and placements', area['stats'])

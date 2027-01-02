@@ -2,6 +2,8 @@
 // Positions use signed centimetres (near) and decimetres (horizon). Keep the
 // integer buffer on the GPU to avoid a second, larger array for each site.
 import * as THREE from 'three';
+import {caspian} from './sea.js';
+import {facade} from './art.js';
 
 const DETAIL = 1, BATTLE = 2, SURVEY = 4, OUTER = 8;
 // The distant layer uses its own bits. The lower three identify the sites.
@@ -59,7 +61,8 @@ async function load(filename, material, lowDetail, distantMaterial) {
   district.name = 'District ' + header.model;
   district.scale.setScalar(1 / header.scale);
   district.userData = header.stats;
-  for (const [offset, count, flags] of header.blocks) {
+  const finishes = new Map();
+  for (const [offset, count, flags, sheet] of header.blocks) {
     if (!distant && lowDetail && (flags & DETAIL)) continue;
     if (distant && (flags & (lowDetail ? SILHOUETTE : FOOTPRINT))) continue;
     const windowed = distant && !lowDetail && !(flags & SILHOUETTE);
@@ -73,10 +76,21 @@ async function load(filename, material, lowDetail, distantMaterial) {
     if (windowed) g.setAttribute('uv', wallUV(pos));
     g.computeBoundingSphere();
     const mesh = new THREE.Mesh(g, windowed ? distantMaterial : material);
+    if (sheet && !lowDetail) {
+      const uvOffset = start + count*9 + (count%2);
+      const uv = new Int16Array(raw,uvOffset,count*2);
+      g.setAttribute('uv',new THREE.BufferAttribute(Float32Array.from(uv,v=>v/2048),2));
+      if (!finishes.has(sheet)) {
+        const finish=material.clone();
+        finishes.set(sheet,{finish, ready:facade(finish,'color-wall-'+sheet+'.webp')});
+      }
+      mesh.material = finishes.get(sheet).finish;
+    }
     mesh.userData.flags = flags;
     mesh.castShadow = !distant && !lowDetail && !(flags & DETAIL);
     district.add(mesh);
   }
+  await Promise.all(Array.from(finishes.values(),v=>v.ready));
   return {district, header};
 }
 
@@ -86,7 +100,7 @@ export async function createDistrict(scene, lowDetail, index) {
   const horizon = load('horizon.bin', material, lowDetail, lowDetail ? material : skylineMaterial());
   // The Caspian is a continuous sea-level plane in the original city, too.
   const water = new THREE.Mesh(new THREE.PlaneGeometry(6600,6600),
-    new THREE.MeshBasicMaterial({color:0x407984, side:THREE.DoubleSide}));
+    caspian(THREE,lowDetail));
   water.rotation.x = -Math.PI / 2;
   water.name = 'Xəzər';
   let current, selection, hidden = SURVEY;

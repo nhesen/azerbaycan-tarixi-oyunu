@@ -80,9 +80,18 @@ function texture(name){
   }
   return maps.get(name);
 }
+// Both layers already carry the mean plaster colour in their vertex tints.
+// Undo that one factor when applying the original, full-colour window sheets.
+export async function facade(material,name){
+  material.map=await texture(name);
+  material.color.setRGB(1/.40,1/.33,1/.26);
+  material.userData.vertexAlbedo=true;
+  return material;
+}
 export async function surface(def, lowDetail, ground=false) {
+  const windows=def.color?.startsWith('color-wall-');
   const [color,normal,orm]=await Promise.all([
-    def.color && texture(def.color),
+    !windows && def.color && texture(def.color),
     !lowDetail && def.normal && texture(def.normal),
     !lowDetail && def.orm && texture(def.orm)
   ]);
@@ -92,6 +101,7 @@ export async function surface(def, lowDetail, ground=false) {
   material.side=ground?THREE.FrontSide:THREE.DoubleSide;
   if(def.base)material.color.fromArray(def.base);
   if(color)material.map=color;
+  if(windows && !lowDetail)await facade(material,def.color);
   if(!lowDetail){
     material.metalness=def.metal??0;
     material.roughness=def.rough??1;
